@@ -6,6 +6,7 @@ import {
   type QuireChildFlowTransform
 } from "@quirekit/layout/child-flow";
 import type { QuireRect } from "@quirekit/renderer";
+import { attachQuireWritingModeFrame, resolveQuireContentWritingModeFrame } from "@quirekit/layout/writing-mode";
 import {
   createQuireSubLayoutProjection,
   createQuireSubLayoutQueryProducts,
@@ -92,11 +93,8 @@ export function createQuireProjectedTableCellSubLayoutProjection(
     geometry,
     root: options.root.view,
     fragmentSources,
-    queryProducts: createQuireSubLayoutQueryProducts(
-      fragments,
-      interactionClip,
-      fragmentSources
-    )
+    queryProducts: attachQuireWritingModeFrame(createQuireSubLayoutQueryProducts(fragments, interactionClip, fragmentSources),
+      resolveQuireContentWritingModeFrame(options.root.geometry.placement.contentRect, options.root.geometry.writingMode))
   });
 }
 

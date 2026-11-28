@@ -7,6 +7,7 @@ import {
 } from "vue";
 import type { QuireKitMenuEntry } from "@quirekit/ui";
 import type { ClassicEditorPopmenuItem } from "@classic/types";
+import { emitClassicEditorOperationFeedback } from "@classic/service";
 import { useClassicEditorShellContributions } from "../composables/use/shell-contributions";
 import type { ClassicEditorShellModel } from "../types";
 import {
@@ -30,8 +31,6 @@ export function useClassicEditorProductPopmenu(
 ) {
   const { select, text } = useClassicEditorShellContributions(model);
   const active = ref<ClassicEditorActivePopmenu | null>(null);
-  const notice = ref<string | null>(null);
-  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
   const contributions = computed(() => select("popmenu"));
   const items = computed(() => resolveItems(active.value));
   const options = computed<QuireKitMenuEntry[]>(() => items.value.map((item) => {
@@ -68,7 +67,6 @@ export function useClassicEditorProductPopmenu(
 
   onBeforeUnmount(() => {
     listeners.destroy();
-    if (noticeTimer !== undefined) clearTimeout(noticeTimer);
   });
 
   /**
@@ -150,24 +148,12 @@ export function useClassicEditorProductPopmenu(
         resolvePayload(item, state.detail),
         { source: "semantic-popmenu", detail: state.detail }
       );
-    if (!handled && item.failureMessage !== undefined) {
-      showNotice(text(item.failureMessage));
+    if (!handled && context !== undefined && item.failureMessage !== undefined) {
+      emitClassicEditorOperationFeedback(context.root, {
+        tone: "info", title: text(item.failureMessage), autoDismissMs: 2_400
+      });
     }
     close();
-  }
-
-  /**
-   * Shows one short-lived accessible product notice.
-   *
-   * @param message - Fully localized feedback text.
-   */
-  function showNotice(message: string): void {
-    if (noticeTimer !== undefined) clearTimeout(noticeTimer);
-    notice.value = message;
-    noticeTimer = setTimeout(() => {
-      notice.value = null;
-      noticeTimer = undefined;
-    }, 2400);
   }
 
   /** Closes the active product popmenu without changing editor selection. */
@@ -190,5 +176,5 @@ export function useClassicEditorProductPopmenu(
     return context === undefined ? undefined : item.payload?.(detail, context);
   }
 
-  return { active, close, execute, notice, options } as const;
+  return { active, close, execute, options } as const;
 }

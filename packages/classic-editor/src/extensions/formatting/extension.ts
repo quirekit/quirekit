@@ -171,6 +171,8 @@ export const ClassicEditorFormatting = Extension.create<ClassicEditorFormattingO
       id: "home-format",
       tabId: "home",
       label: getBuiltinClassicEditorText("text"),
+      mobile: "text",
+      mobileOrder: 100,
       order: 120
     }] satisfies readonly ClassicEditorRibbonGroupContribution[];
   }

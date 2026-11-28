@@ -5,12 +5,14 @@ import type {
 } from "./types";
 import { attachQuireTextFragmentSource } from "./fragment-source";
 
-/** Lazy caret-stop source and accumulated document-position shift. */
+/** Lazy caret-stop source, accumulated document-position shift and the stops once read. */
 interface QuireLazyTextFragmentCaretStopSource {
   /** Original fragment whose caret stops should be read only on demand. */
   readonly sourceFragment: QuireTextFragment;
   /** Accumulated document-position delta from source to current fragment. */
   readonly rangeDelta: number;
+  /** Shifted caret stops after the first read. */
+  cached?: readonly QuireTextCaretStop[] | undefined;
 }
 
 /** Mutable text fragment used while building a clone with lazy caret stops. */
@@ -18,12 +20,32 @@ type MutableQuireTextFragment = {
   -readonly [Key in keyof QuireTextFragment]: QuireTextFragment[Key];
 };
 
-/** Empty placeholder replaced by a lazy getter before consumers observe it. */
-const emptyLazyTextFragmentCaretStops: readonly QuireTextCaretStop[] = [];
-
 /** Lazy caret-stop metadata keyed by cloned text-fragment identity. */
 const lazyTextFragmentCaretStopStore =
   new WeakMap<QuireTextFragment, QuireLazyTextFragmentCaretStopSource>();
+
+/**
+ * One getter shared by every lazy fragment. A per-object closure, or turning an
+ * existing data property into an accessor, moves V8 objects to dictionary mode.
+ */
+const lazyCaretStopsDescriptor: PropertyDescriptor = {
+  configurable: true,
+  enumerable: true,
+  get: readLazyQuireTextFragmentCaretStops
+};
+
+/**
+ * Reads and caches the caret stops of a lazy fragment.
+ *
+ * @param this - Fragment that owns the accessor.
+ * @returns Its caret stops shifted into its document range.
+ */
+function readLazyQuireTextFragmentCaretStops(this: QuireTextFragment): readonly QuireTextCaretStop[] {
+  const source = lazyTextFragmentCaretStopStore.get(this);
+  if (source === undefined) return [];
+  source.cached ??= shiftQuireTextFragmentCaretStops(source.sourceFragment.caretStops, source.rangeDelta);
+  return source.cached;
+}
 
 /**
  * Clones a text fragment without opening lazy caret-stop getters.
@@ -35,16 +57,16 @@ export function cloneQuireTextFragmentWithLazyCaretStops(
   options: QuireTextFragmentLazyCloneOptions
 ): QuireTextFragment {
   const source = options.source;
-  const clone: MutableQuireTextFragment = {
+  // `caretStops` is added last as an accessor, so the literal leaves it out.
+  const clone = {
     id: options.id,
     text: source.text,
     range: options.range,
     rect: options.rect,
     font: source.font,
     lineHeight: source.lineHeight,
-    baseline: options.baseline,
-    caretStops: emptyLazyTextFragmentCaretStops
-  };
+    baseline: options.baseline
+  } as MutableQuireTextFragment;
 
   copyOptionalQuireTextFragmentFields(clone, source);
   defineQuireLazyTextFragmentCaretStops(
@@ -60,6 +82,9 @@ export function cloneQuireTextFragmentWithLazyCaretStops(
 /**
  * Defers caret-stop reads and composes range shifts through clone chains.
  *
+ * Define it on a fragment that does not yet own `caretStops` to keep the
+ * fragment in V8's fast property mode.
+ *
  * @param fragment - Cloned fragment that receives the lazy getter.
  * @param sourceFragment - Source fragment before the clone's range shift.
  * @param rangeDelta - Document-position delta applied by this clone.
@@ -70,24 +95,11 @@ export function defineQuireLazyTextFragmentCaretStops(
   sourceFragment: QuireTextFragment,
   rangeDelta: number
 ): void {
-  const source = resolveQuireLazyTextFragmentCaretStopSource(
-    sourceFragment,
-    rangeDelta
+  lazyTextFragmentCaretStopStore.set(
+    fragment,
+    resolveQuireLazyTextFragmentCaretStopSource(sourceFragment, rangeDelta)
   );
-  let cached: readonly QuireTextCaretStop[] | undefined;
-
-  lazyTextFragmentCaretStopStore.set(fragment, source);
-  Object.defineProperty(fragment, "caretStops", {
-    configurable: true,
-    enumerable: true,
-    get() {
-      cached ??= shiftQuireTextFragmentCaretStops(
-        source.sourceFragment.caretStops,
-        source.rangeDelta
-      );
-      return cached;
-    }
-  });
+  Object.defineProperty(fragment, "caretStops", lazyCaretStopsDescriptor);
 }
 
 /**

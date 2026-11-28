@@ -2,9 +2,12 @@ import { Node, defineSource } from "@quirekit/msfe-core";
 import { Decoration } from "@quirekit/cm-view";
 import { definitionSyntax } from "./syntax";
 import { definitionReading } from "./reading";
+import { definitionAiCapabilities } from "../ai/facts";
 
 /** Optional definition-list semantics; all descriptions remain editable CodeMirror text. */
 export const DefinitionList = Node.create({ name: "definitionList",
+  /** @returns Definition lists listed in the AI block catalog. */
+  addAiCapabilities: () => definitionAiCapabilities,
   /** @returns Native term/description grammar. */
   addMarkdownExtensions: () => definitionSyntax,
   /** @returns Semantic term/description relationships in Locked without changing input ownership. */

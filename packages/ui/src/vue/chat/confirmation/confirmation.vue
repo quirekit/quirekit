@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import type { QuireKitChatConfirmationDecision, QuireKitChatConfirmationProps, QuireKitChatConfirmationSlots } from '../../../components/chat';
 import QuireButton from '../../button/button.vue';
+import QuireIcon from '../../icon/icon.vue';
 import { vChatFocusRecovery } from '../shared/focus-recovery';
 import { useQuireKitMessages } from '../../locale-provider/context';
 
@@ -20,9 +21,9 @@ function decide(decision: QuireKitChatConfirmationDecision['decision']): void {
 </script>
 
 <template>
-  <section v-chat-focus-recovery class="qk-chat-decision qk-chat-confirmation" :data-state="state" :aria-label="title" tabindex="-1">
+  <section v-chat-focus-recovery class="qk-chat-decision qk-chat-confirmation" :data-intent="intent ?? 'permission'" :data-state="state" :aria-label="title" tabindex="-1">
     <div class="qk-chat-decision__heading">
-      <strong class="qk-chat-decision__title">{{ title }}</strong>
+      <strong class="qk-chat-decision__title"><QuireIcon v-if="intent === 'review'" name="fileCheck" :size="16" />{{ title }}</strong>
       <span class="qk-chat-decision__state" :data-state="state" role="status">{{ labels[state] }}</span>
     </div>
     <p v-if="description" class="qk-chat-decision__description">{{ description }}</p>

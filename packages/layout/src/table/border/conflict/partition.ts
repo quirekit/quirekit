@@ -11,6 +11,7 @@ import {
   collectQuireTableBorderAxisBreakpoints,
   createQuireTableBorderAxisIntervals,
   doesQuireTableBorderAxisCandidateCoverInterval,
+  groupQuireTableBorderAxisCandidatesByInterval,
   hasInteriorQuireTableBorderAxisBreakpoint
 } from "./breakpoints";
 import type { QuireTableBorderCandidate } from "../../types";
@@ -73,15 +74,18 @@ function splitBorderCandidatesAtSharedAxisBreaks(
 /**
  * Splits one collinear group when a candidate spans another endpoint.
  *
- * @param candidates - Collinear candidate group.
+ * @param group - Collinear candidate group.
  * @returns Original or atomically split candidates for the axis.
  */
 function splitBorderAxisCandidateGroup(
-  candidates: readonly QuireTableBorderAxisCandidate[]
+  group: readonly QuireTableBorderAxisCandidate[]
 ): readonly QuireTableBorderCandidate[] {
+  // Collinear edges of adjacent cells can differ by floating-point noise; one axis makes them one edge to resolve.
+  const candidates = group.map((candidate) => ({ ...candidate, axis: group[0]!.axis }));
   const breakpoints = collectQuireTableBorderAxisBreakpoints(candidates);
+  const ordered = !breakpoints.some(Number.isNaN);
   const needsSplit = candidates.some((candidate) =>
-    hasInteriorQuireTableBorderAxisBreakpoint(candidate, breakpoints)
+    hasInteriorQuireTableBorderAxisBreakpoint(candidate, breakpoints, ordered)
   );
 
   if (!needsSplit) {
@@ -89,17 +93,17 @@ function splitBorderAxisCandidateGroup(
       .sort((left, right) => left.order - right.order)
       .map((candidate) => ({
         ...candidate.candidate,
-        line: candidate.line
+        line: createQuireTableBorderAxisIntervalLine(candidate, candidate.start, candidate.end)
       }));
   }
 
-  return createQuireTableBorderAxisIntervals(breakpoints).flatMap(({ start, end }) =>
-    candidates
-      .filter((candidate) => doesQuireTableBorderAxisCandidateCoverInterval(
-        candidate,
-        start,
-        end
-      ))
+  const intervals = createQuireTableBorderAxisIntervals(breakpoints);
+  const covering = ordered
+    ? groupQuireTableBorderAxisCandidatesByInterval(candidates, intervals)
+    : intervals.map(({ start, end }) => candidates.filter((candidate) =>
+      doesQuireTableBorderAxisCandidateCoverInterval(candidate, start, end)));
+  return intervals.flatMap(({ start, end }, index) =>
+    [...covering[index]!]
       .sort((left, right) => left.order - right.order)
       .map((candidate) => createSplitBorderCandidate(candidate, start, end))
   );
@@ -141,5 +145,5 @@ function createSplitBorderCandidate(
  */
 function createBorderCandidateKey(candidate: QuireTableBorderCandidate): string {
   const line = normalizeQuireTableLineSegment(candidate.line);
-  return [line.from.x, line.from.y, line.to.x, line.to.y].join(":");
+  return [line.from.x, line.from.y, line.to.x, line.to.y].map(formatQuireTableBorderCoordinate).join(":");
 }

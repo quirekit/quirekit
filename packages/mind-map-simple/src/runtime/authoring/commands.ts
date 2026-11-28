@@ -48,5 +48,10 @@ export function createMindMapCommandHandler(context: MindMapCommandContext) {
       }));
     }
     instance.command.originAddHistory();
+    // A topic created from the keyboard or toolbar opens its text at once, so typing names it directly.
+    if ((command === "add-child" || command === "add-sibling") && node) {
+      const created = instance.renderer.activeNodeList[0];
+      if (created && created !== node) await instance.renderer.textEdit.show({ node: created });
+    }
   }
 }

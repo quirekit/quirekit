@@ -1,5 +1,6 @@
 import { Node, defineSource } from "@quirekit/msfe-core";
 import { footnoteSyntax } from "./syntax";
+import { footnoteAiCapabilities } from "../ai/facts";
 import type { FootnoteOptions } from "./types";
 import { projectFootnote } from "./projection";
 import { footnoteEvents } from "./events";
@@ -8,6 +9,8 @@ import { projectInlineFootnote } from "./inline-projection";
 
 /** Optional label-preserving footnotes with native editable definition text. */
 export const Footnotes = Node.create<FootnoteOptions>({ name: "footnotes",
+  /** @returns Footnotes listed in the AI block catalog. */
+  addAiCapabilities: () => footnoteAiCapabilities,
   /** @returns Localizable semantic labels; styling belongs to the host. */
   addOptions: () => ({ referenceLabel: number => `Footnote ${number}: go to definition`, definitionLabel: number => `Footnote ${number}: return to reference` }),
   /** @returns Source-neutral navigation, also available in read-only documents. */

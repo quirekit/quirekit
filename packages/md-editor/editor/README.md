@@ -20,7 +20,6 @@ import { createTheme, defaultBaseTokens, quireIconRegistry } from '@quirekit/ui'
 import { QuireIconProvider, QuireThemeProvider } from '@quirekit/ui/vue'
 import { MdEditor } from '@quirekit/md-editor/vue'
 import '@quirekit/unocss-preset/quirekit.css'
-import '@quirekit/ui/styles.css'
 import '@quirekit/md-editor/styles.css'
 
 const theme = createTheme({ profile: 'precision', scheme: 'light', sources: { primary: defaultBaseTokens.color.source.cobalt } })

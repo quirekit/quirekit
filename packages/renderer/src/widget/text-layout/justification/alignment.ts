@@ -2,6 +2,7 @@ import type { ShapedRunData } from "../shaping";
 import type { QuireTextLayoutOptions } from "../types";
 import type { LineRun, LineSlotRun } from "../wrap";
 import { canDistributeGrapheme, expandSlotAdvances } from "./spacing";
+import { fitPunctuationAdvances } from "../wrap/punctuation";
 import { applyAutomaticSpacing } from "../auto-spacing/boundaries";
 import type { TextSlotAlignment } from "./types";
 
@@ -30,7 +31,16 @@ export function resolveTextSlotAlignment(
     && (line.ending !== "soft-break" || options.justifySoftBreaks !== false)));
   const spacing = slot.graphemes[0]?.naturalAdvance === undefined
     ? applyAutomaticSpacing(slot.graphemes, advances) : new Map<number, number>();
-  if (expand) {
+  if (slot.punctuation) fitPunctuationAdvances(slot, advances, spacing);
+  const hanging = slot.hangingEnd !== undefined && slot.graphemes.at(-1) === slot.hangingEnd;
+  if (hanging) {
+    // Everything before a hanging mark fills the slot whatever the alignment;
+    // the mark itself stays past the end at its natural advance.
+    const body = advances.slice(0, -1);
+    const expanded = expandSlotAdvances(slot.graphemes.slice(0, -1), body, slot.slot.width, shaped, "justify");
+    body.forEach((advance, index) => { advances[index] = advance; });
+    for (const [index, delta] of expanded) spacing.set(index, (spacing.get(index) ?? 0) + delta);
+  } else if (expand) {
     const expanded = expandSlotAdvances(slot.graphemes, advances, slot.slot.width, shaped, alignment);
     for (const [index, delta] of expanded) spacing.set(index, (spacing.get(index) ?? 0) + delta);
   }

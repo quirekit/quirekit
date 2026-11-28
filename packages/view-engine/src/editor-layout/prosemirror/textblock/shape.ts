@@ -1,3 +1,6 @@
+import { readQuireFlowSlotInputs } from "./shaping/shape-options";
+import { createPlacedShapeRequestReader } from "./reflow/placement";
+import { readQuireTextblockReflowOptions } from "./shaping/shape-options";
 import { registerNativeTextblockReflow } from "./reflow/service";
 import type { ShapeTextblockFragmentsRequest, ShapeTextblockFragmentsResult } from "./shaping/types";
 export type { ShapeTextblockFragmentsRequest, ShapeTextblockFragmentsResult } from "./shaping/types";
@@ -138,13 +141,7 @@ export function shapeTextblockFragments(
     const convergence = convergeQuireTextblockFlowShape({
       baselineFragments,
       maxPasses: maxTextblockFlowExclusionPasses,
-      resolveSlots: (fragments) => resolveQuireTextblockFlowSlots({
-        fragments,
-        sourceAnchors: request.sourceAnchors,
-        sourceCapabilities: request.sourceCapabilities,
-        width,
-        lineHeight: request.metrics.lineHeight
-      }),
+      resolveSlots: (fragments) => resolveQuireTextblockFlowSlots(readQuireFlowSlotInputs(request, fragments)),
       shape: (flowSlots) => {
         if (flowSlots === undefined) {
           return baselineFragments;
@@ -263,17 +260,19 @@ export function createTextblockFlowReflow(
   source: ShapeTextblockFragmentsRequest
 ): QuireBlockTextFlowReflow {
   // The source may outlive its build; later reflow must not write its old trace.
-  const request = { ...source, options: { ...source.options, trace: undefined } };
+  const readRequest = createPlacedShapeRequestReader({ ...source, options: readQuireTextblockReflowOptions(source.options) });
   return registerNativeTextblockReflow({
-    lineHeight: request.metrics.lineHeight,
+    lineHeight: source.metrics.lineHeight,
     /**
      * Reshapes this source textblock against sibling-flow slots.
      *
      * @param lineSlots - Exact physical slots for affected visual rows.
      * @param slotSignature - Stable geometry signature for cache identity.
+     * @param placement - Current document placement of the textblock.
      * @returns Text fragments and exclusions resolved from their anchor topology.
      */
-    reflow(lineSlots, slotSignature) {
+    reflow(lineSlots, slotSignature, placement) {
+      const request = readRequest(placement);
       const textFragments = reflowTextblockFragmentsAgainstFlowSlots(
         request,
         lineSlots,
@@ -288,9 +287,11 @@ export function createTextblockFlowReflow(
      * Reshapes evaluated inline fields with their occurrence-specific advances.
      *
      * @param replacements - Measured extents keyed by logical source anchor id.
+     * @param placement - Current document placement of the textblock.
      * @returns Fresh runs and fragments in textblock-local coordinates.
      */
-    reflowInlineReplacements(replacements) {
+    reflowInlineReplacements(replacements, placement) {
+      const request = readRequest(placement);
       const textRuns = replaceInlineOccurrenceExtents(request.runs, replacements);
       const occurrenceRequest: ShapeTextblockFragmentsRequest = {
         ...request,
@@ -355,13 +356,7 @@ function resolveBlockFlowExclusions(
   request: ShapeTextblockFragmentsRequest,
   fragments: readonly QuireTextFragment[]
 ): readonly QuireBlockFlowExclusion[] {
-  return resolveQuireTextblockFlowExclusions({
-    fragments,
-    sourceAnchors: request.sourceAnchors,
-    sourceCapabilities: request.sourceCapabilities,
-    width: request.options.width,
-    lineHeight: request.metrics.lineHeight
-  }).map((exclusion) => ({
+  return resolveQuireTextblockFlowExclusions(readQuireFlowSlotInputs(request, fragments)).map((exclusion) => ({
     sourceAnchorId: exclusion.participant.sourceAnchorId,
     objectId: exclusion.participant.objectId,
     rect: exclusion.rect,
@@ -457,7 +452,7 @@ function layoutTextblockFragments(
       offset: (request.tabs.offset ?? 0) + (request.baseDirection === "rtl"
         ? options.width - geometry.x - geometry.width : geometry.x)
     },
-    justifySoftBreaks: options.paragraphStyleContext?.justifySoftBreaks ?? true,
+    justifySoftBreaks: options.justifySoftBreaks ?? true,
     ...(resolvedLineSlots === undefined ? {} : { lineSlots: resolvedLineSlots })
   });
 }
@@ -480,7 +475,7 @@ function createTextblockShapeRunSignature(
   return `${createQuireTextblockTailRunSignature(
     run,
     request.baseDirection
-  )}\u0006${request.alignment ?? "start"}\u0006${request.options.paragraphStyleContext?.justifySoftBreaks ?? true}\u0006${request.avoidPunctuationBreaks !== false}:${JSON.stringify(request.autoSpacing)}\u0006${JSON.stringify(request.metrics)}\u0006${geometry.signature}${markerSignature}`;
+  )}\u0006${request.alignment ?? "start"}\u0006${request.options.justifySoftBreaks ?? true}\u0006${request.avoidPunctuationBreaks !== false}:${JSON.stringify(request.autoSpacing)}:${JSON.stringify(request.lineFit)}\u0006${JSON.stringify(request.metrics)}\u0006${geometry.signature}${markerSignature}`;
 }
 
 /**
@@ -513,7 +508,8 @@ function tryReuseRetainedTextblockTailShape(input: {
           runSignature: input.runSignature,
           metrics: input.request.metrics,
           baseDirection: input.request.baseDirection,
-          avoidPunctuationBreaks: input.request.avoidPunctuationBreaks, autoSpacing: input.request.autoSpacing,
+          avoidPunctuationBreaks: input.request.avoidPunctuationBreaks, autoSpacing: input.request.autoSpacing, lineFit: input.request.lineFit,
+          fontLineExtents: input.request.fontLineExtents,
           contentStart: input.request.contentStart,
           dirtyTextEdit: resolveTextblockDirtyTextEdit(
             input.request.options.layoutDirtyRange,
@@ -572,7 +568,7 @@ function createTextblockShapeCacheVariant(
   localVariant?: string
 ): string {
   const compatibilityVariant = request.alignment === "justify"
-    ? `\u0000justify:${request.options.paragraphStyleContext?.justifySoftBreaks ?? true}`
+    ? `\u0000justify:${request.options.justifySoftBreaks ?? true}`
     : "";
   // Inline objects may report their extent after the node exists (prepared graphics),
   // so their resolved extents are part of the shape identity, not only the node.
@@ -586,7 +582,7 @@ function createTextblockShapeCacheVariant(
   const metricVariant = request.lineMetricContributions === undefined && request.finalLineMetricContribution === undefined
     ? "" : `\u0000metrics:${JSON.stringify(request.lineMetricContributions ?? null)}:${JSON.stringify(request.finalLineMetricContribution ?? null)}`;
   const markerVariant = request.wordNumberingMarker === undefined ? "" : `\u0000marker:${resolveShapeIndentationGeometry(request).signature}`;
-  const measurementVariant = `${request.cacheVariant ?? "default"}\u0000punctuation:${request.avoidPunctuationBreaks !== false}:${JSON.stringify(request.autoSpacing)}${tabVariant}${compatibilityVariant}${metricVariant}${markerVariant}${replacementVariant ? `\u0000inline:${replacementVariant}` : ""}`;
+  const measurementVariant = `${request.cacheVariant ?? "default"}\u0000punctuation:${request.avoidPunctuationBreaks !== false}:${JSON.stringify(request.autoSpacing)}:${JSON.stringify(request.lineFit)}${tabVariant}${compatibilityVariant}${metricVariant}${markerVariant}${replacementVariant ? `\u0000inline:${replacementVariant}` : ""}`;
   return localVariant === undefined
     ? measurementVariant
     : `${measurementVariant}\u0000${localVariant}`;

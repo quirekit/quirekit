@@ -4,5 +4,5 @@ export type TextPanelMessage = UnderlineStyle
   | "title" | "fonts" | "eastAsia" | "latin" | "size" | "color" | "automatic" | "mixed" | "highlight" | "noColor"
   | "formatting" | "bold" | "italic" | "strike" | "doubleStrike" | "superscript" | "subscript"
   | "underline" | "underlineColor" | "emphasis" | "dot" | "underDot" | "circle" | "comma"
-  | "scale" | "restoreScale" | "scaleDescription"
+  | "scale" | "restoreScale" | "scaleDescription" | "position" | "restorePosition" | "positionDescription"
   | "effects" | "allCaps" | "smallCaps" | "spacing" | "unit" | "outline" | "shadow" | "emboss" | "imprint" | "hidden" | "hiddenDescription";

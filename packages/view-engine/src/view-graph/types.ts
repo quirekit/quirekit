@@ -476,6 +476,8 @@ export interface QuireViewObjectInteractionHit extends QuireViewInteractionHitBa
   readonly kind: "object";
   /** Stable object id. */
   readonly objectId: string;
+  /** Semantic role declared by the object's owner; a `text` object reads and selects as text. */
+  readonly role?: NonNullable<QuireLayoutRegion["semantics"]>["role"] | undefined;
 }
 
 /** Interaction hit that resolves to an image, video, or media body. */

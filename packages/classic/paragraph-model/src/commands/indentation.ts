@@ -1,6 +1,7 @@
 import type { CommandSpec, CommandProps } from "@quirekit/core";
 import {
   defaultWordParagraphCharacterPitchTwips,
+  normalizeWordParagraphFormatting,
   resolveWordParagraphFormatting
 } from "../model";
 import { collectSelectedWordParagraphs } from "../selection/collect";
@@ -68,13 +69,13 @@ export function createAdjustWordParagraphIndentationCommand(
       } as const;
       context.tr.setNodeMarkup(target.position, undefined, {
         ...target.node.attrs,
-        wordParagraph: {
+        wordParagraph: normalizeWordParagraphFormatting({
           ...formatting,
           indentation: {
             ...formatting.indentation,
             start: nextStart
           }
-        }
+        })
       });
       changed = true;
     }
@@ -109,10 +110,10 @@ function setIndentation(
     if (JSON.stringify(formatting.indentation) === targetSignature) continue;
     context.tr.setNodeMarkup(target.position, undefined, {
       ...target.node.attrs,
-      wordParagraph: {
+      wordParagraph: normalizeWordParagraphFormatting({
         ...formatting,
         indentation: options.indentation
-      }
+      })
     });
     changed = true;
   }

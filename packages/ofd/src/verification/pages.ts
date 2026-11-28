@@ -23,6 +23,7 @@ export function collectOFDPageLocations(
   issues: OFDPackageVerificationIssue[]
 ): readonly string[] {
   const pages = getOFDPackageXmlChild(document, "Pages");
+
   if (!pages) {
     issues.push({
       code: "required-entry-missing",
@@ -31,9 +32,12 @@ export function collectOFDPageLocations(
     });
     return [];
   }
+
   const paths: string[] = [];
+
   for (const page of getOFDPackageXmlChildren(pages, "Page")) {
     const location = getOFDPackageXmlAttribute(page, "BaseLoc");
+
     if (!location) {
       issues.push({
         code: "location-invalid",
@@ -42,6 +46,7 @@ export function collectOFDPageLocations(
       });
       continue;
     }
+
     const path = requireOFDPackageLocation(
       documentEntry.path,
       location,
@@ -49,7 +54,10 @@ export function collectOFDPageLocations(
       issues,
       "Page BaseLoc"
     );
-    if (path) paths.push(path);
+
+    if (path) {
+      paths.push(path);
+    }
   }
   if (paths.length === 0) {
     issues.push({

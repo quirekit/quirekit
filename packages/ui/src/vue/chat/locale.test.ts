@@ -38,11 +38,11 @@ it('renders composer, message and part chrome in English', async () => {
   expect(host.querySelector('[data-mode="submit"]')?.getAttribute('aria-label')).toBe('Send');
   expect(host.textContent).toContain('Reasoning');
   expect(host.textContent).toContain('Running');
-  expect(host.textContent).toContain('No Markdown renderer configured');
+  expect(host.querySelector('[data-part-id="p"] .qk-chat-part__text')?.textContent).toBe('# Title');
   expect(host.textContent).toContain('Generation stopped');
   expect(host.textContent).toContain('1 / 2');
   expect(host.querySelector('[data-action-id="previous"]')?.getAttribute('aria-label')).toBe('Previous version');
-  expect(host.querySelector('[data-action-id="copy"]')?.getAttribute('aria-label')).toBe('Copy reply');
+  expect(host.querySelector('[data-action-id="copy"]')?.getAttribute('aria-label')).toBe('Copy message');
   expect(host.querySelector('[data-action-id="more"]')?.getAttribute('aria-label')).toBe('More actions');
   expect(host.textContent).not.toMatch(han);
 });

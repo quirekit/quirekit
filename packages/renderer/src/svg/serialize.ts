@@ -29,6 +29,7 @@ import {
 } from "./format";
 import { formatSvgImageTransform } from "./image-transform";
 import { formatSvgAffineTransform } from "./affine-transform";
+import { emboldenSvgDisplayList } from "./synthetic-bold";
 
 /**
  * Serializes a renderer-agnostic display list into deterministic SVG markup.
@@ -40,7 +41,8 @@ export function serializeSvgDisplayListToSvg(
   options: SvgSerializeOptions
 ): string {
   const bounds = options.displayList.bounds;
-  const displayList = filterSvgSvgDisplayList(options.displayList, options.viewportRect);
+  const visible = filterSvgSvgDisplayList(options.displayList, options.viewportRect);
+  const displayList = options.syntheticBold === undefined ? visible : emboldenSvgDisplayList(visible, options.syntheticBold);
   const lines = [
     `<svg xmlns="${svgNamespace}" viewBox="${formatSvgRect(bounds)}" width="${formatSvgNumber(bounds.width)}" height="${formatSvgNumber(bounds.height)}" preserveAspectRatio="none">`,
     ...displayList.commands.flatMap((command) => serializeDisplayCommand(command, 2)),
@@ -201,6 +203,9 @@ function serializePathCommand(command: QuirePathCommand): string {
     `fill="${escapeSvgAttribute(command.fillStyle ?? "none")}"`
   ];
 
+  if (command.lineCap !== undefined) attributes.push(`stroke-linecap="${command.lineCap}"`);
+  if (command.lineJoin !== undefined) attributes.push(`stroke-linejoin="${command.lineJoin}"`);
+  if (command.miterLimit !== undefined) attributes.push(`stroke-miterlimit="${formatSvgNumber(command.miterLimit)}"`);
   if (command.strokeStyle !== undefined) {
     attributes.push(`stroke="${escapeSvgAttribute(command.strokeStyle)}"`);
   }

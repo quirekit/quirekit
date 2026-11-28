@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, shallowReactive, toRef } from "vue";
-import { QuireIconProvider } from "@quirekit/ui/vue";
+import { computed, ref, shallowReactive, toRef, watch } from "vue";
+import { QuireIconProvider, QuireToolbar } from "@quirekit/ui/vue";
 import type { QuireKitToolbarExecuteEvent, QuireKitToolbarOpenChangeEvent } from "@quirekit/ui";
 import type { ClassicEditorRibbonTabContribution, ClassicEditorToolbarContributionFactory } from "@classic/types";
 import { classicEditorIconRegistry } from "../../icons";
@@ -14,6 +14,10 @@ import {
   type ClassicToolbarFeature
 } from "../contribution/toolbar";
 import ClassicToolbarTab from "../contribution/toolbar/tab.vue";
+import ClassicMobileEditBar from "../mobile/edit-bar/edit-bar.vue";
+import { classicEditBarPanelGroups } from "../mobile/edit-bar/entries";
+import { createClassicToolbarConfiguration } from "../contribution/toolbar/configuration";
+import { classicToolbarRenderers } from "../contribution/toolbar/renderers";
 import { collectClassicToolbarLocalPaths, hasExpandedClassicToolbarEntries } from "../contribution/toolbar/projection/open";
 import type { ClassicToolbarEntryMeta } from "../contribution/toolbar/types";
 
@@ -29,6 +33,10 @@ interface ClassicEditorRibbonProps {
   readonly commandBarGroups: readonly ResolvedClassicEditorCommandBarGroup[];
   /** DOM id controlled by task tabs. */
   readonly commandPanelId: string;
+  /** Bottom host of the compact layout, which presents the ribbon as an edit bar. */
+  readonly mobileHost?: HTMLElement | null | undefined;
+  /** Top-bar host of the compact layout for the undo and redo controls. */
+  readonly mobileHistoryHost?: HTMLElement | null | undefined;
 }
 
 const props = defineProps<ClassicEditorRibbonProps>();
@@ -37,15 +45,28 @@ const features = shallowReactive(new Map<string, ClassicToolbarFeature>());
 const menus = shallowReactive(new Map<string, ClassicEditorOverlayController>());
 const openEntries = shallowReactive(new Map<string, ReadonlySet<string>>());
 const adapter = computed(() => ({ model: props.model, features, menus }));
+/** Shared by every tab without groups, so their panels keep one input identity. */
+const noGroups: readonly ResolvedClassicEditorCommandBarGroup[] = Object.freeze([]);
 const factoryIds = new WeakMap<ClassicEditorToolbarContributionFactory, number>();
 let nextFactoryId = 0;
 const factories = computed(() => props.commandBarGroups.flatMap(group => group.items.flatMap(item => {
   if (item.kind !== "ribbon-widget" || !item.toolbar) return [];
   let identity = factoryIds.get(item.toolbar);
   if (identity === undefined) { identity = ++nextFactoryId; factoryIds.set(item.toolbar, identity); }
-  return [{ key: `${group.id}/${item.id}`, tabId: group.tabId, renderKey: `${group.id}/${item.id}:${identity}`, factory: item.toolbar }];
+  return [{ key: `${group.id}/${item.id}`, tabId: group.tabId, groupId: group.id, renderKey: `${group.id}/${item.id}:${identity}`, factory: item.toolbar }];
 })));
 const menuGroups = computed(() => props.commandBarGroups.filter(isClassicToolbarMenu));
+// The compact edit bar replaces the ribbon; feature producers follow its open panel instead of the tab.
+const mobilePanel = ref<string | null>(null);
+watch(() => props.model.compact, () => { mobilePanel.value = null; });
+const mobileGroups = computed(() => new Set(mobilePanel.value === null ? [] : classicEditBarPanelGroups(mobilePanel.value, props.commandBarGroups).map(group => group.id)));
+// Undo and redo sit in the compact top bar, projected through the same ribbon adapter.
+const historyItems = computed(() => props.model.compact
+  ? createClassicToolbarConfiguration(classicEditBarPanelGroups("history", props.commandBarGroups), adapter.value) : []);
+/** @param feature - Retained producer placement. @returns Whether its controls are currently presented. */
+function featureActive(feature: { readonly tabId: string; readonly groupId: string }): boolean {
+  return props.model.compact ? mobileGroups.value.has(feature.groupId) : !!props.model.options.ribbon && feature.tabId === props.activeTab;
+}
 const groupsByTab = computed(() => {
   const tabs = new Map<string, ResolvedClassicEditorCommandBarGroup[]>();
   for (const group of props.commandBarGroups) {
@@ -115,13 +136,13 @@ function tabIsOpen(tabId: string): boolean { return factories.value.some(feature
   <template v-if="model.context">
     <ClassicToolbarProducer v-for="feature in factories" :key="feature.renderKey"
       :feature-key="feature.key" :factory="feature.factory" :context="model.context"
-      :active="!!model.options.ribbon && feature.tabId === activeTab" :open="featureIsOpen(feature.key)"
+      :active="featureActive(feature)" :open="featureIsOpen(feature.key)" :touch="!!model.compact"
       @configuration="updateFeature" @release="releaseFeature" />
   </template>
   <ClassicToolbarMenuOwner v-for="group in menuGroups" :key="group.id" :group-id="group.id" :model="model"
     @register="registerMenu" @release="releaseMenu" />
   <section
-    v-show="model.options.ribbon"
+    v-show="model.options.ribbon && !model.compact"
     :id="commandPanelId"
     class="qk-classic-editor__ribbon"
     data-command-renderer="legacy"
@@ -135,12 +156,20 @@ function tabIsOpen(tabId: string): boolean { return factories.value.some(feature
         :key="tab.id"
         role="tabpanel"
       >
-        <ClassicToolbarTab :label="text(tab.label)" :groups="groupsByTab.get(tab.id) ?? []"
-          :active="!!model.options.ribbon && activeTab === tab.id" :open="tabIsOpen(tab.id)" :adapter="adapter"
+        <ClassicToolbarTab :label="text(tab.label)" :groups="groupsByTab.get(tab.id) ?? noGroups"
+          :active="!!model.options.ribbon && !model.compact && activeTab === tab.id" :open="tabIsOpen(tab.id)" :adapter="adapter"
           :overflow="model.compact ? 'collapse' : model.options.ribbonOverflow" :mobile="model.compact"
           @execute="execute" @open-change="openChange" />
       </div>
     </div>
   </section>
+  <Teleport v-if="model.compact && mobileHistoryHost && historyItems.length > 0" :to="mobileHistoryHost">
+    <QuireToolbar :label="message('history')" mode="mobile" variant="plain" overflow="visible" :items="historyItems"
+      :renderers="classicToolbarRenderers" :context="adapter" @execute="execute" @open-change="openChange" />
+  </Teleport>
+  <Teleport v-if="model.compact && mobileHost" :to="mobileHost">
+    <ClassicMobileEditBar v-model:panel="mobilePanel" :model="model" :tabs="ribbonTabs" :groups="commandBarGroups" :adapter="adapter"
+      @execute="execute" @open-change="openChange" />
+  </Teleport>
   </QuireIconProvider>
 </template>

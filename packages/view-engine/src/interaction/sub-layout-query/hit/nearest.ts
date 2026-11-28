@@ -13,6 +13,7 @@ import {
 import type { QuireNearestSubLayoutCaretMatch } from "../types";
 import { iterateQuireSubLayoutQueryProductSets } from "../product-sets";
 import { buildQuireSubLayoutPositionHit } from "./result";
+import { toQuireDocumentRect, toQuireProductPoint } from "@quirekit/layout/writing-mode";
 
 /**
  * Resolves the nearest retained sub-layout caret outside exact target geometry.
@@ -45,14 +46,14 @@ export function hitTestNearestQuireSubLayoutCaret(
 export function buildQuireNearestSubLayoutCaretHit(
   match: QuireNearestSubLayoutCaretMatch
 ): QuirePositionHitTestResult {
-  const { rect } = match.stop;
+  const rect = toQuireDocumentRect(match.stop, match.stop.rect);
   const targetMatch = findBestQuireSubLayoutHitTargetFromProducts(
     [match.products],
     { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 },
     match.stop
   );
   return buildQuireSubLayoutPositionHit({
-    ...match.stop,
+    ...match.stop, rect,
     viewRegion: match.stop.queryOwner?.region
   }, targetMatch?.target);
 }
@@ -81,7 +82,7 @@ function findNearestQuireSubLayoutCaret(
         ...stop.rect,
         y: lineRect.y,
         height: lineRect.height
-      }, point);
+      }, toQuireProductPoint(stop, point));
 
       if (distance < nearestDistance) {
         nearest = { products, stop };

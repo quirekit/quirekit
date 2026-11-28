@@ -121,6 +121,8 @@ export interface QuireAiSourceDocument {
   readonly language: "markdown";
   /** @returns Current LF text. */
   text(): string;
+  /** @param from - Source start. @param to - Exclusive end. @returns A bounded slice without serializing the document. */
+  slice?(from: number, to: number): string;
   /** @returns Revision token that changes with every text change. */
   revision(): string;
   /** @returns Whether the editor is alive. */

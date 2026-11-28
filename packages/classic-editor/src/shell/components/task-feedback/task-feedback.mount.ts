@@ -2,7 +2,6 @@
 
 import { nextTick } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { classicEditorDocumentServiceReportEvent } from "@classic/service";
 import type { MountedTaskFeedbackFixture } from "./mount-fixture";
 import { mountTaskFeedbackFixture } from "./mount-fixture";
 
@@ -28,14 +27,14 @@ describe("Classic task feedback mount", () => {
     });
     await nextTick();
 
-    expect(fixture.host.querySelector(".qk-toast")).toBeNull();
+    expect(fixture.host.querySelector("[data-qk-task-feedback]")).toBeNull();
     expect(fixture.instance.tasks.update(handle, { phase: "inserted" })).toBe(true);
     await nextTick();
-    expect(fixture.host.querySelector(".qk-toast")).toBeNull();
+    expect(fixture.host.querySelector("[data-qk-task-feedback]")).toBeNull();
     expect(fixture.instance.tasks.snapshot.tasks).toHaveLength(0);
   });
 
-  it("projects retryable errors through the public Toast in English", async () => {
+  it("projects retryable errors through the inline with localized recovery", async () => {
     const fixture = await mountFixture({ locale: "en", backend: "svg" });
     const retry = vi.fn();
     const handle = fixture.instance.tasks.startTask({
@@ -50,17 +49,18 @@ describe("Classic task feedback mount", () => {
     });
 
     await vi.waitFor(() => {
-      const toast = fixture.host.querySelector<HTMLElement>(".qk-toast");
-      expect(toast?.textContent).toContain("Quarterly import");
-      expect(toast?.textContent).toContain("IMPORT_FAILED");
+      const notice = fixture.host.querySelector<HTMLElement>("[data-qk-task-feedback]");
+      expect(notice?.textContent).toContain("Quarterly import");
+      expect(notice?.textContent).toContain("Not completed");
+      expect(notice?.textContent).not.toContain("IMPORT_FAILED");
     });
-    const toast = fixture.host.querySelector<HTMLElement>(".qk-toast");
-    clickButton(toast, "Retry");
+    const notice = fixture.host.querySelector<HTMLElement>("[data-qk-task-feedback]");
+    clickButton(notice, "Retry");
     expect(retry).toHaveBeenCalledOnce();
     expect(fixture.instance.tasks.snapshot.tasks[0]?.attempt).toBe(1);
   });
 
-  it("isolates public error Toasts across two editor roots", async () => {
+  it("isolates unresolved tasks across two editor roots", async () => {
     const first = await mountFixture();
     const second = await mountFixture({ locale: "en", backend: "svg" });
     const firstHandle = first.instance.tasks.startTask({
@@ -83,37 +83,26 @@ describe("Classic task feedback mount", () => {
     });
 
     await vi.waitFor(() => {
-      expect(first.host.querySelector(".qk-toast")?.textContent).toContain("导出");
-      expect(second.host.querySelector(".qk-toast")?.textContent).toContain("Import");
+      expect(first.host.querySelector("[data-qk-task-feedback]")?.textContent).toContain("导出");
+      expect(second.host.querySelector("[data-qk-task-feedback]")?.textContent).toContain("Import");
     });
     expect(first.host.textContent).not.toContain("IMPORT_FAILED");
     expect(second.host.textContent).not.toContain("EXPORT_FAILED");
   });
 
-  it("keeps ordinary success details collapsed and neutrally named", async () => {
+  it("reveals the next unresolved task after closing one notice", async () => {
     const fixture = await mountFixture();
-    const root = fixture.host.parentElement;
-    root?.dispatchEvent(new CustomEvent(classicEditorDocumentServiceReportEvent, {
-      detail: {
-        operation: "import",
-        serviceId: "docx",
-        fileName: "document.docx",
-        warnings: [],
-        diagnostics: [{
-          code: "last-rendered-page-break-preserved",
-          message: "Source fallback.",
-          severity: "info",
-          disposition: "preserved"
-        }]
-      }
-    }));
+    for (const label of ["First upload", "Second upload"]) {
+      const handle = fixture.instance.tasks.startTask({ taskId: label, kind: "upload", phase: "processing", label });
+      fixture.instance.tasks.update(handle, { phase: "error" });
+    }
     await nextTick();
-
-    const details = fixture.host.querySelector<HTMLDetailsElement>("details");
-    expect(details?.open).toBe(false);
-    expect(details?.querySelector("summary")?.textContent?.trim())
-      .toBe("查看详情");
-    expect(fixture.host.querySelector("strong")?.textContent).toBe("导入完成");
+    const notice = fixture.host.querySelector("[data-qk-task-feedback]");
+    expect(notice?.textContent).toContain("First upload");
+    expect(fixture.host.querySelectorAll("[data-qk-task-feedback]")).toHaveLength(1);
+    notice?.querySelector<HTMLButtonElement>('button[aria-label="关闭"]')?.click();
+    await nextTick();
+    expect(fixture.host.querySelector("[data-qk-task-feedback]")?.textContent).toContain("Second upload");
   });
 });
 

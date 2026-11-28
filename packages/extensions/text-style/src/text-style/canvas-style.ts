@@ -1,4 +1,5 @@
 import { readTextScale } from "../text-scale/value";
+import { readTextPosition } from "../text-position/value";
 import type { QuireMarkCanvasStyle } from "@quirekit/core";
 import type { Mark } from "@quirekit/pm";
 import { isTextStyleEmphasisMark } from "../style-attributes";
@@ -23,6 +24,8 @@ export function resolveTextStyleCanvasStyle(mark: Mark): QuireMarkCanvasStyle | 
   if (typeof mark.attrs.characterGrid === "boolean") style.characterGrid = mark.attrs.characterGrid;
   const textScale = readTextScale(mark.attrs);
   if (textScale !== undefined) style.horizontalScale = textScale / 100;
+  const position = readTextPosition(mark.attrs);
+  if (position !== undefined) style.baselineOffset = `${position}pt`;
   const bold = mark.attrs.bold;
   const italic = mark.attrs.italic;
   const allCaps = mark.attrs.allCaps;

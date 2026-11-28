@@ -1,10 +1,6 @@
 import { ofdXmlElement, type OFDXmlElement } from "../xml";
 import { compileOFDGraphic } from "./graphics";
-import type {
-  OFDAssignedDocument,
-  OFDAssignedPageBlock,
-  OFDAssignedPageBlockChild
-} from "./types";
+import type { OFDAssignedDocument, OFDAssignedPageBlock, OFDAssignedPageBlockChild } from "./types";
 
 /**
  * Compiles one nested page block and preserves its child paint order.
@@ -20,7 +16,7 @@ export function compileOFDPageBlock(
   return ofdXmlElement(
     "ofd:PageBlock",
     { ID: block.id },
-    block.children.map((child) => compileOFDPageBlockChild(child, document))
+    block.children.map(child => compileOFDPageBlockChild(child, document))
   );
 }
 

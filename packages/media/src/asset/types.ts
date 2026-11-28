@@ -1,5 +1,8 @@
-/** Media families represented by the first portable asset contract. */
-export type QuireMediaAssetKind = "image";
+/**
+ * Media families of portable assets: `image` renders as a picture; `file` is
+ * opaque bytes of any MIME type, such as a source package's embedded font.
+ */
+export type QuireMediaAssetKind = "image" | "file";
 
 /** Stable reference to portable bytes registered with a host media repository. */
 export interface QuireAssetMediaReference {

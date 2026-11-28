@@ -1,8 +1,10 @@
+import type { TextSortKeyType, TextSortOrder, TextSortValue } from "@quirekit/extension-authoring";
+
 /** How a sort key is read from text, as Word's Sort dialog "Type". */
-export type WordSortKeyType = "text" | "number" | "date";
+export type WordSortKeyType = TextSortKeyType;
 
 /** Sort direction. */
-export type WordSortOrder = "ascending" | "descending";
+export type WordSortOrder = TextSortOrder;
 
 /** One sort key. */
 export interface WordSortKey {
@@ -15,7 +17,7 @@ export interface WordSortKey {
 }
 
 /** A parsed key value; null when the text holds no value of the key type. */
-export type WordSortValue = string | number | null;
+export type WordSortValue = TextSortValue;
 
 /** Request to sort the rows of one Word table. */
 export interface SortWordTableRowsOptions {

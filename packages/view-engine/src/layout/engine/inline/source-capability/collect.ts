@@ -1,4 +1,5 @@
 import type { QuireLayoutBox } from "../../types";
+import { visitQuireContributingChildBoxes } from "../../child-contributors";
 import { createQuireInlineSourceCapabilitySignature } from "@quirekit/layout/inline";
 import type { QuireInlineSourceCapabilitySidecar } from "./types";
 
@@ -41,9 +42,7 @@ function collectBoxSidecars(
     }
   }
 
-  for (const child of readChildren(box)) {
-    collectBoxSidecars(child, sidecars);
-  }
+  visitQuireContributingChildBoxes(box, (child) => collectBoxSidecars(child, sidecars));
 }
 
 /**
@@ -72,14 +71,4 @@ function appendSidecar(
       `Source anchor "${sidecar.sourceAnchorId}" has conflicting View capability sidecars.`
     );
   }
-}
-
-/**
- * Reads regular child boxes without widening the layout-box contract.
- *
- * @param box - Layout box to inspect.
- * @returns Regular child boxes, or an empty list for a leaf.
- */
-function readChildren(box: QuireLayoutBox): readonly QuireLayoutBox[] {
-  return "children" in box && Array.isArray(box.children) ? box.children : [];
 }

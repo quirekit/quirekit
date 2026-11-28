@@ -8,8 +8,13 @@ import type {
 } from "../../../../sub-layout";
 import type { QuireLayoutTranslation } from "../../types";
 import { translateQuireHitArea } from "@quirekit/renderer";
+import { translateQuireWritingModeProduct } from "@quirekit/layout/writing-mode";
 import { translateQuireRect } from "../rect";
 import { translateQuireLayoutQueryProductOwner } from "./owner";
+import {
+  createQuireSubLayoutQueryProductsWithLazyCarets,
+  readQuireSubLayoutQueryPositionRange
+} from "../../../../sub-layout/lazy-products";
 
 /**
  * Translates all retained query products from one sub-layout result.
@@ -22,20 +27,22 @@ export function translateQuireSubLayoutQueryProducts(
   products: QuireSubLayoutQueryProducts,
   projection: QuireLayoutTranslation
 ): QuireSubLayoutQueryProducts {
-  return {
+  // Caret products translate on first query, so paginating a table does not expand every cell's.
+  return createQuireSubLayoutQueryProductsWithLazyCarets({
     selectionRects: products.selectionRects.map((rect) =>
-      translateQuireSubLayoutSelectionRect(rect, projection)
-    ),
-    caretStops: products.caretStops.map((stop) =>
-      translateQuireSubLayoutCaretStop(stop, projection)
+      translateQuireWritingModeProduct(translateQuireSubLayoutSelectionRect(rect, projection), projection.dx, projection.dy)
     ),
     hitTargets: products.hitTargets.map((target) =>
-      translateQuireSubLayoutHitTarget(target, projection)
+      translateQuireWritingModeProduct(translateQuireSubLayoutHitTarget(target, projection), projection.dx, projection.dy)
+    )
+  }, () => ({
+    caretStops: products.caretStops.map((stop) =>
+      translateQuireWritingModeProduct(translateQuireSubLayoutCaretStop(stop, projection), projection.dx, projection.dy)
     ),
     inputAnchors: products.inputAnchors.map((anchor) =>
-      translateQuireSubLayoutInputAnchor(anchor, projection)
+      translateQuireWritingModeProduct(translateQuireSubLayoutInputAnchor(anchor, projection), projection.dx, projection.dy)
     )
-  };
+  }), readQuireSubLayoutQueryPositionRange(products));
 }
 
 /**
@@ -68,14 +75,7 @@ function translateQuireSubLayoutSelectionRect(
   return {
     ...rect,
     rect: translateQuireRect(rect.rect, projection),
-    ...(rect.queryOwner === undefined
-      ? {}
-      : {
-          queryOwner: translateQuireLayoutQueryProductOwner(
-            rect.queryOwner,
-            projection
-          )
-        })
+    ...(rect.queryOwner === undefined ? {} : { queryOwner: translateQuireLayoutQueryProductOwner(rect.queryOwner, projection) })
   };
 }
 
@@ -96,14 +96,7 @@ function translateQuireSubLayoutCaretStop(
     ...(stop.lineBaseline === undefined
       ? {}
       : { lineBaseline: stop.lineBaseline + projection.dy }),
-    ...(stop.queryOwner === undefined
-      ? {}
-      : {
-          queryOwner: translateQuireLayoutQueryProductOwner(
-            stop.queryOwner,
-            projection
-          )
-        })
+    ...(stop.queryOwner === undefined ? {} : { queryOwner: translateQuireLayoutQueryProductOwner(stop.queryOwner, projection) })
   };
 }
 
@@ -130,14 +123,7 @@ function translateQuireSubLayoutHitTarget(
             projection.dy
           )
         }),
-    ...(target.queryOwner === undefined
-      ? {}
-      : {
-          queryOwner: translateQuireLayoutQueryProductOwner(
-            target.queryOwner,
-            projection
-          )
-        })
+    ...(target.queryOwner === undefined ? {} : { queryOwner: translateQuireLayoutQueryProductOwner(target.queryOwner, projection) })
   };
 }
 
@@ -155,14 +141,7 @@ function translateQuireSubLayoutInputAnchor(
   return {
     ...anchor,
     rect: translateQuireRect(anchor.rect, projection),
-    ...(anchor.queryOwner === undefined
-      ? {}
-      : {
-          queryOwner: translateQuireLayoutQueryProductOwner(
-            anchor.queryOwner,
-            projection
-          )
-        })
+    ...(anchor.queryOwner === undefined ? {} : { queryOwner: translateQuireLayoutQueryProductOwner(anchor.queryOwner, projection) })
   };
 }
 

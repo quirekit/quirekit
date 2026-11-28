@@ -1,0 +1,29 @@
+import type { ChartPreview } from "@quirekit/chart";
+import type { EChartsCoreOption } from "echarts/core";
+import { compileChartPresentation } from "../presentation";
+import { compileCartesianPreview } from "./cartesian";
+import { compileHierarchyPreview } from "./hierarchy";
+import { compileCircularPreview, compileRadarPreview } from "./radial";
+import { compileBoxPreview, compileHeatmapPreview, compileStockPreview } from "./statistical";
+import { compileWaterfallPreview } from "./waterfall";
+
+/**
+ * Compiles the bounded, renderer-neutral cache projection into static primitives.
+ * @param preview - Read-only original chart data.
+ * @param fontFamily - Host-resolved document typography.
+ * @returns Complete chart options owned by the adapter.
+ */
+export function compileChartPreviewOption(preview: ChartPreview, fontFamily: string): EChartsCoreOption {
+  const presentation = compileChartPresentation(preview, fontFamily);
+  const plot = preview.plot;
+  switch (plot.kind) {
+    case "cartesian": return { ...presentation, ...compileCartesianPreview(preview, plot) };
+    case "pie": case "doughnut": return { ...presentation, ...compileCircularPreview(preview, plot) };
+    case "radar": return { ...presentation, ...compileRadarPreview(preview, plot) };
+    case "stock": return { ...presentation, ...compileStockPreview(preview, plot) };
+    case "heatmap": return { ...presentation, ...compileHeatmapPreview(preview, plot) };
+    case "waterfall": return { ...presentation, ...compileWaterfallPreview(preview, plot) };
+    case "boxplot": return { ...presentation, ...compileBoxPreview(preview, plot) };
+    case "sunburst": case "treemap": return { ...presentation, ...compileHierarchyPreview(preview, plot) };
+  }
+}

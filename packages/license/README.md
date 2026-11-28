@@ -6,7 +6,9 @@ Manages license configuration and checks for commercial QuireKit features in an 
 
 ## Installation
 
-This is a private workspace package, not a public npm install. Reference it with `workspace:*` inside the QuireKit workspace.
+```bash
+pnpm add @quirekit/license
+```
 
 ## Usage
 

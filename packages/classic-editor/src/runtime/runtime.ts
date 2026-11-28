@@ -21,6 +21,7 @@ import {
 } from "./hooks";
 import { findClassicEditorShortcut } from "./keyboard";
 import { readClassicEditorPageLayout } from "./page-layout";
+import { readClassicEditorPaginationText } from "./pagination-text";
 import type { QuireLayoutSnapshot } from "@quirekit/view-engine";
 import type { Node as PMNode } from "@quirekit/pm";
 import {
@@ -41,6 +42,8 @@ import { createClassicEditorRegistry } from "../plugin";
 import {
   createClassicEditorDocumentFontReadiness,
   gateClassicEditorFirstPaint,
+  classicMountFontPreloadTimeoutMs,
+  startClassicDocumentFontPreload,
   type ClassicEditorDocumentFontReadiness,
   type ClassicEditorDocumentFontSource
 } from "./document-fonts";
@@ -90,6 +93,11 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
     return readClassicEditorPageLayout(this.layoutSnapshotValue, document);
   }
 
+  /** @param document - Document the layout must belong to. @returns Accepted page-dependent text by source position, or null. */
+  readPaginationText(document: PMNode): ReadonlyMap<number, string> | null {
+    return readClassicEditorPaginationText(this.layoutSnapshotValue, document);
+  }
+
   /** @returns Logical and rendered body-font facts for the current host. */
   get documentFontStatus(): ClassicEditorDocumentFontStatus {
     return this.documentFontsValue?.status ?? {
@@ -125,7 +133,8 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
       onKeydown: this.handleKeydown,
       onPaste: this.handlePaste,
       onLayout: snapshot => { this.layoutSnapshotValue = snapshot; },
-      onFitZoom: (percent, mode) => this.uiValue.resolveFitZoom(percent, mode)
+      onFitZoom: (percent, mode) => this.uiValue.resolveFitZoom(percent, mode),
+      deferInitialRender: element.ownerDocument.fonts !== undefined
     });
     const registry = createClassicEditorRegistry({
       plugins: this.resolved.plugins,
@@ -160,8 +169,10 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
     this.releaseFirstPaintGate = view.onGeometryUpdate === undefined ? undefined : gateClassicEditorFirstPaint({
       element: view.dom,
       fonts: element.ownerDocument.fonts,
-      onGeometryUpdate: view.onGeometryUpdate.bind(view)
+      onGeometryUpdate: view.onGeometryUpdate.bind(view),
+      onPendingChange: pending => resources.shell.setDocumentLoading(pending)
     });
+    this.releaseInitialRender(resources.editor, element.ownerDocument.fonts);
     this.refreshShell();
     invokeClassicEditorHooks(this.registryValue.plugins, "onMount", this.hookContext());
   }
@@ -356,6 +367,38 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
       webFonts: this.resolved.webFonts,
       onStatusChange: this.handleEditorUpdate,
       onReady: this.handleDocumentFontsReady
+    });
+  }
+
+  /**
+   * Runs the deferred first layout now, or once the mounted document's web fonts load.
+   *
+   * Laying out before the faces arrive would measure with substitutes and lay the document out
+   * again when they load. The wait is shorter than the first-paint gate, so the one layout
+   * still happens while the page area is hidden.
+   *
+   * @param editor - Editor whose View was mounted with a deferred first render.
+   * @param fonts - Host font set.
+   */
+  private releaseInitialRender(editor: QuireEditor, fonts: FontFaceSet | undefined): void {
+    const view = editor.view;
+    let preload: Promise<void> | undefined;
+    try {
+      preload = startClassicDocumentFontPreload(editor.state.doc, fonts, classicMountFontPreloadTimeoutMs);
+    } catch {
+      preload = undefined;
+    }
+    if (preload === undefined) {
+      view.releaseInitialRender?.();
+      return;
+    }
+    void preload.then(() => {
+      if (this.editorValue !== editor) return;
+      // Record the loaded faces so the batched `loadingdone` that follows does not relayout.
+      view.refreshFontMetrics?.({ onlyIfFontSetChanged: true, relayout: false });
+      view.releaseInitialRender?.();
+      // Shell parts that wait for a layout, such as the ruler, project it now.
+      this.refreshShell();
     });
   }
 

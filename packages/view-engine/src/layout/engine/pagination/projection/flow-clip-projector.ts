@@ -1,11 +1,14 @@
 import type { QuireDocumentRange, QuireRect } from "@quirekit/renderer";
 import type { QuireTextFragment } from "@quirekit/layout/text";
-import { resolveQuireTextFragmentFlowOffsetY } from "@quirekit/layout/pagination";
+import {
+  resolveQuireTextFragmentFlowOffsetY,
+  clipQuireRectToSourceFlowRect
+} from "@quirekit/layout/pagination";
 import type { QuireLayoutBox, QuireLayoutContainer } from "../../types";
 import { isQuireLayoutContainer } from "./guards";
-import { clipQuireRectToSourceFlowRect } from "./source-flow";
 import { translateQuireRect } from "./translate";
 import { createProjectedLayoutBoxBase } from "./flow-clip/box";
+import { projectQuireTableToParentFlowClip } from "./flow-clip/table";
 import { readProjectedSourceTextFragments, translateQuireTextFragmentWithFlowOffset } from "./flow-clip/text";
 import { expandQuireProjectionRectUnion, expandQuireProjectionRangeUnion } from "./flow-clip/union";
 import type { QuireFlowClipLayoutBoxProjectionOptions } from "./flow-clip/types";
@@ -23,6 +26,11 @@ import type { QuireFlowClipLayoutBoxProjectionOptions } from "./flow-clip/types"
 export function projectQuireLayoutBoxToFlowClip(
   options: QuireFlowClipLayoutBoxProjectionOptions
 ): readonly QuireLayoutBox[] {
+  const { box } = options;
+  if (box.table !== undefined && isQuireLayoutContainer(box)) {
+    return projectQuireTableToParentFlowClip(box, box.table, options, projectQuireLayoutBoxToFlowClip);
+  }
+
   const sourceTextFragments = readProjectedSourceTextFragments(options);
   const textFlowOffsetY = options.retainPartialText ? 0 : resolveQuireTextFragmentFlowOffsetY(
     sourceTextFragments,
@@ -45,10 +53,10 @@ export function projectQuireLayoutBoxToFlowClip(
     unionRange = expandQuireProjectionRangeUnion(unionRange, fragment.range);
   }
 
-  if (isQuireLayoutContainer(options.box)) {
-    for (let index = 0; index < options.box.children.length; index += 1) {
+  if (isQuireLayoutContainer(box)) {
+    for (let index = 0; index < box.children.length; index += 1) {
       const projectedChildren = projectQuireLayoutBoxToFlowClip({
-        box: options.box.children[index]!,
+        box: box.children[index]!,
         projection: options.projection,
         flowClip: options.flowClip,
         rectClip: options.rectClip,
@@ -65,28 +73,22 @@ export function projectQuireLayoutBoxToFlowClip(
     }
   }
 
-  if (textFragments.length === 0 && children.length === 0) {
+  if (unionRect === null || unionRange === null) {
     return [];
   }
 
   const clippedRect = clipQuireRectToSourceFlowRect(
-    options.box.rect,
+    box.rect,
     options.flowClip,
     options.rectClip
   );
   const rect = clippedRect === null
     ? unionRect
     : translateQuireRect(clippedRect, options.projection);
-  const range = unionRange;
-
-  if (rect === null || range === null) {
-    return [];
-  }
-
   const projectedBase = createProjectedLayoutBoxBase({
-    box: options.box,
-    id: options.id ?? `${options.box.id}${options.suffix}`,
-    range,
+    box,
+    id: options.id ?? `${box.id}${options.suffix}`,
+    range: unionRange,
     rect,
     projection: options.projection,
     flowClip: options.flowClip,
@@ -94,7 +96,7 @@ export function projectQuireLayoutBoxToFlowClip(
     retainPartialText: options.retainPartialText
   });
 
-  if (isQuireLayoutContainer(options.box)) {
+  if (isQuireLayoutContainer(box)) {
     const projected: QuireLayoutContainer = {
       ...projectedBase,
       ...(textFragments.length === 0 ? {} : { textFragments }),

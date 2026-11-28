@@ -1,36 +1,8 @@
+import { resolveEditorUISearchShortcut } from "@quirekit/editor-ui/vue/search";
 import type { ClassicEditorRenderContext } from "@classic/types";
 import { selectClassicSearchMatch } from "./query";
 import type { ClassicSearchSession } from "./session";
 import type { ClassicSearchMode } from "./types";
-
-/** Page-level search action bound to a shortcut. */
-type ClassicSearchShortcutAction = "find" | "replace" | "next" | "previous";
-
-/**
- * Maps one key press to a search action using platform conventions.
- *
- * macOS follows Cmd+F / Cmd+G / Cmd+Shift+G / Cmd+Shift+H; Ctrl+H stays with the
- * editor keymap there because text fields use it to delete backward. Other
- * platforms use Ctrl+F / Ctrl+G / Ctrl+Shift+G / Ctrl+H and F3 / Shift+F3; inside the
- * document Shift+F3 stays with Word's Change Case.
- *
- * @param event - Key press.
- * @param mac - Whether the platform is macOS or iOS.
- * @returns Search action, or null for unrelated keys.
- */
-function resolveShortcut(event: KeyboardEvent, mac: boolean): ClassicSearchShortcutAction | null {
-  if (event.altKey) return null;
-  const key = event.key.toLowerCase();
-  if (!mac && key === "f3" && !event.ctrlKey && !event.metaKey) {
-    return event.shiftKey ? "previous" : "next";
-  }
-  const primary = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-  if (!primary) return null;
-  if (key === "f" && !event.shiftKey) return "find";
-  if (key === "g") return event.shiftKey ? "previous" : "next";
-  if (key === "h" && event.shiftKey === mac) return "replace";
-  return null;
-}
 
 /**
  * Takes over the browser find shortcuts for one Classic root.
@@ -75,7 +47,7 @@ export function installClassicSearchShortcut(
   };
 
   const handleKeydown = (event: KeyboardEvent): void => {
-    const action = resolveShortcut(event, mac);
+    const action = resolveEditorUISearchShortcut(event, mac);
     if (action === null) return;
     const context = readContext();
     const target = event.target;

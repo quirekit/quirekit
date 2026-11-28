@@ -8,7 +8,7 @@ import { readQuireTextFragmentFlowOrderMetadata } from "@quirekit/layout/text";
 import {
   createQuireProjectionSourceFlowClip,
   hasQuireMeasuredSourceFlowClip
-} from "../../source-flow";
+} from "@quirekit/layout/pagination";
 import type { QuirePageBodyProjection } from "../../types";
 import { splitOrderedMeasuredTextFragmentsIntoBuckets } from "./bucket";
 import { projectTextBlockBand } from "./geometry";

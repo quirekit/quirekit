@@ -44,7 +44,7 @@ export const textStyleDocxCodec = docx.codec.mark<QuireMark>({
       "fontFamilyComplexScript",
       "fontSize",
       "fontSizeComplexScript",
-      "letterSpacing", "textScale",
+      "letterSpacing", "textScale", "position",
       "characterGrid",
       "bold",
       "italic",

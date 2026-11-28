@@ -13,13 +13,19 @@ const standaloneTypes = read("dist/index.d.mts");
 const hostVueTypes = read("dist/vue.d.mts");
 const imageGalleryTypes = read("dist/image-gallery.d.mts");
 const styleEntry = read("dist/styles.css");
-const componentStyles = ["standalone-components.css", "vue-components.css"];
+const componentStyles = [
+  "standalone-components.css", "vue-components.css", "shell/document-service-feedback/styles.css"
+];
 if (existsSync(resolve(packageRoot, "dist/image-gallery-components.css"))) componentStyles.push("image-gallery-components.css");
 for (const file of componentStyles) {
   assert(styleEntry.includes(`@import "./${file}";`), `Public styles must load ${file}.`);
 }
 const styles = [styleEntry, ...componentStyles.map(file => read(`dist/${file}`))].join("\n");
-assert(styles.includes(".qk-block-rail"), "Public styles must include positioned block controls.");
+const editorUiStyles = "@quirekit/editor-ui/styles.css";
+assert(styleEntry.includes(`@import "${editorUiStyles}";`)
+  && readFileSync(fileURLToPath(import.meta.resolve(editorUiStyles)), "utf8").includes(".qk-block-rail"),
+  "Public styles must load the shared positioned block controls.");
+assert(styles.includes(".qk-classic-editor__operation-notice"), "Public styles must include the operation notices.");
 const packageManifest = JSON.parse(read("package.json"));
 const fontAssetDependencyPrefixes = Object.freeze([
   "@fontsource/",

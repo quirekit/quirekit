@@ -17,6 +17,8 @@ export type {
   QuireHeaderFooterToolbarRenderer,
   QuireHeaderFooterToolbarState
 } from "./view/shared/header-footer-editing/toolbar";
+export { readQuireUnavailableImageCopy } from "./view/shared/image-resource";
+export type { QuireUnavailableImageCopy } from "./view/shared/image-resource";
 export {
   canvasViewExtension,
   createQuireEditorDecorationSourceView,

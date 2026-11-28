@@ -23,6 +23,8 @@ const emit = defineEmits<{
 const portal = useMdOverlayTarget(), text = computed(() => mdEditorMessages[props.locale]);
 const { current, close } = useMdLinkContext(() => props.editor, () => props.enabled);
 const feedback = shallowRef(""), copying = shallowRef(false);
+// Destinations are normalized with non-ASCII characters percent-encoded; the card shows them as written.
+const displayUrl = computed(() => { const url = current.value?.url ?? ""; try { return decodeURI(url); } catch { return url; } });
 watch(current, value => { feedback.value = ""; copying.value = false; emit("update:open", !!value); }, { flush: "sync" });
 const entries = computed<QuireKitToolbarEntry[]>(() => {
   // Permission changes close the card; reopening must read the new editor state.
@@ -79,8 +81,8 @@ async function execute(event: QuireKitToolbarExecuteEvent): Promise<void> {
     <QuirePopoverContent v-if="current" :portal-target="portal ?? 'body'" padding="none"
       width="min(400px, calc(100vw - 32px))" data-md-link-context :aria-label="text.link">
       <div class="md-link-context">
-        <button type="button" class="md-link-context__url" :title="current.url" :aria-label="`${text.openTextLink}: ${current.url}`"
-          @pointerdown.prevent @click="open">{{ current.url }}</button>
+        <button type="button" class="md-link-context__url" :title="displayUrl" :aria-label="`${text.openTextLink}: ${displayUrl}`"
+          @pointerdown.prevent @click="open">{{ displayUrl }}</button>
         <QuireToolbar class="md-link-context__actions" :items="entries" :label="text.link" variant="plain" :mode="narrow ? 'mobile' : 'desktop'"
           overflow="visible" align="start" preserve-focus @execute="execute" />
       </div>

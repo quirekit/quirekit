@@ -1,8 +1,6 @@
+import { describeCommand, getCommandDescription } from "@quirekit/extension-authoring";
 import type { AnyCommands, CommandSpec } from "../types";
 import type { QuireCommandDefinition, QuireCommandDescriptor } from "./types";
-
-/** Property key holding a command's description on its factory function. */
-const descriptorKey = Symbol.for("quirekit.command.descriptor");
 
 /**
  * Declares a command with an Agent-facing description. The result is still the command factory
@@ -14,13 +12,7 @@ const descriptorKey = Symbol.for("quirekit.command.descriptor");
  */
 export function defineCommand<Run extends CommandSpec>(definition: QuireCommandDefinition<Run>): Run {
   const { run, ...descriptor } = definition;
-  // A fresh function, so one factory reused under two names cannot share or overwrite a description;
-  // it forwards the receiver it is called with, so a `function` command keeps its own `this`.
-  const command = function (this: unknown, ...args: Parameters<Run>) {
-    return run.apply(this, args);
-  } as Run;
-  Object.defineProperty(command, descriptorKey, { value: Object.freeze({ ...descriptor }), enumerable: false });
-  return command;
+  return describeCommand(run, descriptor);
 }
 
 /**
@@ -28,7 +20,7 @@ export function defineCommand<Run extends CommandSpec>(definition: QuireCommandD
  * @returns Its description, or undefined for a command declared without one.
  */
 export function getCommandDescriptor(command: CommandSpec): QuireCommandDescriptor | undefined {
-  return (command as unknown as Record<symbol, QuireCommandDescriptor | undefined>)[descriptorKey];
+  return getCommandDescription<QuireCommandDescriptor>(command);
 }
 
 /**

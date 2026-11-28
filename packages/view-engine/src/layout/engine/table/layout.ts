@@ -1,13 +1,14 @@
 import {
   layoutQuireTableGeometry,
+  measureQuireVerticalTableCellRowContribution,
   type QuireTableCellBlockFlowLayout,
   type QuireTableCellGeometry,
   type QuireTableGeometrySnapshot
 } from "@quirekit/layout/table";
 import { layoutQuireBlockContainer } from "../block";
 import type { QuireLayoutContainer } from "../types";
-import type { QuireLayoutBoxSubLayoutFragment } from "../sub-layout";
 import { createQuireSinglePageTableCellSubLayoutFragment } from "./sub-layout/result";
+import { readQuireTableCellPlacement, type QuireSinglePageTableCellLayoutContainer } from "./placement";
 import type { QuireBlockLayoutInput } from "../block-types";
 import type {
   QuireTableCellFragment,
@@ -15,12 +16,6 @@ import type {
   QuireTableLayoutSnapshot,
   QuireTableViewLayoutInput
 } from "./types";
-
-/** Layout container for one table cell with retained query products. */
-interface QuireSinglePageTableCellLayoutContainer extends QuireLayoutContainer {
-  /** Sub-layout fragments retained by snapshot adaptation. */
-  readonly subLayoutFragments: readonly QuireLayoutBoxSubLayoutFragment[];
-}
 
 /**
  * Adapts neutral table geometry into recursive View layout products.
@@ -45,7 +40,9 @@ export function layoutQuireSinglePageTable(
       const content = input.measureContent(cell, contentRect);
       contentByCellId.set(cell.id, content);
       return { height: content.height };
-    }
+    },
+    measureVerticalRowContribution: (cell, contentRect) =>
+      ({ height: measureQuireVerticalTableCellRowContribution(input.measureContent(cell, contentRect)) })
   });
   const cells = geometry.cells.map((cell) => ({
     ...cell,
@@ -58,7 +55,8 @@ export function layoutQuireSinglePageTable(
     hitTargets,
     input.source.floating
   );
-  const children = cells.map((cell) => createCellLayoutBox(input, cell));
+  const children = cells.map((cell) =>
+    readQuireTableCellPlacement(input.tableId, cell, () => createCellLayoutBox(input, cell)));
 
   return {
     id: `${input.tableId}:layout`,

@@ -3,8 +3,8 @@ import { openMdDataView } from "./data-view/open";
 import DataViewInline from "./data-view/inline.vue";
 import { MsfeFlowchart } from "@quirekit/msfe-flowchart";
 import { MsfeMindMap } from "@quirekit/msfe-mind-map";
-import { openMdMindMapDialog } from "./mind-map/open";
-import { openMdFlowchartDialog } from "./flowchart/open";
+import { openMdMindMapDialog, renderMdMindMap } from "./mind-map/open";
+import { openMdFlowchartDialog, renderMdFlowchart } from "./flowchart/open";
 import { VueNodeViewRenderer, VueComponentViewRenderer } from "@quirekit/msfe-vue";
 import { TaskItem } from "@quirekit/msfe-prose";
 import { Image as ImageFeature } from "@quirekit/msfe-image";
@@ -60,6 +60,6 @@ export function vueMdEditorExtensions(locale: MdEditorLocale, options: MdEditorE
         definitionLabel: number => locale === "en" ? `Footnote ${number}: return to reference` : `脚注 ${number}：返回引用` }),
       ...options.extras,
     },
-    extensions: [MsfeDataView.configure({open: openMdDataView, render: VueComponentViewRenderer(DataViewInline)}), MsfeMindMap.configure({ open: openMdMindMapDialog, ...previewSource }), MsfeFlowchart.configure({ open: openMdFlowchartDialog, ...previewSource }), MsfeWhiteboard.configure({ open: openMdWhiteboardDialog, rename: renameMdWhiteboard, ...previewSource }), ...(options.extensions ?? [])],
+    extensions: [MsfeDataView.configure({open: openMdDataView, render: VueComponentViewRenderer(DataViewInline)}), MsfeMindMap.configure({ open: openMdMindMapDialog, render: renderMdMindMap, ...previewSource }), MsfeFlowchart.configure({ open: openMdFlowchartDialog, render: renderMdFlowchart, ...previewSource }), MsfeWhiteboard.configure({ open: openMdWhiteboardDialog, rename: renameMdWhiteboard, ...previewSource }), ...(options.extensions ?? [])],
   });
 }

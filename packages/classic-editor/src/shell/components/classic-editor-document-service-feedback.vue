@@ -1,213 +1,170 @@
 <script setup lang="ts">
+import { computed, ref, shallowRef, toRef, watch } from "vue";
 import {
-  computed,
-  onBeforeUnmount,
-  ref,
-  toRef,
-  watch
-} from "vue";
+  QuireButton,
+  QuireDialogContent,
+  QuireDialogRoot,
+  QuireDialogTrigger,
+  QuireIcon,
+  QuireIconButton
+} from "@quirekit/ui/vue";
 import {
-  formatDeduplicatedDocumentServiceFeedbackForClipboard,
   formatDocumentServiceFeedbackForClipboard,
   locateDocumentServiceFeedbackItem,
-  useClassicEditorDocumentServiceFeedback,
-  type ClassicEditorDiagnosticCopyMode,
-  type ClassicEditorDiagnosticCopyResult
+  useClassicEditorDocumentServiceFeedback
 } from "../document-service-feedback";
+import { useClassicEditorDocumentServices } from "../composables/use/document-services";
 import { useClassicEditorShellContributions } from "../composables/use/shell-contributions";
 import type { ClassicEditorShellModel } from "../types";
 import TaskFeedbackHost from "./task-feedback/task-feedback-host.vue";
 
-/** Inputs required by the document-service feedback surface. */
+/** Inputs for the in-flow operation feedback. */
 interface ClassicEditorDocumentServiceFeedbackProps {
   /** Reactive private shell model. */
   readonly model: ClassicEditorShellModel;
-  /** Product root that owns document-service lifecycle events. */
+  /** Product root emitting file and operation events. */
   readonly root: HTMLElement | undefined;
+  /** Optional host in the status bar for quiet outcomes. */
+  readonly statusHost?: HTMLElement | null | undefined;
 }
 
 const props = defineProps<ClassicEditorDocumentServiceFeedbackProps>();
 const model = toRef(props, "model");
 const root = toRef(props, "root");
 const { message } = useClassicEditorShellContributions(model);
-const { dismiss, feedback, keepVisible } = useClassicEditorDocumentServiceFeedback(model, root);
-const copyResult = ref<ClassicEditorDiagnosticCopyResult | null>(null);
-let copyResultTimer: ReturnType<typeof setTimeout> | undefined;
-const alertRole = computed(() => (
-  feedback.value?.tone === "error" || feedback.value?.tone === "warning"
-    ? "alert"
-    : "status"
-));
-const liveMode = computed(() => (
-  alertRole.value === "alert" ? "assertive" : "polite"
-));
-const detailsLabel = computed(() => message(
-  feedback.value?.tone === "success" ? "documentOperationDetails" : "documentDiagnosticDetails"
-));
-const copyAllLabel = computed(() => resolveCopyButtonLabel(
-  "all",
-  message("documentDiagnosticCopyAll")
-));
-const copyDeduplicatedLabel = computed(() => resolveCopyButtonLabel(
-  "deduplicated",
-  message("documentDiagnosticCopyDeduplicated")
-));
+const { execute } = useClassicEditorDocumentServices(model);
+const { feedback, dismiss } = useClassicEditorDocumentServiceFeedback(model, root);
+const detailsOpen = ref(false);
+const copyResult = ref<"copied" | "failed" | null>(null);
+const sourceDocument = shallowRef(props.model.context?.editor.state.doc);
+const location = ref<number>();
+const notice = ref<HTMLElement>();
 
-watch(feedback, () => resetCopyResult());
-onBeforeUnmount(() => resetCopyResult());
-
-/** @param event - Native details toggle; opening makes the report user-owned. */
-function onDetailsToggle(event: Event): void {
-  if ((event.target as HTMLDetailsElement).open) keepVisible();
-}
-
-/**
- * Copies either the complete report or its path-insensitive semantic groups.
- *
- * @param mode - Requested diagnostic copy mode.
- * @returns Promise settled after clipboard access and visible feedback complete.
- */
-async function copyDiagnostics(mode: ClassicEditorDiagnosticCopyMode): Promise<void> {
+const atStatusBar = computed(() => props.statusHost != null
+  && feedback.value?.tone !== "warning" && feedback.value?.tone !== "error");
+const hasResult = computed(() => {
   const current = feedback.value;
-  const clipboard = root.value?.ownerDocument.defaultView?.navigator.clipboard;
-  if (current === null || clipboard === undefined) {
-    setCopyResult({ mode, status: "failed" });
-    return;
-  }
-  const text = mode === "all"
-    ? formatDocumentServiceFeedbackForClipboard(current)
-    : formatDeduplicatedDocumentServiceFeedbackForClipboard(current);
-  try {
-    await clipboard.writeText(text);
-    setCopyResult({ mode, status: "copied" });
-  } catch {
-    setCopyResult({ mode, status: "failed" });
-  }
-}
+  return current !== null && (current.issues.length > 0
+    || (current.tone === "error" || current.tone === "warning") && current.items.length > 0);
+});
+const dismissible = computed(() => feedback.value?.tone === "warning" || feedback.value?.tone === "error"
+  || feedback.value?.tone === "info" && hasResult.value);
+const announcement = computed(() => feedback.value?.tone === "error" ? "" : feedback.value?.title ?? "");
+const iconName = computed(() => ({
+  progress: "loaderCircle", success: "circleCheck", info: "circleInfo",
+  warning: "triangleAlert", error: "circleX"
+})[feedback.value?.tone ?? "info"]);
+const copyLabel = computed(() => message(copyResult.value === "copied" ? "documentDiagnosticCopied"
+  : copyResult.value === "failed" ? "documentDiagnosticCopyFailed" : "documentCopyTechnicalReport"));
 
-/**
- * Resolves idle, success, or failure copy for one button.
- *
- * @param mode - Copy mode represented by the button.
- * @param idleLabel - Localized label used before interaction.
- * @returns Localized button label for the current transient state.
- */
-function resolveCopyButtonLabel(
-  mode: ClassicEditorDiagnosticCopyMode,
-  idleLabel: string
-): string {
-  if (copyResult.value?.mode !== mode) return idleLabel;
-  return message(
-    copyResult.value.status === "copied"
-      ? "documentDiagnosticCopied"
-      : "documentDiagnosticCopyFailed"
-  );
-}
-
-/**
- * Stores one copy outcome and schedules its reset.
- *
- * @param result - Copy mode and clipboard outcome to expose.
- */
-function setCopyResult(result: ClassicEditorDiagnosticCopyResult): void {
-  resetCopyResult();
-  copyResult.value = result;
-  copyResultTimer = setTimeout(() => {
-    copyResult.value = null;
-    copyResultTimer = undefined;
-  }, 2_000);
-}
-
-/** Clears transient copy feedback and its pending timer. */
-function resetCopyResult(): void {
-  if (copyResultTimer !== undefined) {
-    clearTimeout(copyResultTimer);
-    copyResultTimer = undefined;
-  }
+watch(feedback, () => {
+  detailsOpen.value = false;
   copyResult.value = null;
+  location.value = undefined;
+  sourceDocument.value = props.model.context?.editor.state.doc;
+}, { flush: "sync" });
+
+/** Returns focus to the document when the notice owns it at dismissal. */
+function dismissNotice(): void {
+  if (notice.value?.contains(props.root?.ownerDocument.activeElement ?? null)) {
+    props.model.context?.editor.commands.focus(undefined, { scrollIntoView: false });
+  }
+  dismiss();
+}
+
+/** Starts recovery through the same file selection or export action as the menu. */
+function recover(): void {
+  const contribution = feedback.value?.recovery;
+  if (contribution !== undefined) void execute(contribution);
+}
+
+/** Copies only the report the user is currently reading. */
+async function copyReport(): Promise<void> {
+  const current = feedback.value;
+  if (current === null) return;
+  try {
+    const clipboard = props.root?.ownerDocument.defaultView?.navigator.clipboard;
+    if (clipboard === undefined) throw new Error("Clipboard is unavailable.");
+    await clipboard.writeText(formatDocumentServiceFeedbackForClipboard(current));
+    if (feedback.value === current && detailsOpen.value) copyResult.value = "copied";
+  } catch {
+    if (feedback.value === current && detailsOpen.value) copyResult.value = "failed";
+  }
+}
+
+/** @param position - First admitted location in one result category. */
+function requestLocation(position: number): void {
+  location.value = position;
+  detailsOpen.value = false;
+}
+
+/** Reveals a reported position after the dialog releases focus. */
+function revealLocation(): void {
+  const position = location.value;
+  location.value = undefined;
+  const editor = props.model.context?.editor;
+  if (position !== undefined && editor?.state.doc === sourceDocument.value) {
+    locateDocumentServiceFeedbackItem(editor, position);
+  }
 }
 </script>
 
 <template>
-  <aside
-    v-if="feedback !== null"
-    class="qk-classic-editor__document-service-feedback"
-    :data-tone="feedback.tone"
-    :role="alertRole"
-    :aria-live="liveMode"
-  >
-    <span
-      class="qk-classic-editor__document-service-feedback-mark"
-      aria-hidden="true"
-    />
-    <div class="qk-classic-editor__document-service-feedback-content">
-      <strong>{{ feedback.title }}</strong>
-      <span
-        v-if="feedback.summary !== undefined"
-        class="qk-classic-editor__document-service-feedback-summary"
+  <span class="qk-classic-editor__sr-only" role="status" :aria-label="message('documentOperationStatus')"
+    aria-live="polite" aria-atomic="true">{{ announcement }}</span>
+  <QuireDialogRoot v-if="feedback !== null" v-model:open="detailsOpen"
+    :restore-focus="location === undefined" @exit-complete="revealLocation">
+    <Teleport :to="statusHost ?? 'body'" :disabled="!atStatusBar">
+      <section ref="notice"
+        class="qk-classic-editor__operation-notice qk-classic-editor__document-service-feedback"
+        :data-tone="feedback.tone"
+        :data-placement="atStatusBar ? 'status' : 'inline'"
+        :data-qk-operation-status="atStatusBar ? '' : undefined"
       >
-        {{ feedback.summary }}
-      </span>
-      <details
-        v-if="feedback.items.length > 0"
-        class="qk-classic-editor__document-service-feedback-details"
-        @toggle="onDetailsToggle"
-      >
-        <summary>{{ detailsLabel }}</summary>
-        <div
-          class="qk-classic-editor__document-service-feedback-copy-actions"
-          role="group"
-          :aria-label="message('documentDiagnosticCopyActions')"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          <button
-            type="button"
-            data-copy-mode="all"
-            :data-state="copyResult?.mode === 'all' ? copyResult.status : 'idle'"
-            @click="copyDiagnostics('all')"
-          >
-            {{ copyAllLabel }}
-          </button>
-          <button
-            type="button"
-            data-copy-mode="deduplicated"
-            :data-state="copyResult?.mode === 'deduplicated' ? copyResult.status : 'idle'"
-            @click="copyDiagnostics('deduplicated')"
-          >
-            {{ copyDeduplicatedLabel }}
-          </button>
+        <QuireIcon class="qk-classic-editor__operation-notice-icon" :name="iconName" :size="16" aria-hidden="true" />
+        <div class="qk-classic-editor__operation-notice-body" :role="feedback.tone === 'error' ? 'alert' : undefined">
+          <div class="qk-classic-editor__operation-notice-heading">
+            <strong>{{ feedback.title }}</strong>
+            <span v-if="feedback.summary !== undefined" class="qk-classic-editor__operation-notice-file"
+              :title="feedback.summary">{{ feedback.summary }}</span>
+          </div>
+          <p v-if="feedback.description !== undefined">{{ feedback.description }}</p>
         </div>
-        <ul>
-          <li
-            v-for="(item, index) in feedback.items"
-            :key="`${item.code}:${item.path ?? ''}:${index}`"
-          >
-            <div>
-              <code>{{ item.code }}</code>
-              <span v-if="item.path !== undefined">{{ item.path }}</span>
-              <button
-                v-if="item.position !== undefined"
-                type="button"
-                data-action="locate"
-                @click="locateDocumentServiceFeedbackItem(model.context?.editor, item.position)"
-              >
-                {{ message("documentDiagnosticLocate") }}
-              </button>
-            </div>
-            <p>{{ item.message }}</p>
-          </li>
-        </ul>
-      </details>
-    </div>
-    <button
-      type="button"
-      class="qk-classic-editor__document-service-feedback-close"
-      :aria-label="message('close')"
-      @click="dismiss"
-    >
-      <span aria-hidden="true" />
-    </button>
-  </aside>
+        <div v-if="hasResult || feedback.recovery || dismissible" class="qk-classic-editor__operation-notice-actions">
+          <QuireButton v-if="feedback.recovery" size="xs" variant="outline" @click="recover">
+            {{ message(feedback.operation === "export" ? "documentRetryExport" : "documentChooseFileAgain") }}
+          </QuireButton>
+          <QuireDialogTrigger v-if="hasResult" as-child>
+            <QuireButton size="xs" variant="text">{{ message("documentReviewResult") }}</QuireButton>
+          </QuireDialogTrigger>
+          <QuireIconButton v-if="dismissible" size="xs" variant="text" :label="message('close')" @click="dismissNotice">
+            <QuireIcon name="close" :size="16" />
+          </QuireIconButton>
+        </div>
+      </section>
+    </Teleport>
+    <QuireDialogContent v-if="hasResult" :title="message('documentOperationResult')"
+      v-bind="feedback.summary === undefined ? {} : { description: feedback.summary }"
+      :portal-target="root?.ownerDocument.body ?? 'body'"
+      size="medium" class="qk-classic-editor__document-service-result">
+      <ul v-if="feedback.issues.length > 0" class="qk-classic-editor__document-service-impacts">
+        <li v-for="issue in feedback.issues" :key="issue.impact">
+          <div>
+            <strong>{{ issue.title }}</strong>
+            <p>{{ issue.description }}</p>
+          </div>
+          <QuireButton v-if="issue.position !== undefined && sourceDocument === model.context?.editor.state.doc"
+            size="sm" variant="text" @click="requestLocation(issue.position)">
+            {{ message("documentDiagnosticLocate") }}
+          </QuireButton>
+        </li>
+      </ul>
+      <p v-else class="qk-classic-editor__document-service-result-message">{{ feedback.description ?? feedback.title }}</p>
+      <template #footer>
+        <QuireButton v-if="feedback.items.length > 0" size="sm" variant="outline"
+          aria-live="polite" @click="copyReport">{{ copyLabel }}</QuireButton>
+      </template>
+    </QuireDialogContent>
+  </QuireDialogRoot>
   <TaskFeedbackHost :model="model" />
 </template>

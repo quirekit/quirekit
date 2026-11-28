@@ -1,6 +1,7 @@
 import { resolveClassicEditorIcon } from "../../icons";
 import {
   getBuiltinClassicEditorText,
+  resolveBuiltinClassicEditorMessage,
   resolveClassicEditorText
 } from "../../localization";
 import type {
@@ -14,12 +15,12 @@ export interface ClassicEditorSidebarPanelHeader {
   readonly element: HTMLElement;
   /** Accessible visible panel title. */
   readonly heading: HTMLHeadingElement;
-  /** Optional close action for a sidebar panel. */
+  /** Collapse action of a left panel, or close action of a right panel. */
   readonly closeButton: HTMLButtonElement | null;
 }
 
 /**
- * Creates product-owned title and close chrome for one sidebar panel.
+ * Creates product-owned title and dismiss chrome for one sidebar panel.
  *
  * @param context - Current mounted product context.
  * @param panel - Active sidebar contribution.
@@ -56,18 +57,19 @@ export function updateSidebarPanelHeader(
   section.dataset.presentation = presentation;
   header.element.hidden = presentation === "bare";
   header.heading.hidden = presentation === "bare";
-  header.heading.textContent = resolveClassicEditorText(panel.label, context.locale);
-  header.closeButton?.setAttribute("aria-label", resolveClassicEditorText(
-    getBuiltinClassicEditorText("close"),
-    context.locale
-  ));
+  const title = resolveClassicEditorText(panel.label, context.locale);
+  header.heading.textContent = title;
+  // A left panel returns from the workspace reveal button, so its action reads as collapse.
+  header.closeButton?.setAttribute("aria-label", panel.side === "left"
+    ? resolveBuiltinClassicEditorMessage(context.locale, "hideSidebarPanel", { panel: title })
+    : resolveClassicEditorText(getBuiltinClassicEditorText("close"), context.locale));
 }
 
 /**
- * Creates the common close action owned by standard sidebar panels.
+ * Creates the common dismiss action owned by standard sidebar panels.
  *
  * @param context - Current mounted product context.
- * @param side - Sidebar whose retained content is being dismissed.
+ * @param side - Sidebar whose retained content is being dismissed; the left one collapses.
  * @returns Accessible icon button bound to the sidebar controller.
  */
 function createSidebarCloseButton(
@@ -80,7 +82,7 @@ function createSidebarCloseButton(
   button.className = "qk-button qk-icon-button qk-button--neutral-text qk-icon-button--sm";
   icon.className = "qk-button__icon qk-button__icon--sm";
   icon.setAttribute("aria-hidden", "true");
-  icon.innerHTML = resolveClassicEditorIcon("close") ?? "";
+  icon.innerHTML = resolveClassicEditorIcon(side === "left" ? "panelLeftClose" : "close") ?? "";
   button.append(icon);
   button.addEventListener("click", () => context.ui.closeSidebar(side));
   return button;

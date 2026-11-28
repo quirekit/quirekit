@@ -10,7 +10,10 @@ export const mindMapDiagramSchema = Object.freeze({
       note: { anyOf: [{ type: "string", maxLength: 10000 }, { type: "null" }] },
       link: { anyOf: [{ type: "string", maxLength: 2000 }, { type: "null" }] },
       marker: { anyOf: [{ type: "string", enum: ["priority-1", "priority-2", "priority-3"] }, { type: "null" }] },
-      collapsed: { type: "boolean" }
+      collapsed: { type: "boolean" },
+      kind: { anyOf: [{ type: "string", pattern: "^[a-z][a-z0-9-]{0,31}$" }, { type: "null" }] },
+      props: { type: "object", maxProperties: 50, additionalProperties: { anyOf: [{ type: "string", maxLength: 4000 }, { type: "null" }] } },
+      ref: { anyOf: [identity, { type: "null" }] }
     } } },
     remove: { type: "array", maxItems: 400, items: identity },
     layout: { type: "string", enum: ["mind-map", "logical-right", "logical-left", "organization", "timeline"] }

@@ -43,7 +43,7 @@ const text = useQuireKitMessages('chat');
 const area = ref<InstanceType<typeof QuireScrollArea>>();
 const content = ref<HTMLElement>();
 const keys = computed(() => props.messages.map(message => message.messageId));
-const { following, nodes, onScroll, scrollToLatest, scrollToMessage } = useMessageListScroll({
+const { following, latestBelow, nodes, onScroll, scrollToLatest, scrollToMessage } = useMessageListScroll({
   viewport: () => area.value?.getViewportElement() ?? null, content,
   keys: () => keys.value, session: () => props.conversationId,
   onFollowingChange: value => emit('followingChange', value)
@@ -110,7 +110,7 @@ defineExpose<QuireKitChatMessageListHandle>({ scrollToLatest, scrollToMessage })
         </div>
       </div>
     </QuireScrollArea>
-    <div v-if="!following" class="qk-chat-message-list__latest">
+    <div v-if="!following && latestBelow" class="qk-chat-message-list__latest">
       <QuireButton variant="soft" @click="jumpToLatest">{{ text.list.latest }}</QuireButton>
     </div>
   </div>

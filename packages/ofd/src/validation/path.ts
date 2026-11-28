@@ -1,14 +1,7 @@
 import type { OFDValidationIssue } from "../document/types";
-import type {
-  OFDGraphicObjectState,
-  OFDPathCommand
-} from "../model/types";
+import type { OFDGraphicObjectState, OFDPathCommand } from "../model/types";
 import { validateOFDColor } from "./color";
-import {
-  hasFiniteOFDNumbers,
-  isOFDPositiveFinite,
-  isValidOFDDashPattern
-} from "./numbers";
+import { hasFiniteOFDNumbers, isOFDPositiveFinite, isValidOFDDashPattern } from "./numbers";
 
 /**
  * Validates one path graphic's geometry, stroke measurements, and paint.
@@ -25,7 +18,8 @@ export function validateOFDPathGraphic(
   issues: OFDValidationIssue[]
 ): void {
   validateOFDPath(object.options.commands, pageIndex, objectIndex, issues);
-  const { dashPattern, lineWidth } = object.options;
+  const { dashPattern, lineWidth, miterLimit } = object.options;
+
   if (lineWidth !== undefined && !isOFDPositiveFinite(lineWidth)) {
     issues.push({
       code: "invalid-number",
@@ -42,6 +36,15 @@ export function validateOFDPathGraphic(
       objectIndex
     });
   }
+  if (miterLimit !== undefined && !isOFDPositiveFinite(miterLimit)) {
+    issues.push({
+      code: "invalid-number",
+      message: `Page ${pageIndex} object ${objectIndex} has an invalid MiterLimit.`,
+      pageIndex,
+      objectIndex
+    });
+  }
+
   validateOFDColor(object.options.fillColor, pageIndex, objectIndex, issues);
   validateOFDColor(object.options.strokeColor, pageIndex, objectIndex, issues);
 }
@@ -68,7 +71,7 @@ export function validateOFDPath(
       objectIndex
     });
   }
-  if (commands.some((command) => !hasValidOFDPathCoordinates(command))) {
+  if (commands.some(command => !hasValidOFDPathCoordinates(command))) {
     issues.push({
       code: "invalid-path",
       message: `Page ${pageIndex} object ${objectIndex} has an invalid path coordinate.`,
@@ -84,18 +87,13 @@ export function validateOFDPath(
  * @param command - Candidate path command.
  * @returns Whether every required path coordinate is finite and usable.
  */
-function hasValidOFDPathCoordinates(command: OFDPathCommand): boolean {
+export function hasValidOFDPathCoordinates(command: OFDPathCommand): boolean {
   switch (command.type) {
     case "move":
     case "line":
       return hasFiniteOFDNumbers([command.x, command.y]);
     case "quadratic":
-      return hasFiniteOFDNumbers([
-        command.controlX,
-        command.controlY,
-        command.x,
-        command.y
-      ]);
+      return hasFiniteOFDNumbers([command.controlX, command.controlY, command.x, command.y]);
     case "cubic":
       return hasFiniteOFDNumbers([
         command.control1X,
@@ -106,9 +104,11 @@ function hasValidOFDPathCoordinates(command: OFDPathCommand): boolean {
         command.y
       ]);
     case "arc":
-      return isOFDPositiveFinite(command.radiusX)
-        && isOFDPositiveFinite(command.radiusY)
-        && hasFiniteOFDNumbers([command.rotation, command.x, command.y]);
+      return (
+        isOFDPositiveFinite(command.radiusX) &&
+        isOFDPositiveFinite(command.radiusY) &&
+        hasFiniteOFDNumbers([command.rotation, command.x, command.y])
+      );
     case "close":
       return true;
   }

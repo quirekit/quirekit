@@ -417,7 +417,8 @@ describe("canvas layout pagination", () => {
       paginationCheckpointStore: cache,
       layoutDirtyRange: {
         reason: "content",
-        changedRange: { from: 19, to: 20 },
+        // The second line of the fourth page: the third page's break read only the line ahead of it.
+        changedRange: { from: 22, to: 23 },
         firstTopLevelBlockIndex: 0,
         firstTopLevelBlockRange: { from: 1, to: 31 }
       }

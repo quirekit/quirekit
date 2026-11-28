@@ -1,3 +1,4 @@
+export type { PartialOptions, DefinitionLayer } from "@quirekit/extension-authoring";
 import type { Extension as CodeMirrorExtension, Transaction } from "@quirekit/cm-state";
 import type { MarkdownExtension } from "@quirekit/lezer-markdown";
 import type { MsfeEditor, MsfeChangeEvent } from "../editor/types";
@@ -11,10 +12,6 @@ import type { ProjectionLayer } from "../presentation/layers/types";
 import type { MsfeSourceProvider } from "../source-provider/types";
 import type { EditingBoundaryRule } from "../input/boundaries/types";
 import type { BlockInputRule } from "../input/types";
-
-/** Recursive options patch; arrays, functions and class instances are replaced. */
-export type PartialOptions<T> = { [K in keyof T]?: T[K] extends readonly unknown[] | ((...args: never[]) => unknown)
-  ? T[K] : T[K] extends object ? PartialOptions<T[K]> : T[K] };
 
 /** A reusable definition that becomes a fresh descriptor on each editor installation. */
 export interface AuthoringExtension {
@@ -130,14 +127,4 @@ export interface ExtensionConfig<Options extends object = Record<string, never>,
   onBlur?(this: ExtensionContext<Options, Storage, (event: FocusEvent) => void>, event: FocusEvent): void;
   /** Runs once on editor disposal, in reverse installation order. */
   onDestroy?(this: ExtensionContext<Options, Storage>): void;
-}
-
-/** Immutable declaration layers; a configured layer patches the result of addOptions at that point. */
-export interface DefinitionLayer {
-  /** Explicit hook and scalar overrides. */
-  readonly config: Readonly<Record<string, unknown>>;
-  /** configure patches, distinct from an overridden addOptions implementation. */
-  readonly options?: unknown;
-  /** Earlier definition; never modified. */
-  readonly parent?: DefinitionLayer;
 }

@@ -31,17 +31,13 @@ export function instantiateQuirePageBandFields(
   facts?: Partial<QuirePaginationTextFacts>,
   diagnostics?: QuirePaginationTextDiagnostic[]
 ): readonly QuireInlineSourceCapabilitySidecar[] {
+  const occurrence = { ...facts, pageIndex, pageCount,
+    sectionNumber: facts?.sectionNumber ?? 1, sectionPageCount: facts?.sectionPageCount ?? pageCount };
   return capabilities.map((capability) => {
-    if (
-      capability.status !== "resolved"
-      || capability.presentation.occurrenceText === undefined
-    ) {
+    if (capability.status !== "resolved" || capability.presentation.occurrenceText === undefined) {
       return capability;
     }
-    const value = resolveQuirePaginationTextValue(capability.presentation.occurrenceText, section,
-      { pageIndex, pageCount, sectionNumber: facts?.sectionNumber ?? 1, sectionPageCount: facts?.sectionPageCount ?? pageCount,
-        ...(facts?.bodyRanges === undefined ? {} : { bodyRanges: facts.bodyRanges }),
-        ...(facts?.documentNode === undefined ? {} : { documentNode: facts.documentNode }) }, pageModel);
+    const value = resolveQuirePaginationTextValue(capability.presentation.occurrenceText, section, occurrence, pageModel);
     if (value === null) {
       diagnostics?.push({ sourceAnchorId: capability.sourceAnchorId, code: "unsupported-pagination-text-context",
         message: "The document profile retains this stored page-band result for an unsupported pagination policy." });

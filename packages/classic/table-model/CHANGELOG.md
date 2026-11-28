@@ -1,5 +1,33 @@
 # @quirekit/classic-table-model
 
+## 0.1.0
+
+### Patch Changes
+
+- Typing in long tables stays responsive as rows are added. The Word table map is built once per table version instead of once per consumer, and row geometry, row heights, page projection, border merging and cell actions find cells by row or id instead of rescanning the table.
+
+  长表格增加行数后，输入依然跟手。Word 表格映射每个表格版本只构建一次，不再由每个使用方各建一遍；行几何、行高、分页投影、边框合并与单元格操作改为按行号或 id 查找单元格，不再反复遍历整张表。
+
+- Move the Word sort key parsing and ordering to `@quirekit/extension-authoring` (`readTextSortValue`, `orderTextSortItems`, re-exported under the Word names by `@quirekit/classic-table-model`), and add paragraph sorting to OFD (`sortOFDFlowParagraphs`, `textFlow.sortParagraphs`).
+
+  将 Word 排序关键字的解析与排序移到 `@quirekit/extension-authoring`（`readTextSortValue`、`orderTextSortItems`，`@quirekit/classic-table-model` 以原 Word 名称再导出），并为 OFD 新增段落排序（`sortOFDFlowParagraphs`、`textFlow.sortParagraphs`）。
+
+- Opening documents with large style sheets uses less memory. Layout caches identify paragraph and table style sheets by a short content digest instead of their full JSON, which reached millions of characters and was copied into every table cache key. `@quirekit/classic-styles-model` exports `digestWordStyleRegistry`.
+
+  打开样式表很大的文档时占用的内存更少。排版缓存改用段落与表格样式表的短内容摘要识别样式表，不再使用完整 JSON；后者可达数百万字符，并被复制进每个表格缓存键。`@quirekit/classic-styles-model` 新增导出 `digestWordStyleRegistry`。
+
+- Table cells now lay out and paint vertical text from Word's text direction: `tbRlV` keeps Chinese characters upright in right-to-left columns, `tbRl` and `btLr` turn the whole text. Vertical text does not make its row taller, matching Word, and PDF export follows the screen. The table toolbar and Table settings offer a Text direction choice. Clicking, the caret and selection inside vertical cells are not finished yet.
+
+  表格单元格按 Word 的文字方向排版和绘制竖排文字：`tbRlV` 让汉字直立、从右向左分列，`tbRl` 与 `btLr` 整段转向。与 Word 一致，竖排文字不撑高行；PDF 导出与屏幕一致。表格工具条和“表格设置”可选择文字方向。竖排单元格内的点击定位、光标和选区尚未完成。
+
+- Word table rows with an explicit height now add the declared top and bottom cell margins, as Word does: a minimum height adds the largest of both, an exact height adds the largest bottom margin. Rows of tables that declare no vertical margins keep their height, and OFD tables are unaffected.
+
+  Word 表格中设了行高的行与 Word 一致地另加声明的单元格上下边距：最小行高加最大的上、下边距，固定行高加最大的下边距。未声明上下边距的表格行高不变，OFD 表格不受影响。
+
+- Keep tables, pictures and text formatting when a legacy Word file repeats the empty default character style or contains a bounded zero-valued paragraph property. Import direct cell borders, border colors and shading. Classic paints solid and percentage cell fills with explicit colors and retains the original pattern on export. Word files with a mismatched DOC or DOCX suffix open through the appropriate enabled reader.
+
+  旧版 Word 文档重复引用默认字符样式或包含已知长度的零值段落属性时，尽力导入保留表格、图片和文字格式。支持导入单元格直接设置的边框、边线颜色及底纹。Classic 可显示显式颜色的实心和百分比底纹，导出保留原始图案。扩展名误标为 DOC 或 DOCX 的 Word 文档根据内容交给宿主已启用的读取器。
+
 ## 0.0.3
 
 ### Patch Changes

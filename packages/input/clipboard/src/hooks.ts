@@ -1,6 +1,6 @@
 import type {
+  QuireClipboardHtmlContext,
   QuireClipboardResource,
-  QuireClipboardResourcePasteContribution,
   QuireEditor,
   QuireMountedEditorView
 } from "@quirekit/core";
@@ -50,49 +50,20 @@ export function collectQuireClipboardResources(
   return resources;
 }
 
-/** Result of composing every compatible feature-owned resource importer. */
-export interface QuireClipboardResourcePastePreparation {
-  /** Slice after every owner has applied target-local identity remapping. */
-  readonly slice: Slice;
-  /** Metadata mutations applied after the final slice replacement. */
-  readonly contributions: readonly QuireClipboardResourcePasteContribution[];
-}
-
 /**
- * Composes feature-owned resource importers without letting one owner swallow
- * another owner's payload.
+ * Lets every extension rewrite the serialized copy HTML in place.
  *
- * @param editor - Editor receiving the private clipboard transfer.
- * @param slice - Parsed and transformed clipboard slice.
- * @param resources - Validated resources carried beside the slice.
+ * @param context - Copied slice, detached HTML container and node DOM records.
  * @param view - Mounted view that owns clipboard prop lookup.
- * @returns Prepared slice and mutations, or null when no owner handled data.
  */
-export function prepareQuireClipboardResourcePaste(
-  editor: QuireEditor,
-  slice: Slice,
-  resources: readonly QuireClipboardResource[],
+export function rewriteQuireClipboardHtml(
+  context: QuireClipboardHtmlContext,
   view: QuireMountedEditorView
-): QuireClipboardResourcePastePreparation | null {
-  let preparedSlice = slice;
-  const contributions: QuireClipboardResourcePasteContribution[] = [];
-
-  view.someProp("quireClipboardResourcePaste", (prepare) => {
-    const contribution = prepare({
-      editor,
-      slice: preparedSlice,
-      resources
-    });
-    if (contribution !== null) {
-      preparedSlice = contribution.slice;
-      contributions.push(contribution);
-    }
+): void {
+  view.someProp("quireClipboardHtml", (rewrite) => {
+    rewrite(context, view);
     return false;
   });
-
-  return contributions.length === 0
-    ? null
-    : { slice: preparedSlice, contributions };
 }
 
 /**

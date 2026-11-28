@@ -1,7 +1,7 @@
 import { containsQuirePoint, type QuireRect } from "@quirekit/renderer";
 import type { ClassicEditorZoomMode } from "../../types";
 import type { ClassicEditorShellRegions } from "../types";
-import { calculateResponsiveRailWidth, calculateResponsiveStageWidth, projectResponsiveScrollLeft } from "./geometry";
+import { calculateResponsiveRailWidth, placeResponsiveStage, projectResponsiveScrollLeft } from "./geometry";
 import { calculateFitRailWidth, calculateFitZoom, findReadingPage, findReadingStagePage, calculateContentFitZoom } from "./fit";
 import { containsClassicEditorPagePoint, readClassicEditorPageRect } from "./page-hit";
 import { createClassicEditorHeaderProjection } from "./header";
@@ -11,9 +11,11 @@ import type { ClassicEditorFitZoomListener, ClassicEditorStageController, Classi
  * Stages a canonical document independently of its viewport reading scale.
  * @param elements - Stable shell regions; geometry arrives from the public View render callback.
  * @param onFitZoom - Publishes effective percentages without issuing document commands.
+ * @param onFirstStage - Runs once the first document geometry is staged, so the shell can reveal the paper.
  * @returns Controller released with the shell.
  */
-export function createClassicEditorStageController(elements: ClassicEditorShellRegions, onFitZoom: ClassicEditorFitZoomListener): ClassicEditorStageController {
+export function createClassicEditorStageController(elements: ClassicEditorShellRegions, onFitZoom: ClassicEditorFitZoomListener,
+  onFirstStage?: () => void): ClassicEditorStageController {
   const viewport = elements.workspaceViewport;
   const header = createClassicEditorHeaderProjection(elements);
   let bounds: QuireRect | undefined;
@@ -33,6 +35,7 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
   let viewportWidth = 0;
   let viewportHeight = 0;
   let destroyed = false;
+  let staged = false;
   let anchor: { x: number; y: number; documentX: number; documentY: number } | undefined;
   /** @returns Body geometry of the current reading page, or paper geometry for generic profiles. */
   function readingBody(): QuireRect | undefined {
@@ -82,11 +85,11 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
     if (viewport.dataset.scrollAxis !== scrollAxis) viewport.dataset.scrollAxis = scrollAxis;
     if (sidebar > 0) elements.documentScrollContent.style.setProperty("--qk-classic-right-sidebar-width", `${sidebar}px`);
     else elements.documentScrollContent.style.removeProperty("--qk-classic-right-sidebar-width");
-    // Manual reading centers the paper; the companion extends only the trailing
-    // scroll range. Explicit fit modes reserve both columns inside the viewport.
+    // Explicit fit modes reserve both columns inside the viewport. Manual reading
+    // centers the paper and moves it toward the start only as far as a fitting
+    // companion needs; a companion that cannot fit extends the trailing scroll range.
     const availableWidth = viewportWidth - (automatic ? sidebar : 0);
-    const stageWidth = calculateResponsiveStageWidth(width * nextScale, availableWidth);
-    const stageStart = Math.max(0, (availableWidth - stageWidth) / 2);
+    const { width: stageWidth, start: stageStart } = placeResponsiveStage(width * nextScale, availableWidth, automatic ? 0 : sidebar);
     const nextPaperStart = stageStart + (stageWidth - width * nextScale) / 2;
     const nextCenter = Math.max(0, (stageWidth - availableWidth) / 2);
     const fittedLeft = body && fitted !== undefined
@@ -122,6 +125,10 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
     appliedMode = mode;
     scrollLeft = viewport.scrollLeft + horizontalOffset;
     header.sync();
+    if (!staged) {
+      staged = true;
+      onFirstStage?.();
+    }
     if (changed) viewport.dispatchEvent(new Event("scroll"));
     if (automaticMode && fitted !== undefined && fitted !== Math.round(requestedScale * 100)) onFitZoom(fitted, automaticMode);
   }

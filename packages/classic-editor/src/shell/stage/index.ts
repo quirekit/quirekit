@@ -1,1 +1,1 @@
-export { calculateResponsiveRailWidth, calculateResponsiveStageWidth, projectResponsiveScrollLeft } from "./geometry";
+export { calculateResponsiveRailWidth, calculateResponsiveStageWidth, placeResponsiveStage, projectResponsiveScrollLeft } from "./geometry";

@@ -20,13 +20,10 @@ export interface QuireParagraphDecorationBlockInsets {
  * @param direction - Effective paragraph base direction.
  * @returns Renderer-neutral decoration or undefined when the paragraph is plain.
  */
-export function resolveQuireParagraphDecoration(
-  formatting: QuireParagraphFormatting,
-  direction: "auto" | "ltr" | "rtl"
-): QuireParagraphDecoration | undefined {
+export function resolveQuireParagraphDecoration(formatting: QuireParagraphFormatting, direction: "auto" | "ltr" | "rtl"): QuireParagraphDecoration | undefined {
   const source = formatting.decoration;
   if (source === null) return undefined;
-  const { fill, top, bottom, start, end, inlineOutset } = source;
+  const { fill, top, bottom, start, end, inlineOutset, between, groupKey } = source;
   const [left, right] = direction === "rtl" ? [end, start] : [start, end];
   return {
     ...(inlineOutset === undefined ? {} : { inlineOutset }),
@@ -34,7 +31,8 @@ export function resolveQuireParagraphDecoration(
     ...(top === undefined ? {} : { top }),
     ...(bottom === undefined ? {} : { bottom }),
     ...(left === undefined ? {} : { left }),
-    ...(right === undefined ? {} : { right }),
+    ...(right === undefined ? {} : { right }), ...(between === undefined ? {} : { between }),
+    ...(groupKey === undefined ? {} : { groupKey }),
     firstFragment: true,
     lastFragment: true
   };
@@ -50,9 +48,7 @@ export function resolveQuireParagraphDecoration(
  * @param decoration - Compiled paragraph decoration metadata.
  * @returns Sparse start/end insets in renderer pixels.
  */
-export function resolveQuireParagraphDecorationBlockInsets(
-  decoration: QuireParagraphDecoration | undefined
-): QuireParagraphDecorationBlockInsets {
+export function resolveQuireParagraphDecorationBlockInsets(decoration: QuireParagraphDecoration | undefined): QuireParagraphDecorationBlockInsets {
   const blockStartInset = resolveBorderBlockInset(decoration?.top);
   const blockEndInset = resolveBorderBlockInset(decoration?.bottom);
   return {

@@ -12,6 +12,10 @@ import {
   resolveQuireTextFragmentRunRect,
   type QuireTextFragment
 } from "@quirekit/layout/text";
+import {
+  createQuireSubLayoutQueryProductsWithLazyCarets,
+  joinQuireSubLayoutQueryPositionRanges
+} from "./lazy-products";
 
 /** Caret width used for canonical sub-layout query products. */
 const subLayoutCaretWidth = 1;
@@ -33,8 +37,6 @@ export function createQuireSubLayoutQueryProducts(
     fragmentSources.map((source) => [source.fragmentId, source.sourceBox])
   );
   const selectionRects: QuireSubLayoutSelectionRect[] = [];
-  const caretStops: QuireSubLayoutCaretStop[] = [];
-  const inputAnchors: QuireSubLayoutInputAnchor[] = [];
   const hitTargets: QuireHitTarget[] = childFragments.map((fragment) => ({
     id: `${fragment.id}:sub-layout-hit`,
     range: fragment.range,
@@ -51,6 +53,7 @@ export function createQuireSubLayoutQueryProducts(
     hitTargets.push(trailingHitTarget);
   }
 
+  const owned: { readonly childFragment: QuireChildFlowFragment; readonly textFragment: QuireTextFragment }[] = [];
   for (const childFragment of childFragments) {
     const textFragments = collectQuireSubLayoutChildTextFragments(
       childFragment,
@@ -59,6 +62,15 @@ export function createQuireSubLayoutQueryProducts(
 
     for (const textFragment of textFragments) {
       selectionRects.push(createQuireSubLayoutSelectionRect(textFragment));
+      owned.push({ childFragment, textFragment });
+    }
+  }
+
+  // Caret products expand each fragment's (possibly lazy) caret stops, so they wait for the first query.
+  return createQuireSubLayoutQueryProductsWithLazyCarets({ selectionRects, hitTargets }, () => {
+    const caretStops: QuireSubLayoutCaretStop[] = [];
+    const inputAnchors: QuireSubLayoutInputAnchor[] = [];
+    for (const { childFragment, textFragment } of owned) {
       const runRect = resolveQuireTextFragmentRunRect(textFragment);
 
       for (const caretStop of textFragment.caretStops) {
@@ -74,7 +86,8 @@ export function createQuireSubLayoutQueryProducts(
           position: caretStop.position,
           rect,
           lineBaseline: textFragment.baseline,
-          fragmentId: childFragment.id
+          fragmentId: childFragment.id,
+          ...(textFragment.textColor === undefined ? {} : { textColor: textFragment.textColor })
         });
         inputAnchors.push({
           position: caretStop.position,
@@ -83,14 +96,8 @@ export function createQuireSubLayoutQueryProducts(
         });
       }
     }
-  }
-
-  return {
-    selectionRects,
-    caretStops,
-    hitTargets,
-    inputAnchors
-  };
+    return { caretStops, inputAnchors };
+  }, joinQuireSubLayoutQueryPositionRanges(owned.map(({ textFragment }) => textFragment.range)));
 }
 
 /**

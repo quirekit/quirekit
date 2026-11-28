@@ -94,6 +94,17 @@ export interface QuireMeasuredContainer {
   readonly items: readonly QuireMeasuredContainerItem[];
 }
 
+/** Measured items read by index; an array of items is one. */
+export interface QuireMeasuredItemList {
+  /** Number of items. */
+  readonly length: number;
+  /**
+   * @param index - Item index.
+   * @returns The item, or undefined outside the list.
+   */
+  at(index: number): QuireMeasuredContainerItem | undefined;
+}
+
 /** One measured item inside a paginable container. */
 export interface QuireMeasuredContainerItem {
   /** Stable item id within the measured container. */
@@ -136,6 +147,8 @@ export interface QuireMeasuredContainerItem {
   readonly endInfo?: QuirePageEndInfo | undefined;
   /** Optional capability-owned band reserved before this item on a continuation page. */
   readonly pageLeadingBand?: QuireMeasuredContainerPageLeadingBand | undefined;
+  /** Space the item needs below it when a page breaks right after it, such as the border a broken table draws there. */
+  readonly pageBreakTrailing?: number | undefined;
   /** Notes referenced by this item, which must share its page or column. */
   readonly notes?: readonly QuireMeasuredContainerNote[] | undefined;
   /** Source-flow fragments that contributed to this measured item. */

@@ -1,7 +1,8 @@
 import type { QuirePageEndInfo } from "../types";
-import type { QuireMeasuredContainer } from "../container";
+import { readQuireMeasuredItemList, type QuireMeasuredContainer } from "../container";
 import type {
   QuirePaginationCheckpoint,
+  QuirePaginationCheckpointDelta,
   QuirePaginationItemAnchor
 } from "./types";
 
@@ -16,7 +17,7 @@ export function createQuirePaginationItemAnchor(
   container: QuireMeasuredContainer,
   index: number
 ): QuirePaginationItemAnchor | undefined {
-  const item = container.items[index];
+  const item = readQuireMeasuredItemList(container).at(index);
   if (item === undefined) {
     return undefined;
   }
@@ -94,23 +95,30 @@ export function getQuirePaginationCheckpointEndInfo(
 /**
  * Checks whether one retained anchor still matches a current measured item exactly.
  *
+ * With a translation the anchor is compared where it would land, without
+ * building the translated anchor first.
+ *
  * @param anchor - Retained measured-item anchor.
  * @param container - Current measured container.
+ * @param delta - Translation of the retained anchor into the current flow; none by default.
  * @returns Whether every captured item fact still matches.
  */
 export function isQuirePaginationItemAnchorAligned(
   anchor: QuirePaginationItemAnchor,
-  container: QuireMeasuredContainer
+  container: QuireMeasuredContainer,
+  delta?: QuirePaginationCheckpointDelta
 ): boolean {
-  const current = createQuirePaginationItemAnchor(container, anchor.index);
+  const item = readQuireMeasuredItemList(container).at(anchor.index + (delta?.itemIndex ?? 0));
+  const range = delta?.range ?? 0;
+  const flow = delta?.flow ?? 0;
 
-  return current !== undefined &&
-    current.id === anchor.id &&
-    current.rangeFrom === anchor.rangeFrom &&
-    current.rangeTo === anchor.rangeTo &&
-    current.flowTop === anchor.flowTop &&
-    current.flowBottom === anchor.flowBottom &&
-    current.height === anchor.height;
+  return item !== undefined &&
+    item.id === anchor.id &&
+    item.range.from === anchor.rangeFrom + range &&
+    item.range.to === anchor.rangeTo + range &&
+    item.flowTop === (anchor.flowTop === undefined ? undefined : anchor.flowTop + flow) &&
+    item.flowBottom === (anchor.flowBottom === undefined ? undefined : anchor.flowBottom + flow) &&
+    item.height === anchor.height;
 }
 
 /**

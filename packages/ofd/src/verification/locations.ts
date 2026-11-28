@@ -1,7 +1,4 @@
-import {
-  resolveOFDPackageLocation,
-  resolveOFDPackageResourceLocation
-} from "./path";
+import { resolveOFDPackageLocation, resolveOFDPackageResourceLocation } from "./path";
 import type { OFDPackageVerificationIssue } from "./types";
 
 /**

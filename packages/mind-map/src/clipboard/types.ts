@@ -3,7 +3,7 @@ import type { MindMapAnnotation } from "../annotations/types";
 
 /** Portable selected subtrees, independent of their original canvas or host. */
 export interface MindMapClipboard {
-  /** Clipboard contract version, separate from document versions. */ readonly version: 1 | 2 | 3 | 4;
+  /** Clipboard contract version, separate from document versions; 5 carries topic kinds, properties and references. */ readonly version: 1 | 2 | 3 | 4 | 5;
   /** Ordered topmost selected roots, including hidden descendants. */ readonly topics: readonly MindMapNode[];
   /** Objects wholly contained in this fragment, required from version 3. */ readonly annotations?: readonly MindMapAnnotation[];
 }

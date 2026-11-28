@@ -1,5 +1,6 @@
 import type {
   ClassicEditorCommandBarOptions,
+  ClassicEditorMobileGroupPlacement,
   ClassicEditorRibbonGroupContribution,
   ClassicEditorRibbonGroupPresentation,
   ClassicEditorRibbonItemContribution,
@@ -18,6 +19,10 @@ export type ResolvedClassicEditorCommandBarGroup = Readonly<{
   presentation: ClassicEditorRibbonGroupPresentation;
   /** Optional icon shown by a compound menu trigger. */
   icon?: string | undefined;
+  /** Edit-bar panel holding the group on narrow screens; omitted groups stay with their tab. */
+  mobile?: ClassicEditorMobileGroupPlacement | undefined;
+  /** Group order within an edit-bar panel. */
+  mobileOrder?: number | undefined;
   /** Legacy controls, direct actions, and widgets retained until cutover. */
   items: readonly ClassicEditorRibbonItemContribution[];
 }>;
@@ -50,6 +55,8 @@ export function resolveClassicEditorCommandBarGroups(
             label: group.label,
             presentation: group.presentation ?? "inline",
             icon: group.icon,
+            mobile: group.mobile,
+            mobileOrder: group.mobileOrder ?? group.order,
             items: children
           }];
     });
@@ -72,6 +79,8 @@ export function resolveClassicEditorCommandBarGroups(
             ?? declaration?.presentation
             ?? "inline",
           icon: group.icon ?? declaration?.icon,
+          mobile: declaration?.mobile,
+          mobileOrder: declaration?.mobileOrder ?? declaration?.order,
           items: children
         }];
   });

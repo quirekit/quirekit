@@ -7,8 +7,7 @@ import {
 } from "@quirekit/view-engine";
 
 /**
- * Drops an exact node or object hit once its node selection is gone, such as after
- * arrow keys move the caret off it, so the new caret edits text again.
+ * Drops an exact node or object hit once the selection moves to another source.
  *
  * @param target - Retained interaction target.
  * @param selection - Current PM selection.
@@ -19,7 +18,9 @@ export function readLiveMountedInteractionTarget(
   selection: Selection
 ): QuireInteractionSelectionTarget | null {
   const exact = target?.domain === "node" || target?.domain === "object";
-  return exact && !(selection instanceof NodeSelection) ? null : target;
+  const range = target?.source?.range;
+  return exact && (!(selection instanceof NodeSelection)
+    || (range && (range.from !== selection.from || range.to !== selection.to))) ? null : target;
 }
 
 /**

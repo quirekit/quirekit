@@ -26,6 +26,7 @@ const preservedLitAstAttributes = [
   ...themeFillAttributes,
   "kern",
   "eastAsianLayout",
+  "runSymbol",
   "_rPrPreservation"
 ] as const;
 

@@ -1,7 +1,7 @@
 import type { WordParagraphStyleRegistry, WordParagraphStyleDiagnostic } from "./types";
 
 const modeledRun = new Set(["rFonts", "b", "i", "bCs", "iCs", "caps", "smallCaps", "strike", "dstrike", "outline", "shadow", "emboss", "imprint", "vanish", "sz", "szCs", "spacing", "color", "highlight", "u", "shd", "vertAlign", "rtl", "lang", "em", "rPrChange"]);
-const modeledParagraph = new Set(["pStyle", "jc", "bidi", "outlineLvl", "keepNext", "keepLines", "widowControl", "pageBreakBefore", "spacing", "ind", "pBdr", "shd", "tabs", "numPr", "sectPr", "rPr", "pPrChange"]);
+const modeledParagraph = new Set(["pStyle", "jc", "bidi", "outlineLvl", "keepNext", "keepLines", "widowControl", "pageBreakBefore", "spacing", "contextualSpacing", "textAlignment", "framePr", "ind", "pBdr", "shd", "tabs", "numPr", "sectPr", "rPr", "pPrChange"]);
 const cache = new WeakMap<WordParagraphStyleRegistry, readonly WordParagraphStyleDiagnostic[]>();
 
 /**

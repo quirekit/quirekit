@@ -57,6 +57,17 @@ describe("object selection", () => {
     editor.undo(); expect(editor.getMarkdown()).toBe(markdown);
   });
 
+  it("selects an object again when a closing dialog returns focus to it", async () => {
+    const { element, editor } = await mount();
+    const root = element.querySelector<HTMLElement>("[data-md-object=image]")!;
+    root.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 })); await nextTick();
+    const outside = document.createElement("button"); document.body.append(outside); dispose.push(() => outside.remove());
+    outside.focus(); await nextTick();
+    expect(editor.element.hasAttribute("data-md-object-selected")).toBe(false);
+    root.focus(); await nextTick();
+    expect(editor.element.hasAttribute("data-md-object-selected")).toBe(true);
+  });
+
   it("leaves modified arrows and composition with the focused object", async () => {
     const { element, editor } = await mount();
     const root = element.querySelector<HTMLElement>("[data-md-object=image]")!;

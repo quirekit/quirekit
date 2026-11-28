@@ -1,5 +1,5 @@
 import type { QuireTableGridCellConstraint } from "../types";
-import { satisfySpanningCellIdeals } from "./spanning";
+import { clampDonorSlackBySpans, satisfySpanningCellIdeals } from "./spanning";
 import {
   normalizeIntrinsicWidth,
   reconcileWidthResidual,
@@ -28,6 +28,7 @@ export function rebalanceQuireTableAutoFitWidths(
 
   const minimums = [...baseWidths];
   const ideals = [...baseWidths];
+  const preferredWidths = new Array<number | undefined>(baseWidths.length);
   const constrained = new Array<boolean>(baseWidths.length).fill(false);
 
   // Single-column cells establish the first independently solvable track bounds.
@@ -43,6 +44,9 @@ export function rebalanceQuireTableAutoFitWidths(
 
     const minimum = normalizeIntrinsicWidth(constraint.minWidth);
     const ideal = Math.max(minimum, normalizeIntrinsicWidth(constraint.maxWidth));
+    if (constraint.preferredWidth !== undefined) {
+      preferredWidths[index] = Math.max(preferredWidths[index] ?? 0, constraint.preferredWidth);
+    }
     if (!constrained[index]) {
       minimums[index] = minimum;
       ideals[index] = ideal;
@@ -55,17 +59,45 @@ export function rebalanceQuireTableAutoFitWidths(
   }
 
   const widths = [...baseWidths];
+  const preferredIdeals = ideals.map((ideal, index) =>
+    Math.max(minimums[index] ?? 1, preferredWidths[index] ?? ideal)
+  );
+  const minimumConstraints = constraints.some(cell => cell.preferredWidth !== undefined)
+    ? constraints.map(cell => ({ ...cell, maxWidth: cell.minWidth, preferredWidth: undefined }))
+    : [];
+  if (minimumConstraints.length > 0) {
+    // Borrow for content that cannot wrap before distributing space to the
+    // declared preferences. Keep measured spanning minima during both passes.
+    satisfySingleColumnWidths(widths, minimums, constrained, minimumConstraints);
+    satisfySpanningCellIdeals(widths, minimums, constrained, minimumConstraints);
+  }
+  satisfySingleColumnWidths(widths, preferredIdeals, constrained, minimumConstraints);
+  satisfySpanningCellIdeals(widths, preferredIdeals, constrained, constraints);
+  return reconcileWidthResidual(widths, sumWidths(baseWidths));
+}
+
+/**
+ * Redistributes surplus across independently constrained tracks.
+ * @param widths - Mutable track widths in grid order.
+ * @param targets - Minimum or preferred targets for the current pass.
+ * @param constrained - Tracks with independently measured cells.
+ * @param protectedSpans - Spanning minima to protect during the transfer.
+ */
+function satisfySingleColumnWidths(
+  widths: number[],
+  targets: readonly number[],
+  constrained: readonly boolean[],
+  protectedSpans: readonly QuireTableGridCellConstraint[]
+): void {
   const deficits = widths.map((width, index) =>
-    Math.max(0, (ideals[index] ?? width) - width)
-  );
-  const donorFloors = widths.map((width, index) => constrained[index]
-    ? Math.max(minimums[index] ?? 1, Math.min(width, ideals[index] ?? width))
-    : width
-  );
-  const donorSlack = widths.map((width, index) =>
-    Math.max(0, width - (donorFloors[index] ?? width))
+    Math.max(0, (targets[index] ?? width) - width)
   );
   const totalDeficit = sumWidths(deficits);
+  if (totalDeficit === 0) return;
+  const donorSlack = widths.map((width, index) =>
+    constrained[index] ? Math.max(0, width - (targets[index] ?? width)) : 0
+  );
+  clampDonorSlackBySpans(widths, donorSlack, protectedSpans);
   const totalSlack = sumWidths(donorSlack);
   const transfer = Math.min(totalDeficit, totalSlack);
 
@@ -80,6 +112,4 @@ export function rebalanceQuireTableAutoFitWidths(
     );
   }
 
-  satisfySpanningCellIdeals(widths, ideals, constrained, constraints);
-  return reconcileWidthResidual(widths, sumWidths(baseWidths));
 }

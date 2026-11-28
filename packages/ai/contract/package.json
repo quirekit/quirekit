@@ -1,7 +1,15 @@
 {
   "name": "@quirekit/ai-contract",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/quirekit/quirekit.git",

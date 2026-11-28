@@ -1,8 +1,8 @@
 export {
-  readQuireClipboardSlice,
   serializeQuireClipboardSlice,
   writeQuireClipboardSelection
 } from "./serialize";
+export { readQuireClipboardSlice, readQuireClipboardPasteData } from "./read";
 export {
   canvasInternalClipboardMime,
   normalizeQuireClipboardResources,
@@ -23,14 +23,15 @@ export {
 export {
   parseQuireClipboardTextWithProps,
   collectQuireClipboardResources,
-  prepareQuireClipboardResourcePaste,
   resolveQuireClipboardView,
   serializeQuireClipboardText,
   transformQuireClipboardText,
   transformQuireCopiedSlice,
   transformQuirePastedSlice
 } from "./hooks";
-export type { QuireClipboardResourcePastePreparation } from "./hooks";
+export { prepareQuireClipboardResourcePaste } from "./resources";
+export { pasteQuireClipboardData } from "./paste/data";
+export type { QuireClipboardResourcePastePreparation } from "./types";
 export {
   parseQuireClipboardText,
   pasteQuireClipboardHtml,
@@ -40,6 +41,9 @@ export {
 } from "./paste";
 export type {
   QuireClipboardData,
+  QuireClipboardEventPasteOptions,
+  QuireClipboardParsedData,
+  QuireClipboardSlicePasteOptions,
   QuireClipboardSerializableSelection,
   QuireClipboardSelectionSerializedData,
   QuireClipboardSelectionWriteOptions,

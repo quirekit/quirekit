@@ -1,5 +1,6 @@
 import type { WordTableGridOffsetRef, WordTableGridRect, WordTableMapDiagnostic } from "../map/types";
 import type { WordTableBorder, WordTableBorders, WordTableCellMargins, WordTableLayout, WordTableRowHeight, WordTableShading, WordTableWidth } from "../types";
+import { wordTableShadingPaintFill } from "./shading";
 import type {
   QuireTableBorder,
   QuireTableBorders,
@@ -164,7 +165,9 @@ export function normalizeWordTableCellMargins(
 export function normalizeWordTableShading(
   shading: WordTableShading | null
 ): QuireTableShading | null {
-  return shading === null ? null : { ...shading };
+  if (shading === null) return null;
+  const paintFill = wordTableShadingPaintFill(shading);
+  return paintFill === undefined ? { ...shading } : { ...shading, paintFill };
 }
 
 /**

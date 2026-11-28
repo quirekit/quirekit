@@ -229,9 +229,18 @@ export interface QuirePathCommand extends QuireDisplayCommandBase {
   readonly strokeStyle?: string;
   /** Optional stroke width in canvas coordinate space. */
   readonly lineWidth?: number;
+  /** Stroke endpoint shape. */ readonly lineCap?: QuireLineCap;
+  /** Stroke shape where consecutive segments meet. */ readonly lineJoin?: "miter" | "round" | "bevel";
+  /** Maximum miter length as a ratio of the stroke width. */ readonly miterLimit?: number;
   /** Optional alternating dash and gap lengths in canvas coordinate space. */
   readonly lineDash?: readonly number[];
 }
+
+/**
+ * Why an image cannot be displayed: its content is `missing`, of an `unsupported`
+ * type, or `unreadable` (empty or damaged bytes).
+ */
+export type QuireImageUnavailableReason = "missing" | "unsupported" | "unreadable";
 
 /** Display command for an image. */
 export interface QuireImageSourceCrop {
@@ -271,6 +280,8 @@ export interface QuireImageCommand extends QuireDisplayCommandBase {
   readonly rect: QuireRect;
   /** Opaque portable resource identity; never a browser-fetchable URL. */
   readonly resourceKey?: string;
+  /** Known reason the image content cannot be displayed; backends paint the unavailable-image placeholder. */
+  readonly unavailable?: QuireImageUnavailableReason;
   /** Optional runtime image source for Canvas 2D. */
   readonly source?: CanvasImageSource;
   /** Optional resolved image URL for SVG/static output. */

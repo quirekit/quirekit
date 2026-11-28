@@ -1,7 +1,9 @@
 import { XMLParser } from "fast-xml-parser";
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { OFDDocument, type OFDDocumentOpenAction } from "../index";
+import { openOFDSource } from "../preservation";
+import { readOFDScene } from "../scene";
 
 const fontBytes = Uint8Array.of(0x00, 0x01, 0x00, 0x00);
 const parser = new XMLParser({
@@ -16,6 +18,68 @@ function describeTypedActions(): void {
   it("writes page, graphic, and outline actions with resolved IDs", testActionSerialization);
   it("reports invalid action targets through standard validation", testActionValidation);
   it("writes only typed document-open actions in standard document order", testDocumentOpenActions);
+  it("round-trips attachment actions with all standard Region operations", testRegionRoundTrip);
+  it("rejects an empty or malformed explicit Region", testRegionValidation);
+}
+
+/** Verifies the authored path goes through XML and the normal fixed-layout scene reader. */
+async function testRegionRoundTrip(): Promise<void> {
+  const document = OFDDocument.create();
+  const attachment = document.addAttachment(Uint8Array.of(1, 2, 3), { name: "guide.txt" });
+  const region = [
+    { start: [1, 2], commands: [
+      { type: "line", x: 21, y: 2 },
+      { type: "quadratic", controlX: 31, controlY: 2, x: 31, y: 8 },
+      { type: "cubic", control1X: 31, control1Y: 12, control2X: 29, control2Y: 16, x: 25, y: 16 },
+      { type: "arc", radiusX: 6, radiusY: 4, rotation: 15, largeArc: false, sweep: true, x: 14, y: 17 },
+      { type: "close" },
+      { type: "move", x: 45, y: 10 },
+      { type: "line", x: 50, y: 12 },
+      { type: "line", x: 45, y: 16 },
+      { type: "close" }
+    ] },
+    { start: [55, 3], commands: [{ type: "line", x: 60, y: 3 }, { type: "line", x: 56, y: 8 }, { type: "close" }] }
+  ] as const;
+  document.addPage({ width: 100, height: 100 }).drawPath({
+    boundary: { x: 1, y: 1, width: 65, height: 40 },
+    commands: [{ type: "move", x: 0, y: 0 }, { type: "line", x: 65, y: 40 }],
+    actions: [{ type: "goto-attachment", attachment, newWindow: false, region }]
+  });
+
+  const bytes = await document.save();
+  const xml = readEntry(unzipSync(bytes), "Doc_0/Pages/Page_0/Content.xml");
+  expect(xml).toMatch(/<ofd:Region>\s*<ofd:Area Start="1 2">/u);
+  expect(xml).toContain('EllipseSize="12 8"');
+  expect(xml.indexOf("</ofd:Region>")).toBeLessThan(xml.indexOf("<ofd:GotoA"));
+  const source = openOFDSource(bytes);
+  expect(readOFDScene(source).pages[0]?.graphics[0]?.clickActions).toEqual([
+    { type: "goto-attachment", documentPath: source.pages[0]?.documentPath, attachmentId: source.attachments[0]?.id, newWindow: false, region }
+  ]);
+  expect(source.save()).toEqual(bytes);
+  const entries = unzipSync(bytes);
+  const entry = "Doc_0/Pages/Page_0/Content.xml";
+  entries[entry] = strToU8(xml.replace('Start="1 2"', 'Start="broken"'));
+  const invalid = openOFDSource(zipSync(entries));
+  const preview = readOFDScene(invalid);
+  expect(preview.pages[0]?.graphics[0]).toMatchObject({ kind: "path" });
+  expect(preview.pages[0]?.graphics[0]?.clickActions).toBeUndefined();
+  expect(preview.diagnostics).toContainEqual(expect.objectContaining({ pagePath: entry }));
+}
+
+/** Verifies invalid authored geometry never becomes an unrestricted action. */
+function testRegionValidation(): void {
+  const document = OFDDocument.create();
+  document.addPage({ width: 20, height: 20 }).drawPath({
+    boundary: { x: 0, y: 0, width: 8, height: 8 },
+    commands: [{ type: "move", x: 0, y: 0 }, { type: "line", x: 8, y: 8 }],
+    actions: [
+      { type: "uri", uri: "https://example.test", region: [] },
+      { type: "uri", uri: "https://example.test", region: [
+        { start: [0, Number.NaN], commands: [{ type: "line", x: 3, y: 2 }] }
+      ] }
+    ]
+  });
+  expect(document.validate().filter(issue => issue.code === "invalid-action")).toHaveLength(2);
 }
 
 /**
@@ -38,7 +102,7 @@ async function testActionSerialization(): Promise<void> {
   });
   firstPage.addAction({
     type: "goto",
-    destination: { page: secondPage, type: "FitR", left: 1, top: 2, zoom: 2 }
+    destination: { page: secondPage, type: "FitR", left: 1, top: 2, right: 50, bottom: 60, zoom: 2 }
   });
   firstPage.drawPath({
     boundary: { x: 1, y: 1, width: 10, height: 10 },
@@ -76,12 +140,19 @@ async function testActionSerialization(): Promise<void> {
 
   expect(firstPageXml).toContain('<ofd:Action Event="PO">');
   expect(firstPageXml).toContain(`Type="FitR" PageID="${targetPageId}"`);
-  expect(firstPageXml).toContain("<ofd:Left>1</ofd:Left>");
-  expect(firstPageXml).toContain("<ofd:Zoom>2</ofd:Zoom>");
+  expect(firstPageXml).toMatch(/<ofd:Dest Type="FitR" PageID="\d+" Left="1"[^>]* Zoom="2"\/>/u);
+  expect(firstPageXml).not.toContain("<ofd:Left>");
   expect(firstPageXml).toContain('<ofd:Action Event="CLICK">');
   expect(firstPageXml).toContain('URI="guide.html" Base="https://example.test/ofd/"');
   expect(firstPageXml).toContain(`AttachID="${attachmentId}" NewWindow="true"`);
-  expect(secondPageXml).toContain('<ofd:Bookmark Name="target-bookmark"/>');
+  // Attachment@ID is xs:ID: an NCName, never a bare number.
+  expect(attachmentId).toMatch(/^[A-Za-z_][\w.-]*$/u);
+  // A jump to a declared bookmark is written as the bookmark's destination, which every reader resolves.
+  expect(secondPageXml).toMatch(/<ofd:Goto>\s*<ofd:Dest Type="XYZ" PageID="\d+" Left="4" Top="5"\/>\s*<\/ofd:Goto>/u);
+  expect(secondPageXml).not.toContain("<ofd:Bookmark ");
+  // CT_GraphicUnit puts Actions before Clips, paint and data.
+  expect(firstPageXml).toMatch(/<ofd:PathObject\b[^>]*>\s*<ofd:Actions>/u);
+  expect(secondPageXml).toMatch(/<ofd:TextObject\b[^>]*>\s*<ofd:Actions>/u);
   expect(documentXml).toContain('URI="https://example.test/outline"');
   assertXmlEntriesParse(entries);
 }
@@ -101,6 +172,9 @@ function testActionValidation(): void {
   const page = document.addPage({ width: 100, height: 100 });
   page.addAction({ type: "goto", destination: { page: foreignPage } });
   page.addAction({ type: "goto-bookmark", bookmark: "missing" });
+  // FitR targets the rectangle Left, Top, Right, Bottom; one without Right and Bottom is incomplete.
+  page.addAction({ type: "goto", destination: { page, type: "FitR", left: 1, top: 2 } });
+  document.addBookmark({ name: "area", destination: { page, type: "FitR", left: 1, top: 2, right: 3 } });
   page.drawPath({
     boundary: { x: 1, y: 1, width: 10, height: 10 },
     commands: [{ type: "move", x: 0, y: 0 }],
@@ -110,11 +184,13 @@ function testActionValidation(): void {
     ]
   });
 
-  expect(document.validate().map((issue) => issue.code)).toEqual([
+  expect(document.validate().map((issue) => issue.code).sort()).toEqual([
     "foreign-page",
+    "foreign-resource",
     "invalid-action",
     "invalid-action",
-    "foreign-resource"
+    "invalid-destination",
+    "invalid-destination"
   ]);
 }
 
@@ -141,7 +217,7 @@ async function testDocumentOpenActions(): Promise<void> {
   const xml = readEntry(entries, "Doc_0/Document.xml");
   expect(xml).toContain('<ofd:Action Event="DO">');
   expect(xml).toContain('<ofd:Dest Type="Fit" PageID="1"/>');
-  expect(xml).toContain('<ofd:Bookmark Name="target"/>');
+  expect(xml).toMatch(/<ofd:Action Event="DO">\s*<ofd:Goto>\s*<ofd:Dest Type="XYZ" PageID="\d+"\/>/u);
   expect(xml.indexOf("<ofd:Permissions>")).toBeLessThan(xml.indexOf("<ofd:Actions>"));
   expect(xml.indexOf("<ofd:Actions>")).toBeLessThan(xml.indexOf("<ofd:VPreferences>"));
 

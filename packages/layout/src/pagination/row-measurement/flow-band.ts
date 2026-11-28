@@ -7,9 +7,10 @@ import type {
 /**
  * Resolves the source-flow band consumed by one ordered line inside a row.
  *
- * A line whose baseline was assigned to the row may start above the row. The
- * row therefore consumes the complete line height after rebasing it to the row
- * top, while the first and last slices retain the row framework bounds.
+ * A line whose baseline was assigned to the row may start above it, such as a
+ * picture in a cell spanning several rows. Earlier rows already consume the part
+ * above, so the row consumes only the part below its top; the first and last
+ * slices retain the row framework bounds.
  *
  * @param row - Neutral row geometry being measured.
  * @param line - Ordered visual line assigned to the row.
@@ -23,9 +24,8 @@ export function createQuireMeasuredRowLineFlowBand(
   lineIndex: number,
   lineCount: number
 ): QuireMeasuredRowLineFlowBand {
-  const lineHeight = Math.max(0, line.bottom - line.top);
   const ownedLineTop = Math.max(row.top, line.top);
-  const ownedLineBottom = ownedLineTop + lineHeight;
+  const ownedLineBottom = Math.max(ownedLineTop, line.bottom);
 
   return {
     top: lineIndex === 0 ? row.top : ownedLineTop,

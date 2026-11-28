@@ -1,6 +1,9 @@
 import { bindFlowLocale } from "../locale/controls";
 import { flowRuntimeText } from "../locale/messages";
 import type { FlowRuntime } from "../types";
+import type { Node, Transform } from "@antv/x6";
+import { readNode } from "../../codec/read";
+import { connectHandleStyles, labelConnectHandles, presentConnectHandles } from "../connections/handles";
 
 // The vendor scales the selection bounds, not the handle elements. Keep this
 // chrome in screen CSS pixels so zooming never shrinks its hit target.
@@ -24,8 +27,9 @@ const styles = `
   border-color: var(--qk-flow-control-accent);
   background: color-mix(in srgb, var(--qk-flow-control-accent) 14%, var(--qk-flow-control-surface));
 }
+/* Off the top-right corner: the top-center line belongs to the connect handle and incoming connectors. */
 [data-quirekit-flowchart] .x6-widget-transform > .qk-flow-rotate {
-  top: -40px; left: 50%; width: 28px; height: 28px; transform: translateX(-50%);
+  top: -34px; right: -34px; left: auto; width: 28px; height: 28px; transform: none;
   border-radius: 0; border: 0; background: transparent; box-shadow: none;
   color: var(--qk-flow-control-color); cursor: grab; touch-action: none;
 }
@@ -48,17 +52,17 @@ export function updateTransformAppearance(runtime: FlowRuntime): void {
   runtime.mount.style.setProperty("--qk-flow-control-surface", runtime.appearance.surface);
 }
 
-/** @param runtime - Mounted graph after the native Transform plugin. @returns Instance listener/style cleanup. */
-export function bindTransformControls(runtime: FlowRuntime): () => void {
-  const { graph, mount } = runtime, document = mount.ownerDocument;
-  const style = document.createElement("style"); style.textContent = styles; mount.append(style);
-  updateTransformAppearance(runtime);
-  /** Decorates only the newly created native handle; pointer ownership remains with Transform. */
-  function present(): void {
-    const handle = mount.querySelector<HTMLElement>(".x6-widget-transform-rotate");
-    if (!handle || handle.classList.contains("qk-flow-rotate")) return;
-    handle.classList.add("qk-flow-rotate"); handle.title = flowRuntimeText(runtime.locale, "拖动旋转图形");
-    handle.setAttribute("aria-label", handle.title);
+/** @param runtime - Instance language. Updates the mounted rotate handle label only. */
+function labelRotate(runtime: FlowRuntime): void {
+  const handle = runtime.mount.querySelector<HTMLElement>(".qk-flow-rotate");
+  if (handle) { handle.title = flowRuntimeText(runtime.locale, "拖动旋转图形"); handle.setAttribute("aria-label", handle.title); }
+}
+
+/** @param runtime - Mounted graph. @param node - Shape owning the native widget that was just created. */
+function decorate(runtime: FlowRuntime, node: Node): void {
+  const document = runtime.mount.ownerDocument, handle = runtime.mount.querySelector<HTMLElement>(".x6-widget-transform-rotate");
+  if (handle && !handle.classList.contains("qk-flow-rotate")) {
+    handle.classList.add("qk-flow-rotate"); labelRotate(runtime);
     const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     icon.setAttribute("viewBox", "0 0 24 24"); icon.setAttribute("aria-hidden", "true");
     // Native graph adornment stays independent of framework UI and document SVG.
@@ -68,12 +72,30 @@ export function bindTransformControls(runtime: FlowRuntime): () => void {
     head.setAttribute("d", "m11 1 6 4-6 4Z"); head.setAttribute("fill", "currentColor"); head.setAttribute("stroke", "none");
     icon.append(arc, head); handle.append(icon);
   }
-  // Transform's node:click listener creates its handle synchronously first.
-  // No observer or model/move subscription is needed for a static affordance.
-  const unbindLocale = bindFlowLocale(runtime, () => {
-    const handle = mount.querySelector<HTMLElement>(".qk-flow-rotate");
-    if (handle) { handle.title = flowRuntimeText(runtime.locale, "拖动旋转图形"); handle.setAttribute("aria-label", handle.title); }
-  });
-  graph.on("node:click", present);
-  return () => { unbindLocale(); graph.off("node:click", present); style.remove(); };
+  presentConnectHandles(runtime, node);
+}
+
+/**
+ * Gives the one selected shape its handles when the selection did not come from a click on it.
+ * @param runtime - Selection and permission authority; the plugin still decides whether a widget is admitted.
+ */
+export function showTransformControls(runtime: FlowRuntime): void {
+  const selected = runtime.graph.getSelectedCells(), node = selected[0];
+  // A group keeps the widget of its clicked member, so it never claims one itself.
+  if (selected.length !== 1 || !node?.isNode() || readNode(node).shape === "group") return;
+  runtime.graph.getPlugin<Transform>("transform")?.createWidget(node); decorate(runtime, node);
+}
+
+/** @param runtime - Mounted graph after the native Transform plugin. @returns Instance listener/style cleanup. */
+export function bindTransformControls(runtime: FlowRuntime): () => void {
+  const { graph, mount } = runtime;
+  const style = mount.ownerDocument.createElement("style"); style.textContent = styles + connectHandleStyles; mount.append(style);
+  updateTransformAppearance(runtime);
+  /** @param args - Clicked shape; Transform's own listener has already created its widget. */
+  function clicked({ node }: { node: Node }): void { decorate(runtime, node); }
+  /** Follows keyboard, command and rubber-band selection. */
+  function selected(): void { showTransformControls(runtime); }
+  const unbindLocale = bindFlowLocale(runtime, () => { labelRotate(runtime); labelConnectHandles(runtime); });
+  graph.on("node:click", clicked); graph.on("selection:changed", selected);
+  return () => { unbindLocale(); graph.off("node:click", clicked); graph.off("selection:changed", selected); style.remove(); };
 }

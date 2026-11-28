@@ -1,4 +1,4 @@
-import { rebindNativeTextblockReflow } from "./textblock/reflow/service";
+import { isNativeTextblockReflow, rebindNativeTextblockReflow } from "./textblock/reflow/service";
 import type { QuireProseMirrorBlockContainerSource, QuireProseMirrorBlockInputOptions } from "./types";
 export type { QuireTopLevelBlockInclusionPredicate, QuireProseMirrorBlockContainerSource, QuireProseMirrorBlockInputOptions } from "./types";
 import type { QuireEditorState } from "@quirekit/core";
@@ -6,20 +6,22 @@ import type { Node as ProseMirrorNode } from "@quirekit/pm";
 import type { QuireLayoutDirtyRange } from "../../invalidation";
 import { createQuireDocumentNodeId } from "../../invalidation/identity";
 import type { QuireTextFragment } from "@quirekit/layout/text";
+import { applyQuireBlockFrame, applyQuireContextualSpacing, joinQuireDecorationGroup } from "@quirekit/layout/block-flow";
 import type {
+  QuireParagraphDecoration,
   QuireBlockLayoutInput,
   QuireBlockTextFlowReflow
 } from "../../layout/engine/block-types";
-import { defineQuireLazyLayoutSignature } from "@quirekit/layout/block-flow";
 import { collectQuireProseMirrorInlineSourceProducts } from "./inline";
 import { resolveQuireMarkedHiddenText } from "./font";
 import {
   createEstimatedBlockLayoutSignature,
-  createTextblockLayoutSignature,
+  defineTextblockLayoutSignature,
   resolveBlockCollectionCacheVariant,
   resolveTextblockMeasurementCacheVariant
 } from "./block-layout-signature";
-import { resolveQuireTextblockShapingSource } from "./textblock/source";
+import { resolveQuireTextblockShapingSource, type QuireTextblockShapingSource } from "./textblock/source";
+import { readQuireTextblockShapeOptions } from "./textblock/shaping/shape-options";
 import { projectTextblockSourceOptions, projectTextblockShapeSource } from "./textblock/shaping/source-options";
 import {
   createTextblockCapabilityRecord,
@@ -55,6 +57,14 @@ import type {
 } from "../../document-profile/types";
 import { quireNeutralDocumentProfile } from "../../document-profile/defaults";
 import { resolveQuireDocumentBlockInputOptions, resolveNestedBlockInputOptions } from "./document-authorities";
+import { collectQuireContainerInputSpans } from "./container-inputs";
+import { readQuireNeighbourFormatting } from "./container-inputs/markers";
+import { withQuireSpacingContext } from "./container-inputs/spacing-context";
+import {
+  createQuireSpannedContainerInput,
+  someQuireUnstableChildInput,
+  type QuireChildSpanList
+} from "../../layout/spans";
 import {
   resolveQuireLineGridMetrics,
   resolveQuireLineGridParticipation
@@ -70,9 +80,7 @@ import {
  * @param options - Editor state and local measurement options.
  * @returns Block layout inputs in document order.
  */
-export function collectQuireProseMirrorBlockInputs(
-  options: QuireProseMirrorBlockInputOptions
-): readonly QuireBlockLayoutInput[] {
+export function collectQuireProseMirrorBlockInputs(options: QuireProseMirrorBlockInputOptions): readonly QuireBlockLayoutInput[] {
   const resolvedOptions = resolveQuireDocumentBlockInputOptions(options);
   return collectChildBlockInputs({
     node: resolvedOptions.state.doc,
@@ -102,28 +110,39 @@ export function collectQuireProseMirrorContainerBlockInputs(
   options: QuireProseMirrorBlockInputOptions
 ): readonly QuireBlockLayoutInput[] {
   const resolvedOptions = resolveQuireDocumentBlockInputOptions(options);
-  return collectChildBlockInputs({
-    node: source.node,
-    contentStart: source.contentStart,
-    path: source.path,
-    options: resolvedOptions
-  });
+  return collectChildBlockInputs({ ...source, options: resolvedOptions });
+}
+
+/** One container collection request. */
+interface ChildBlockCollectionRequest extends QuireProseMirrorBlockContainerSource {
+  /** Conversion options shared by the children. */
+  readonly options: QuireProseMirrorBlockInputOptions;
+  /** Viewport-first cap on shaped top-level blocks. */
+  readonly maxBlocks?: number | undefined;
+  /** Viewport-first cap on the shaped top-level extent. */
+  readonly maxShapedBlockExtent?: number | undefined;
 }
 
 /**
- * Collects block inputs for one ProseMirror container.
+ * Collects block inputs for one ProseMirror container as a complete array.
  *
  * @param request - Container node, absolute content start, path, and conversion options.
  * @returns Child block inputs for the container.
  */
-function collectChildBlockInputs(request: {
-  readonly node: ProseMirrorNode;
-  readonly contentStart: number;
-  readonly path: readonly number[];
-  readonly options: QuireProseMirrorBlockInputOptions;
-  readonly maxBlocks?: number | undefined;
-  readonly maxShapedBlockExtent?: number | undefined;
-}): readonly QuireBlockLayoutInput[] {
+function collectChildBlockInputs(request: ChildBlockCollectionRequest): readonly QuireBlockLayoutInput[] {
+  const children = collectChildBlocks(request);
+  return "toArray" in children ? children.toArray() : children;
+}
+
+/**
+ * Collects the children of one ProseMirror container.
+ *
+ * @param request - Container node, absolute content start, path, and conversion options.
+ * @returns Child inputs as an array, or as spans for a wide nested container.
+ */
+function collectChildBlocks(
+  request: ChildBlockCollectionRequest
+): readonly QuireBlockLayoutInput[] | QuireChildSpanList<QuireBlockLayoutInput> {
   const inputs: QuireBlockLayoutInput[] = [];
   const pathStack = [...request.path];
   const topLevelCacheable =
@@ -141,15 +160,16 @@ function collectChildBlockInputs(request: {
   // lazily relocated fragments for every block of an uncapped collection.
   const tracksShapedBlockExtent = request.maxShapedBlockExtent !== undefined;
 
-  request.node.forEach(
-    /**
-     * Converts one child node when it can participate in block layout.
-     *
-     * @param child - ProseMirror child node.
-     * @param offset - Child offset relative to the parent content.
-     * @param index - Child index inside the parent.
-     */
-    (child, offset, index): void => {
+  /**
+   * Converts one child node when it can participate in block layout.
+   *
+   * @param child - ProseMirror child node.
+   * @param offset - Child offset relative to the parent content.
+   * @param index - Child index inside the parent.
+   */
+  const collectChild = (child: ProseMirrorNode, offset: number, index: number): void => {
+      // Contextual spacing and border grouping depend on the neighbours, so they apply to cached and fresh inputs alike.
+      const push = (input: QuireBlockLayoutInput) => inputs.push(joinNeighbours(input, request.node, index, request.options));
       if (!child.isBlock) {
         return;
       }
@@ -162,7 +182,7 @@ function collectChildBlockInputs(request: {
 
       // Path ids are read synchronously by block builders. Reusing one stack
       // avoids allocating a fresh path array for every block during repeat input.
-      pathStack.push(index);
+      pathStack.push(index + (request.firstChildIndex ?? 0));
 
       // Past the viewport-first window, estimate the block's height without
       // shaping it: it still occupies the document structure (page flow + scroll
@@ -188,16 +208,16 @@ function collectChildBlockInputs(request: {
             request.maxBlocks,
             request.maxShapedBlockExtent,
             topLevelCacheVariant,
-            (source) => rebindCachedTextblockFlow({
+            (source, shared) => rebindCachedTextblockFlow({
               node: child, from, path: pathStack, options: request.options
-            }, source)
+            }, source, shared)
           );
 
           if (cached !== undefined && (!forceShape || cached.estimated !== true)) {
             if (child.isTextblock) {
               topLevelTextblockInputHits += 1;
             }
-            inputs.push(cached);
+            push(cached);
             if (tracksShapedBlockExtent) shapedBlockExtent += resolveBlockInputExtent(cached);
             return;
           }
@@ -217,7 +237,7 @@ function collectChildBlockInputs(request: {
             });
 
           if (retainedInput !== undefined) {
-            inputs.push(retainedInput);
+            push(retainedInput);
             if (tracksShapedBlockExtent) shapedBlockExtent += resolveBlockInputExtent(retainedInput);
             return;
           }
@@ -233,7 +253,7 @@ function collectChildBlockInputs(request: {
               path: pathStack,
               options: request.options
             });
-          inputs.push(offWindowInput);
+          push(offWindowInput);
           if (tracksShapedBlockExtent) shapedBlockExtent += resolveBlockInputExtent(offWindowInput);
           return;
         }
@@ -244,13 +264,21 @@ function collectChildBlockInputs(request: {
           path: pathStack,
           options: request.options
         });
-        inputs.push(input);
+        push(input);
         if (tracksShapedBlockExtent) shapedBlockExtent += resolveBlockInputExtent(input);
       } finally {
         pathStack.pop();
       }
-    }
-  );
+  };
+  // A wide nested container keeps its children as spans: unchanged children on
+  // both sides of an edit are taken from the previous collection as whole runs.
+  const spanned = request.firstChildIndex === undefined ? collectQuireContainerInputSpans(request, (child, offset, index) => {
+    const before = inputs.length;
+    collectChild(child, offset, index);
+    return inputs.length > before ? inputs.pop() : undefined;
+  }) : undefined;
+  if (spanned !== undefined) return spanned;
+  request.node.forEach(collectChild);
   if (topLevelTextblockInputHits > 0) {
     request.options.blockShapeCache?.recordTextblockTailBypass(
       "top-level-input-hit",
@@ -274,6 +302,37 @@ function collectChildBlockInputs(request: {
   }
 
   return inputs;
+}
+
+/** @param source - Paragraph shaping source. @param decoration - Resolved decoration. @returns Fields every shaped paragraph input carries. */
+function paragraphInputFields(source: QuireTextblockShapingSource, decoration: QuireParagraphDecoration | undefined) {
+  const { before, after } = source.blockSpacing, formatting = source.paragraphFormatting;
+  return { ...(before === 0 ? {} : { spacingBefore: before }), ...(after === 0 ? {} : { spacingAfter: after }),
+    ...withQuireSpacingContext(formatting, before, after), ...(formatting.frame === undefined ? {} : { frameSpec: formatting.frame }),
+    ...resolveQuireParagraphDecorationBlockInsets(decoration), ...(source.pagination === undefined ? {} : { pagination: source.pagination }),
+    ...(decoration === undefined ? {} : { paragraphDecoration: decoration }),
+    textRuns: source.runs, sourceAnchors: source.sourceAnchors, sourceCapabilities: source.sourceCapabilities };
+}
+
+/**
+ * Places a framed paragraph in its frame, then applies contextual spacing and border grouping with its sibling
+ * paragraphs, resolving each neighbour's formatting once for both.
+ *
+ * @param source - Collected child input.
+ * @param parent - Container holding the child.
+ * @param index - Child index in the container.
+ * @param options - Paragraph model and style context.
+ * @returns The input adjusted for its current neighbours.
+ */
+function joinNeighbours(source: QuireBlockLayoutInput, parent: ProseMirrorNode, index: number, options: QuireProseMirrorBlockInputOptions): QuireBlockLayoutInput {
+  const input = source.frameSpec === undefined ? source : applyQuireBlockFrame(source, source.frameSpec, options.width);
+  const grouped = input.paragraphDecoration?.groupKey !== undefined;
+  if (input.spacingContext === undefined && !grouped) return input;
+  const previous = readQuireNeighbourFormatting(parent.maybeChild(index - 1), options);
+  const next = readQuireNeighbourFormatting(parent.maybeChild(index + 1), options);
+  const spaced = input.spacingContext === undefined ? input
+    : applyQuireContextualSpacing(input, previous?.spacingContext?.key, next?.spacingContext?.key);
+  return grouped ? joinQuireDecorationGroup(spaced, previous?.decoration?.groupKey, next?.decoration?.groupKey) : spaced;
 }
 
 /**
@@ -344,7 +403,7 @@ function buildEstimatedBlockInput(request: {
         id,
         contentStart,
         measurementCacheVariant,
-        (source) => rebindCachedTextblockFlow(request, source),
+        (source, shared) => rebindCachedTextblockFlow(request, source, shared),
         createTextblockCapabilityRevalidator(request.options.sourceCapabilityRegistry, contentStart)
       )
     : undefined;
@@ -360,7 +419,7 @@ function buildEstimatedBlockInput(request: {
   const paragraphFormatting = paragraphModel.resolveParagraph(
     request.node,
     request.options.paragraphStyleContext ?? paragraphModel.styleContext(request.options.state.doc),
-    request.options.wordTableCellStyleLayer
+    request.options.tableCellStyleLayer, request.options.insideTableCell
   );
   const estimatedMetrics = resolveEstimatedTextblockMetrics(request.options, paragraphFormatting, paragraphModel);
   const lineHeight = estimatedMetrics.lineHeight;
@@ -413,12 +472,10 @@ function buildEstimatedBlockInput(request: {
     id,
     range,
     minHeight: lines * lineHeight,
-    ...(estimatedMetrics.spacingBefore === 0
-      ? {}
-      : { spacingBefore: estimatedMetrics.spacingBefore }),
-    ...(estimatedMetrics.spacingAfter === 0
-      ? {}
-      : { spacingAfter: estimatedMetrics.spacingAfter }),
+    ...(estimatedMetrics.spacingBefore === 0 ? {} : { spacingBefore: estimatedMetrics.spacingBefore }),
+    ...(estimatedMetrics.spacingAfter === 0 ? {} : { spacingAfter: estimatedMetrics.spacingAfter }),
+    ...(request.node.isTextblock
+      ? withQuireSpacingContext(paragraphFormatting, estimatedMetrics.spacingBefore, estimatedMetrics.spacingAfter) : {}),
     ...resolveQuireParagraphDecorationBlockInsets(paragraphDecoration),
     layoutSignature: createEstimatedBlockLayoutSignature(
       lines,
@@ -429,9 +486,7 @@ function buildEstimatedBlockInput(request: {
     ),
     sourceAnchors: sourceProducts.sourceAnchors,
     sourceCapabilities: sourceProducts.sourceCapabilities,
-    ...(paragraphDecoration === undefined
-      ? {}
-      : { paragraphDecoration }),
+    ...(paragraphDecoration === undefined ? {} : { paragraphDecoration }),
     ...(pagination === undefined ? {} : { pagination }),
     estimated: true
   };
@@ -471,7 +526,7 @@ function resolveEstimatedTextblockMetrics(
   const gridParticipation = resolveQuireLineGridParticipation(
     paragraph,
     options.lineGrid,
-    options.insideWordTableCell
+    options.insideTableCell
   );
   const naturalMetrics = !paragraph.naturalLineMetrics && gridParticipation === null
     ? null
@@ -479,7 +534,8 @@ function resolveEstimatedTextblockMetrics(
       [],
       options.font,
       options.textMeasurer,
-      resolveQuireParagraphMarkMetricSample(paragraph.markTypography?.fontFamily)
+      resolveQuireParagraphMarkMetricSample(paragraph.markTypography?.fontFamily),
+      paragraph.fontLineExtents
     );
   const lineMetrics = paragraphModel.lineMetrics(
     paragraph,
@@ -498,6 +554,7 @@ function resolveEstimatedTextblockMetrics(
         runs: [],
         textMeasurer: options.textMeasurer,
         ...(naturalMetrics === null ? {} : { naturalGlyphMetrics: naturalMetrics }),
+        fontLineExtents: paragraph.fontLineExtents,
         participation: gridParticipation
       });
   const blockSpacing = paragraphModel.blockSpacing(paragraph, resolvedLineMetrics.lineHeight);
@@ -522,10 +579,7 @@ function resolveEstimatedTextblockMetrics(
  * @param options - Active style resolver and hidden-text view policy.
  * @returns Approximate text length used for line-count estimation.
  */
-function resolveEstimatedTextblockLength(
-  node: ProseMirrorNode,
-  options: QuireProseMirrorBlockInputOptions
-): number {
+function resolveEstimatedTextblockLength(node: ProseMirrorNode, options: QuireProseMirrorBlockInputOptions): number {
   if ((options.hiddenTextViewMode ?? "normal") === "formatting-inspection") {
     return Math.max(0, node.content.size);
   }
@@ -647,32 +701,10 @@ function tryBuildRetainedTextblockInputPastMaxBlocks(request: {
     id,
     range,
     minHeight: source.metrics.lineHeight,
-    ...(source.blockSpacing.before === 0
-      ? {}
-      : { spacingBefore: source.blockSpacing.before }),
-    ...(source.blockSpacing.after === 0
-      ? {}
-      : { spacingAfter: source.blockSpacing.after }),
-    ...resolveQuireParagraphDecorationBlockInsets(paragraphDecoration),
-    ...(source.pagination === undefined
-      ? {}
-      : { pagination: source.pagination }),
-    ...(paragraphDecoration === undefined
-      ? {}
-      : { paragraphDecoration }),
-    textRuns: source.runs,
-    sourceAnchors: source.sourceAnchors,
-    sourceCapabilities: source.sourceCapabilities,
+    ...paragraphInputFields(source, paragraphDecoration),
     textFragments
   };
-  defineQuireLazyLayoutSignature(input, () =>
-    createTextblockLayoutSignature(
-      textFragments,
-      source.sourceAnchors,
-      source.sourceCapabilities,
-      contentStart
-    )
-  );
+  defineTextblockLayoutSignature(input, textFragments, source.sourceAnchors, source.sourceCapabilities, contentStart);
   request.options.blockShapeCache.setTextblockInput(
     request.node,
     request.options.width,
@@ -824,11 +856,15 @@ function rebindCachedTextblockFlow(
     readonly path: readonly number[];
     readonly options: QuireProseMirrorBlockInputOptions;
   },
-  source: QuireBlockTextFlowReflow
+  source: QuireBlockTextFlowReflow,
+  shared: boolean
 ): QuireBlockTextFlowReflow | undefined {
   if (!request.node.isTextblock
     || request.options.layoutProviderRegistry.resolve(request.node.type.name) !== undefined
     || request.options.wordNumberingMarkers?.has(request.from) === true) return undefined;
+  // A source without capabilities answers for any placement, so the moved
+  // input keeps the service it was collected with.
+  if (shared) return isNativeTextblockReflow(source) ? source : undefined;
   const { node, from, options } = request;
   const path = [...request.path];
   return rebindNativeTextblockReflow(source, () => buildBlockInput({
@@ -870,18 +906,12 @@ function buildBlockInput(request: {
         sourceIdentity: request.node,
         sourcePath: [...request.path],
         sourceContentStart: range.from + 1,
+        fitInlineSize: request.options.insideTableCell,
         collectBlockInputs: (childRequest) => collectChildBlockInputs({
           node: childRequest.sourceIdentity as ProseMirrorNode,
           contentStart: childRequest.contentStart,
           path: childRequest.path,
-          options: resolveNestedBlockInputOptions(
-            request.node,
-            childRequest.lineBreakMode === undefined
-              ? request.options
-              : { ...request.options, lineBreakMode: childRequest.lineBreakMode },
-            childRequest.inlineSize,
-            childRequest.path
-          )
+          options: resolveNestedBlockInputOptions(request.node, request.options, childRequest)
         })
       }
     };
@@ -905,7 +935,7 @@ function buildBlockInput(request: {
       id,
       contentStart,
       measurementCacheVariant,
-      (source) => rebindCachedTextblockFlow(request, source),
+      (source, shared) => rebindCachedTextblockFlow(request, source, shared),
       createTextblockCapabilityRevalidator(request.options.sourceCapabilityRegistry, contentStart)
       )
       : undefined;
@@ -1000,7 +1030,9 @@ function buildBlockInput(request: {
     );
     const shapeRequest = {
       node: request.node,
-      options: request.options,
+      // Only the inputs shaping reads: the request outlives this frame inside
+      // the paragraph's reflow service and must not keep the editor state alive.
+      options: readQuireTextblockShapeOptions(request.options),
       id,
       ...projectTextblockShapeSource(source),
       contentStart,
@@ -1008,9 +1040,7 @@ function buildBlockInput(request: {
       cacheVariant: measurementCacheVariant,
       characterPitch,
       indentationGeometry,
-      ...(markerPlan?.firstLineAscent === undefined
-        ? {}
-        : { lineMetricContributions: [{ ascent: markerPlan.firstLineAscent }] }),
+      ...(markerPlan?.firstLineAscent === undefined ? {} : { lineMetricContributions: [{ ascent: markerPlan.firstLineAscent }] }),
       ...(source.finalLineMetricContribution === undefined
         ? {}
         : { finalLineMetricContribution: source.finalLineMetricContribution }),
@@ -1082,27 +1112,10 @@ function buildBlockInput(request: {
       range,
       inlineContentWidth: Math.min(indentationGeometry.firstLineWidth, indentationGeometry.width),
       minHeight: source.metrics.lineHeight,
-      ...(source.blockSpacing.before === 0
-        ? {}
-        : { spacingBefore: source.blockSpacing.before }),
-      ...(source.blockSpacing.after === 0
-        ? {}
-        : { spacingAfter: source.blockSpacing.after }),
-      ...resolveQuireParagraphDecorationBlockInsets(paragraphDecoration),
-      ...(source.pagination === undefined
-        ? {}
-        : { pagination: source.pagination }),
-      ...(paragraphDecoration === undefined
-        ? {}
-        : { paragraphDecoration }),
-      textRuns: source.runs,
-      sourceAnchors: source.sourceAnchors,
-      sourceCapabilities: source.sourceCapabilities,
+      ...paragraphInputFields(source, paragraphDecoration),
       textFragments,
       ...(markerProducts === undefined ? {} : { regionProducts: markerProducts }),
-      ...(shapeResult.flowExclusions.length === 0
-        ? {}
-        : { localFlowExclusions: shapeResult.flowExclusions }),
+      ...(shapeResult.flowExclusions.length === 0 ? {} : { localFlowExclusions: shapeResult.flowExclusions }),
       ...(textFlowReflow === undefined
         ? {}
         : {
@@ -1117,14 +1130,7 @@ function buildBlockInput(request: {
         ? {}
         : { flowExclusionGaps: shapeResult.flowExclusionGaps })
     };
-    defineQuireLazyLayoutSignature(input, () =>
-      createTextblockLayoutSignature(
-        textFragments,
-        source.sourceAnchors,
-        source.sourceCapabilities,
-        contentStart
-      )
-    );
+    defineTextblockLayoutSignature(input, textFragments, source.sourceAnchors, source.sourceCapabilities, contentStart);
 
     if (
       wordNumberingMarker === undefined
@@ -1144,22 +1150,17 @@ function buildBlockInput(request: {
     return input;
   }
 
-  return {
-    id,
-    range,
-    minHeight: request.options.lineHeight,
-    children: collectChildBlockInputs({
-      node: request.node,
-      contentStart: range.from + 1,
-      path: request.path,
-      options: resolveNestedBlockInputOptions(
-        request.node,
-        request.options,
-        request.options.width,
-        request.path
-      )
+  const children = collectChildBlocks({
+    node: request.node,
+    contentStart: range.from + 1,
+    path: request.path,
+    options: resolveNestedBlockInputOptions(request.node, request.options, {
+      inlineSize: request.options.width,
+      path: request.path
     })
-  };
+  });
+  const fields = { id, range, minHeight: request.options.lineHeight };
+  return "toArray" in children ? createQuireSpannedContainerInput(fields, children) : { ...fields, children };
 }
 
 /**
@@ -1202,8 +1203,8 @@ function prependWordNumberingMarkerToReflow(
 ): QuireBlockTextFlowReflow {
   return {
     lineHeight: reflow.lineHeight,
-    reflow(lineSlots, slotSignature) {
-      const result = reflow.reflow(lineSlots, slotSignature);
+    reflow(lineSlots, slotSignature, placement) {
+      const result = reflow.reflow(lineSlots, slotSignature, placement);
       const alignedMarker = alignWordNumberingMarkerToFirstLine(
         marker,
         result.textFragments
@@ -1217,10 +1218,11 @@ function prependWordNumberingMarkerToReflow(
      * Keeps the generated marker attached during occurrence-field reflow.
      *
      * @param replacements - Exact derived replacement extents.
+     * @param placement - Current document placement of the textblock.
      * @returns Fresh runs plus body fragments prefixed by the aligned marker.
      */
-    reflowInlineReplacements(replacements) {
-      const result = reflow.reflowInlineReplacements(replacements);
+    reflowInlineReplacements(replacements, placement) {
+      const result = reflow.reflowInlineReplacements(replacements, placement);
       const alignedMarker = alignWordNumberingMarkerToFirstLine(
         marker,
         result.textFragments
@@ -1239,11 +1241,10 @@ function prependWordNumberingMarkerToReflow(
  * @param input - Recursive block input to inspect before cache admission.
  * @returns Whether the input or one of its descendants owns a failure.
  */
-function hasQuireBlockInputFlowExclusionGap(
-  input: QuireBlockLayoutInput
-): boolean {
+function hasQuireBlockInputFlowExclusionGap(input: QuireBlockLayoutInput): boolean {
+  // Stable leaves of a spanned container carry no gap, so they are not read.
   return (
     (input.flowExclusionGaps?.length ?? 0) > 0
-    || (input.children?.some((child) => hasQuireBlockInputFlowExclusionGap(child)) ?? false)
+    || someQuireUnstableChildInput(input, hasQuireBlockInputFlowExclusionGap)
   );
 }

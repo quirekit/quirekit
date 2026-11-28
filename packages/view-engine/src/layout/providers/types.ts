@@ -138,6 +138,8 @@ export interface QuireLayoutProviderConstraints {
   readonly origin: Readonly<{ x: number; y: number }>;
   /** Inline size available to the provider in CSS pixels. */
   readonly inlineSize: number;
+  /** Whether the parent content box limits the provider's used inline size. */
+  readonly fitInlineSize?: boolean | undefined;
   /** Whether the parent currently bounds the provider's block extent. */
   readonly blockSize:
     | { readonly kind: "unbounded" }
@@ -336,6 +338,8 @@ export interface QuireLayoutProviderSourceInput {
   readonly sourcePath: readonly number[];
   /** Absolute position where the source node content starts. */
   readonly sourceContentStart: number;
+  /** Whether the containing flow fits its visual blocks to the available inline size. */
+  readonly fitInlineSize?: boolean | undefined;
   /** Framework child collector closed over renderer-neutral shaping services. */
   readonly collectBlockInputs: QuireLayoutProviderServices["collectBlockInputs"];
 }

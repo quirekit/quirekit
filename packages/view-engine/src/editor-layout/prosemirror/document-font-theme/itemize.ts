@@ -1,8 +1,7 @@
-import {
-  resolveQuireFontSubstitutionCandidates,
-  type QuireDocumentFontSet,
-  type QuireDocumentFontTable
-} from "@quirekit/core";
+import { classifyTextFontSlot, isTextFontContinuation } from "@quirekit/renderer/text-fonts";
+import { applyQuireFontFaceWeight } from "@quirekit/layout/text";
+import { parseQuireFontFaceName, resolveQuireFontSubstitutionCandidates, type QuireDocumentFontSet,
+  type QuireDocumentFontTable } from "@quirekit/core";
 import {
   readQuireCssFontFamilies,
   replaceQuireCssFontFamilies,
@@ -15,19 +14,10 @@ import type {
   SplitQuireDocumentFontRunsRequest
 } from "./types";
 
-/** East Asian ranges used by Word font-slot selection and modern CJK extensions. */
-const eastAsianRanges: readonly (readonly [number, number])[] = [
-  [0x1100, 0x11ff], [0x2e80, 0x4dbf], [0x4e00, 0x9fff], [0xa000, 0xa4cf], [0xac00, 0xd7af], [0xf900, 0xfaff],
-  [0xfe30, 0xfe6f], [0xff00, 0xffef], [0x1aff0, 0x1b2ff], [0x1f200, 0x1f2ff], [0x20000, 0x323af]
-];
-
 /** Slot fonts per normalized document table; every run of a layout pass reuses them. */
 const slotFonts = new WeakMap<object, Map<string, string>>();
 /** Cache key standing for an absent document table. */
 const absentTable = {};
-
-/** Unicode scripts that Word resolves through the complex-script font slot. */
-const complexScriptPattern = /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Oriya}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}\p{Script=Thai}\p{Script=Lao}\p{Script=Tibetan}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 
 /**
  * Classifies one Unicode character into a canonical document font slot.
@@ -42,16 +32,7 @@ const complexScriptPattern = /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syria
 export function resolveQuireDocumentFontSlot(
   character: string
 ): QuireDocumentFontSlot {
-  const codePoint = character.codePointAt(0);
-  if (codePoint === undefined) {
-    return "latin";
-  }
-  if (complexScriptPattern.test(character)) {
-    return "complexScript";
-  }
-  return eastAsianRanges.some(([from, to]) => codePoint >= from && codePoint <= to)
-    ? "eastAsia"
-    : "latin";
+  return classifyTextFontSlot(character);
 }
 
 /**
@@ -98,7 +79,7 @@ function resolveContextualSlot(
   previous: QuireDocumentFontSlot | null,
   resolveSlot?: SplitQuireDocumentFontRunsRequest["resolveSlot"]
 ): QuireDocumentFontSlot {
-  return previous !== null && /[\p{Mark}\u200c\u200d\ufe00-\ufe0f]/u.test(character)
+  return previous !== null && isTextFontContinuation(character)
     ? previous
     : resolveSlot?.(character) ?? resolveQuireDocumentFontSlot(character);
 }
@@ -153,7 +134,8 @@ function resolveSlotFont(
   const families = terminateQuireCssFontFamilies(uniqueFamilies([
     ...candidates.map((candidate) => candidate.family), ...(fontSet.fallbacks ?? []), ...readQuireCssFontFamilies(font)
   ]));
-  const resolved = replaceQuireCssFontFamilies(font, families);
+  // The whole family chain renders at the weight named by the primary face name, e.g. 300 for `Calibri Light`.
+  const resolved = applyQuireFontFaceWeight(replaceQuireCssFontFamilies(font, families), parseQuireFontFaceName(primary ?? "")?.weight ?? 400);
   cache.set(key, resolved);
   return resolved;
 }

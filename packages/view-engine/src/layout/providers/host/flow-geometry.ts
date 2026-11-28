@@ -8,6 +8,10 @@ import {
   createQuireSubLayoutQueryProducts
 } from "../../engine/sub-layout";
 import { createQuireSubLayoutQueryProductOwner } from "../../engine/sub-layout/owner";
+import {
+  createQuireSubLayoutQueryProductsWithLazyCarets,
+  readQuireSubLayoutQueryPositionRange
+} from "../../engine/sub-layout/lazy-products";
 import type {
   QuireSubLayoutFragmentSource,
   QuireSubLayoutOwnership,
@@ -134,12 +138,12 @@ function createProviderFlowProjection(
     geometry.interactionClip,
     fragmentSources
   );
-  const queryProducts: QuireSubLayoutQueryProducts = {
+  // Caret stops and input anchors gain the owner on first query, keeping them unbuilt until then.
+  const queryProducts: QuireSubLayoutQueryProducts = createQuireSubLayoutQueryProductsWithLazyCarets({
     selectionRects: queries.selectionRects.map((entry) => ({
       ...entry,
       queryOwner
     })),
-    caretStops: queries.caretStops.map((entry) => ({ ...entry, queryOwner })),
     hitTargets: queries.hitTargets.map((entry) => ({
       ...entry,
       viewRegion: track.region,
@@ -151,12 +155,14 @@ function createProviderFlowProjection(
       ...(track.pointerPolicy === undefined
         ? {}
         : { pointerPolicy: track.pointerPolicy })
-    })),
+    }))
+  }, () => ({
+    caretStops: queries.caretStops.map((entry) => ({ ...entry, queryOwner })),
     inputAnchors: queries.inputAnchors.map((entry) => ({
       ...entry,
       queryOwner
     }))
-  };
+  }), readQuireSubLayoutQueryPositionRange(queries));
 
   return createQuireSubLayoutProjection({
     geometry,

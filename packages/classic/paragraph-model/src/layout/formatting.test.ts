@@ -78,4 +78,17 @@ describe("Word paragraph layout projection", () => {
     expect(projectWordParagraphLayoutFormatting(formatting, true).signature)
       .toBe(projectWordParagraphLayoutFormatting(formatting, false).signature);
   });
+
+  // Word groups neighbours by their four borders and effective start/end indents, not by the between border.
+  it("keys paragraph border groups by borders and effective indents", () => {
+    const pen = (color: string) => ({ style: "single", color, themeColor: null, themeTint: null, themeShade: null, sizeEighthPoints: 6, spacePoints: 4 });
+    const key = (color: string, firstLine: number, between: string | null = null) => projectWordParagraphLayoutFormatting(resolveWordParagraphFormatting({
+      borders: { top: pen(color), start: pen(color), bottom: pen(color), end: pen(color), between: between === null ? null : pen(between), bar: null },
+      indentation: { start: { unit: "dxa", value: 360 }, end: null, firstLine: { unit: "dxa", value: firstLine } }
+    }), true).decoration?.groupKey;
+    expect(key("#C0392B", 0)).toBe(key("#C0392B", 420));
+    expect(key("#C0392B", 0)).toBe(key("#C0392B", 0, "#2E86C1"));
+    expect(key("#C0392B", 0)).not.toBe(key("#C0392B", -180));
+    expect(key("#C0392B", 0)).not.toBe(key("#1E8449", 0));
+  });
 });

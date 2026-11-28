@@ -1,8 +1,10 @@
 import { createAiChatModelOptions, resolveAiChatSelectedModel } from "../model-selection";
 import type { AiChatController, AiChatSnapshot, AiChatWorkspaceOptions } from "../types";
+import { clearQueued, enqueueDraft, withdrawQueued } from "./queue";
 import { acceptDocumentEvent, createChatId, publish } from "./state";
 import { submitChatTurn } from "./turn";
 import type { ChatState } from "./types";
+import { createDraftSelection } from "./selection";
 
 /** Create a conversation independently of a framework, sidebar or current viewport.
  * @param options - Application-owned document and harness ports.
@@ -11,10 +13,11 @@ import type { ChatState } from "./types";
 export function createAiChatController(options: AiChatWorkspaceOptions): AiChatController {
   const models = createAiChatModelOptions(options.primaryModel, options.availableModels);
   const state: ChatState = {
-    destroyed: false, active: undefined, listeners: new Set(),
+    selection: options.document.selectionReference && createDraftSelection(options.document.selectionReference),
+    destroyed: false, resetting: false, active: undefined, queue: new Map(), listeners: new Set(),
     snapshot: Object.freeze({ conversationId: createChatId("conversation"), draft: "", messages: [], models,
       selectedModelId: options.primaryModel.id, authorizationMode: options.defaultAuthorizationMode ?? "request-approval",
-      pending: false, reviews: [], documentEvents: [], operationMessageIds: {}, ...restored(options.restore) })
+      reviews: [], documentEvents: [], operationMessageIds: {}, ...restored(options.restore), pending: false, queued: [] })
   };
   const unsubscribe = options.document.subscribe(event => acceptDocumentEvent(state, event));
   let preferenceRevision = 0;
@@ -23,6 +26,7 @@ export function createAiChatController(options: AiChatWorkspaceOptions): AiChatC
   void restorePreferences();
   const controller: AiChatController = {
     options,
+    selectionReference: state.selection,
     getSnapshot: () => state.snapshot,
     subscribe(listener) { state.listeners.add(listener); return () => { state.listeners.delete(listener); }; },
     setDraft(text) { publish(state, { draft: text }); },
@@ -39,34 +43,56 @@ export function createAiChatController(options: AiChatWorkspaceOptions): AiChatC
       publish(state, { authorizationMode: mode });
       void Promise.resolve().then(() => options.authorizationModeStore?.saveAuthorizationMode(mode)).catch(() => undefined);
     },
-    submit() { preferenceRevision += 1; return resetting === undefined ? submitChatTurn(state, options) : Promise.resolve(); },
+    submit() {
+      if (state.destroyed || state.resetting || state.active || state.queue.size || !state.snapshot.draft.trim()) return Promise.resolve();
+      preferenceRevision += 1;
+      return submitChatTurn(state, options);
+    },
+    enqueue: () => enqueueDraft(state, options),
+    withdrawQueued: id => withdrawQueued(state, options, id),
+    resumeQueue() {
+      const next = state.queue.values().next().value;
+      if (!next || state.destroyed || state.resetting || state.active) return Promise.resolve();
+      return submitChatTurn(state, options, next);
+    },
     stop() { state.active?.controller.abort(); },
     decidePreview(id, decision) { return options.document.decidePreview(id, decision); },
     reset() {
       if (state.destroyed) return Promise.resolve();
       if (resetting !== undefined) return resetting;
       preferenceRevision += 1;
-      controller.stop();
-      resetting = (async () => {
-        await state.active?.settled;
+      state.resetting = true;
+      const active = state.active;
+      resetting = Promise.resolve().then(async () => {
+        await active?.settled;
         if (state.destroyed) return;
-        publish(state, { pending: true });
         try {
           await options.responder.reset();
+          state.selection?.reset();
           publish(state, { conversationId: createChatId("conversation"), messages: [], reviews: [], documentEvents: [], operationMessageIds: {}, errorCode: undefined });
         } catch { publish(state, { errorCode: "session-failed" }); }
-        finally { publish(state, { pending: false }); }
-      })().finally(() => { resetting = undefined; });
+      }).finally(() => {
+        state.resetting = false;
+        resetting = undefined;
+        publish(state, { pending: false });
+      });
+      active?.controller.abort();
+      clearQueued(state, options);
+      publish(state, { queued: [], pending: true });
       return resetting;
     },
     destroy() {
       if (destruction !== undefined) return destruction;
-      controller.stop();
-      unsubscribe();
-      options.document.destroy();
+      const active = state.active;
+      destruction = Promise.resolve().then(() => options.responder.destroy()).then(() => active?.settled).then(() => undefined);
       state.destroyed = true;
+      active?.controller.abort();
+      clearQueued(state, options);
+      unsubscribe();
+      state.selection?.destroy();
+      options.document.destroy();
       state.listeners.clear();
-      destruction = Promise.resolve().then(() => options.responder.destroy()).then(() => state.active?.settled).then(() => undefined);
+      state.snapshot = Object.freeze({ ...state.snapshot, ...restored(state.snapshot), pending: false, queued: [] });
       return destruction;
     }
   };

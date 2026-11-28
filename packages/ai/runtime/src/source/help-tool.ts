@@ -3,6 +3,7 @@ import type { QuireAiPicturePort } from "@quirekit/ai-contract";
 import type { QuireDocumentTool } from "../document-tools";
 import { briefQuireAiSchema } from "../manager/edit/brief";
 import type { QuireAiSourceDocument } from "./types";
+import { offeredQuireAiSourceCommands } from "./edit/commands";
 import { createQuireAiSourceEditOperation } from "./edit/schema";
 
 const helpParameters = Type.Object({
@@ -25,7 +26,7 @@ export function createQuireAiSourceHelpTool(document: QuireAiSourceDocument, por
     parameters: helpParameters,
     effect: "read" as const,
     async execute(input) {
-      const commands = new Map([...document.commands()].filter(([, descriptor]) => descriptor.risk !== "read"));
+      const commands = offeredQuireAiSourceCommands(document, ports);
       const branches = createQuireAiSourceEditOperation(commands).anyOf as readonly TSchema[];
       const byName = new Map(branches.map(branch => [String((branch as { properties: { op: { const: unknown } } }).properties.op.const), branch]));
       const found: string[] = [];

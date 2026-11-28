@@ -1,3 +1,4 @@
+import { digestWordStyleRegistry } from "@quirekit/classic-styles-model";
 import type { WordTableStyleRegistry } from "../types";
 
 /** Registry with no table styles. */
@@ -46,21 +47,12 @@ export function installWordTableStyleDefinition(
   };
 }
 
-const registrySignatures = new WeakMap<object, string>();
-
 /**
  * Creates a content signature for layout cache identity.
  *
- * Registry objects are immutable document attributes, so the serialized form is
- * computed once per registry instance.
- *
  * @param registry - Document table-style registry.
- * @returns Stable signature string.
+ * @returns Short signature, equal for registries with equal content.
  */
 export function createWordTableStyleRegistrySignature(registry: WordTableStyleRegistry): string {
-  const cached = registrySignatures.get(registry);
-  if (cached !== undefined) return cached;
-  const signature = `word-table-styles:${JSON.stringify(registry)}`;
-  registrySignatures.set(registry, signature);
-  return signature;
+  return `word-table-styles:${digestWordStyleRegistry(registry)}`;
 }

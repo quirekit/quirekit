@@ -19,6 +19,7 @@ export * from "./getDebugJSON";
 export * from "./getExtensionField";
 export * from "./getSchema";
 export * from "./subtreePredicate";
+export * from "./wideChildren";
 export * from "./getSchemaByResolvedExtensions";
 export * from "./getHTMLFromFragment";
 export * from "./getMarkAttributes";

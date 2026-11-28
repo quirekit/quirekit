@@ -80,7 +80,8 @@ export function layoutQuireText(options: QuireTextLayoutOptions): QuireTextLayou
       options.baseDirection,
       options.tabs,
       options.wrapMode !== "anywhere" && options.avoidPunctuationBreaks !== false,
-      options.wrapMode !== "none"
+      options.wrapMode !== "none",
+      options.lineFit
     )
   );
   return traceStage(

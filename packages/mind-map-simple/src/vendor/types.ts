@@ -173,9 +173,10 @@ export interface SimpleTree {
     dir?: "left" | "right";
     /** Adapter-only transport metadata, excluded from the canonical node. */
     _quirekitFree?: { /** Root-relative x. */ x: number; /** Root-relative y. */ y: number; /** Growth direction. */ side: "left" | "right" };
-    /** Adapter transport schema, present only on the main carrier. */ _quirekitVersion?: 2 | 3 | 4 | 5 | 6;
+    /** Adapter transport schema, present only on the main carrier. */ _quirekitVersion?: 2 | 3 | 4 | 5 | 6 | 7;
     /** Canonical annotations carried by the same atomic history. */ _quirekitAnnotations?: readonly MindMapAnnotation[];
     /** Layout carried through the same history as the source tree. */ _quirekitLayout?: MindMapLayout;
+    /** Display-only tags for the topic kind and reference; never read back into the source. */ tag?: { /** Shown text. */ text: string; /** Tag colour. */ style: { /** Background colour. */ fill: string } }[];
   };
   /** Ordered subtrees. */
   children: SimpleTree[];
@@ -201,4 +202,12 @@ export interface SimpleLayout {
   /** @param node - Outgoing connector owner. @param lines - Connector paths. @param style - Vendor styling callback.
    * @param lineStyle - Admitted line style. */
   renderLine(node: SimpleNode, lines: { /** @param path - SVG path. */ plot(path: string): void }[], style: unknown, lineStyle: unknown): void;
+}
+
+/** Vendor geometry of the canvas text the input replaces while editing. */
+export interface SimpleTextRect {
+  /** Viewport left edge of the canvas text group. */
+  readonly left: number;
+  /** Viewport top edge of the canvas text group. */
+  readonly top: number;
 }

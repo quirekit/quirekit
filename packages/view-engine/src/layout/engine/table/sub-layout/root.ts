@@ -3,7 +3,7 @@ import type { QuireLayoutBox } from "../../types";
 import {
   createQuireTableCellSliceIdentity
 } from "./identity";
-import { createQuireTableCellLayoutBoxLookup } from "./source-box";
+import { createQuireTableCellLayoutBoxLookup } from "./source/box";
 import type {
   CreateQuireTableCellSubLayoutRootMapOptions,
   CreateQuireTableCellSubLayoutRootOptions,
@@ -39,7 +39,7 @@ export function createQuireTableCellSubLayoutRoot(
       localRect: options.localRect
         ?? options.childFlowBox.inlineLayoutRect
         ?? options.childFlowBox.rect,
-      writingMode: "horizontal-tb",
+      writingMode: options.cell.writingMode ?? "horizontal-tb",
       dependencySignature: options.dependencySignature,
       metadata: {
         ...options.retainedRoot.geometry.metadata,

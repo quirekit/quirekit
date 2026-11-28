@@ -1,11 +1,11 @@
 import {
-  type QuireInlineExclusionGeometry,
   type QuireInlineSourceAnchor,
-  type QuireInlineSourceFlowExclusionIntent
+  resolveQuireInlineExclusionGeometry
 } from "@quirekit/layout/inline";
-import { compileQuireInlineVisualPlacement } from "../../../../layout/engine/inline/placement-reference";
+import { compileQuireInlineVisualPlacement } from "@quirekit/layout/inline";
 import type { QuireInlineSourceCapabilitySidecar } from "../../../../layout/engine/inline/source-capability";
 import { createQuireLocalPlacementReferences } from "./references";
+import { resolveQuireCellSquareWrapEnd } from "@quirekit/layout/inline";
 import {
   expandQuireTextblockExclusionRect,
   resolveQuireTextblockRowSlots
@@ -130,7 +130,7 @@ function resolveLocalFlowExclusion(
   if (
     placement.layoutMode !== "anchored"
     || intent.kind === "none"
-    || placement.constrainToRegion
+    || (placement.constrainToRegion && !(options.inTableCell && resolveQuireCellSquareWrapEnd(placement, options.width) !== undefined))
     || placement.inlinePlacement.reference !== "column"
     || placement.blockPlacement.kind !== "offset"
     || placement.blockPlacement.reference !== "paragraph"
@@ -142,6 +142,8 @@ function resolveLocalFlowExclusion(
   if (references === undefined) {
     return undefined;
   }
+  // At the measured cell width the requested rectangle determines text slots.
+  // Its final vertical constraint follows once the row includes the float.
   const result = compileQuireInlineVisualPlacement({
     sourceAnchorId: anchor.id,
     occurrence: { kind: "single" },
@@ -162,45 +164,6 @@ function resolveLocalFlowExclusion(
       rect,
       clearance: intent.clearance
     }),
-    geometry: resolveLocalExclusionGeometry(rect, intent)
-  };
-}
-
-/**
- * Materializes source-relative wrap intent into paragraph-local geometry.
- *
- * @param rect - Resolved unexpanded object bounds.
- * @param intent - Non-empty canonical exclusion intent.
- * @returns Generic row-band exclusion geometry.
- */
-function resolveLocalExclusionGeometry(
-  rect: Readonly<{ x: number; y: number; width: number; height: number }>,
-  intent: Exclude<
-    QuireInlineSourceFlowExclusionIntent,
-    { readonly kind: "none" }
-  >
-): QuireInlineExclusionGeometry {
-  if (intent.kind === "rectangle") {
-    return {
-      kind: "rectangle",
-      bounds: rect,
-      clearance: intent.clearance,
-      side: intent.side
-    };
-  }
-  if (intent.kind === "block-band") {
-    return { kind: "block-band", bounds: rect, clearance: intent.clearance };
-  }
-  return {
-    kind: intent.kind,
-    bounds: rect,
-    clearance: intent.clearance,
-    side: intent.side,
-    paths: intent.paths.map((path) => ({
-      points: path.points.map((point) => ({
-        x: rect.x + point.x * rect.width,
-        y: rect.y + point.y * rect.height
-      }))
-    }))
+    geometry: resolveQuireInlineExclusionGeometry(rect, intent)
   };
 }

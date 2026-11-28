@@ -57,8 +57,9 @@ export function deriveQuirePaginationText(product: SectionLayoutProduct, model: 
         sourcePosition: position, targetPosition: target.anchor.position.pos
       };
       const value = resolveQuirePaginationTextValue(recipe, target.source.section, { pageIndex, reference,
+        physicalPageIndex: (target.source.physicalPageOffset ?? 0) + pageIndex,
         pageCount: product.document.pages.length, sectionNumber: target.source.sectionNumber,
-        sectionPageCount: target.source.paginatedDocument.pages.length, documentNode: doc }, model);
+        sectionPageCount: target.source.paginatedDocument.pages.length, documentNode: doc, bodyRanges: [target.source.paginatedDocument.pages[pageIndex]!.range] }, model);
       if (value === null) {
         reject("unsupported-pagination-text-context", "The document profile retains this stored result for an unsupported pagination policy.");
         continue;

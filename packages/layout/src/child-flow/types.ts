@@ -4,6 +4,7 @@ import type {
 } from "@quirekit/renderer";
 import type { QuireLayoutCoordinateSpaceKind } from "../identity";
 import type { QuireTextFragment } from "../text";
+import type { QuireWritingMode } from "../writing-mode/types";
 
 /** Nested source-flow kinds understood by the consumer-neutral layout layer. */
 export type QuireChildFlowRootKind =
@@ -14,7 +15,7 @@ export type QuireChildFlowRootKind =
   | "extension-container";
 
 /** Writing modes supported by recursive child flow. */
-export type QuireChildFlowWritingMode = "horizontal-tb";
+export type QuireChildFlowWritingMode = QuireWritingMode;
 
 /** Stable source-flow band in root-local coordinates. */
 export interface QuireChildFlowSourceBand {

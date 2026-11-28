@@ -1,6 +1,6 @@
 import { QuireEditor, type QuireJSONContent } from "@quirekit/core";
 import { StarterKit } from "@quirekit/starter-kit";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { WordParagraph } from "@quirekit/classic-paragraph-model";
 import {
   createDefaultWordParagraphStyleRegistry,
@@ -13,6 +13,27 @@ import type { WordNumberingRegistry } from "../types";
 import { isWordListKindActive } from "../selection";
 
 describe("Word numbering marker resolution", () => {
+  it("leaves unchanged plain paragraphs untouched when another paragraph is edited", () => {
+    const plain = (text: string): QuireJSONContent => ({ type: "paragraph", content: [{ type: "text", text }] });
+    const editor = new QuireEditor({
+      extensions: [StarterKit, WordParagraph, WordStyles, WordNumbering],
+      content: { type: "doc", attrs: { wordNumberingRegistry: createRegistry({ first: "quirekit-decimal" }) },
+        content: [numberedParagraph("a", "first", 0), ...Array.from({ length: 30 }, (_, index) => plain(`plain ${index}`)),
+          numberedParagraph("b", "first", 0)] }
+    });
+    const before = [...resolveWordNumberingMarkers(editor.state.doc).values()].map(marker => marker.text);
+    const unchanged: Array<{ child: (index: number) => unknown }> = [];
+    editor.state.doc.forEach((node, _offset, index) => { if (index > 1 && index < 31) unchanged.push(node); });
+    editor.dispatchTransaction(editor.state.pm.tr.insertText("x", editor.state.doc.child(0).nodeSize + 1));
+    // Unchanged paragraphs are shared with the previous document and already known to be unnumbered.
+    const reads = unchanged.map(node => vi.spyOn(node, "child"));
+    expect([...resolveWordNumberingMarkers(editor.state.doc).values()].map(marker => marker.text)).toEqual(before);
+    expect(before).toEqual(["1.", "2."]);
+    expect(reads.length).toBeGreaterThan(20);
+    expect(reads.every(read => read.mock.calls.length === 0)).toBe(true);
+    editor.destroy();
+  });
+
   it("numbers through styles, honors direct suppression and ranks style indentation over the level", () => {
     const styles = createDefaultWordParagraphStyleRegistry();
     const normal = styles.styles.Normal!;

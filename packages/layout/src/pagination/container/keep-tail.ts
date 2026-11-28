@@ -1,4 +1,5 @@
 import { canQuireMeasuredGroupSplit } from "./group-policy";
+import { readQuireMeasuredItemList } from "./item-list";
 import { clampQuireMeasuredContainerStartIndex } from "./range";
 import type {
   QuireMeasuredContainerPaginationOptions,
@@ -23,18 +24,18 @@ export function applyQuireKeepWithNextTail(
   spill: QuireMeasuredContainerPaginationResult & { readonly kind: "spill" },
   options: QuireMeasuredContainerPaginationOptions
 ): QuireMeasuredContainerPaginationResult {
-  const items = options.container.items;
+  const items = readQuireMeasuredItemList(options.container);
   const startIndex = clampQuireMeasuredContainerStartIndex(options.startIndex, items.length);
   const breakIndex = spill.nextIndex;
-  const last = items[breakIndex - 1];
+  const last = items.at(breakIndex - 1);
   const group = last?.group;
-  if (last?.keepWithNext !== true || group === undefined || items[breakIndex] === undefined
-    || items[breakIndex]!.group === group) {
+  if (last?.keepWithNext !== true || group === undefined || items.at(breakIndex) === undefined
+    || items.at(breakIndex)!.group === group) {
     return spill;
   }
 
   let groupStart = breakIndex - 1;
-  while (groupStart > 0 && items[groupStart - 1]!.group === group) groupStart -= 1;
+  while (groupStart > 0 && items.at(groupStart - 1)!.group === group) groupStart -= 1;
   if (!canQuireMeasuredGroupSplit(options, groupStart, breakIndex)) return spill;
 
   const startedHere = groupStart >= startIndex;

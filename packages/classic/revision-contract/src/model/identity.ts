@@ -92,4 +92,6 @@ export interface WordRevisionAttrs extends WordRevisionIdentity {
   readonly move: WordRevisionMove | null;
   /** Optional durable membership when this mark belongs to a compound side. */
   readonly compound?: WordRevisionCompoundMembership | null | undefined;
+  /** UTC timestamp Word records beside the local `w:date` (`w16du:dateUtc`), when the source had one. */
+  readonly createdAtUtc?: string | null | undefined;
 }

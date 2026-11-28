@@ -14,7 +14,7 @@ export function createProductDrawingToolbar(ownerDocument: Document, initial: Cr
   const host = ownerDocument.createElement("div");
   host.dataset.qkDrawingContextualCommands = "true";
   host.addEventListener("pointerdown", event => event.stopPropagation());
-  applyDrawingCommandCardPosition(host, initial.rect);
+  applyDrawingCommandCardPosition(host, initial);
   const product = renderer(ownerDocument, createDrawingToolbarState(initial));
   host.append(product.element);
   let destroyed = false;
@@ -22,7 +22,7 @@ export function createProductDrawingToolbar(ownerDocument: Document, initial: Cr
     element: host,
     /** @param next - Same-object facts; focus and popup ownership remain in the product. */
     update(next): void {
-      applyDrawingCommandCardPosition(host, next.rect);
+      applyDrawingCommandCardPosition(host, next);
       product.update(createDrawingToolbarState(next));
     },
     /** Native menu restoration does not apply to product-owned popups. */

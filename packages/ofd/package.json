@@ -1,7 +1,15 @@
 {
   "name": "@quirekit/ofd",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/quirekit/quirekit.git",
@@ -20,6 +28,26 @@
     "src"
   ],
   "exports": {
+    "./medical": {
+      "types": "./dist/medical/index.d.mts",
+      "import": "./dist/medical/index.mjs"
+    },
+    "./conformance": {
+      "types": "./dist/conformance/index.d.mts",
+      "import": "./dist/conformance/index.mjs"
+    },
+    "./scene": {
+      "types": "./dist/scene/index.d.mts",
+      "import": "./dist/scene/index.mjs"
+    },
+    "./security": {
+      "types": "./dist/security/index.d.mts",
+      "import": "./dist/security/index.mjs"
+    },
+    "./preservation": {
+      "types": "./dist/preservation/index.d.mts",
+      "import": "./dist/preservation/index.mjs"
+    },
     ".": {
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
@@ -27,11 +55,12 @@
   },
   "types": "./dist/index.d.mts",
   "scripts": {
-    "build": "tsdown src/index.ts --format esm --dts --clean --out-dir dist && node scripts/copy-assets.mjs",
+    "build": "tsdown src/index.ts src/preservation/index.ts src/scene/index.ts src/security/index.ts src/conformance/index.ts src/medical/index.ts --format esm --dts --clean --out-dir dist && node scripts/copy-assets.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run src"
   },
   "dependencies": {
+    "@noble/curves": "2.2.0",
     "@noble/hashes": "2.2.0",
     "fast-xml-parser": "5.10.1",
     "fflate": "0.8.3",

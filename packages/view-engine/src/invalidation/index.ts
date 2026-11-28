@@ -2,7 +2,7 @@ export {
   deriveQuireLayoutDirtyRangeFromTransaction,
   deriveQuireLayoutDirtyRangeFromTransactions
 } from "./layout-dirty";
-export { createQuireDocumentNodeId } from "./identity";
+export { createQuireDocumentNodeId, shiftQuireDocumentNodeIdIndex } from "./identity";
 export { deriveQuireViewUpdatePatch } from "./update-patch";
 export { mergeQuireInvalidationRanges } from "./ranges";
 export { mergeQuireInvalidationViewportRects } from "./rects";

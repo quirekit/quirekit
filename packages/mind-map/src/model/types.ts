@@ -26,7 +26,7 @@ export interface MindMapNode {
 /** The portable source of truth shared by every editor host. */
 export interface MindMapDocument {
   /** QuireKit format version, independent of the rendering library version. */
-  readonly version: 1 | 2 | 3 | 4 | 5 | 6;
+  readonly version: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   /** Host revision, incremented only by a successful atomic save. */
   readonly revision: number;
   /** Arrangement of the tree. */

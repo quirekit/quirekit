@@ -9,6 +9,7 @@ import {
 } from "../model";
 import { readWordParagraphSelectionContext } from "../selection";
 import type { SetWordParagraphIndentationOptions } from "./types";
+import { resolveWordParagraphFormatting } from "../model";
 
 describe("Word paragraph indentation", () => {
   it("updates one cursor paragraph and restores it through history", () => {
@@ -20,7 +21,7 @@ describe("Word paragraph indentation", () => {
     } as const;
 
     expect(editor.commands.setWordParagraphIndentation({ indentation })).toBe(true);
-    expect(editor.state.doc.child(0).attrs.wordParagraph).toMatchObject({ indentation });
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph)).toMatchObject({ indentation });
     expect(editor.commands.undo()).toBe(true);
     expect(editor.state.doc.child(0).attrs.wordParagraph).toBeNull();
   });
@@ -43,8 +44,8 @@ describe("Word paragraph indentation", () => {
 
     expect(editor.commands.setWordParagraphIndentation({ indentation })).toBe(true);
     expect(transactionCount).toBe(1);
-    expect(editor.state.doc.child(0).attrs.wordParagraph).toMatchObject({ indentation });
-    expect(editor.state.doc.child(1).attrs.wordParagraph).toMatchObject({ indentation });
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph)).toMatchObject({ indentation });
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(1).attrs.wordParagraph)).toMatchObject({ indentation });
     expect(editor.state.doc.child(1).attrs.level).toBe(2);
   });
 
@@ -77,7 +78,7 @@ describe("Word paragraph indentation", () => {
     const editor = createEditor();
 
     expect(editor.commands.increaseWordParagraphIndentation()).toBe(true);
-    expect(editor.state.doc.child(0).attrs.wordParagraph).toMatchObject({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph)).toMatchObject({
       indentation: { start: { unit: "character", value: 200 } }
     });
 
@@ -86,7 +87,7 @@ describe("Word paragraph indentation", () => {
       TextSelection.create(editor.state.doc, headingPosition)
     ));
     expect(editor.commands.increaseWordParagraphIndentation()).toBe(true);
-    expect(editor.state.doc.child(1).attrs.wordParagraph).toMatchObject({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(1).attrs.wordParagraph)).toMatchObject({
       indentation: { start: { unit: "character", value: 200 } }
     });
   });
@@ -98,7 +99,7 @@ describe("Word paragraph indentation", () => {
     expect(editor.commands.increaseWordParagraphIndentation()).toBe(true);
     expect(editor.commands.increaseWordParagraphIndentation()).toBe(true);
     expect(editor.commands.decreaseWordParagraphIndentation()).toBe(true);
-    expect(editor.state.doc.child(0).attrs.wordParagraph).toMatchObject({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph)).toMatchObject({
       indentation: { start: { unit: "character", value: 200 } }
     });
   });

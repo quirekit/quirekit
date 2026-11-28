@@ -25,4 +25,23 @@ export const decisionStaticCss = `
 .qk-chat-question .qk-radio-group, .qk-chat-question .qk-checkbox-group { min-width: 0; }
 .qk-chat-question .qk-radio-group__label, .qk-chat-question .qk-checkbox-group__label { font-size: var(--qk-type-compact-font-size); font-weight: 600; }
 @media (max-width: 420px) { .qk-chat-decision { padding: .75rem; } }
+.qk-chat-confirmation[data-intent="review"] {
+  --qk-review-inset: var(--qk-space-surface);
+  padding: 0 var(--qk-review-inset) var(--qk-space-surface-compact); gap: var(--qk-space-surface-compact);
+  border: 1px solid var(--qk-color-border-default); border-radius: var(--qk-radius-dialog); background: var(--qk-color-surface-page);
+}
+.qk-chat-confirmation[data-intent="review"] > .qk-chat-decision__heading {
+  align-items: center; padding-block: var(--qk-space-surface-compact); border-block-end: 1px solid var(--qk-color-border-subtle);
+}
+.qk-chat-confirmation[data-intent="review"] .qk-chat-decision__title { display: flex; align-items: center; gap: var(--qk-space-inline); }
+.qk-chat-confirmation[data-intent="review"] .qk-chat-decision__title > .qk-icon { flex: none; color: var(--qk-color-icon-secondary); }
+.qk-chat-confirmation[data-intent="review"] .qk-chat-decision__state { display: inline-flex; align-items: center; gap: var(--qk-space-inline); }
+.qk-chat-confirmation[data-intent="review"] .qk-chat-decision__state[data-state="pending"]::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--qk-color-warning-text);
+}
+.qk-chat-confirmation[data-intent="review"] > .qk-chat-decision__actions {
+  justify-content: flex-end; gap: var(--qk-space-inline); padding: var(--qk-space-surface-compact) var(--qk-review-inset);
+  margin: 0 calc(-1 * var(--qk-review-inset)) calc(-1 * var(--qk-space-surface-compact));
+  border-block-start: 1px solid var(--qk-color-border-subtle); border-radius: 0 0 var(--qk-radius-dialog) var(--qk-radius-dialog); background: var(--qk-color-surface-subtle);
+}
 `;

@@ -22,6 +22,8 @@ export interface QuireMeasuredSourceItemOptions {
   readonly groupOrphans?: number | undefined;
   /** Capability-owned band to reserve before this item on continuation pages. */
   readonly pageLeadingBand?: QuireMeasuredContainerPageLeadingBand | undefined;
+  /** Space the item needs below it when a page breaks right after it. */
+  readonly pageBreakTrailing?: number | undefined;
   /** Source-flow fragments that contributed to this measured item. */
   readonly sourceFragments?: readonly QuireMeasuredContainerSourceFragment[] | undefined;
 }

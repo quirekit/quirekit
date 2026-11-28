@@ -1,10 +1,4 @@
-import type {
-  OFDAttachment,
-  OFDColorSpace,
-  OFDDrawParam,
-  OFDFont,
-  OFDImage
-} from "../resources";
+import type { OFDAttachment, OFDColorSpace, OFDDrawParam, OFDFont, OFDImage } from "../resources";
 import type {
   OFDDocumentSnapshot,
   OFDCompositeGraphicUnitSnapshot,
@@ -102,9 +96,7 @@ export interface OFDAssignedGraphic {
 }
 
 /** One assigned child in a recursively nested page block. */
-export type OFDAssignedPageBlockChild =
-  | OFDAssignedGraphic
-  | OFDAssignedPageBlock;
+export type OFDAssignedPageBlockChild = OFDAssignedGraphic | OFDAssignedPageBlock;
 
 /** Assigned recursive page block without its own numeric OFD object ID. */
 export interface OFDAssignedPageBlock {
@@ -200,4 +192,12 @@ export interface OFDAssignedDocument {
   readonly templates: readonly OFDAssignedTemplatePage[];
   /** Greatest numeric ID. */
   readonly maximumId: string;
+}
+
+/** Paper size of a page or template page in millimetres. */
+export interface OFDPaperSize {
+  /** Width in millimetres. */
+  readonly width: number;
+  /** Height in millimetres. */
+  readonly height: number;
 }

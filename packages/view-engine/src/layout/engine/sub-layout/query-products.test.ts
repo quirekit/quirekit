@@ -38,6 +38,22 @@ describe("createQuireSubLayoutQueryProducts", () => {
     expect(products.hitTargets).toEqual([]);
   });
 
+  it("reads caret stops only when a caret product is queried, once for both arrays", () => {
+    const source = textFragment();
+    let reads = 0;
+    const lazy = Object.defineProperty({ ...source }, "caretStops", { enumerable: true, get: () => { reads += 1; return source.caretStops; } });
+    const sourceBox = { id: "text", range: { from: 4, to: 8 }, rect: { x: 20, y: 29, width: 40, height: 16 }, textFragments: [lazy] };
+    const fragment = childFragment("text", { from: 4, to: 8 });
+
+    const products = createQuireSubLayoutQueryProducts([fragment], undefined, [{ fragmentId: fragment.id, sourceBox }]);
+    expect(products.selectionRects).toHaveLength(1);
+    expect(reads).toBe(0);
+    expect(products.inputAnchors).toHaveLength(3);
+    expect(products.caretStops).toHaveLength(3);
+    expect(reads).toBe(1);
+    expect(Object.keys(products)).toEqual(expect.arrayContaining(["caretStops", "inputAnchors"]));
+  });
+
   it("derives query products from nested source-box text fragments", () => {
     const sourceBox: QuireLayoutBox & {
       readonly children: readonly QuireLayoutBox[];

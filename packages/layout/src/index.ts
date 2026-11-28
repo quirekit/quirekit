@@ -6,3 +6,4 @@ export * from "./products";
 export * from "./shaping";
 export * from "./table";
 export * from "./text";
+export * from "./writing-mode";

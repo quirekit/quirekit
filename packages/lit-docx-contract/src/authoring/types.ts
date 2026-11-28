@@ -684,8 +684,18 @@ export interface DocxStylesApi {
   ) => DocxParagraphProperties;
 }
 
+/**
+ * Where a zero-width range marker stood outside the paragraph that now holds it: beside
+ * that paragraph, between the cells of a row, or between the rows of a table.
+ */
+export type DocxMarkerPlacement = "before" | "after" | "row-before" | "row-after" | "table-before" | "table-after";
+
 /** Reversible tagged-container operation family. */
 export interface DocxRoundTripApi {
+  /** @param attrs - LitAST marker attributes. @returns Where the marker stood outside its paragraph, or null. */
+  readonly readMarkerPlacement: (attrs: unknown) => DocxMarkerPlacement | null;
+  /** @param placement - Recorded placement. @returns LitAST marker attributes that write the marker back there. */
+  readonly markerPlacementAttrs: (placement: unknown) => Readonly<Record<string, string>>;
   /** @param source - Complete converted semantic document. @param omitted - Report each omitted optional source path. @returns Budgeted source with visible content retained. */
   readonly budget: <T extends LitAstNode>(source: T, omitted?: (path: string) => void) => T;
   /** @param node - Authored or parsed content control. @returns Validated feature metadata, absent after a visible edit. */

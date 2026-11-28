@@ -1,5 +1,6 @@
 import type { QuireRect } from "@quirekit/renderer";
 import type { QuirePageGeometry, QuireResolvedPageGeometry } from "./types";
+import { resolveQuirePageBorders } from "./borders";
 
 /**
  * Resolves a page geometry template for one page index.
@@ -20,10 +21,19 @@ export function resolveQuirePageGeometryForIndex(
     pageIndex === 0 ? pageGeometry.firstPageBodyBottom : undefined
   );
   const columns = pageGeometry.columns?.columns;
+  const margins = pageGeometry.marginRectVariants;
+  const marginRect = margins && translateQuireRect(resolveQuirePageBodyRect(pageGeometry, pageIndex, margins), yOffset);
+  const pageRect = translateQuireRect(pageGeometry.pageRect, yOffset);
+  // Borders measured from the text follow the page margins, not a body narrowed by bands or earlier sections.
+  const borders = pageGeometry.borders && resolveQuirePageBorders(pageGeometry.borders, pageRect,
+    marginRect ?? translateQuireRect(resolveQuirePageBodyRect(pageGeometry, pageIndex), yOffset), pageIndex);
 
   return {
-    pageRect: translateQuireRect(pageGeometry.pageRect, yOffset),
+    pageRect,
+    ...(borders === undefined ? {} : { borders }),
     bodyRect,
+    ...(marginRect && (marginRect.x !== bodyRect.x || marginRect.y !== bodyRect.y
+      || marginRect.width !== bodyRect.width || marginRect.height !== bodyRect.height) ? { marginRect } : {}),
     ...(columns === undefined || columns.length < 2
       ? {}
       : {
@@ -42,13 +52,14 @@ export function resolveQuirePageGeometryForIndex(
  *
  * @param pageGeometry - Clone-safe page geometry template.
  * @param pageIndex - Zero-based physical page index.
+ * @param variants - Page-parity rectangles for either physical margins or available flow.
  * @returns Selected body rectangle before document-space translation.
  */
 function resolveQuirePageBodyRect(
   pageGeometry: QuirePageGeometry,
-  pageIndex: number
+  pageIndex: number,
+  variants = pageGeometry.bodyRectVariants
 ): QuireRect {
-  const variants = pageGeometry.bodyRectVariants;
   if (variants === undefined) {
     return pageGeometry.bodyRect;
   }

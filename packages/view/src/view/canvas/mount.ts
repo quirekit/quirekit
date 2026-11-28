@@ -330,18 +330,19 @@ export class CanvasMountedEditorView
         }
       })
     );
-    this.requestPaginatedRender({ reason: "initial" });
+    if (this.runtime?.deferInitialRender === true) this.mountedRuntime.updates.suspend(); else this.requestPaginatedRender({ reason: "initial" });
     this.initializeMountedPluginViews();
   }
 
   /** Clears browser measurements and schedules fresh pagination after font registration. */
   override refreshFontMetrics(options?: QuireFontMetricsRefreshOptions): void {
     if (this.browserTextMeasurer === undefined) {
-      super.refreshFontMetrics();
+      if (options?.relayout !== false) super.refreshFontMetrics();
       return;
     }
-    if (options?.onlyIfFontSetChanged === true) this.browserTextMeasurer.invalidateIfFontSetChanged();
-    else this.browserTextMeasurer.invalidate();
+    const relayout = options?.relayout !== false;
+    if (options?.onlyIfFontSetChanged === true) this.browserTextMeasurer.invalidateIfFontSetChanged(relayout);
+    else this.browserTextMeasurer.invalidate(relayout);
   }
 
   /** Tears down DOM owned by this mounted canvas view after base guards pass. */

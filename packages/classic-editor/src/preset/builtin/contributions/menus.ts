@@ -8,6 +8,28 @@ export const builtinClassicEditorMenuContributions: readonly ClassicEditorContri
   Object.freeze([
     {
       kind: "document-service",
+      id: "document.import.package",
+      menuId: "import",
+      menuLabel: copy("importDocument"),
+      menuIcon: "upload",
+      label: copy("quireKitDocumentPackage"),
+      service: "package",
+      operation: "import",
+      order: 85
+    },
+    {
+      kind: "document-service",
+      id: "document.export.package",
+      menuId: "export",
+      menuLabel: copy("exportDocument"),
+      menuIcon: "download",
+      label: copy("quireKitDocumentPackage"),
+      service: "package",
+      operation: "export",
+      order: 185
+    },
+    {
+      kind: "document-service",
       id: "document.import.json",
       menuId: "import",
       menuLabel: copy("importDocument"),

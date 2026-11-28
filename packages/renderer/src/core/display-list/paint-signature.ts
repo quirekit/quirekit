@@ -83,7 +83,10 @@ export function createQuireDisplayCommandPaintSignature(
         fillStyle: command.fillStyle,
         strokeStyle: command.strokeStyle,
         lineWidth: command.lineWidth,
-        lineDash: command.lineDash
+        lineDash: command.lineDash,
+        lineCap: command.lineCap,
+        lineJoin: command.lineJoin,
+        miterLimit: command.miterLimit
       };
     case "image":
       return {

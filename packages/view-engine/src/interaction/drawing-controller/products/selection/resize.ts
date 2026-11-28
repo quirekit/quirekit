@@ -1,6 +1,6 @@
 import { qkView, type QuireViewNode } from "@quirekit/renderer";
 import type { QuireDrawingSelectedObjectViewOptions } from "../types";
-import { selectionColor, handleSize, handleHitSize, handleStrokeWidth, selectionHandleRadius, selectionHandleHitRadius, createSelectedDrawingNodeId, createManipulationEvents, createManipulationPayload, resolveResizeCursor } from "./shared";
+import { selectionColor, controlFillColor, handleSize, handleHitSize, handleStrokeWidth, selectionHandleRadius, selectionHandleHitRadius, createSelectedDrawingNodeId, createManipulationEvents, createManipulationPayload, resolveResizeCursor } from "./shared";
 import type { QuireDrawingResizeHandle } from "../../types";
 /** Stable resize-handle locations in clockwise order. */
 export const selectionHandles = [
@@ -22,7 +22,7 @@ export const selectionHandles = [
 }[];
 
 /**
- * Creates one captured resize handle centered on the accepted frame.
+ * Creates one captured resize handle centered on the accepted frame: a 16px target around an 8px white ring.
  *
  * @param width - Accepted drawing width.
  * @param height - Accepted drawing height.
@@ -36,65 +36,21 @@ export function createSelectionHandle(
   descriptor: typeof selectionHandles[number],
   options: QuireDrawingSelectedObjectViewOptions
 ): QuireViewNode {
+  const id = (part: string) => createSelectedDrawingNodeId(options, `resize-${descriptor.handle}-${part}`);
+  const inset = selectionHandleHitRadius - selectionHandleRadius;
   return qkView.positioned({
-    id: createSelectedDrawingNodeId(
-      options,
-      `resize-${descriptor.handle}-position`
-    ),
-    left: descriptor.inline * width - selectionHandleHitRadius,
-    top: descriptor.block * height - selectionHandleHitRadius,
-    width: handleHitSize,
-    height: handleHitSize,
-    child: qkView.overlay({
-      id: createSelectedDrawingNodeId(
-        options,
-        `resize-${descriptor.handle}-target`
-      ),
-      width: handleHitSize,
-      height: handleHitSize,
-      children: [
-        qkView.surface({
-          id: createSelectedDrawingNodeId(
-            options,
-            `resize-${descriptor.handle}-hit`
-          ),
-          role: "resize-handle",
-          part: `resize-${descriptor.handle}`,
-          width: handleHitSize,
-          height: handleHitSize,
-          events: createManipulationEvents(createManipulationPayload(
-            options,
-            "resize",
-            descriptor.handle
-          )),
-          interaction: {
-            cursor: resolveResizeCursor(descriptor.handle),
-            captureCursor: "none"
-          }
-        }),
-        qkView.positioned({
-          id: createSelectedDrawingNodeId(
-            options,
-            `resize-${descriptor.handle}-visual-position`
-          ),
-          left: selectionHandleHitRadius - selectionHandleRadius,
-          top: selectionHandleHitRadius - selectionHandleRadius,
-          child: qkView.surface({
-            id: createSelectedDrawingNodeId(
-              options,
-              `resize-${descriptor.handle}-visual`
-            ),
-            width: handleSize,
-            height: handleSize,
-            interaction: { pointerEvents: "none" },
-            style: {
-              fill: selectionColor,
-              stroke: { color: "#ffffff", width: handleStrokeWidth },
-              borderRadius: handleSize / 2
-            }
-          })
-        })
-      ]
-    })
+    id: id("position"), width: handleHitSize, height: handleHitSize,
+    left: descriptor.inline * width - selectionHandleHitRadius, top: descriptor.block * height - selectionHandleHitRadius,
+    child: qkView.overlay({ id: id("target"), width: handleHitSize, height: handleHitSize, children: [
+      qkView.surface({
+        id: id("hit"), role: "resize-handle", part: `resize-${descriptor.handle}`, width: handleHitSize, height: handleHitSize,
+        events: createManipulationEvents(createManipulationPayload(options, "resize", descriptor.handle)),
+        interaction: { cursor: resolveResizeCursor(descriptor.handle), captureCursor: "none" }
+      }),
+      qkView.positioned({ id: id("visual-position"), left: inset, top: inset, child: qkView.surface({
+        id: id("visual"), width: handleSize, height: handleSize, interaction: { pointerEvents: "none" },
+        style: { fill: controlFillColor, stroke: { color: selectionColor, width: handleStrokeWidth }, borderRadius: handleSize / 2 }
+      }) })
+    ] })
   });
 }

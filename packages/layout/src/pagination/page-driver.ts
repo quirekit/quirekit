@@ -1,20 +1,16 @@
-import type { QuirePageEndInfo } from "./types";
-import { paginateQuireMeasuredContainer } from "./container";
+import type { QuirePageEndInfo, QuirePageFragment } from "./types";
+import { findQuireMeasuredBreakReadEnd, readQuireMeasuredItemList } from "./container";
 import {
   createQuirePaginationCheckpoint,
-  findQuirePaginationCheckpointConvergence
+  findQuirePaginationCheckpointConvergence,
+  type QuirePaginationCheckpoint
 } from "./checkpoint";
-import { resolveQuirePageGeometryForIndex } from "./geometry";
 import {
   commitQuirePaginationCheckpointStream,
   createQuirePaginationPageRecord
 } from "./page-driver/checkpoint-stream";
+import { createQuireDrivenPageFragment, paginateQuireDrivenPage } from "./page-driver/page-pass";
 import { prepareQuirePaginationDrive } from "./page-driver/resume";
-import { paginateQuireBalancedColumnPage } from "./page-driver/column-page";
-import {
-  createQuireAcceptedPageFragment,
-  resolveQuirePageLeadingBandForPage
-} from "./page-driver/index";
 import type {
   QuireMeasuredContainerDriveContinuation,
   QuireMeasuredContainerDriveResult,
@@ -34,9 +30,9 @@ import type {
  *
  * A retained checkpoint stream may supply an unchanged page prefix. After each
  * recomputed page, the driver compares the newly produced boundary with the old
- * stream. Stable item identity plus one proven index/range/flow translation lets
- * the old suffix be translated and reused; geometry or continuation-state changes
- * keep driving pages normally. The checkpoint store never becomes another page
+ * stream once the boundary lies behind the dirty range. Stable item identity plus
+ * one proven index/range/flow translation lets the old suffix be translated and
+ * reused; geometry or continuation-state changes keep driving pages normally. The checkpoint store never becomes another page
  * owner: page progression and convergence stay in this function.
  *
  * @param options - Container, page geometry, and optional resume/stop window.
@@ -45,7 +41,7 @@ import type {
 export function driveQuireMeasuredContainerPages(
   options: QuireMeasuredContainerPageDriveOptions
 ): QuireMeasuredContainerDriveResult {
-  const { container, pageGeometry, stopAfterPageIndex } = options;
+  const { container, stopAfterPageIndex } = options;
   const prepared = prepareQuirePaginationDrive(options);
   const { geometryKey, fragments, records, reusePlan } = prepared;
   let startIndex = prepared.startIndex;
@@ -53,8 +49,29 @@ export function driveQuireMeasuredContainerPages(
   let isPageTop = prepared.isPageTop;
   let endInfo: QuirePageEndInfo = prepared.endInfo;
   let recomputedPages = 0;
+  const items = readQuireMeasuredItemList(container);
+  const convergenceWork = { attempts: 0, checked: 0 };
+  /**
+   * Records the page that ends the container and commits the complete stream.
+   *
+   * @param fragment - Last page fragment.
+   * @param start - Checkpoint the page started from.
+   * @param endItemIndex - Index of the last item the page accepted.
+   */
+  const finish = (fragment: QuirePageFragment, start: QuirePaginationCheckpoint, endItemIndex: number): void => {
+    records.push(createQuirePaginationPageRecord({ container, fragment, start, end: null, endItemIndex }));
+    commitQuirePaginationCheckpointStream({
+      options,
+      geometryKey,
+      records,
+      recomputedPages,
+      suffixPagesReused: 0,
+      convergenceAttempted: reusePlan !== null,
+      convergenceWork
+    });
+  };
 
-  while (startIndex < container.items.length) {
+  while (startIndex < items.length) {
     const pageStart = createQuirePaginationCheckpoint({
       container,
       nextItemIndex: startIndex,
@@ -67,87 +84,20 @@ export function driveQuireMeasuredContainerPages(
       break;
     }
 
-    const geometry = resolveQuirePageGeometryForIndex(pageGeometry, pageIndex);
-    const collectSourceContext =
-      options.collectSourceContextForPage?.({ pageIndex, geometry }) ?? true;
-    const columnRects = geometry.columnRects;
-    const pageLeadingBand = columnRects === undefined
-      ? resolveQuirePageLeadingBandForPage(container, startIndex)
-      : null;
-    const result = columnRects === undefined
-      ? paginateQuireMeasuredContainer({
-          container,
-          startIndex,
-          availableHeight: Math.max(
-            0,
-            geometry.bodyRect.height - (pageLeadingBand?.height ?? 0)
-          ),
-          isPageTop,
-          incomingEndInfo: endInfo,
-          collectSourceContext,
-          collectSourceFragments: options.collectSourceFragments,
-          noteSeparatorHeight: options.noteSeparatorHeight,
-          noteContinuationSeparatorHeight: options.noteContinuationSeparatorHeight,
-          ...(options.widows === undefined ? {} : { widows: options.widows }),
-          ...(options.orphans === undefined ? {} : { orphans: options.orphans })
-        })
-      : paginateQuireBalancedColumnPage({
-          container,
-          pageIndex,
-          geometry: { ...geometry, columnRects },
-          startIndex,
-          incomingEndInfo: endInfo,
-          collectSourceContext,
-          collectSourceFragments: options.collectSourceFragments,
-          noteSeparatorHeight: options.noteSeparatorHeight,
-          noteContinuationSeparatorHeight: options.noteContinuationSeparatorHeight,
-          widows: options.widows,
-          orphans: options.orphans
-        }, options.pageGeometry) ?? { kind: "backtrack" as const, pull: 0 };
-
+    const pass = paginateQuireDrivenPage(options, { startIndex, pageIndex, isPageTop, endInfo });
+    const { result } = pass;
     if (result.kind === "backtrack") {
       // Widow/orphan backtrack is a future slice; stop rather than spin until
       // the parent driver owns a typed previous-page rebuild request.
       break;
     }
 
-    const acceptedFragment = createQuireAcceptedPageFragment({
-      container,
-      pageIndex,
-      geometry,
-      startIndex,
-      result,
-      collectSourceContext,
-      collectSourceFragments: options.collectSourceFragments,
-      pageLeadingBand
-    });
-    const pageFragment = "columns" in result
-      ? {
-          ...acceptedFragment,
-          columns: result.columns,
-          ...(result.separators.length === 0 ? {} : { columnSeparators: result.separators }),
-          ...(result.noteAreaBottom === undefined ? {} : { noteAreaBottom: result.noteAreaBottom })
-        }
-      : acceptedFragment;
+    const pageFragment = createQuireDrivenPageFragment(options, startIndex, pageIndex, pass, result);
     fragments.push(pageFragment);
     recomputedPages += 1;
 
     if (result.kind === "done") {
-      records.push(createQuirePaginationPageRecord({
-        container,
-        fragment: pageFragment,
-        start: pageStart,
-        end: null,
-        endItemIndex: result.nextIndex - 1
-      }));
-      commitQuirePaginationCheckpointStream({
-        options,
-        geometryKey,
-        records,
-        recomputedPages,
-        suffixPagesReused: 0,
-        convergenceAttempted: reusePlan !== null
-      });
+      finish(pageFragment, pageStart, result.nextIndex - 1);
       break;
     }
 
@@ -157,22 +107,8 @@ export function driveQuireMeasuredContainerPages(
       ? result.nextIndex
       : startIndex + 1;
     const nextPageIndex = pageIndex + 1;
-    if (nextStartIndex >= container.items.length) {
-      records.push(createQuirePaginationPageRecord({
-        container,
-        fragment: pageFragment,
-        start: pageStart,
-        end: null,
-        endItemIndex: Math.min(container.items.length - 1, result.nextIndex - 1)
-      }));
-      commitQuirePaginationCheckpointStream({
-        options,
-        geometryKey,
-        records,
-        recomputedPages,
-        suffixPagesReused: 0,
-        convergenceAttempted: reusePlan !== null
-      });
+    if (nextStartIndex >= items.length) {
+      finish(pageFragment, pageStart, Math.min(items.length - 1, result.nextIndex - 1));
       break;
     }
 
@@ -198,7 +134,8 @@ export function driveQuireMeasuredContainerPages(
       fragment: pageFragment,
       start: pageStart,
       end: pageEnd,
-      endItemIndex: result.nextIndex - 1
+      endItemIndex: result.nextIndex - 1,
+      readEndIndex: findQuireMeasuredBreakReadEnd(items, nextStartIndex, Math.max(options.widows ?? 1, options.orphans ?? 1))
     }));
 
     const convergence = reusePlan === null
@@ -206,7 +143,9 @@ export function driveQuireMeasuredContainerPages(
       : findQuirePaginationCheckpointConvergence({
           checkpoint: pageEnd,
           container,
-          previous: reusePlan.previous
+          previous: reusePlan.previous,
+          dirtyRange: options.dirtyRange!,
+          work: convergenceWork
         });
     if (convergence !== null) {
       for (let index = 0; index < convergence.suffix.length; index += 1) {
@@ -220,7 +159,8 @@ export function driveQuireMeasuredContainerPages(
         records,
         recomputedPages,
         suffixPagesReused: convergence.suffix.length,
-        convergenceAttempted: true
+        convergenceAttempted: true,
+        convergenceWork
       });
       return { fragments, continuation: null };
     }

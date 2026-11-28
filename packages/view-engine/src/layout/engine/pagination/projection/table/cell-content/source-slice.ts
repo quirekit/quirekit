@@ -4,7 +4,7 @@ import {
   createQuireTableCellSliceIdentity,
   type QuireTableCellSliceIdentity
 } from "../../../../table/sub-layout";
-import type { QuireSourceFlowClip } from "../../source-flow";
+import type { QuireSourceFlowClip } from "@quirekit/layout/pagination";
 
 /** Source-flow table-cell slice before final page translation. */
 export interface QuireTableCellSourceFlowSliceSummary

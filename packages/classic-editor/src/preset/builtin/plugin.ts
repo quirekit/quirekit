@@ -1,6 +1,7 @@
-import type { QuireEditorContent } from "@quirekit/core";
+import type { QuireEditorContent, QuireJSONContent } from "@quirekit/core";
 import { defineClassicEditorPlugin } from "../../plugin";
 import { builtinClassicEditorContributions } from "./contributions";
+import { classicEditorDocumentPackageService } from "./package-service";
 
 /** Built-in product plugin shared by the default preset. */
 export const classicEditorBuiltinPlugin = defineClassicEditorPlugin({
@@ -16,11 +17,12 @@ export const classicEditorBuiltinPlugin = defineClassicEditorPlugin({
         extensions: [".json"],
         mimeTypes: ["application/json"]
       },
-      import: (context, input) => {
+      import: async (context, input) => {
         const text = typeof input.data === "string"
           ? input.data
           : new TextDecoder().decode(input.data);
         const content = JSON.parse(text) as QuireEditorContent;
+        if (isDocumentJson(content)) await context.prepareDocument?.(content);
         context.commit(() => context.editor.commands.replaceDocument(content, { errorOnInvalidContent: true }));
       },
       export(context) {
@@ -30,6 +32,12 @@ export const classicEditorBuiltinPlugin = defineClassicEditorPlugin({
           mimeType: "application/json"
         };
       }
-    }
+    },
+    classicEditorDocumentPackageService
   ]
 });
+
+/** @param content - Parsed editor content. @returns Whether it is a canonical JSON document node. */
+function isDocumentJson(content: QuireEditorContent): content is QuireJSONContent {
+  return typeof content === "object" && content !== null && !Array.isArray(content) && "type" in content;
+}

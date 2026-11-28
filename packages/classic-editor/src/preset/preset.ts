@@ -60,6 +60,8 @@ export const classicEditorPreset: ClassicEditorPreset = Object.freeze({
               outlineStrokeStyle: context.theme.color.action.primary,
               handleFillStyle: context.theme.color.surface.page,
               handleStrokeStyle: context.theme.color.action.primary,
+              buttonStrokeStyle: context.theme.color.border.default,
+              buttonIconStrokeStyle: context.theme.color.icon.secondary,
               ...context.canvasRuntime.surfaceConfig?.objectSelection
             }
           },
@@ -88,6 +90,8 @@ export const classicEditorPreset: ClassicEditorPreset = Object.freeze({
               outlineStrokeStyle: context.theme.color.action.primary,
               handleFillStyle: context.theme.color.surface.page,
               handleStrokeStyle: context.theme.color.action.primary,
+              buttonStrokeStyle: context.theme.color.border.default,
+              buttonIconStrokeStyle: context.theme.color.icon.secondary,
               ...context.svgRuntime.surfaceConfig?.objectSelection
             }
           },

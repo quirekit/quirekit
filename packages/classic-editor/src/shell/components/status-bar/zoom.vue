@@ -13,7 +13,8 @@ const props = defineProps<Props>();
 const zoom = computed(() => props.model.context?.ui.state.zoom ?? 100);
 const mode = computed(() => props.model.context?.ui.state.zoomMode ?? "manual");
 const value = computed(() => mode.value === "manual" ? String(zoom.value) : mode.value);
-const english = computed(() => (props.model.context?.locale ?? props.model.locale) === "en");
+const locale = computed(() => props.model.context?.locale ?? props.model.locale);
+const english = computed(() => locale.value === "en");
 const label = computed(() => english.value ? "Zoom" : "缩放");
 const items = computed(() => [
   { value: "fit-content", label: `${english.value ? "Fit text" : "适应正文"}${mode.value === "fit-content" ? ` · ${zoom.value}%` : ""}` },
@@ -25,6 +26,8 @@ const items = computed(() => [
 const overlay = useClassicEditorOverlay("zoom-select", undefined, undefined, undefined, {
   dismissOnOutsidePointer: () => false, dismissOnEscape: () => false
 });
+// Computed from the locale value, so a replaced context alone hands the select the same object.
+const contentProps = computed(() => ({ ...overlay.ownerAttributes, lang: locale.value }));
 /** @param value - Public select value, validated by the UI state controller. */
 function select(value: string | undefined): void {
   if (value === "fit-width" || value === "fit-page" || value === "fit-content") props.model.context?.ui.setZoomMode(value);
@@ -39,7 +42,7 @@ function select(value: string | undefined): void {
       :disabled="zoom <= 25" @pointerdown.prevent @click="model.context?.ui.setZoom(zoom - 10)">−</QuireButton>
     <QuireSelect v-bind="overlay.ownerAttributes" :model-value="value" :items="items" :label="label"
       size="sm" variant="text" :width="mode === 'manual' ? '80px' : '160px'" content-width="184px" placement="top-end" :open="overlay.isVisible()"
-      :content-props="{ ...overlay.ownerAttributes, lang: model.context?.locale ?? model.locale }" @update:model-value="select"
+      :content-props="contentProps" @update:model-value="select"
       @update:open="overlay.setVisible($event === true)" />
     <QuireButton variant="ghost" size="sm" :aria-label="english ? 'Zoom in' : '放大'"
       :disabled="zoom >= 400" @pointerdown.prevent @click="model.context?.ui.setZoom(zoom + 10)">+</QuireButton>

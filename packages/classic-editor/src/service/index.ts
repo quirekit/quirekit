@@ -5,6 +5,7 @@ export {
   classicEditorDocumentServiceErrorEvent,
   type ClassicEditorDocumentServiceDiagnostic,
   type ClassicEditorDocumentServiceErrorDetail,
+  type ClassicEditorDocumentServiceImpact,
   type ClassicEditorDocumentServiceReportDetail,
   type ClassicEditorDocumentServiceStartDetail,
   type ClassicEditorDocumentServiceSuccessDetail,

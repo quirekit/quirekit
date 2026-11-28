@@ -4,6 +4,7 @@ import {
   createSetWordParagraphIndentationCommand
 } from "./indentation";
 import {
+  createSetWordParagraphContextualSpacingCommand,
   createSetWordParagraphLineSpacingCommand,
   createSetWordParagraphSpacingCommand
 } from "./spacing";
@@ -11,8 +12,10 @@ import { createSetWordParagraphSpacingSideCommand } from "./spacing-side";
 import { createSetWordParagraphPropertiesCommand } from "./properties";
 import { createInsertWordColumnBreakCommand, createInsertWordPageBreakCommand, describeWordBreakCommand } from "./page-break";
 import { createInsertWordBlankPageCommand } from "./blank-page";
+import { createSetWordParagraphDropCapCommand, type SetWordParagraphDropCapOptions } from "./drop-cap";
 import type { WordHeadingAttributes } from "../word-heading";
 import type {
+  SetWordParagraphContextualSpacingOptions,
   SetWordParagraphIndentationOptions,
   SetWordParagraphLineSpacingOptions,
   SetWordParagraphPropertiesOptions,
@@ -30,6 +33,8 @@ type WordParagraphCommandMethods<ReturnType> = {
   setWordParagraphSpacingSide: (options: SetWordParagraphSpacingSideOptions) => ReturnType;
   setWordParagraphSpacing: (options: SetWordParagraphSpacingOptions) => ReturnType;
   setWordParagraphLineSpacing: (options: SetWordParagraphLineSpacingOptions) => ReturnType;
+  setWordParagraphContextualSpacing: (options: SetWordParagraphContextualSpacingOptions) => ReturnType;
+  setWordParagraphDropCap: (options: SetWordParagraphDropCapOptions) => ReturnType;
   increaseWordParagraphIndentation: () => ReturnType;
   decreaseWordParagraphIndentation: () => ReturnType;
   setWordHeading: (attributes: WordHeadingAttributes) => ReturnType;
@@ -72,6 +77,13 @@ export function createWordParagraphCommands(
       createSetWordParagraphSpacingCommand(paragraphNodeNames),
     setWordParagraphLineSpacing:
       createSetWordParagraphLineSpacingCommand(paragraphNodeNames),
+    setWordParagraphContextualSpacing:
+      createSetWordParagraphContextualSpacingCommand(paragraphNodeNames),
+    setWordParagraphDropCap: defineCommand({
+      description: "Drops the first letter of the caret's paragraph into a frame spanning the given lines, or hangs it in the margin, as Word's Drop Cap does; position none returns the letter to its paragraph.",
+      target: "block",
+      run: createSetWordParagraphDropCapCommand(paragraphNodeNames)
+    }),
     increaseWordParagraphIndentation:
       createAdjustWordParagraphIndentationCommand(paragraphNodeNames, "increase"),
     decreaseWordParagraphIndentation:

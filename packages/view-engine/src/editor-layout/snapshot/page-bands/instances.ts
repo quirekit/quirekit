@@ -1,26 +1,11 @@
-import type {
-  QuireInlineSourceVisualOccurrenceGap
-} from "@quirekit/layout/inline";
 import type { QuirePageModelProfile } from "../../../document-profile/types";
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
 import type { QuireTextMeasurer } from "@quirekit/layout/text";
 import { doesQuireRectIntersectAny, type QuireRect } from "@quirekit/renderer";
-import type {
-  QuireInlinePlacementGap
-} from "../../../layout/engine/inline/placement-reference";
-import type {
-  QuireLayoutAnchor,
-  QuireLayoutContainer,
-  QuireLayoutDocument
-} from "../../../layout/engine/types";
-import {
-  mergeQuireRetainedRegionProductSets,
-  type QuireRetainedRegionProducts
-} from "../../../layout/region-products";
-import {
-  createQuirePageBandStoryInstance
-} from "./occurrence";
-import type { QuirePageBandStorySourceLayout } from "./types";
+import type { QuireLayoutDocument } from "../../../layout/engine/types";
+import { appendQuireStoryDrawingProducts } from "./drawings";
+import { createQuirePageBandStoryInstance } from "./occurrence";
+import type { QuirePageBandStoryInstanceResult, QuirePageBandStorySourceLayout } from "./types";
 import type { SectionLayoutContext } from "../sections/types";
 import { omitPageBandRanges } from "./omit";
 
@@ -63,17 +48,8 @@ export function attachQuirePageBandInstances(
 
   const section = options.sectionContext?.section ?? leading;
   const sources = new Map(options.sources.map((source) => [source.storyId, source]));
-  const instances: QuireLayoutContainer[] = [];
-  const anchors: QuireLayoutAnchor[] = [];
-  const occurrenceGaps: QuireInlineSourceVisualOccurrenceGap[] = [];
-  const regionProducts: QuireRetainedRegionProducts[] = [];
-  const placementGaps: QuireInlinePlacementGap[] = [];
+  const occurrences: QuirePageBandStoryInstanceResult[] = [];
   const paginationTextDiagnostics = [...options.layoutDocument.paginationTextDiagnostics ?? []];
-  const sourceCapabilities = new Map(
-    (options.layoutDocument.sourceCapabilities ?? []).map(
-      (capability) => [capability.sourceAnchorId, capability]
-    )
-  );
 
   for (const page of options.layoutDocument.pages) {
     if (options.sectionContext?.sharesFirstPage === true && page.pageIndex === options.sectionContext.pageIndexOffset) {
@@ -124,37 +100,16 @@ export function attachQuirePageBandInstances(
           documentNode: options.documentNode,
           bodyRanges: options.sectionContext?.pageBodyRanges?.(page.pageIndex) ?? [page.range] }
       );
-      instances.push(result.instance);
+      occurrences.push(result);
       paginationTextDiagnostics.push(...result.paginationTextDiagnostics ?? []);
-      anchors.push(...result.anchors);
-      occurrenceGaps.push(...result.occurrenceGaps);
-      regionProducts.push(result.regionProducts);
-      placementGaps.push(...result.placementGaps);
-      for (const capability of result.sourceCapabilities) {
-        sourceCapabilities.set(capability.sourceAnchorId, capability);
-      }
     }
   }
 
-  return instances.length === 0
+  return occurrences.length === 0
     ? options.layoutDocument
-    : {
+    : appendQuireStoryDrawingProducts({
         ...options.layoutDocument,
-        children: [...options.layoutDocument.children, ...instances],
-        ...(paginationTextDiagnostics.length === 0 ? {} : { paginationTextDiagnostics }),
-        anchors: [...options.layoutDocument.anchors, ...anchors],
-        sourceCapabilities: [...sourceCapabilities.values()],
-        anchorOccurrenceGaps: [
-          ...options.layoutDocument.anchorOccurrenceGaps,
-          ...occurrenceGaps
-        ],
-        anchorRegionProducts: mergeQuireRetainedRegionProductSets([
-          options.layoutDocument.anchorRegionProducts,
-          ...regionProducts
-        ]) ?? options.layoutDocument.anchorRegionProducts,
-        anchorPlacementGaps: [
-          ...options.layoutDocument.anchorPlacementGaps,
-          ...placementGaps
-        ]
-      };
+        children: [...options.layoutDocument.children, ...occurrences.map(result => result.instance)],
+        ...(paginationTextDiagnostics.length === 0 ? {} : { paginationTextDiagnostics })
+      }, occurrences);
 }

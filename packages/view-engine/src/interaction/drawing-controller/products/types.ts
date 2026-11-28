@@ -50,6 +50,8 @@ export interface QuireDrawingSelectedObjectViewOptions {
   readonly showRotationHandle?: boolean | undefined;
   /** Whether the frame offers movement bands; embedding owners may allow resize only. */
   readonly showMoveBands?: boolean | undefined;
+  /** Whether the drawing lies behind the text, whose interior then stays clickable through the selection. */
+  readonly behindText?: boolean | undefined;
   /** Referenced rich-text story exposed by a text box. */
   readonly storyId?: string | undefined;
   /** Inline-start inset of the editable text region. */

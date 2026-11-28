@@ -1,7 +1,7 @@
 import type { QuireRect } from "@quirekit/renderer";
 import type { QuireTableRowFragment } from "../../../table";
 import type { QuireRepeatedTableHeaderState } from "../../repeated-table-headers";
-import type { QuireSourceFlowClip } from "../source-flow";
+import type { QuireSourceFlowClip } from "@quirekit/layout/pagination";
 import { createQuireTableRowsFlowClip } from "../table/row-coverage";
 
 /**

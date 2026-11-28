@@ -1,4 +1,6 @@
 import { containsSpecializedBlock } from "./specialization";
+import { advanceQuireBlockFlowCursor, placeQuireBlockFlowChild, type QuireBlockFlowCursor } from "./frame/cursor";
+import type { QuireBlockFramePlacement } from "./frame/types";
 import {
   resolveQuireBlockFlowAdditionalBefore,
   resolveQuireBlockFlowTrailingDistance
@@ -11,6 +13,9 @@ import type {
   QuireBlockFlowContainerCacheKey,
   QuireBlockFlowInput
 } from "./types";
+
+/** Block input that may sit in a frame. */
+type FramedInput = QuireBlockFlowInput & { readonly frame?: QuireBlockFramePlacement | undefined };
 
 /** Internal callback that lays out one child input. */
 export type LayoutBlockFlowChild<
@@ -34,14 +39,27 @@ export function layoutBlockFlowContainerInternal<
 ): QuireBlockFlowContainer<Box> {
   const children: Box[] = [];
   const cacheKey = createContainerCacheKey(options);
-  const containsSpecialized = options.children.some((child) =>
+  const cache = options.cache;
+  let specialized: boolean | undefined;
+  /** @returns Whether any child subtree holds consumer-owned layout; scanned on first use. */
+  const containsSpecialized = (): boolean => specialized ??= options.children.some((child) =>
     containsSpecializedBlock(child, options)
   );
+  // Only the changed-range hooks read the specialization scan, so a cache
+  // without them does not pay for visiting every child.
+  const rangeReuse = options.dirtyRange != null && cache !== undefined
+    && (cache.appendContainerPrefix ?? cache.getContainerPrefix
+      ?? cache.appendContainerSuffix ?? cache.getContainerSuffix) !== undefined
+    && !containsSpecialized();
   let nextY = options.rect.y;
   let childIndex = 0;
+  // Last in-flow child and its box, which framed siblings do not replace; -1 until one is laid out here.
+  let flowIndex = -1;
+  let flowBoxIndex = -1;
+  let frame: QuireBlockFlowCursor["frame"];
   let suffixAttempted = false;
 
-  if (!containsSpecialized && options.dirtyRange != null) {
+  if (rangeReuse && options.dirtyRange != null) {
     const appended = options.cache?.appendContainerPrefix?.({
       key: cacheKey,
       children: options.children,
@@ -68,7 +86,7 @@ export function layoutBlockFlowContainerInternal<
   for (; childIndex < options.children.length; childIndex += 1) {
     const child = options.children[childIndex]!;
     if (
-      !containsSpecialized
+      rangeReuse
       && !suffixAttempted
       && options.dirtyRange != null
       && child.range.from > options.dirtyRange.to
@@ -109,21 +127,22 @@ export function layoutBlockFlowContainerInternal<
       }
     }
 
-    const spacingBefore = resolveQuireBlockFlowAdditionalBefore(
-      child,
-      options.children[childIndex - 1]
-    );
+    // A framed child leaves the text flow: it sits in its frame and the flow position stays where it was.
+    const framed = (child as FramedInput).frame !== undefined;
+    const previousInFlow = flowIndex < 0 ? options.children[childIndex - 1] : options.children[flowIndex];
+    const spacingBefore = framed ? 0 : resolveQuireBlockFlowAdditionalBefore(child, previousInFlow);
     if (spacingBefore > 0) {
-      const previous = children[children.length - 1];
+      const previous = children[flowBoxIndex < 0 ? children.length - 1 : flowBoxIndex];
       if (previous !== undefined) {
-        children[children.length - 1] = extendBlockHeight(previous, spacingBefore);
+        children[flowBoxIndex < 0 ? children.length - 1 : flowBoxIndex] = extendBlockHeight(previous, spacingBefore);
       }
       nextY += spacingBefore;
     }
+    const childY = framed ? placeQuireBlockFlowChild({ y: nextY, frame }, child) : nextY;
     const childBox = layoutChild({
       input: child,
       x: options.rect.x,
-      y: nextY,
+      y: childY,
       width: options.rect.width,
       blockHeight: options.blockHeight,
       blockGap: options.blockGap,
@@ -135,6 +154,14 @@ export function layoutBlockFlowContainerInternal<
       layoutSpecialized: options.layoutSpecialized,
       decorateBox: options.decorateBox
     });
+    if (framed) {
+      frame = advanceQuireBlockFlowCursor({ y: nextY, frame }, child, childY, childBox.rect.height, options.blockGap).frame;
+      children.push(childBox);
+      continue;
+    }
+    frame = undefined;
+    flowIndex = childIndex;
+    flowBoxIndex = children.length;
     const spacingAfter = resolveQuireBlockFlowTrailingDistance(child);
     const spaced = spacingAfter > 0
       ? extendBlockHeight(childBox, spacingAfter)
@@ -156,8 +183,8 @@ export function layoutBlockFlowContainerInternal<
     },
     children
   };
-  if (!containsSpecialized) {
-    options.cache?.setContainer?.(cacheKey, options.children, container);
+  if (cache?.setContainer !== undefined && !containsSpecialized()) {
+    cache.setContainer(cacheKey, options.children, container);
   }
   return container;
 }

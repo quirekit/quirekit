@@ -39,7 +39,7 @@ export function findNearestLayoutNodeToPoint(
   let nearestDistance = Number.POSITIVE_INFINITY;
 
   for (const node of leafNodes) {
-    const distance = measureLayoutNodeDistanceToPoint(node, point);
+    const distance = measureQuireRectDistanceSquaredToPoint(node.rect, point);
 
     if (distance < nearestDistance) {
       nearest = node;
@@ -61,19 +61,26 @@ export function findDeepestLayoutNodeAtPoint(
   nodes: readonly QuireLayoutNode[],
   point: QuirePoint
 ): QuireLayoutNode | null {
-  for (const node of nodes) {
-    if (
-      isQuirePointerTransparentLayoutNode(node) ||
-      !containsQuirePoint(node.rect, point)
-    ) {
-      continue;
+  for (let index = 0; index < nodes.length; index += 1) {
+    if (!containsPoint(nodes[index]!, point)) continue;
+    // Out-of-flow blocks such as text frames overlap the siblings beside them: the one with text nearest the point wins.
+    let node = nodes[index]!;
+    for (let next = index + 1; next < nodes.length && nodes[next]!.rect.y <= point.y; next += 1) {
+      if (containsPoint(nodes[next]!, point) && textDistance(nodes[next]!, point) < textDistance(node, point)) node = nodes[next]!;
     }
-
     return findDeepestLayoutNodeAtPoint(node.children ?? [], point) ?? node;
   }
 
   return null;
 }
+
+/** @param node - Layout node. @param point - Canvas point. @returns Whether the node takes pointer hits at the point. */
+const containsPoint = (node: QuireLayoutNode, point: QuirePoint) =>
+  !isQuirePointerTransparentLayoutNode(node) && containsQuirePoint(node.rect, point);
+
+/** @param node - Layout node. @param point - Canvas point. @returns Squared distance from the point to the node's nearest text. */
+const textDistance = (node: QuireLayoutNode, point: QuirePoint) =>
+  Math.min(Number.POSITIVE_INFINITY, ...(node.textFragments ?? []).map(fragment => measureQuireRectDistanceSquaredToPoint(fragment.rect, point)));
 
 /**
  * Flattens layout nodes to their deepest selectable leaves.
@@ -102,18 +109,4 @@ function flattenLeafLayoutNodes(
   }
 
   return leafNodes;
-}
-
-/**
- * Measures squared distance from a layout rectangle to a point.
- *
- * @param node - Layout node whose rectangle should be measured.
- * @param point - Canvas point being hit-tested.
- * @returns Squared distance from the point to the rectangle.
- */
-function measureLayoutNodeDistanceToPoint(
-  node: QuireLayoutNode,
-  point: QuirePoint
-): number {
-  return measureQuireRectDistanceSquaredToPoint(node.rect, point);
 }

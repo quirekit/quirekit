@@ -1,4 +1,5 @@
 import type { ChartSpec } from "../model/types";
+import type { ChartPreview } from "../preview/types";
 
 /** Explicit render inputs beyond the persisted chart model. */
 export interface ChartSnapshotRequest {
@@ -38,4 +39,6 @@ export interface ChartSnapshotAdapter {
   readonly version: string;
   /** Prepares one immutable input, with explicit asynchronous cancellation. */
   render(spec: ChartSpec, request: ChartSnapshotRequest): Promise<ChartSnapshot>;
+  /** Prepares a read-only projection of cached source values when supported by the adapter. */
+  renderPreview?(preview: ChartPreview, request: ChartSnapshotRequest): Promise<ChartSnapshot>;
 }

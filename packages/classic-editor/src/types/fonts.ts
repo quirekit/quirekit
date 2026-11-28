@@ -126,6 +126,13 @@ export type ClassicEditorFontHubMessageKey =
   | "previewReady"
   | "recommendedFonts"
   | "recommendedFontsAdded"
+  | "fontWeight100"
+  | "fontWeight200"
+  | "fontWeight300"
+  | "fontWeight500"
+  | "fontWeight600"
+  | "fontWeight800"
+  | "fontWeight900"
   | "removeFont"
   | "removeFontSource"
   | "saveSourceSettings"
@@ -282,7 +289,26 @@ export interface ClassicEditorMountedFontFamily {
   readonly family: string;
   /** Optional product-facing label that does not change CSS identity. */
   readonly displayName?: string | undefined;
+  /** Mounted weights; non-regular, non-bold weights appear as weight face names in the picker. */
+  readonly weights?: ClassicEditorMountedFontWeights | undefined;
 }
+
+/** Discrete weights or a variable weight range registered for one mounted family. */
+export type ClassicEditorMountedFontWeights =
+  | {
+    /** Static faces registered at listed weights. */
+    readonly kind: "discrete";
+    /** Registered CSS weights. */
+    readonly values: readonly number[];
+  }
+  | {
+    /** One variable face covering a weight range. */
+    readonly kind: "range";
+    /** Lightest registered CSS weight. */
+    readonly min: number;
+    /** Heaviest registered CSS weight. */
+    readonly max: number;
+  };
 
 /** JSON-safe local product state owned by the font Hub. */
 export interface ClassicEditorFontLibraryPersistedState {

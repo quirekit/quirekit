@@ -1,0 +1,48 @@
+{
+  "name": "@quirekit/field-formula",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quirekit/quirekit.git",
+    "directory": "packages/field-formula"
+  },
+  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/field-formula#readme",
+  "bugs": "https://github.com/quirekit/quirekit/issues",
+  "description": "Editor-independent field instructions and calculation formulas: field codes and switches, formula evaluation and numeric display pictures.",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSE.md",
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "types": "./dist/index.d.mts",
+  "scripts": {
+    "build": "tsdown src/index.ts --format esm,cjs --dts --clean --out-dir dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run src"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

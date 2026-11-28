@@ -1,6 +1,7 @@
 import type {
   QuireDisplayCommand,
   QuireFillRectCommand,
+  QuireLineCommand,
   QuirePathCommand,
   QuireRect
 } from "@quirekit/renderer";
@@ -21,6 +22,7 @@ export function appendPageChromeCommands(
 ): void {
   for (const page of pages) {
     appendPageBackgroundCommand(commands, page, styles);
+    appendPageBorderCommands(commands, page, "back");
     appendPageBodyOutlineCommand(commands, page, styles);
     appendPageBodyCornerCommand(commands, page, styles);
   }
@@ -41,6 +43,7 @@ export function appendPageRuleCommands(
 ): void {
   for (const page of pages) {
     appendPageColumnSeparatorCommands(commands, page);
+    appendPageBorderCommands(commands, page, "front");
     page.noteSeparators?.forEach((rule, index) => commands.push({
       id: `page-${page.pageIndex}:note-separator-${index}`,
       kind: "fill-rect",
@@ -53,6 +56,20 @@ export function appendPageRuleCommands(
 
 /** Column separator stroke: black, 0.75pt (one CSS pixel). */
 const columnSeparatorStyle = { strokeStyle: "#000000", lineWidth: 1 } as const;
+
+/**
+ * Appends a page's border strokes for one plane: behind the stories with the page paper, or with the printed rules.
+ *
+ * @param commands - Mutable display command list being built.
+ * @param page - Page carrying resolved border strokes.
+ * @param zOrder - Plane being painted.
+ */
+function appendPageBorderCommands(commands: QuireDisplayCommand[], page: QuireLayoutPage, zOrder: "front" | "back"): void {
+  if (page.pageBorders?.zOrder !== zOrder) return;
+  page.pageBorders.strokes.forEach(({ side: _side, ring: _ring, strokeStyle, ...line }, index) => commands.push({
+    id: `page-${page.pageIndex}:border-${index}`, kind: "line", range: page.range, ...line,
+    strokeStyle: strokeStyle ?? columnSeparatorStyle.strokeStyle } satisfies QuireLineCommand));
+}
 
 /**
  * Appends document-content separator lines between a page's columns.
@@ -140,7 +157,7 @@ function appendPageBodyOutlineCommand(
  * Appends four editor-only L-shaped marks around one measured body rectangle.
  *
  * @param commands - Mutable display command list being built.
- * @param page - Page whose measured body geometry owns the marks.
+ * @param page - Page whose physical margins locate the marks.
  * @param styles - Resolved display-list styles.
  */
 function appendPageBodyCornerCommand(
@@ -153,10 +170,11 @@ function appendPageBodyCornerCommand(
     return;
   }
 
-  const left = page.bodyRect.x;
-  const right = left + page.bodyRect.width;
-  const top = page.bodyRect.y;
-  const bottom = top + page.bodyRect.height;
+  const margins = page.marginRect ?? page.bodyRect;
+  const left = margins.x;
+  const right = left + margins.width;
+  const top = margins.y;
+  const bottom = top + margins.height;
   const pageRight = page.pageRect.x + page.pageRect.width;
   const pageBottom = page.pageRect.y + page.pageRect.height;
 
@@ -176,8 +194,8 @@ function appendPageBodyCornerCommand(
     rect: {
       x: left - leftLength,
       y: top - topLength,
-      width: page.bodyRect.width + leftLength + rightLength,
-      height: page.bodyRect.height + topLength + bottomLength
+      width: margins.width + leftLength + rightLength,
+      height: margins.height + topLength + bottomLength
     },
     segments: [
       { kind: "move-to", point: { x: left - leftLength, y: top } },

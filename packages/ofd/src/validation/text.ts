@@ -1,8 +1,5 @@
 import type { OFDValidationIssue } from "../document/types";
-import type {
-  OFDGraphicObjectState,
-  OFDTextCode
-} from "../model/types";
+import type { OFDGraphicObjectState, OFDTextCode } from "../model/types";
 import { validateOFDColor } from "./color";
 import { hasFiniteOFDNumbers, isOFDPositiveFinite } from "./numbers";
 
@@ -20,14 +17,9 @@ export function validateOFDText(
   objectIndex: number,
   issues: OFDValidationIssue[]
 ): void {
-  const {
-    codes,
-    fillColor,
-    glyphTransforms,
-    size,
-    strokeColor
-  } = object.options;
-  const concatenated = codes.map((code) => code.text).join("");
+  const { codes, fillColor, glyphTransforms, size, strokeColor } = object.options;
+  const concatenated = codes.map(code => code.text).join("");
+
   if (concatenated !== object.text || codes.length === 0) {
     issues.push({
       code: "invalid-text-placement",
@@ -38,15 +30,13 @@ export function validateOFDText(
   }
   for (const transform of glyphTransforms ?? []) {
     if (
-      !Number.isInteger(transform.codePosition)
-      || transform.codePosition < 0
-      || !Number.isInteger(transform.codeCount)
-      || transform.codeCount < 1
-      || transform.codePosition + transform.codeCount > [...object.text].length
-      || transform.glyphs.length < 1
-      || transform.glyphs.some((glyph) =>
-        !Number.isInteger(glyph) || glyph < 0
-      )
+      !Number.isInteger(transform.codePosition) ||
+      transform.codePosition < 0 ||
+      !Number.isInteger(transform.codeCount) ||
+      transform.codeCount < 1 ||
+      transform.codePosition + transform.codeCount > [...object.text].length ||
+      transform.glyphs.length < 1 ||
+      transform.glyphs.some(glyph => !Number.isInteger(glyph) || glyph < 0)
     ) {
       issues.push({
         code: "invalid-text-placement",
@@ -64,7 +54,10 @@ export function validateOFDText(
       objectIndex
     });
   }
-  for (const code of codes) validateOFDTextCode(code, pageIndex, objectIndex, issues);
+  for (const code of codes) {
+    validateOFDTextCode(code, pageIndex, objectIndex, issues);
+  }
+
   validateOFDColor(fillColor, pageIndex, objectIndex, issues);
   validateOFDColor(strokeColor, pageIndex, objectIndex, issues);
 }
@@ -85,9 +78,12 @@ function validateOFDTextCode(
 ): void {
   const { deltaX, deltaY, text, x, y } = code;
   const count = [...text].length;
-  if (!hasFiniteOFDNumbers([x, y])
-    || (deltaX !== undefined && !hasFiniteOFDNumbers(deltaX))
-    || (deltaY !== undefined && !hasFiniteOFDNumbers(deltaY))) {
+
+  if (
+    !hasFiniteOFDNumbers([x, y]) ||
+    (deltaX !== undefined && !hasFiniteOFDNumbers(deltaX)) ||
+    (deltaY !== undefined && !hasFiniteOFDNumbers(deltaY))
+  ) {
     issues.push({
       code: "invalid-text-placement",
       message: `Page ${pageIndex} object ${objectIndex} has invalid TextCode coordinates.`,
@@ -103,8 +99,7 @@ function validateOFDTextCode(
       objectIndex
     });
   }
-  if ((deltaX && deltaX.length !== count - 1)
-    || (deltaY && deltaY.length !== count - 1)) {
+  if ((deltaX && deltaX.length !== count - 1) || (deltaY && deltaY.length !== count - 1)) {
     issues.push({
       code: "invalid-text-placement",
       message: `Page ${pageIndex} object ${objectIndex} has a misaligned TextCode delta.`,

@@ -37,6 +37,10 @@ export default defineConfig({
       "@quirekit/extension-text-style": sourceAlias(
         "packages/extensions/text-style/src/index.ts"
       ),
+      "@quirekit/renderer/text-fonts": sourceAlias("packages/renderer/src/text-fonts/index.ts"),
+      "@quirekit/renderer/text-case": sourceAlias("packages/renderer/src/text-case/index.ts"),
+      "@quirekit/renderer/text-decoration": sourceAlias("packages/renderer/src/text-decoration/index.ts"),
+      "@quirekit/renderer/text-counters": sourceAlias("packages/renderer/src/text-counters/index.ts"),
       "@quirekit/renderer": sourceAlias("packages/renderer/src/index.ts"),
       "@quirekit/starter-kit": sourceAlias("packages/core/starter-kit/src/index.ts"),
       "@quirekit/classic-field": sourceAlias("packages/classic/field/src/index.ts"),

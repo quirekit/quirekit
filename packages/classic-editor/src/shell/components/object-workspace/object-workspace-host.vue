@@ -51,7 +51,7 @@ const placement = computed<ClassicEditorObjectBarReadyPlacement | null>(() => {
     anchor: target.anchor,
     boundary: { x: boundary.left, y: boundary.top, width: boundary.width, height: boundary.height },
     surface: { width: Math.min(surfaceSize.value.width, boundary.width), height: surfaceSize.value.height },
-    gap: 8
+    gap: 8 + (target.controlClearance ?? 0)
   });
   return outcome.status === "ready" ? outcome : null;
 });
@@ -63,7 +63,11 @@ function resolveAnchor(): ClassicEditorAnchoredOverlayAnchor | null {
   if (!target || target.anchor.status !== "ready") return null;
   const rect = target.anchor.rects[0];
   if (!rect) return null;
-  return { x: rect.x + rect.width / 2, y: rect.y, rects: target.anchor.rects };
+  // The object's own controls above it, such as a rotate button, count as part of it so the bar never covers them.
+  const clearance = target.controlClearance ?? 0;
+  if (clearance === 0) return { x: rect.x + rect.width / 2, y: rect.y, rects: target.anchor.rects };
+  const raised = { ...rect, y: rect.y - clearance, height: rect.height + clearance };
+  return { x: rect.x + rect.width / 2, y: raised.y, rects: [raised, ...target.anchor.rects.slice(1)] };
 }
 const showActions = computed(() => (
   snapshot.value.contribution !== null

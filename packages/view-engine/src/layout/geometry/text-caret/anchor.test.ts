@@ -46,26 +46,26 @@ function caret(node: QuireLayoutNode, position: number, side = 1) {
 describe("text caret positions omitted by zero-paint inline sources", () => {
   it.each([1, 2, 3])("uses the first measured stop for leading position %s and preserves its identity", position => {
     expect(caret(owner([fragment(4, 8)]), position)).toMatchObject({
-      position: { pos: position, bias: 0 }, rect: { x: 10, y: 20, width: 1, height: 24 }, source: "text"
+      position: { pos: position, bias: 0 }, rect: { x: 10, y: 23, width: 1, height: 19 }, source: "text"
     });
   });
 
   it.each([6, 7, 8])("uses the last measured stop for trailing position %s", position => {
     expect(caret(owner([fragment(1, 5)]), position)).toMatchObject({
-      position: { pos: position, bias: 0 }, rect: { x: 50, y: 20 }, source: "text"
+      position: { pos: position, bias: 0 }, rect: { x: 50, y: 23 }, source: "text"
     });
   });
 
   it.each([1, 2, 3])("uses the empty editable fragment for marker-only position %s", position => {
     expect(caret(owner([fragment(1, 1)], 4), position)).toMatchObject({
-      position: { pos: position, bias: 0 }, rect: { x: 10, y: 20, height: 24 }, source: "text"
+      position: { pos: position, bias: 0 }, rect: { x: 10, y: 23, height: 19 }, source: "text"
     });
   });
 
   it.each([1, -1])("keeps side=%s affinity for an uncovered gap between visual lines", side => {
     const node = owner([fragment(1, 3), fragment(6, 8, { rect: { x: 10, y: 44, width: 20, height: 24 }, baseline: 62 })]);
     expect(caret(node, 4, side)).toMatchObject({ position: { pos: 4, bias: 0 },
-      rect: side < 0 ? { x: 30, y: 20 } : { x: 10, y: 44 } });
+      rect: side < 0 ? { x: 30, y: 23 } : { x: 10, y: 47 } });
   });
 
   it("uses logical endpoint stops from a reversed visual run", () => {
@@ -84,8 +84,8 @@ describe("text caret positions omitted by zero-paint inline sources", () => {
 
   it("keeps direct wrapped boundary candidates ahead of the gap fallback", () => {
     const node = owner([fragment(1, 4), fragment(4, 7, { rect: { x: 10, y: 44, width: 30, height: 24 }, baseline: 62 })]);
-    expect(caret(node, 4, 1)).toMatchObject({ position: { pos: 4 }, rect: { x: 10, y: 44 } });
-    expect(caret(node, 4, -1)).toMatchObject({ position: { pos: 4 }, rect: { x: 40, y: 20 } });
+    expect(caret(node, 4, 1)).toMatchObject({ position: { pos: 4 }, rect: { x: 10, y: 47 } });
+    expect(caret(node, 4, -1)).toMatchObject({ position: { pos: 4 }, rect: { x: 40, y: 23 } });
   });
 
   it("keeps structural owner boundaries in the existing structural path", () => {
@@ -112,5 +112,15 @@ describe("text caret positions omitted by zero-paint inline sources", () => {
       get textFragments(): readonly QuireTextFragment[] { throw new Error("Unrelated owner was scanned."); } };
     expect(resolveQuireTextCaretAnchorForPath({ nodes: [node, unrelated], nodePath: [node], position: 1 }))
       .toMatchObject({ position: { pos: 1 }, rect: { x: 10 } });
+  });
+});
+
+describe("text caret color", () => {
+  it("carries the glyph color of the fragment the caret sits in", () => {
+    expect(caret(owner([fragment(1, 5, { textColor: "#e5e7eb" })]), 3)).toMatchObject({ textColor: "#e5e7eb" });
+  });
+
+  it("leaves the color unset for text without its own color", () => {
+    expect(caret(owner([fragment(1, 5)]), 3)).not.toHaveProperty("textColor");
   });
 });

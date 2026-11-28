@@ -79,10 +79,10 @@ describe("table-cell row text ownership", () => {
     const slices = collectQuireTableCellRowTextSlices({
       row,
       cells: [spanningCell, rowCell],
-      subLayoutProjectionByCellId: createSubLayoutResultMap(
+      readCellText: readText(createSubLayoutResultMap(
         [spanningCell, rowCell],
         table.children
-      )
+      ))
     });
 
     expect(slices).toEqual([
@@ -153,7 +153,7 @@ describe("table-cell row text ownership", () => {
     expect(collectQuireTableCellRowLineSlices({
       row,
       cells: [cell],
-      subLayoutProjectionByCellId: createSubLayoutResultMap([cell], table.children)
+      readCellText: readText(createSubLayoutResultMap([cell], table.children))
     })).toEqual([
       {
         cellId: "wordTable-0:cell-0-0",
@@ -212,7 +212,7 @@ describe("table-cell row text ownership", () => {
     expect(collectQuireTableCellRowTextSlices({
       row,
       cells: [cell],
-      subLayoutProjectionByCellId: createSubLayoutResultMap([cell], [wrapper])
+      readCellText: readText(createSubLayoutResultMap([cell], [wrapper]))
     })).toEqual([
       {
         cellId: "wordTable-0:cell-0-0",
@@ -229,7 +229,7 @@ describe("table-cell row text ownership", () => {
     expect(collectQuireTableCellRowLineSlices({
       row,
       cells: [cell],
-      subLayoutProjectionByCellId: createSubLayoutResultMap([cell], [wrapper])
+      readCellText: readText(createSubLayoutResultMap([cell], [wrapper]))
     })).toEqual([
       {
         cellId: "wordTable-0:cell-0-0",
@@ -277,12 +277,12 @@ describe("table-cell row text ownership", () => {
       rect: cell.contentRect,
       children: [createCellBox(cell, [visible])]
     };
-    const subLayoutProjectionByCellId = createSubLayoutResultMap([cell], [wrapper]);
+    const readCellText = readText(createSubLayoutResultMap([cell], [wrapper]));
 
     expect(collectQuireTableCellRowTextSlices({
       row,
       cells: [cell],
-      subLayoutProjectionByCellId
+      readCellText
     })).toEqual([
       {
         cellId: "wordTable-0:cell-0-0",
@@ -296,6 +296,34 @@ describe("table-cell row text ownership", () => {
         fragments: [visible]
       }
     ]);
+  });
+
+  it("finds each row's covering cells without rescanning the table", () => {
+    const rowCount = 120, columnCount = 12;
+    const cells = Array.from({ length: rowCount * columnCount }, (_, index) => {
+      const row = Math.floor(index / columnCount), column = index % columnCount;
+      const rect = { x: column * 40, y: row * 20, width: 40, height: 20 };
+      return createCell({
+        id: `cell-${index}`, semanticCellId: `semantic-${index}`, originExplicitCellId: `explicit-${index}`,
+        range: { from: index * 4, to: index * 4 + 3 }, rect, contentRect: rect,
+        startRow: row, rowSpan: 1, startColumn: column
+      });
+    });
+    const reads = { count: 0 };
+    const observedCells = new Proxy(cells, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) reads.count++;
+        return Reflect.get(target, key, receiver);
+      }
+    });
+    for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+      collectQuireTableCellRowTextSlices({
+        row: createRow({ rowIndex, rect: { x: 0, y: rowIndex * 20, width: 480, height: 20 }, range: { from: 0, to: 1 } }),
+        cells: observedCells,
+        readCellText: () => undefined
+      });
+    }
+    expect(reads.count).toBeLessThan(cells.length * 3);
   });
 });
 
@@ -480,4 +508,14 @@ function createFragment(options: {
     baseline: options.baseline,
     caretStops: []
   };
+}
+
+/**
+ * Reads cell text the way a source projection exposes it.
+ *
+ * @param projections - Source sub-layout projections keyed by cell id.
+ * @returns Reader of each cell's text fragments.
+ */
+function readText(projections: QuireTableCellSubLayoutProjectionMap): (cellId: string) => readonly QuireTextFragment[] | undefined {
+  return (cellId) => projections.get(cellId)?.geometry.fragments.flatMap((fragment) => fragment.textFragments ?? []);
 }

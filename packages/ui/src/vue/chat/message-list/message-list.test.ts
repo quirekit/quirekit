@@ -100,12 +100,12 @@ it('forwards clipboard success and failure with the originating message id', asy
   const app = createApp({ render: () => h(MessageList, { messages: [{ messageId: 'copy-me', author: '助手', copyText: state.text }], onCopy: copied, onCopyError: failed }) });
   app.mount(host);
   try {
-    host.querySelector<HTMLButtonElement>('button[aria-label="复制回复"]')!.click();
+    host.querySelector<HTMLButtonElement>('button[aria-label="复制消息"]')!.click();
     await vi.waitFor(() => expect(copied).toHaveBeenCalledWith({ messageId: 'copy-me' }));
     expect(write).toHaveBeenCalledWith('权威原文');
     state.text = '另一段'; await nextTick();
     const error = new Error('permission denied'); write.mockRejectedValue(error);
-    host.querySelector<HTMLButtonElement>('button[aria-label="复制回复"]')!.click();
+    host.querySelector<HTMLButtonElement>('button[aria-label="复制消息"]')!.click();
     await vi.waitFor(() => expect(failed).toHaveBeenCalledWith({ messageId: 'copy-me', value: '另一段', error }));
   } finally { app.unmount(); host.remove(); vi.restoreAllMocks(); }
 });

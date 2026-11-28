@@ -2,7 +2,7 @@ import type {
   QuireTableCellFragment,
   QuireTableRowFragment
 } from "../../../table";
-import type { QuireSourceFlowClip } from "../source-flow";
+import type { QuireSourceFlowClip } from "@quirekit/layout/pagination";
 
 /**
  * Finds row fragments whose row indexes are covered by a table cell.

@@ -1,3 +1,4 @@
+import { translateQuirePageGeometry } from "@quirekit/layout/pagination";
 import type { QuireDocumentRange } from "@quirekit/renderer";
 import type { QuirePageModelProfile, QuirePageSection } from "../../../document-profile/types";
 import type { QuireLayoutSnapshotOptions } from "../../types";
@@ -58,14 +59,10 @@ export function compileSectionLayouts(options: QuireLayoutSnapshotOptions, secti
     const section = pageModel.continueNumbering(source, shares ? nextNumber - 1 : nextNumber);
     const base = geometries[index]!;
     if (shares) y = previousPage.pageRect.y;
-    const dx = (width - base.pageRect.width) / 2;
-    const dy = y - base.pageRect.y;
-    const bodyRectVariants = base.bodyRectVariants === undefined ? undefined : Object.fromEntries(
-      Object.entries(base.bodyRectVariants).map(([key, rect]) => [key, rect === undefined ? undefined : { ...rect, x: rect.x + dx, y: rect.y + dy }])
-    );
     // Center physical sheets before measurement so body, stories and hit geometry
     // share the same document-space translation, independently of display zoom.
-    const pageGeometry = { ...base, bodyRectVariants, pageRect: { ...base.pageRect, x: base.pageRect.x + dx, y }, bodyRect: { ...base.bodyRect, x: base.bodyRect.x + dx, y: base.bodyRect.y + dy },
+    const pageGeometry = {
+      ...translateQuirePageGeometry(base, (width - base.pageRect.width) / 2, y - base.pageRect.y),
       ...(shares ? { firstPageBodyTop: previousPage.rect.y + previousPage.rect.height, firstPageBodyBottom: readNotesTop(previousPage) } : {}),
       ...(sections[index + 1]?.continuesPreviousPage === true ? { balanceLastPageColumns: true } : {}) };
     let part = compile({ ...options, pageGeometry, paginationCheckpointStore: undefined }, {

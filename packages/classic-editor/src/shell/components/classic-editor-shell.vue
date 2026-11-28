@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, toRef, useId, watch } from "vue";
+import { computed, ref, shallowRef, toRef, useId } from "vue";
 import { useClassicEditorCommandBar } from "../composables/use/command-bar";
 import { useClassicEditorShellContributions } from "../composables/use/shell-contributions";
 import type { ClassicEditorShellModel } from "../types";
-import ClassicMobileNavigation from "../mobile/navigation.vue";
 import { QuireButton } from "@quirekit/ui/vue";
 import ClassicEditorProductPopmenu from "./classic-editor-product-popmenu.vue";
 import ClassicEditorBehaviorSurfaces from "./classic-editor-behavior-surfaces.vue";
@@ -17,6 +16,8 @@ import ClassicEditorProductSwitches from "./classic-editor-product-switches.vue"
 import ClassicEditorQuickActions from "./title-bar/quick-actions.vue";
 import ClassicEditorTaskNavigation from "./title-bar/task-navigation.vue";
 import ClassicEditorZoom from "./status-bar/zoom.vue";
+import ClassicEditorSidebarReveal from "./sidebar-reveal.vue";
+import ClassicEditorDocumentLoading from "./document-loading.vue";
 
 /** Root shell component inputs. */
 interface ClassicEditorShellProps {
@@ -37,13 +38,11 @@ const {
   ribbonTabs,
   selectTab
 } = useClassicEditorCommandBar(model);
-const mobileToolsOpen = ref(false);
-watch(() => props.model.compact, () => { mobileToolsOpen.value = false; });
-/** @param id - Existing task selected from the touch toolbar. */
-function selectMobileTask(id: string): void {
-  mobileToolsOpen.value = activeTab.value !== id || !mobileToolsOpen.value;
-  selectTab(id);
-}
+/** Bottom host where the ribbon presents itself as the compact edit bar. */
+const mobileHost = shallowRef<HTMLElement | null>(null);
+/** Top-bar host where the ribbon places undo and redo in the compact layout. */
+const mobileHistoryHost = shallowRef<HTMLElement | null>(null);
+const feedbackStatusHost = shallowRef<HTMLElement | null>(null);
 /** Closes overlapping compact panels without moving document selection. */
 function closeMobilePanels(): void {
   props.model.context?.ui.closeSidebar("left");
@@ -52,6 +51,8 @@ function closeMobilePanels(): void {
 const mobilePanelOpen = computed(() => props.model.compact && (props.model.context?.ui.state.leftSidebar.visible || props.model.context?.ui.state.rightSidebar.visible));
 const backend = computed(() => props.model.context?.backend ?? props.model.backend);
 const rulerVisible = computed(() => props.model.context?.ui.state.rulerVisible ?? props.model.options.ruler);
+// The template reads this flag, not the context: a replaced context alone must not rerender the shell.
+const mounted = computed(() => props.model.context !== undefined);
 </script>
 
 <template>
@@ -59,7 +60,6 @@ const rulerVisible = computed(() => props.model.context?.ui.state.rulerVisible ?
     ref="rootElement"
     class="qk-classic-editor qk-scrollbars"
     data-preset="classic"
-    :data-mobile-tools="mobileToolsOpen ? 'open' : 'closed'"
     :data-backend="backend"
     :lang="locale"
   >
@@ -74,6 +74,7 @@ const rulerVisible = computed(() => props.model.context?.ui.state.rulerVisible ?
           <template #left>
             <ClassicEditorTitleBar :model="model" />
             <ClassicEditorQuickActions :model="model" />
+            <div v-if="model.compact" ref="mobileHistoryHost" class="qk-classic-editor__mobile-history" />
           </template>
           <template #right>
             <ClassicEditorProductSwitches :model="model" :locale="locale" />
@@ -86,6 +87,8 @@ const rulerVisible = computed(() => props.model.context?.ui.state.rulerVisible ?
           :ribbon-tabs="ribbonTabs"
           :command-bar-groups="commandBarGroups"
           :command-panel-id="commandPanelId"
+          :mobile-host="mobileHost"
+          :mobile-history-host="mobileHistoryHost"
         />
         <section
           v-else
@@ -101,6 +104,7 @@ const rulerVisible = computed(() => props.model.context?.ui.state.rulerVisible ?
             :groups="commandStripGroups"
           />
         </section>
+        <ClassicEditorDocumentServiceFeedback :model="model" :root="rootElement" :status-host="feedbackStatusHost" />
       </header>
 
       <div class="qk-classic-editor__document-region">
@@ -116,6 +120,7 @@ const rulerVisible = computed(() => props.model.context?.ui.state.rulerVisible ?
         >
           <div class="qk-classic-editor__workspace-header">
             <div class="qk-classic-editor__ruler" :hidden="!rulerVisible" />
+            <ClassicEditorSidebarReveal :model="model" />
             <div class="qk-classic-editor__workspace-toolbar" />
           </div>
           <div
@@ -135,6 +140,11 @@ const rulerVisible = computed(() => props.model.context?.ui.state.rulerVisible ?
               />
             </div>
           </div>
+          <ClassicEditorDocumentLoading
+            v-if="model.documentLoading || model.stagePending"
+            :label="message('documentLoading')"
+            :zoom="model.context?.ui.state.zoom ?? 100"
+          />
         </main>
         <aside
           class="qk-classic-editor__sidebar qk-classic-editor__sidebar--right"
@@ -146,13 +156,12 @@ const rulerVisible = computed(() => props.model.context?.ui.state.rulerVisible ?
         :hidden="!model.options.statusBar"
       >
         <div class="qk-classic-editor__status-items" role="status" :aria-label="message('documentStatus')" />
+        <div v-if="model.options.statusBar && !model.compact" ref="feedbackStatusHost" class="qk-classic-editor__operation-status-host" />
         <ClassicEditorZoom :model="model" />
       </footer>
-    <ClassicMobileNavigation v-if="model.compact" :model="model" :tabs="ribbonTabs" :active-tab="activeTab"
-      :open="mobileToolsOpen" @select="selectMobileTask" @close="mobileToolsOpen = false" />
+    <div v-if="model.compact" ref="mobileHost" class="qk-classic-editor__mobile-edit-bar" />
     <ClassicEditorProductPopmenu :model="model" :root="rootElement" />
-    <ClassicEditorDocumentServiceFeedback :model="model" :root="rootElement" />
     <ClassicEditorBehaviorSurfaces :model="model" :root="rootElement" />
-    <ClassicEditorWorkspaceWidgets v-if="model.context" :model="model" />
+    <ClassicEditorWorkspaceWidgets v-if="mounted" :model="model" />
   </section>
 </template>

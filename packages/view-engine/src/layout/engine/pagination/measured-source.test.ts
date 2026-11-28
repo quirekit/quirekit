@@ -1085,8 +1085,8 @@ describe("buildQuireBodyMeasuredContainer", () => {
         id: "wordTable-0:layout:row:1:line:0",
         range: { from: 31, to: 40 },
         flowTop: 28,
-        flowBottom: 38,
-        height: 10,
+        flowBottom: 34,
+        height: 6,
         canSplit: false,
         group: "wordTable-0:layout:row:1"
       },
@@ -1096,6 +1096,7 @@ describe("buildQuireBodyMeasuredContainer", () => {
         flowTop: 38,
         flowBottom: 56,
         height: 18,
+        gapBefore: 4,
         canSplit: false,
         group: "wordTable-0:layout:row:1"
       }

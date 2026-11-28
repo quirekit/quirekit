@@ -1,4 +1,16 @@
-import type { DrawingPathFill } from "../presets/types";
+import type { DrawingGuide, DrawingPathFill, PresetPath } from "../presets/types";
+
+/** Geometry program authored inside a document, evaluated like a preset definition. */
+export interface DrawingCustomGeometry {
+  /** Ordered adjustment values. */
+  readonly adjustments: readonly DrawingGuide[];
+  /** Ordered derived guides; later guides may reference earlier ones. */
+  readonly guides: readonly DrawingGuide[];
+  /** Left/top/right/bottom expressions; the whole shape when absent. */
+  readonly textRect?: readonly [string, string, string, string];
+  /** Ordered paths whose coordinates are numbers or guide names. */
+  readonly paths: readonly PresetPath[];
+}
 
 /** Finite point in a local drawing coordinate system. */
 export interface DrawingGeometryPoint {

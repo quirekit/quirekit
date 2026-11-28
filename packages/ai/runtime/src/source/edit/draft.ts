@@ -1,4 +1,4 @@
-import { applyQuireAiSourceChanges, mapQuireAiSourcePosThrough, normalizeQuireAiSourceChanges } from "../changes/map";
+import { applyQuireAiSourceChanges, mapQuireAiSourcePos, mapQuireAiSourcePosThrough, normalizeQuireAiSourceChanges } from "../changes/map";
 import type { QuireAiSourceChangeSet, QuireAiSourceStep } from "../types";
 import type { QuireAiSourceViewBlock } from "../view/types";
 
@@ -35,7 +35,8 @@ export interface QuireAiDraftBlock {
  *
  * Operations are planned one after another against the snapshot the model read; every step is
  * kept as a change set so snapshot positions map to the current draft, as if each operation
- * had been written right after the previous one.
+ * had been written right after the previous one. Text that replaced a block's own text stays part of
+ * the block, so later operations of the call can still target it at its new text.
  */
 export class QuireAiSourceDraft {
   /** Current text. */
@@ -61,26 +62,48 @@ export class QuireAiSourceDraft {
    * @throws QuireAiSourceOperationFailure when an earlier operation removed it.
    */
   locate(block: QuireAiSourceViewBlock): QuireAiDraftBlock {
-    const from = this.map(block.from, 1);
-    const to = this.map(block.to, -1);
-    if (to <= from) throw new QuireAiSourceOperationFailure("stale-target", `${block.id} was removed by an earlier operation of this call.`);
-    const end = Math.max(to, this.map(block.end, -1));
-    return { from, to, end, after: Math.max(end, this.map(block.end, 1)) };
+    const range = this.range(block);
+    if (!range) throw new QuireAiSourceOperationFailure("stale-target", `${block.id} was removed by an earlier operation of this call.`);
+    const end = Math.max(range.to, this.map(block.end, -1));
+    return { ...range, end, after: Math.max(end, this.map(block.end, 1)) };
   }
 
   /** @param block - Snapshot block. @returns Whether an earlier operation of this call left it in place. */
   alive(block: QuireAiSourceViewBlock): boolean {
-    return this.map(block.to, -1) > this.map(block.from, 1);
+    return this.range(block) !== null;
   }
 
-  /** @param changes - Text replacements in current coordinates. */
-  change(changes: QuireAiSourceChangeSet): void {
+  /**
+   * Maps a block edge through the steps: text that replaced the text at the edge stays inside the block,
+   * text inserted exactly at the edge, such as blocks inserted before or after it, stays outside.
+   * @param pos - Snapshot position of the edge. @param side - Which edge.
+   * @returns Current position.
+   */
+  private edge(pos: number, side: "start" | "end"): number {
+    let current = pos;
+    for (const set of this.sets) {
+      const replaced = set.some(change => change.from < change.to
+        && (side === "start" ? change.from <= current && current < change.to : change.from < current && current <= change.to));
+      current = mapQuireAiSourcePos(set, current, side === "start" ? (replaced ? -1 : 1) : (replaced ? 1 : -1));
+    }
+    return current;
+  }
+
+  /** @param block - Snapshot block. @returns Its own text's current range, or null when an earlier operation deleted it. */
+  private range(block: QuireAiSourceViewBlock): { readonly from: number; readonly to: number } | null {
+    const from = this.edge(block.from, "start"), to = this.edge(block.to, "end");
+    return to > from ? { from, to } : null;
+  }
+
+  /** @param changes - Text replacements in current coordinates. @returns Whether anything changed. */
+  change(changes: QuireAiSourceChangeSet): boolean {
     const normalized = normalizeQuireAiSourceChanges(changes.filter(change => change.from !== change.to || change.insert !== ""));
     if (normalized === null) throw new QuireAiSourceOperationFailure("invalid-input", "two changes of the operation overlap.");
-    if (normalized.length === 0) return;
+    if (normalized.length === 0) return false;
     this.steps.push({ kind: "changes", changes: normalized });
     this.sets.push(normalized);
     this.text = applyQuireAiSourceChanges(this.text, normalized);
+    return true;
   }
 
   /**

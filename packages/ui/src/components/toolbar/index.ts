@@ -9,6 +9,7 @@ export type {
   QuireKitToolbarCollapseUnit,
   QuireKitToolbarEntry,
   QuireKitToolbarSizing,
+  QuireKitToolbarPopupPresentation,
   QuireKitToolbarRow,
   QuireKitToolbarExecuteEvent,
   QuireKitToolbarOpenChangeEvent,

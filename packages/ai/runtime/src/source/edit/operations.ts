@@ -37,6 +37,18 @@ function requireText(block: QuireAiSourceViewBlock): void {
 }
 
 /**
+ * @param snapshot - Blocks the model read. @param draft - Current draft. @param first - First block of the range. @param through - Id of the last block.
+ * @returns Current end of the range, including the last block's nested blocks.
+ * @throws QuireAiSourceOperationFailure when the last block is unknown, earlier in the document or at another level.
+ */
+function rangeEnd(snapshot: QuireAiSourceSnapshot, draft: QuireAiSourceOperationScope["draft"], first: QuireAiSourceViewBlock, through: unknown): number {
+  const last = requireQuireAiSourceBlock(snapshot, through);
+  if (snapshot.blocks.indexOf(last) < snapshot.blocks.indexOf(first)) throw new QuireAiSourceOperationFailure("invalid-input", `${last.id} comes before ${first.id}; through must be a later block.`);
+  if (last.indent !== first.indent) throw new QuireAiSourceOperationFailure("invalid-input", `${last.id} is not at the same level as ${first.id}; pick blocks of one level as the range ends.`);
+  return draft.locate(last).end;
+}
+
+/**
  * Plans one core operation on the draft.
  * @param scope - Draft, snapshot and port.
  * @param operation - Operation.
@@ -54,7 +66,8 @@ export function planQuireAiSourceCoreOperation(scope: QuireAiSourceOperationScop
       if (target.kind === "list-item" && !document.segment(text).filter(item => item.depth === 0).every(item => item.kind === "list-item")) {
         throw new QuireAiSourceOperationFailure("invalid-input", `${target.id} is a list item: write list items, each starting with a marker such as "- ", or delete it and insert other blocks next to the list.`);
       }
-      const { from, to } = draft.locate(target);
+      const { from } = draft.locate(target);
+      const to = operation.through === undefined ? draft.locate(target).to : rangeEnd(snapshot, draft, target, operation.through);
       draft.change([{ from, to, insert: indentQuireAiMarkdown(text, target.indent, false) }]);
       return 1;
     }
@@ -125,7 +138,8 @@ function replaceAll(scope: QuireAiSourceOperationScope, operation: QuireAiSource
     const chosen = (operation.blocks as readonly string[]).map(id => requireQuireAiSourceBlock(snapshot, id));
     targets = snapshot.blocks.filter(item => chosen.some(parent => parent.from <= item.from && item.from <= parent.end));
   }
-  const changes = targets.filter(item => item.summary === undefined).flatMap(item => {
+  // Blocks an earlier operation of the call deleted are skipped.
+  const changes = targets.filter(item => item.summary === undefined && draft.alive(item)).flatMap(item => {
     const { from, to } = draft.locate(item);
     return findQuireAiSourceText(draft.text, from, to, item.indent, find)
       .map(range => ({ ...range, insert: indentQuireAiMarkdown(String(operation.replace), item.indent, false) }));

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { toRef } from "vue";
+import { computed, toRef } from "vue";
 import { QuireMenu, QuireMenuItems } from "@quirekit/ui/vue";
 import { useClassicEditorProductPopmenu } from "../popmenu/use-product-popmenu";
 import type { ClassicEditorShellModel } from "../types";
@@ -13,23 +13,17 @@ interface ClassicEditorProductPopmenuProps {
 }
 
 const props = defineProps<ClassicEditorProductPopmenuProps>();
-const { active, close, execute, notice, options } = useClassicEditorProductPopmenu(
+const { active, close, execute, options } = useClassicEditorProductPopmenu(
   toRef(props, "model"),
   toRef(props, "root")
 );
+// Read as values, so a replaced context alone does not rerender the closed menu.
+const locale = computed(() => props.model.context?.locale);
+const anchorPoint = computed(() => ({ x: active.value?.x ?? 0, y: active.value?.y ?? 0 }));
 </script>
 
 <template>
-  <div
-    v-if="notice !== null"
-    class="qk-classic-editor__product-notice"
-    role="status"
-    aria-live="polite"
-  >
-    <span aria-hidden="true">i</span>
-    {{ notice }}
-  </div>
-  <QuireMenu :open="active !== null && options.length > 0" :anchor-point="{ x: active?.x ?? 0, y: active?.y ?? 0 }" :lang="model.context?.locale"
+  <QuireMenu :open="active !== null && options.length > 0" :anchor-point="anchorPoint" :lang="locale"
     :portal-target="root?.ownerDocument.body ?? 'body'" @update:open="!$event && close()">
     <QuireMenuItems :items="options" @select="execute" />
   </QuireMenu>

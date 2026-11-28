@@ -125,6 +125,7 @@ describe("SvgPageStackPresentation", () => {
     const fixture = createSvgPresentationScrollFixture(ownerDocument);
     const { scrollHost, root, documentSurface, host } = fixture;
     const visiblePages: number[][] = [];
+    const demandPages: number[][] = [];
     const fillScheduler = createPageStackFillSchedulerHarness();
 
     const presentation = createSvgPageStackPresentation({
@@ -142,7 +143,8 @@ describe("SvgPageStackPresentation", () => {
       },
       readRenderState: () => null,
       commitRenderResult: vi.fn(),
-      requestDocumentRefresh: vi.fn()
+      requestDocumentRefresh: vi.fn(),
+      onMountedPagesChange: (pageIndices) => demandPages.push([...pageIndices])
     });
 
     presentation.replacePages([page(0), page(1), page(2), page(3)], 1);
@@ -158,6 +160,8 @@ describe("SvgPageStackPresentation", () => {
     expect(presentation.getFrames().map((frame) => frame.pageIndex)).toEqual([1, 2, 3]);
     expect(host.children).toHaveLength(4);
     expect(visiblePages).toEqual([[0, 1], [1, 2, 3]]);
+    // Images decode only for the mounted pages the stack reports.
+    expect(demandPages).toEqual(visiblePages);
 
     presentation.destroy();
     presentation.destroy();

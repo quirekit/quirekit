@@ -4,6 +4,7 @@ import { inlineSpans, querySourceInline } from "./context";
 import { validMarkChange } from "./validation";
 import { blockParts, mergeMarks, splitMark, styleText } from "./spread";
 import { inEmptyPair, pendingMarkEffect } from "./pending";
+import { deferredMarkEffect, isDeferred, pairFormsBlock } from "./deferred";
 import { closesStyleLine, STYLE_EXIT } from "../../input/boundaries/selection";
 import type { SourceMarkFormat, SourceMarkPlan } from "./types";
 
@@ -86,6 +87,8 @@ function spreadPlan(state: EditorState, range: SelectionRange, format: SourceMar
 export function toggleSourceMark(format: SourceMarkFormat): MsfeCommand {
   if (!format.node || !format.markerNode || !format.marker || /\s/u.test(format.marker)) throw new Error("invalid-source-mark");
   return state => {
+    // A second toggle cancels a format the first one held without writing markers.
+    if (isDeferred(state, format.marker)) return { effects: deferredMarkEffect.of(null) };
     const plans = state.selection.ranges.map(range => querySourceInline(state, range).reason === "selection" ? spreadPlan(state, range, format) : plan(state, range, format));
     if (plans.some(value => !value)) return null;
     for (let index = 1; index < plans.length; index++) if (plans[index]!.from <= plans[index - 1]!.to) return null;
@@ -93,6 +96,8 @@ export function toggleSourceMark(format: SourceMarkFormat): MsfeCommand {
     const exits = plans.every(value => !value!.changes.length);
     const pending = plans.length === 1 && state.selection.main.empty && plans[0]!.changes.length === 1
       && "insert" in plans[0]!.changes[0]! && plans[0]!.changes[0]!.insert === format.marker + format.marker;
+    // An empty pair that would turn the line into a divider or code fence waits for the first typed text instead.
+    if (pending && pairFormsBlock(state, plans[0]!.from, format.marker)) return { effects: deferredMarkEffect.of({ at: plans[0]!.from, end: plans[0]!.from, marker: format.marker }) };
     // Stopping a style leaves the caret after its closer, where navigation would otherwise put it back inside.
     return { ...state.changeByRange(() => plans[index++]!), ...(exits ? { userEvent: STYLE_EXIT } : {}),
       ...(pending ? { effects: pendingMarkEffect.of({ at: plans[0]!.range.head, marker: format.marker }) } : {}) };

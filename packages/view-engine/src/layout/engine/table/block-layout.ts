@@ -6,6 +6,7 @@ import {
   type QuireTableSourceCell
 } from "@quirekit/layout/table";
 import { layoutQuireBlockContainer } from "../block";
+import { visitQuireContributingChildBoxes } from "../child-contributors";
 import type {
   QuireHitTarget,
   QuireLayoutBox,
@@ -35,7 +36,7 @@ export function layoutQuireTableProviderContribution(options: {
   readonly x: number;
   readonly y: number;
   readonly width: number;
-  /** Whether an overwide table shrinks into the width (multi-column flows). */
+  /** Whether an overwide table shrinks into the available flow width. */
   readonly fitToWidth?: boolean | undefined;
   readonly blockHeight: number;
   /** Optional retained table products owned by the mounted view. */
@@ -68,7 +69,6 @@ export function layoutQuireTableProviderContribution(options: {
         tableId: options.table.source.tableId, cell, contentRect, contentByCellId, blockHeight: options.blockHeight,
         tableProductCache: options.tableProductCache, layoutBlockContainer: options.layoutBlockContainer
       }),
-    inlineMetricsSignature: createCellInlineMetricsSignature(options.table),
     ...(tableProductCache === undefined
       ? {}
       : {
@@ -90,23 +90,6 @@ export function layoutQuireTableProviderContribution(options: {
             })
         })
   });
-}
-
-/**
- * Creates a stable grid dependency from semantic cell intrinsic metrics.
- *
- * @param table - Provider table input containing source-order cell handles.
- * @returns Metric signature, or null outside auto-fit sizing.
- */
-function createCellInlineMetricsSignature(table: QuireTableBlockInput): string | null {
-  if (table.source.layoutMode !== "auto-fit") {
-    return null;
-  }
-  return table.cellContent.map((content) => [
-    content.semanticCellId,
-    content.inlineMetrics?.minContentWidth ?? "missing",
-    content.inlineMetrics?.maxContentWidth ?? "missing"
-  ].join(":")).join("\u0001");
 }
 
 /**
@@ -206,9 +189,5 @@ function appendQuireTableHitTargets(
     hitTargets.push(...box.table.hitTargets);
   }
 
-  if ("children" in box && Array.isArray(box.children)) {
-    for (const child of box.children) {
-      appendQuireTableHitTargets(hitTargets, child);
-    }
-  }
+  visitQuireContributingChildBoxes(box, (child) => appendQuireTableHitTargets(hitTargets, child));
 }

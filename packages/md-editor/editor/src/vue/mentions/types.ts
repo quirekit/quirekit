@@ -6,11 +6,12 @@ export interface MdMentionTrigger {
   /** Source range containing the trigger. */ readonly range: MsfeSourceRange;
   /** Left edge in viewport CSS pixels. */ readonly x: number;
   /** Bottom edge in viewport CSS pixels. */ readonly y: number;
+  /** Height of the caret line in CSS pixels. */ readonly height: number;
 }
 
-/** Active pointer-anchored surface, separate from the source authority. */
+/** Active caret-anchored surface, separate from the source authority. */
 export interface MdMentionSession {
   /** Disposable, mapped original source range. */ readonly anchor: SourceAnchor;
-  /** Initial caret viewport location. */ readonly point: { readonly x: number; readonly y: number };
+  /** Caret line when the picker opened: left edge, bottom edge and height in viewport CSS pixels. */ readonly point: { readonly x: number; readonly y: number; readonly height: number };
   /** `document` when opened by `[[` to link a host document. */ readonly kind?: "mention" | "document";
 }

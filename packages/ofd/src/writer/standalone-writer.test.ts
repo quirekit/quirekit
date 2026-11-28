@@ -31,7 +31,9 @@ describe("standalone OFD writer", describeStandaloneOfdWriter);
 function describeStandaloneOfdWriter(): void {
   it("writes a minimal document whose package XML is parseable", testMinimalDocument);
   it("retains CJK text, literal spaces, and explicit DeltaX placement", testTextPlacement);
+  it("writes synthetic weight and slant as standard text attributes", testTextEmphasis);
   it("preserves object-local clip geometry", testObjectLocalClips);
+  it("keeps clips of a transformed object in its boundary space without TransFlag", testTransformedClips);
   it("closes font, image, and attachment resources inside the package", testResourceClosure);
   it("writes navigation, permission, and viewer-preference semantics", testDocumentSemantics);
   it("produces byte-identical output for an unchanged document", testDeterminism);
@@ -108,6 +110,25 @@ async function testTextPlacement(): Promise<void> {
 }
 
 /**
+ * Verifies requested emphasis reaches readers through `Weight` and `Italic`, and only valid weights are accepted.
+ *
+ * @returns Promise resolved after text XML assertions complete.
+ */
+async function testTextEmphasis(): Promise<void> {
+  const document = OFDDocument.create();
+  const font = document.embedFont(fontBytes, { fontName: "Fixture CJK" });
+  const page = document.addPage({ width: 210, height: 297 });
+  const options = { boundary: { x: 20, y: 30, width: 40, height: 8 }, font, size: 4, codes: [{ text: "加粗", x: 0, y: 4, deltaX: [4] }] };
+  page.drawText("加粗", { ...options, weight: 700, italic: true });
+  page.drawText("加粗", options);
+  expect(() => page.drawText("加粗", { ...options, weight: 650 })).toThrow(RangeError);
+
+  const pageXml = readEntry(unzipSync(await document.save()), "Doc_0/Pages/Page_0/Content.xml");
+  expect(pageXml.match(/Weight="700"/g)).toHaveLength(1);
+  expect(pageXml.match(/Italic="true"/g)).toHaveLength(1);
+}
+
+/**
  * Verifies clip coordinates remain local to the decorated graphic boundary.
  *
  * @returns Promise resolved after clip XML assertions complete.
@@ -144,7 +165,9 @@ async function testObjectLocalClips(): Promise<void> {
   expect(pageXml).toMatch(
     /<ofd:TextObject ID="\d+" Boundary="24 36 40 8"/u
   );
-  expect(pageXml).toContain('<ofd:Clips TransFlag="false">');
+  // GB/T 33190-2016 has no TransFlag; an untransformed object needs no compensation.
+  expect(pageXml).toMatch(/<ofd:Clips>\s*<ofd:Clip>\s*<ofd:Area>\s*<ofd:Path/u);
+  expect(pageXml).not.toContain("TransFlag");
   expect(pageXml).toContain(
     '<ofd:Path Boundary="-4 -6 64 32" Stroke="false" Fill="true">'
   );
@@ -203,9 +226,14 @@ async function testDocumentSemantics(): Promise<void> {
   expect(documentXml).toContain('Printable="true" Copies="2"');
   expect(documentXml).toContain('<ofd:VPreferences>');
   expect(documentXml).toContain('<ofd:PageMode>UseOutlines</ofd:PageMode>');
+  // CT_VPreferences has no window fitting or centering; the deprecated options are not written.
+  expect(documentXml).not.toMatch(/FitWindow|CenterWindow/u);
   expect(documentXml).toContain('<ofd:Zoom>1.25</ofd:Zoom>');
-  expect(entryXml).toContain('<ofd:DocUsage>Magzine</ofd:DocUsage>');
+  // Table 4 spells the value EMagzine; the deprecated Magzine input is written that way.
+  expect(entryXml).toContain('<ofd:DocUsage>EMagzine</ofd:DocUsage>');
   expect(entryXml).toContain('<ofd:CreationDate>2026-07-28</ofd:CreationDate>');
+  // CT_DocInfo: dates and usage, then keywords, then the producing application.
+  expect(entryXml).toMatch(/<ofd:CreationDate>[\s\S]*<ofd:DocUsage>[\s\S]*<ofd:Keywords>[\s\S]*<ofd:Creator>QuireKit<\/ofd:Creator>\s*<ofd:CreatorVersion>1\.0</u);
   expect(documentXml).toMatch(/Title="目录" Count="1"/u);
   assertXmlEntriesParse(entries);
 }
@@ -277,7 +305,10 @@ function createRichDocument(): OFDDocumentType {
       title: "OFD fixture",
       creationDate: "2026-07-28",
       modificationDate: "2026-07-29",
-      usage: "Magzine"
+      usage: "Magzine",
+      keywords: ["fixture"],
+      creator: "QuireKit",
+      creatorVersion: "1.0"
     }
   });
   const font = document.embedFont(fontBytes, { fontName: "Fixture Sans" });
@@ -317,7 +348,9 @@ function createRichDocument(): OFDDocumentType {
   document.setViewerPreferences({
     pageMode: "UseOutlines",
     pageLayout: "OneColumn",
-    zoomScale: 1.25
+    zoomScale: 1.25,
+    fitWindow: true,
+    centerWindow: true
   });
   return document;
 }
@@ -345,4 +378,22 @@ function assertXmlEntriesParse(entries: Record<string, Uint8Array>): void {
     if (!path.endsWith(".xml")) continue;
     expect(() => parser.parse(strFromU8(entry)), path).not.toThrow();
   }
+}
+
+/**
+ * Verifies that a clip is compensated for its object's CTM, since readers apply that CTM to the clip.
+ *
+ * @returns Promise resolved after package assertions complete.
+ */
+async function testTransformedClips(): Promise<void> {
+  const document = OFDDocument.create();
+  const square = [{ type: "move" as const, x: 0, y: 0 }, { type: "line" as const, x: 10, y: 0 },
+    { type: "line" as const, x: 10, y: 10 }, { type: "close" as const }];
+  document.addPage({ width: 210, height: 297 }).drawPath({
+    boundary: { x: 20, y: 30, width: 20, height: 10 }, commands: square, ctm: [2, 0, 0, 1, 4, 0],
+    fillColor: { value: [220, 30, 30] }, clips: [{ boundary: { x: 0, y: 0, width: 10, height: 10 }, commands: square }]
+  });
+  const pageXml = readEntry(unzipSync(await document.save()), "Doc_0/Pages/Page_0/Content.xml");
+  expect(pageXml).toMatch(/<ofd:Clips>\s*<ofd:Clip>\s*<ofd:Area CTM="0.5 0 0 1 -2 0">\s*<ofd:Path/u);
+  expect(pageXml).not.toContain("TransFlag");
 }

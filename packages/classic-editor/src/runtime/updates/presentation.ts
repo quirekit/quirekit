@@ -22,6 +22,8 @@ export function updateClassicEditorPresetPresentation(context: ClassicEditorPres
         outlineStrokeStyle: context.theme.color.action.primary,
         handleFillStyle: context.theme.color.surface.page,
         handleStrokeStyle: context.theme.color.action.primary,
+        buttonStrokeStyle: context.theme.color.border.default,
+        buttonIconStrokeStyle: context.theme.color.icon.secondary,
         ...overrides?.objectSelection,
       },
       invisibleCharacters: {

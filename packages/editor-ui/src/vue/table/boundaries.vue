@@ -9,7 +9,7 @@ import {
   onBeforeUnmount,
   ref, watch
 } from "vue";
-import type { EditorUILocale } from "./types";
+import type { EditorUILocale, EditorUITableResizeConstraint } from "./types";
 import { QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent } from "@quirekit/ui/vue";
 import {
   createEditorUITableInsertionGuideStyle,
@@ -26,6 +26,7 @@ import type {
 
 /** Inputs rendered by the Table insertion and resize boundary layer. */
 interface EditorUITableBoundariesProps {
+  /** Optional source-model dimension constraints. */ readonly constrainResize?: EditorUITableResizeConstraint | undefined;
   /** Active page-local Table fragment in workspace scrolling coordinates. */
   readonly fragment: QuireMountedTableChromeFragment;
   /** Unscaled source sizes retained by the mounted table geometry. */
@@ -218,7 +219,7 @@ function startResize(
   anchor: QuireMountedTableChromeAnchor
 ): void {
   hoveredResizeId.value = null;
-  resizeController.start(event, anchor, props.fragment, props.sizing);
+  resizeController.start(event, anchor, props.fragment, props.sizing, props.constrainResize);
 }
 
 /**

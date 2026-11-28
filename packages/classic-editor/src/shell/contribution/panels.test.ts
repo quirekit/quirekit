@@ -126,6 +126,22 @@ describe("Classic sidebar panel lifecycle", () => {
     expect(closeSidebar).toHaveBeenCalledExactlyOnceWith("right");
   });
 
+  it("collapses a left panel with the icon its reveal button answers", () => {
+    const elements = createShellRegions();
+    const closeSidebar = vi.fn();
+    const context = createContext(null, "canvas", closeSidebar);
+    Object.assign(context.ui.state.leftSidebar, { activePanelId: "outline" });
+    const panel = { ...createMountedPanel("outline", vi.fn()), side: "left", label: "Outline" } as const;
+
+    renderSidebars(elements, [panel], context);
+    const button = elements.leftSidebar.querySelector<HTMLButtonElement>("button[aria-label='Hide Outline']");
+    expect(button?.innerHTML).toContain("lucide-panel-left-close");
+    button?.click();
+
+    expect(closeSidebar).toHaveBeenCalledExactlyOnceWith("left");
+    expect(elements.leftSidebar.querySelector("button[aria-label=Close]")).toBeNull();
+  });
+
   it("routes a workspace-owned right panel into the shared document scroller", () => {
     const elements = createShellRegions();
     const destroy = vi.fn();

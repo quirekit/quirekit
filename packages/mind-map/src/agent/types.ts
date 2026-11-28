@@ -10,6 +10,9 @@ export interface MindMapDiagramTopicPatch {
   /** http, https or mailto link, or null to clear it. */ readonly link?: string | null;
   /** Priority marker, or null to clear it. */ readonly marker?: "priority-1" | "priority-2" | "priority-3" | null;
   /** Whether the branch is collapsed. */ readonly collapsed?: boolean;
+  /** Topic type such as `step` or `case`, or null to clear it. */ readonly kind?: string | null;
+  /** Properties to set, merged by key; a null value removes that key. */ readonly props?: Readonly<Record<string, string | null>>;
+  /** Identity of the referenced topic in the same map, or null to clear it; it must exist once the edit is applied. */ readonly ref?: string | null;
 }
 
 /** Incremental Agent edit of a mind map. */

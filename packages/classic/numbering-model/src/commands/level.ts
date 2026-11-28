@@ -1,5 +1,5 @@
 import type { CommandSpec } from "@quirekit/core";
-import { resolveWordParagraphFormatting } from "@quirekit/classic-paragraph-model";
+import { normalizeWordParagraphFormatting, resolveWordParagraphFormatting } from "@quirekit/classic-paragraph-model";
 import { createDefaultWordNumberingRegistry, getDefaultWordAbstractNumId, resolveWordNumberingRegistry, resolveWordParagraphNumbering } from "../model";
 import { allocateWordNumberingPresetAbstractId } from "../presets/materialize";
 import { collectWordNumberingCommandTargets } from "./targets";
@@ -46,11 +46,11 @@ export function createAdjustWordListLevelCommand(
         ...target.node.attrs,
         wordNumbering: { ...numbering, level, startOverride: null },
         wordParagraph: paragraph.indentation.start === null && paragraph.indentation.firstLine === null
-          && !nextLevel.paragraphStyleId ? target.node.attrs.wordParagraph : {
+          && !nextLevel.paragraphStyleId ? target.node.attrs.wordParagraph : normalizeWordParagraphFormatting({
           ...paragraph,
           ...(nextLevel.paragraphStyleId ? { styleId: nextLevel.paragraphStyleId } : {}),
           indentation: { ...paragraph.indentation, start: null, firstLine: null }
-        }
+        })
       });
       changed = true;
     }

@@ -77,14 +77,16 @@ export function createQuireTableBodyCellSubLayoutFragmentsFromSourceChildren(opt
         options.projection,
         cellSliceById
       );
+      // Content realigned for this page part is read from where layout put it and moved by the same shift.
+      const shift = cell.contentShift ?? 0;
       const sourceFlowClip = {
-        top: cellSlice.contentSourceFlowY,
-        bottom: cellSlice.contentSourceFlowY + cellSlice.contentSourceFlowHeight
+        top: cellSlice.contentSourceFlowY - shift,
+        bottom: cellSlice.contentSourceFlowY + cellSlice.contentSourceFlowHeight - shift
       };
-      const sourceRectClip = cellSlice.sourceContentRect;
+      const sourceRectClip = { ...cellSlice.sourceContentRect, y: cellSlice.sourceContentRect.y - shift };
       const children = projectQuireLayoutBoxToFlowClip({
         box: sourceChild,
-        projection: options.projection,
+        projection: shift === 0 ? options.projection : { ...options.projection, dy: options.projection.dy + shift },
         flowClip: sourceFlowClip,
         rectClip: sourceRectClip,
         retainPartialText: cell.clipsOverflow,
@@ -159,6 +161,7 @@ function createQuireTableBodyCellSubLayoutDependencySignature(
     cell.contentRect.height,
     cellSlice.contentSourceFlowY,
     cellSlice.contentSourceFlowHeight,
+    ...cell.contentShift === undefined ? [] : [`shift:${cell.contentShift}`],
     sourceChild.rect.x,
     sourceChild.rect.y,
     sourceChild.rect.width,

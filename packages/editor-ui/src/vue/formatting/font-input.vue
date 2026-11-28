@@ -1,20 +1,23 @@
 <script setup lang="ts">
 import { QuireCombobox, QuireField } from "@quirekit/ui/vue";
-import type { EditorUIFontOption } from "./types";
-withDefaults(defineProps<{
- /** Accessible field name. */ label: string;
- /** Canonical family option key. */ value: string | null;
- /** Inherited/mixed label. */ placeholder: string;
- /** Host-admitted resources. */ options: readonly EditorUIFontOption[];
- /** Editing/resource availability. */ disabled?: boolean;
- /** Optional popup owner used by asynchronous resource controllers. */ open?: boolean | undefined;
- /** Whether the product admits a local custom family. */ allowCustomValue?: boolean;
-}>(), { open: undefined, allowCustomValue: false });
+import type { EditorUIFontInputProps, EditorUIFontSettingItem } from "./types";
+withDefaults(defineProps<EditorUIFontInputProps>(), { open: undefined, allowCustomValue: false });
 const emit = defineEmits<{ select: [value: string | null | undefined]; "update:open": [open: boolean] }>();
 </script>
+
 <template>
- <QuireField v-slot="{ controlProps }" width="100%" :label="label" :disabled="disabled">
-  <QuireCombobox v-bind="controlProps" label="" size="sm" width="100%" :clearable="false" :allow-custom-value="allowCustomValue" :open="open" @update:open="emit('update:open', $event)"
-   :model-value="value" :placeholder="placeholder" :items="options" @update:model-value="emit('select', $event)" />
- </QuireField>
+  <QuireField :label="label" :disabled="disabled" width="100%">
+    <template #default="{ controlProps }">
+      <QuireCombobox
+        v-bind="controlProps" label="" :model-value="value" :items="options" :placeholder="placeholder ?? ''"
+        :open="open" @update:open="emit('update:open', $event)" :allow-custom-value="allowCustomValue"
+        :disabled="disabled" :loading="busy" :read-only="busy" :clearable="false" :content-props="contentProps ?? {}"
+        width="100%" border="subtle" @update:model-value="emit('select', $event)"
+      >
+        <template #item="{ item }">
+          <span :style="{ fontFamily: (item as EditorUIFontSettingItem).family }">{{ item.label }}</span>
+        </template>
+      </QuireCombobox>
+    </template>
+  </QuireField>
 </template>

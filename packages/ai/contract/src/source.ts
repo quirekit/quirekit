@@ -41,6 +41,16 @@ export interface QuireAiSourceAuthoring {
   readonly description: string;
 }
 
+/** A Markdown block construct beyond CommonMark the model may write as source, listed in the core's block catalog. */
+export interface QuireAiSourceSyntax {
+  /** Short name, such as `Callout`. */
+  readonly name: string;
+  /** The construct as written, on one or more lines, such as `::: warning Title`, a body line and `:::`. */
+  readonly example: string;
+  /** What it shows, its variants and when it suits, in one line. */
+  readonly description: string;
+}
+
 /** Checks blocks of some fence languages before they are written, such as by rendering them. */
 export interface QuireAiSourceBlockCheck {
   /** Fence languages this check covers. */
@@ -66,6 +76,8 @@ export interface QuireAiSourceBlockCapability {
   readonly present?: ((block: QuireAiSourceBlockInput) => QuireAiSourceBlockPresentation | undefined) | undefined;
   /** Figures of this kind the model may write as fenced code. */
   readonly authoring?: readonly QuireAiSourceAuthoring[] | undefined;
+  /** Block constructs of this kind the model may write as Markdown source. */
+  readonly syntax?: readonly QuireAiSourceSyntax[] | undefined;
   /** Check run on written blocks before they enter the document. */
   readonly check?: QuireAiSourceBlockCheck | undefined;
 }
@@ -150,6 +162,8 @@ export interface QuireAiSourceCommandDescriptor {
   readonly standalone?: boolean | undefined;
   /** Catalog group. */
   readonly category?: string | undefined;
+  /** Host ports the command needs, such as a renderer; hosts without them do not offer the command. */
+  readonly requires?: readonly string[] | undefined;
   /**
    * @param params - Agent parameters.
    * @param context - Current document facts.

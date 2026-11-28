@@ -95,7 +95,7 @@ it('escapes unsupported markdown, never dumps custom data and blocks copying a t
   ]) }); app.mount(host);
   try {
     expect(host.querySelector('img')).toBeNull();
-    expect(host.textContent).toContain('未配置 Markdown renderer');
+    expect(host.querySelector('[data-part-id="md"]')?.textContent).toBe('<img src=x onerror=alert(1)>');
     expect(host.textContent).toContain('图表暂不可用');
     expect(host.textContent).not.toContain('must-not-render');
     expect(host.textContent).toContain('暂不支持此内容类型');

@@ -11,6 +11,7 @@ import type {
 } from "@quirekit/core";
 import {
   buildQuireTableChromeModel,
+  createQuireTablePaintModelStore,
   resolveViewCoordinateAuthority
 } from "@quirekit/view-engine";
 import {
@@ -47,6 +48,8 @@ import { toCanonicalHit, toFramePosition } from "./canonical-positions";
 export function createMountedPaginatedGeometryFacade(
   options: CreateMountedPaginatedGeometryFacadeOptions
 ): MountedPaginatedGeometryFacade {
+  // Table chrome reads every page fragment's paint model; unchanged fragments reuse theirs across frames.
+  const tablePaintModels = createQuireTablePaintModelStore();
   /**
    * Resolves and projects one version-bound anchor without backend guessing.
    * @param request - Explicit typed anchor request.
@@ -190,7 +193,8 @@ export function createMountedPaginatedGeometryFacade(
         nodes: [renderResult.layoutSnapshot.root],
         tablePos,
         activePosition,
-        selectionContext: options.readSelectionContext()
+        selectionContext: options.readSelectionContext(),
+        paintModels: tablePaintModels
       });
       if (model === null) {
         return null;

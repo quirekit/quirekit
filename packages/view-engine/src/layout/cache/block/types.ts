@@ -4,9 +4,16 @@ import type {
   QuireInlineSourceCapabilityResolverResult
 } from "../../engine/inline/source-capability";
 
-/** Current collector authority for replacing a moved source-bound service. */
+/**
+ * Current collector authority admitting a cached service at the current position.
+ *
+ * @param source - Service carried by the cached input.
+ * @param shared - Whether the input has no source capability, so its service answers for any placement.
+ * @returns The service for the relocated input, or undefined when the input must be rebuilt.
+ */
 export type QuireTextblockFlowRebinder = (
-  source: QuireBlockTextFlowReflow
+  source: QuireBlockTextFlowReflow,
+  shared: boolean
 ) => QuireBlockTextFlowReflow | undefined;
 
 /** One inline capability resolution made while a textblock input was collected. */
@@ -32,6 +39,17 @@ export interface QuireTextblockCapabilityRebind {
   /**
    * @param input - Relocated input carrying the fresh sidecars.
    * @returns Its position-independent layout signature.
+   */
+  readonly layoutSignature: (input: QuireBlockLayoutInput) => string | undefined;
+}
+
+/** Current identity replacing that of a relocated input whose index in its parent changed. */
+export interface QuireTextblockIdentityRebind {
+  /** Current block id; ids of the block's fragments and source anchors are prefixed by it. */
+  readonly id: string;
+  /**
+   * @param input - Relocated input carrying the current id.
+   * @returns Its layout signature, which embeds fragment ids.
    */
   readonly layoutSignature: (input: QuireBlockLayoutInput) => string | undefined;
 }

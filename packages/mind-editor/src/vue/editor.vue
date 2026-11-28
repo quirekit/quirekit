@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { platformShortcuts } from "../ui/shortcuts";
 import { useMindEditorMessages } from "./messages";
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { createTheme, quireIconRegistry, type QuireKitToolbarExecuteEvent } from "@quirekit/ui";
@@ -24,12 +25,12 @@ import type { MindEditorImportReport } from "../ui/files/types";
 import "./styles.css";
 
 const { t, locale } = useMindEditorMessages();
-const props = defineProps<MindEditorProps>();
+const props = withDefaults(defineProps<MindEditorProps>(), { header: true });
 const emit = defineEmits<MindEditorEmits>();
 const fallbackTheme = createTheme();
 const theme = computed(() => props.theme ?? fallbackTheme);
 const container = ref<HTMLElement>();
-const { editor, drafts, draftVersion, state, loading, dirty, error, report, sourceVersion, recovery, acceptRecoverySave } = useMindEditorSession(props, container, theme,
+const { editor, drafts, draftVersion, state, loading, error, report, sourceVersion, recovery, acceptRecoverySave } = useMindEditorSession(props, container, theme,
   instance => emit("ready", instance), count => emit("change", count), reason => emit("error", reason));
 const printLifetime = new AbortController();
 onBeforeUnmount(() => printLifetime.abort());
@@ -46,14 +47,13 @@ watch(recovery.restored, () => {
   else if (drafts.value?.snapshot().annotations?.length) panels.open("annotations");
 });
 watch(() => props.document, () => { importReport.value = null; panels.close(); });
-const items = computed(() => mindEditorToolbar(state, !!editor.value && !loading.value && !busy.value, activePanel.value, t, overviewShown.value));
+const items = computed(() => platformShortcuts(mindEditorToolbar(state, !!editor.value && !loading.value && !busy.value, activePanel.value, t, overviewShown.value)));
 const viewItems = computed(() => mindEditorViewportToolbar(state, !!editor.value && !loading.value && !busy.value, t));
-const contextItems = computed(() => mindEditorContextItems(state, !!editor.value && !loading.value && !busy.value, t));
+const contextItems = computed(() => platformShortcuts(mindEditorContextItems(state, !!editor.value && !loading.value && !busy.value, t)));
 const background = computed(() => {
   const step = 24 * state.scale * 2 ** Math.ceil(Math.log2(1 / state.scale));
   return { backgroundSize: `${step}px ${step}px`, backgroundPosition: `${state.x}px ${state.y}px` };
 });
-const status = computed(() => loading.value ? t("opening") : state.composing ? t("typing") : state.readOnly ? t("readOnly") : dirty.value ? t("modified") : t("ready"));
 const documentTitle = computed(() => (props.title ?? state.rootText).trim() || t("untitledMap"));
 
 /** @returns Property publication before releasing the panel's input and focus. */
@@ -107,7 +107,8 @@ async function run(value: string): Promise<void> {
 }
 /** @returns The canvas input owner after a completed import's warning closes. */
 function importFocus(): HTMLElement | null {
-  if (!state.composing) editor.value?.focus();
+  // A dialog can close while the editor is being torn down; there is then nothing to focus.
+  try { if (!state.composing) editor.value?.focus(); } catch { return null; }
   return (container.value?.ownerDocument.activeElement as HTMLElement | null) ?? null;
 }
 /** @param event - Keyboard event before canvas-local routing. */
@@ -155,16 +156,16 @@ defineExpose(handle);
   <QuireThemeProvider :theme="theme">
     <QuireIconProvider :registry="quireIconRegistry">
       <section :lang="locale" class="qk-mind-editor" :aria-label="`Quire Mind · ${documentTitle}`" :aria-busy="loading">
-        <header class="qk-mind-editor__header">
+        <header v-if="header" class="qk-mind-editor__header">
           <div class="qk-mind-editor__identity">
-            <QuireIcon name="listTree" :size="20" class="qk-mind-editor__brand-icon" /><h1>Quire Mind</h1>
+            <QuireIcon name="mindMap" :size="20" class="qk-mind-editor__brand-icon" /><h1>Quire Mind</h1>
             <span class="qk-mind-editor__identity-divider" aria-hidden="true"></span>
             <span class="qk-mind-editor__document-title" :title="documentTitle">{{ documentTitle }}</span>
           </div>
-          <div class="qk-mind-editor__header-actions"><span class="qk-mind-editor__status" role="status">{{ status }}</span><slot name="actions" /></div>
+          <div class="qk-mind-editor__header-actions"><slot name="actions" /></div>
         </header>
         <div class="qk-mind-editor__toolbar" @mousedown.stop @click.stop>
-          <QuireToolbar :label="t('toolbarLabel')" :items="items" variant="elevated" align="center"
+          <QuireToolbar :label="t('toolbarLabel')" :items="items" variant="elevated" align="start"
             preserve-focus overflow="collapse" class="qk-mind-editor__format-toolbar" @execute="execute" />
         </div>
         <ImportReport :report="importReport" :final-focus-el="importFocus" @close="importReport = null" />
@@ -186,7 +187,7 @@ defineExpose(handle);
           <FilesPanel v-if="activePanel === 'files' && editor && !loading" :editor="editor" :state="state" :theme="theme" @imported="importReport = $event" @close="panels.close" />
         </div>
         <footer class="qk-mind-editor__footer">
-          <span class="qk-mind-editor__hint" :title="t('canvasHelp')">{{ state.selectedCount > 1 ? `${t('selectedCount', { count: state.selectedCount })} · ` : '' }}{{ t('canvasHint') }}</span>
+          <span class="qk-mind-editor__hint" role="status">{{ state.selectedCount > 1 ? t('selectedCount', { count: state.selectedCount }) : '' }}</span>
           <div class="qk-mind-editor__navigation" @mousedown.stop @click.stop>
             <QuireToolbar :label="t('canvasView')" :items="viewItems" preserve-focus align="start" @execute="execute" />
           </div>

@@ -203,7 +203,8 @@ function hitTestQuireLayoutSnapshotInternal(
     return { kind: "miss" };
   }
 
-  const layerHit = hitTestQuireLayerTargetsAtPoint({ snapshot, point });
+  let textAtPoint: boolean | undefined;
+  const layerHit = hitTestQuireLayerTargetsAtPoint({ snapshot, point, isTextAtPoint: () => textAtPoint ??= isQuireTextAtPoint(snapshot, point) });
 
   if (layerHit.hit !== null) {
     return layerHit.hit;
@@ -222,12 +223,7 @@ function hitTestQuireLayoutSnapshotInternal(
     return withQuireLayerTargetDiagnostics(tableRowOffsetSlot, layerHit);
   }
 
-  const exactTableCellTarget = documentContainsPoint
-    ? findQuireTableHitTargetAtPoint({
-        hitTargets: snapshot.hitTargets,
-        point
-      })
-    : null;
+  const exactTableCellTarget = documentContainsPoint ? findQuireTableHitTargetAtPoint({ hitTargets: snapshot.hitTargets, point }) : null;
   const tableCellTarget = exactTableCellTarget
     ?? (
       documentContainsPoint && mode === "nearest-caret"
@@ -242,28 +238,15 @@ function hitTestQuireLayoutSnapshotInternal(
     ? findDeepestLayoutNodeAtPoint(pointCandidateNodes, point)
     : findNearestLayoutNodeToPoint(pointCandidateNodes, point);
 
-  const subLayoutHit = documentContainsPoint
-    ? hitTestQuireSubLayoutGeometryAtPoint({
-        nodes: pointCandidateNodes,
-        point
-      })
-    : null;
+  const subLayoutHit = documentContainsPoint ? hitTestQuireSubLayoutGeometryAtPoint({ nodes: pointCandidateNodes, point }) : null;
 
   if (documentContainsPoint && isTextContentLayoutNode(node)) {
     if (shouldUseQuireSubLayoutHitBeforeRawTextPosition(subLayoutHit)) {
-      return withQuireLayerTargetDiagnostics(
-        withQuireTableCellSelectionHit(subLayoutHit, tableCellTarget),
-        layerHit
-      );
+      return withQuireLayerTargetDiagnostics(withQuireTableCellSelectionHit(subLayoutHit, tableCellTarget), layerHit);
     }
 
-    return withQuireLayerTargetDiagnostics(
-      withQuireTableCellSelectionHit({
-          kind: "position",
-          ...mapPointToLayoutNodePosition(node, point)
-        }, tableCellTarget),
-      layerHit
-    );
+    return withQuireLayerTargetDiagnostics(withQuireTableCellSelectionHit(
+      { kind: "position", ...mapPointToLayoutNodePosition(node, point) }, tableCellTarget), layerHit);
   }
 
   const tablePositionHit = documentContainsPoint
@@ -282,24 +265,15 @@ function hitTestQuireLayoutSnapshotInternal(
       tablePositionHit
     )
   ) {
-    return withQuireLayerTargetDiagnostics(
-      withQuireTableCellSelectionHit(subLayoutHit, tableCellTarget),
-      layerHit
-    );
+    return withQuireLayerTargetDiagnostics(withQuireTableCellSelectionHit(subLayoutHit, tableCellTarget), layerHit);
   }
 
   if (tablePositionHit) {
-    return withQuireLayerTargetDiagnostics(
-      withQuireTableCellSelectionHit(tablePositionHit, tableCellTarget),
-      layerHit
-    );
+    return withQuireLayerTargetDiagnostics(withQuireTableCellSelectionHit(tablePositionHit, tableCellTarget), layerHit);
   }
 
   if (subLayoutHit) {
-    return withQuireLayerTargetDiagnostics(
-      withQuireTableCellSelectionHit(subLayoutHit, tableCellTarget),
-      layerHit
-    );
+    return withQuireLayerTargetDiagnostics(withQuireTableCellSelectionHit(subLayoutHit, tableCellTarget), layerHit);
   }
 
   if (
@@ -338,10 +312,7 @@ function hitTestQuireLayoutSnapshotInternal(
         ) <= measureQuireRectDistanceSquaredToPoint(nearestTextNode.rect, point)
       )
     ) {
-      return withQuireLayerTargetDiagnostics(
-        withQuireTableCellSelectionHit(nearestSubLayoutHit, tableCellTarget),
-        layerHit
-      );
+      return withQuireLayerTargetDiagnostics(withQuireTableCellSelectionHit(nearestSubLayoutHit, tableCellTarget), layerHit);
     }
 
     node = nearestTextNode;
@@ -358,4 +329,19 @@ function hitTestQuireLayoutSnapshotInternal(
     }, tableCellTarget),
     layerHit
   );
+}
+
+/**
+ * Reports whether a point lands on a line of text, raw or answered by retained sub-layout products.
+ *
+ * @param snapshot - Layout snapshot being hit-tested.
+ * @param point - Document-space point.
+ * @returns Whether a text line run contains the point.
+ */
+function isQuireTextAtPoint(snapshot: QuireLayoutSnapshot, point: QuirePoint): boolean {
+  const nodes = readQuireLayoutHitCandidateNodesAtPoint({ snapshot, point, fallbackToAllEntries: false });
+  const node = findDeepestLayoutNodeAtPoint(nodes, point);
+  if (isTextContentLayoutNode(node) && node.textFragments?.some((fragment) => containsQuirePoint(fragment.rect, point))) return true;
+  const hit = hitTestQuireSubLayoutGeometryAtPoint({ nodes, point });
+  return hit?.kind === "position" && containsQuirePoint(hit.rect, point);
 }

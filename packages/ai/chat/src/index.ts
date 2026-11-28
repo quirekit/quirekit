@@ -6,6 +6,6 @@ export type {
 export type {
   AiChatAuthorizationMode, AiChatAuthorizationModeStore, AiChatAuthorizationPresentation, AiChatController, AiChatEditPreview, AiChatEditPreviewDecision, AiChatExecutionTraceEntry,
   AiChatModelCapabilities, AiChatModelDescriptor, AiChatModelSelectionStore,
-  AiChatHeaderAction, AiChatImage, AiChatProviderSettingsAction, AiChatProviderStatus, AiChatResponder,
-  AiChatResponderRequest, AiChatResponderResult, AiChatRestoredConversation, AiChatReview, AiChatSnapshot, AiChatWorkspaceOptions
+  AiChatDraftSelection, AiChatHeaderAction, AiChatImage, AiChatProviderSettingsAction, AiChatProviderStatus, AiChatResponder,
+  AiChatQueuedRequest, AiChatResponderRequest, AiChatResponderResult, AiChatRestoredConversation, AiChatReview, AiChatSnapshot, AiChatWorkspaceOptions
 } from "./types";

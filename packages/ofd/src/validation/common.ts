@@ -18,6 +18,7 @@ export function validateOFDGraphicCommon(
   issues: OFDValidationIssue[]
 ): void {
   const { alpha, clips, ctm } = object.options;
+
   if (alpha !== undefined && (!Number.isInteger(alpha) || alpha < 0 || alpha > 255)) {
     issues.push({
       code: "invalid-number",

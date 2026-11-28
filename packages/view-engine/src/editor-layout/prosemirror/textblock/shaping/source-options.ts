@@ -8,12 +8,13 @@ import type { ShapeTextblockFragmentsRequest } from "./types";
  * @returns Source fields admitted by both shaping paths, without opaque Word tokens.
  */
 export function projectTextblockShapeSource(source: QuireTextblockShapingSource): Pick<ShapeTextblockFragmentsRequest,
-  "runs" | "sourceAnchors" | "sourceCapabilities" | "metrics" | "baseDirection" | "alignment" | "tabs" | "avoidPunctuationBreaks" | "autoSpacing"> {
+  "runs" | "sourceAnchors" | "sourceCapabilities" | "metrics" | "baseDirection" | "alignment" | "tabs" | "avoidPunctuationBreaks" | "autoSpacing" | "lineFit" | "fontLineExtents"> {
   return {
     runs: source.runs, sourceAnchors: source.sourceAnchors, sourceCapabilities: source.sourceCapabilities,
     metrics: source.metrics, baseDirection: source.baseDirection, alignment: source.alignment,
     tabs: source.paragraphFormatting.tabs, avoidPunctuationBreaks: source.paragraphFormatting.avoidPunctuationBreaks,
-    autoSpacing: source.paragraphFormatting.autoSpacing
+    lineFit: source.paragraphFormatting.lineFit, autoSpacing: source.paragraphFormatting.autoSpacing,
+    fontLineExtents: source.paragraphFormatting.fontLineExtents
   };
 }
 
@@ -39,14 +40,15 @@ export function projectTextblockSourceOptions(
     lineHeight: options.lineHeight,
     textBaselineOffset: options.textBaselineOffset,
     textMeasurer: options.textMeasurer,
+    containerTextColor: options.containerTextColor,
     hiddenTextViewMode: options.hiddenTextViewMode ?? "normal",
     ...(options.lineGrid === undefined ? {} : { lineGrid: options.lineGrid }),
     ...(options.characterGrid === undefined ? {} : { characterGrid: options.characterGrid }),
     paragraphModel: options.paragraphModel,
     paragraphStyleContext: options.paragraphStyleContext,
-    ...(options.insideWordTableCell === undefined ? {} : {
-      insideWordTableCell: options.insideWordTableCell,
-      wordTableCellStyleLayer: options.wordTableCellStyleLayer
+    ...(options.insideTableCell === undefined ? {} : {
+      insideTableCell: options.insideTableCell,
+      tableCellStyleLayer: options.tableCellStyleLayer
     }),
     ...(options.sourceCapabilityRegistry === undefined
       ? {}

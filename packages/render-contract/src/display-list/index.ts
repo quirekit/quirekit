@@ -20,6 +20,7 @@ export type {
   QuirePathCommand,
   QuireImageSourceCrop,
   QuireImageTransform,
+  QuireImageUnavailableReason,
   QuireImageCommand,
   QuireImageColorAdjustment,
   QuireClipCommand,

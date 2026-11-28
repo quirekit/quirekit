@@ -1,3 +1,4 @@
+import { toQuireProductPoint } from "@quirekit/layout/writing-mode";
 import { doQuireRectsIntersect } from "@quirekit/renderer";
 import type { QuireLayoutNode, QuireTableHitTarget } from "../../../layout";
 import type { QuireHitTestResult } from "../../types";
@@ -38,9 +39,9 @@ export function findQuirePageBodyNearestCaret(
    * Compares every source representation in the same document coordinate space.
    * @param candidate - One page-admitted raw or nested caret.
    */
-  function consider(candidate: QuirePageBodyCaretCandidate): void {
-    const y = measureQuireSubLayoutLineDistanceY(candidate.lineRect, options.point.y);
-    const x = Math.abs(candidate.caretX - options.point.x);
+  function consider(candidate: QuirePageBodyCaretCandidate, point = options.point): void {
+    const y = measureQuireSubLayoutLineDistanceY(candidate.lineRect, point.y);
+    const x = Math.abs(candidate.caretX - point.x);
     if (y < nearestY || (y === nearestY && x < nearestX)) {
       winner = candidate;
       nearestY = y;
@@ -62,10 +63,7 @@ export function findQuirePageBodyNearestCaret(
           if (line === null) continue;
           for (const stop of readQuireSubLayoutTextCaretStops(products, rectangle)) {
             if (!isQuirePageBodyCaretPosition(line, stop.position.pos)) continue;
-            consider({
-              lineRect: line.rect, caretX: stop.rect.x,
-              subLayout: { products, stop }
-            });
+            consider({ lineRect: line.rect, caretX: stop.rect.x, subLayout: { products, stop } }, toQuireProductPoint(stop, options.point));
           }
         }
       }

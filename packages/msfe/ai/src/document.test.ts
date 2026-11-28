@@ -6,6 +6,7 @@ import type { QuireDocumentEvent, QuireDocumentPreview } from "@quirekit/ai-runt
 import { MsfeAi } from "./extension";
 import { createMsfeAiDocument } from "./document";
 import { createMsfeDocumentSdk } from "./sdk";
+import { EditorSelection } from "@quirekit/cm-state";
 
 const editors: MsfeEditor[] = [];
 afterEach(() => { editors.splice(0).forEach(editor => editor.destroy()); document.body.replaceChildren(); });
@@ -25,6 +26,19 @@ const sample = [
 ].join("\n");
 
 describe("MSFE source document port", () => {
+  it("updates the assistant quote from an accepted Markdown selection before the user asks", () => {
+    const editor = mount(sample);
+    const sdk = createMsfeDocumentSdk(editor, { documentId: "quote" });
+    const quotes: (string | null)[] = [];
+    const source = sdk.selectionReference!;
+    const detach = source.subscribe(() => quotes.push(source.read()?.excerpt ?? null));
+    const start = sample.indexOf("核心指标");
+    editor.setSelection(EditorSelection.single(start, start + 4));
+    editor.setSelection(EditorSelection.single(start));
+    expect(quotes).toEqual(["核心指标", null]);
+    detach();
+    sdk.destroy();
+  });
   it("segments Markdown into the blocks the AI core lists", () => {
     const port = createMsfeAiDocument(mount(sample));
     expect(port.blocks().map(block => [block.kind, block.depth, port.text().slice(block.from, block.to)])).toEqual([

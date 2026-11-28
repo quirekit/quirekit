@@ -20,4 +20,10 @@ export interface ClassicEditorMediaServices {
    * @returns A non-empty identity that is unique within the backing repository.
    */
   createAssetId(kind: QuireMediaAssetKind): string;
+  /**
+   * Media kinds whose bytes the host saves together with the document.
+   * Imported source binaries, such as embedded fonts, move into the repository
+   * only when this lists `file`; otherwise they stay inline in the document.
+   */
+  readonly persistedKinds?: readonly QuireMediaAssetKind[] | undefined;
 }

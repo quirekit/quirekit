@@ -8,6 +8,8 @@ export {
 export { splitQuireDisplayListLayers } from "./layers";
 export { readQuireDisplayCommandPaintBounds } from "./paint-bounds";
 export { createQuireRoundedRectPathSegments } from "./rounded-rect";
+export { createQuireUnavailableImageCommands } from "./unavailable-image";
+export type { QuireUnavailableImageOptions } from "./unavailable-image";
 export type {
   QuireCaretCommand,
   QuireClipCommand,
@@ -26,6 +28,7 @@ export type {
   QuireImageColorAdjustment,
   QuireImageSourceCrop,
   QuireImageTransform,
+  QuireImageUnavailableReason,
   QuireLineCap,
   QuireLineCommand,
   QuireLineToPathSegment,

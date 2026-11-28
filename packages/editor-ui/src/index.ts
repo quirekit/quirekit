@@ -125,3 +125,4 @@ export type {
 export * from "./block-interaction";
 export * from "./block-menu";
 export * from "./formatting";
+export * from "./shapes";

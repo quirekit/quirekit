@@ -6,6 +6,8 @@ export interface QuireTextMetricStyle {
   readonly letterSpacing?: string | undefined;
   /** Vertical baseline displacement relative to the final font size. */
   readonly baselineShiftEm?: number | undefined;
+  /** Signed absolute baseline offset in CSS px or pt, added to the em shift; it also grows the line box. */
+  readonly baselineOffset?: string | undefined;
   /** Positive finite horizontal glyph-width ratio. */
   readonly horizontalScale?: number | undefined;
 }
@@ -18,6 +20,8 @@ export interface QuireResolvedTextMetricStyle {
   readonly letterSpacing?: number | undefined;
   /** Last valid em displacement, including explicit zero to reset inheritance. */
   readonly baselineShiftEm?: number | undefined;
+  /** Last valid absolute offset in CSS pixels, including explicit zero to reset inheritance. */
+  readonly baselineOffset?: number | undefined;
   /** Last valid horizontal ratio, including explicit one to reset inheritance. */
   readonly horizontalScale?: number | undefined;
 }

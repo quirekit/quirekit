@@ -1,12 +1,7 @@
 import type { OFDBox } from "../model";
 
 /** Standard OFD annotation type. */
-export type OFDAnnotationType =
-  | "Link"
-  | "Path"
-  | "Highlight"
-  | "Stamp"
-  | "Watermark";
+export type OFDAnnotationType = "Link" | "Path" | "Highlight" | "Stamp" | "Watermark";
 
 /** Authoring options for one page-local OFD annotation. */
 export interface OFDAnnotationOptions {

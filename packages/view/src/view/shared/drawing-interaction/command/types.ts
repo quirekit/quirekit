@@ -105,6 +105,8 @@ export interface CreateDrawingCommandCardOptions {
   readonly disabled: boolean;
   /** Document-space geometry of the accepted selected occurrence. */
   readonly rect: QuireRect;
+  /** Document-space left limit from the column or protruding drawing. */
+  readonly toolbarLeft: number;
   /** Whether the exact source anchor owns an editable text story. */
   readonly hasTextStory: boolean;
   /** Current canonical object layout state. */

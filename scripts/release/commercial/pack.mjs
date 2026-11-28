@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { readPolicy, readWorkspace } from "../../licensing/workspace.mjs";
-import { compileArtifact, verifyArtifact } from "./artifact.mjs";
+import { compileArtifact, tarballEntries, verifyArtifact } from "./artifact.mjs";
 
 const run = promisify(execFile);
 const root = resolve(import.meta.dirname, "../../..");
@@ -21,8 +21,10 @@ const offline = process.argv.includes("--offline");
 
 const policy = readPolicy(root);
 const licenseHeading = readFileSync(join(root, policy.tiers.commercial.template), "utf8").split("\n")[0];
+// `unreleased` names commercial packages that stay out of the batch until their dependencies ship.
 const batch = readWorkspace(root).filter(({ directory, manifest }) =>
-  directory.startsWith("packages/") && policy.packages.commercial.includes(manifest.name) && (!only || only.includes(manifest.name)));
+  directory.startsWith("packages/") && policy.packages.commercial.includes(manifest.name)
+  && !(policy.unreleased ?? []).includes(manifest.name) && (!only || only.includes(manifest.name)));
 const versions = new Map(batch.map(({ manifest }) => [manifest.name, manifest.version]));
 
 /**
@@ -74,7 +76,11 @@ try {
         external.set(`${name}@${version}`, manifest.name);
       }
     }
-    await run("tar", ["-czf", join(out, `${basename(JSON.parse(stdout).filename)}`), "-C", work, "package"]);
+    // macOS tar adds an AppleDouble `._` entry per file with extended attributes unless told not to.
+    const tarball = join(out, `${basename(JSON.parse(stdout).filename)}`);
+    await run("tar", ["-czf", tarball, "-C", work, "package"], { env: { ...process.env, COPYFILE_DISABLE: "1" } });
+    errors.push(...tarballEntries(tarball).filter((entry) => basename(entry).startsWith("._"))
+      .map((entry) => `${manifest.name}: platform metadata file shipped: ${entry}`));
   });
 
   // Phase 3: open-source dependencies must already be public at the exact version.

@@ -24,21 +24,19 @@ export interface MsfeMindMapAgentInput {
   readonly insert: "before" | "after" | false;
 }
 
-/** @param ports - Host resources. @returns The host renderer. */
-function rendererOf(ports: Readonly<Record<string, unknown>>): MsfeMindMapRenderer {
-  const render = ports[msfeMindMapRenderPort];
-  if (typeof render !== "function") throw new Error("this editor cannot draw mind maps: the host provides no mind map renderer");
-  return render as MsfeMindMapRenderer;
-}
-
 /**
+ * Without a host renderer, such as in a headless agent session, the revision is written without a preview
+ * and editors with a renderer draw it when they show the mind map.
  * @param current - Mind map to change.
  * @param patch - Agent changes.
- * @param render - Host renderer.
- * @returns Next revision with its preview.
+ * @param ports - Host resources.
+ * @returns Next revision, with its preview when the host can render one.
  */
-async function nextMindMap(current: MindMapEmbed, patch: MindMapDiagramPatch, render: MsfeMindMapRenderer): Promise<MindMapEmbed> {
-  return prepareMindMapSave(current, await render(editMindMapDiagram(current.document, patch)), patch.title ?? current.title);
+async function nextMindMap(current: MindMapEmbed, patch: MindMapDiagramPatch, ports: Readonly<Record<string, unknown>>): Promise<MindMapEmbed> {
+  const document = editMindMapDiagram(current.document, patch), render = ports[msfeMindMapRenderPort];
+  const title = patch.title ?? current.title;
+  if (typeof render !== "function") return readMindMapEmbed({ ...current, title, document: { ...document, revision: document.revision + 1 }, preview: null });
+  return prepareMindMapSave(current, await (render as MsfeMindMapRenderer)(document), title);
 }
 
 /** @param error - Failure of a mind map change. @returns The failure with how to write topics. */
@@ -78,7 +76,7 @@ export function createMsfeMindMapAgentCommands(editor: () => MsfeEditor) {
         const { root, patch } = normalizeMindMapInsertion(written, given);
         const created = createMindMapEmbed(uuidv4(), patch.title ?? root);
         const blank = readMindMapEmbed({ ...created, document: { ...created.document, root: { ...created.document.root, id: "root", text: root } } });
-        try { return await nextMindMap(blank, patch, rendererOf(ports)); } catch (error) { throw error instanceof Error && error.message.includes("renderer") ? error : explain(error); }
+        try { return await nextMindMap(blank, patch, ports); } catch (error) { throw explain(error); }
       },
       adapt: (value, { block, after, prepared }) => {
         if (block === null || prepared === undefined) return null;
@@ -97,7 +95,7 @@ export function createMsfeMindMapAgentCommands(editor: () => MsfeEditor) {
         const { id, revision, ...patch } = value as MindMapDiagramPatch & { id: string; revision: number };
         const current = findMindMap(editor(), id);
         if (current.document.revision !== revision) throw new Error("the mind map changed since it was read (revision conflict); read it again");
-        return { mind: await nextMindMap(current, patch, rendererOf(ports)), expected: mindMapMarkdown(current) };
+        return { mind: await nextMindMap(current, patch, ports), expected: mindMapMarkdown(current) };
       },
       adapt: (_value, { block, selected, prepared }) => {
         const change = prepared as { mind: MindMapEmbed; expected: string } | undefined;

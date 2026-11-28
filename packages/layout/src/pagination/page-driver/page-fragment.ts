@@ -1,4 +1,5 @@
 import type { QuirePageFragment } from "../types";
+import { readQuireMeasuredItemList } from "../container";
 import type {
   QuireMeasuredContainer,
   QuireMeasuredContainerPageLeadingBand,
@@ -50,6 +51,8 @@ export function createQuireAcceptedPageFragment(
     pageIndex: options.pageIndex,
     range: options.result.range,
     pageRect: options.geometry.pageRect,
+    ...(options.geometry.marginRect ? { marginRect: options.geometry.marginRect } : {}),
+    ...(options.geometry.borders === undefined ? {} : { pageBorders: options.geometry.borders }),
     bodyRect: options.geometry.bodyRect,
     rect: {
       x: options.geometry.bodyRect.x,
@@ -88,7 +91,7 @@ export function resolveQuirePageLeadingBandForPage(
   container: QuireMeasuredContainer,
   startIndex: number
 ): QuireMeasuredContainerPageLeadingBand | null {
-  return container.items[startIndex]?.pageLeadingBand ?? null;
+  return readQuireMeasuredItemList(container).at(startIndex)?.pageLeadingBand ?? null;
 }
 
 /**
@@ -135,8 +138,9 @@ function collectQuireAcceptedSourceContext(
   let sourceFlowTop = Number.POSITIVE_INFINITY;
   let sourceFlowBottom = Number.NEGATIVE_INFINITY;
 
+  const items = readQuireMeasuredItemList(container);
   for (let index = startIndex; index < normalizedEndIndex; index += 1) {
-    const item = container.items[index];
+    const item = items.at(index);
     if (item === undefined) {
       continue;
     }

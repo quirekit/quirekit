@@ -1,1 +1,1 @@
-export { appendParagraphBorderCommands, appendParagraphShadingCommand } from "./commands";
+export { appendParagraphBorderCommands, appendParagraphShadingCommand, extendParagraphDecorationToGroup } from "./commands";

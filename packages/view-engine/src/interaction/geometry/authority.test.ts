@@ -131,13 +131,13 @@ describe("interaction geometry authority", () => {
     expect(authority.coordsAtPos(2, 1)).toEqual({
       source: "layout-rect",
       snapshotVersion: 7,
-      rect: { x: 20, y: 20, width: 1, height: 24 }
+      rect: { x: 20, y: 23, width: 1, height: 19 }
     });
     expect(authority.caretAtPosition(2, 1)).toEqual({
       source: "layout-caret",
       snapshotVersion: 7,
       position: { pos: 2, bias: 0 },
-      rect: { x: 20, y: 20, width: 1, height: 24 }
+      rect: { x: 20, y: 23, width: 1, height: 19 }
     });
     expect(authority.selectionRects({ from: 1, to: 3 })).toEqual({
       source: "layout-selection-rects",
@@ -427,7 +427,7 @@ describe("interaction geometry authority", () => {
     ).toEqual({
       source: "layout-rect",
       snapshotVersion: 7,
-      rect: { x: 20, y: 20, width: 1, height: 24 }
+      rect: { x: 20, y: 23, width: 1, height: 19 }
     });
   });
 
@@ -482,7 +482,7 @@ describe("interaction geometry authority", () => {
       source: "layout-caret",
       snapshotVersion: 7,
       position: { pos: 2, bias: 0 },
-      rect: { x: 20, y: 20, width: 1, height: 24 }
+      rect: { x: 20, y: 23, width: 1, height: 19 }
     });
   });
 

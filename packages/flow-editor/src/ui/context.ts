@@ -1,32 +1,40 @@
-import { flowFormatReuseItems } from "./format-reuse";
-import { canReplaceShapes } from "./replacement";
 import { canQuickCreate, flowQuickCreateItems } from "./connected";
 import type { QuireKitMenuEntry } from "@quirekit/ui";
 import type { FlowchartEditorState } from "@quirekit/flowchart-x6";
 import { flowArrangeItems } from "./arrange";
 
-/** @param state - Current selection and permission. @returns Context actions sharing the toolbar's canonical command identities. */
+/**
+ * Context actions sharing the toolbar's command identities. Blank canvas offers only canvas actions; a selection offers
+ * at most ten frequent ones. Actions that cannot apply to the current selection are left out instead of greyed out.
+ * @param state - Current selection and permission.
+ * @returns Menu entries for the pointer's target.
+ */
 export function flowContextItems(state: FlowchartEditorState): readonly QuireKitMenuEntry[] {
   const none = !state.selectedIds.length, disabled = state.readOnly || state.composing, selected = disabled || none || state.selectionLocked;
-  const arrangement = flowArrangeItems(state), objects = arrangement.find(item => item.value === "objects");
-  return [
-    { value: state.selectedShapes[0] === "image" ? "media-edit" : "edit-text", label: state.selectedShapes[0] === "image" ? "编辑图片" : "编辑文字", icon: state.selectedShapes[0] === "image" ? "image" : "textCursorInput", shortcut: "F2", disabled: selected },
-    { value: "open-replace-shape", label: "更换图形", icon: "hexagon", disabled: !canReplaceShapes(state) },
-    { value: "open-geometry", label: "位置与尺寸", icon: "ruler", disabled: selected || !state.selectedShapes.length },
-    { value: "quick-create", label: "添加相连图形", icon: "workflow", kind: "submenu", disabled: !canQuickCreate(state), children: flowQuickCreateItems() },
-    { value: "clipboard-copy", label: "复制选区", icon: "clipboardCopy", shortcut: "Ctrl/⌘ C", disabled: none || state.composing },
-    { value: "clipboard-cut", label: "剪切选区", icon: "scissors", shortcut: "Ctrl/⌘ X", disabled: selected },
-    { value: "clipboard-paste", label: "粘贴图形", icon: "clipboardPaste", shortcut: "Ctrl/⌘ V", disabled },
-    { value: "duplicate", label: "复制图形", icon: "copy", shortcut: "Ctrl/⌘ D", disabled: selected || !state.selectedShapes.length },
-    ...flowFormatReuseItems(state),
-    { value: "sep-objects", label: "", kind: "separator" },
-    ...(objects?.children ?? []).filter(item => ["group", "ungroup"].includes(item.value)).map(item => ({ ...item, icon: item.value, shortcut: item.value === "group" ? "Ctrl/⌘ G" : "Ctrl/⌘ Shift G", disabled: disabled || item.disabled })),
-    { value: state.selectionLocked ? "unlock" : "lock", label: state.selectionLocked ? "解锁" : "锁定", icon: state.selectionLocked ? "lockOpen" : "lock", disabled: disabled || none },
-    ...arrangement.filter(item => item.value === "layers").map(item => ({ ...item, icon: "layers", disabled: selected })),
-    { value: "sep-canvas", label: "", kind: "separator" },
+  if (none) return [
+    { value: "clipboard-paste", label: "粘贴", icon: "clipboardPaste", shortcut: "Ctrl/⌘ V", disabled },
     { value: "select-all", label: "全选", shortcut: "Ctrl/⌘ A", disabled: state.composing },
+    { value: "sep-canvas", label: "", kind: "separator" },
     { value: "fit", label: "适应画布", icon: "maximize", disabled: state.composing },
-    { value: "fit-selection", label: "适应选区", icon: "scan", disabled: state.composing || none },
-    { value: "delete", label: "删除", icon: "trash", shortcut: "Delete", disabled: selected },
+  ];
+  const arrange = flowArrangeItems(state), grouping = arrange.find(item => item.value === "group" || item.value === "ungroup");
+  const image = state.selectedShapes[0] === "image";
+  return [
+    { value: image ? "media-edit" : "edit-text", label: image ? "编辑图片" : "编辑文字", icon: image ? "image" : "textCursorInput", shortcut: "F2", disabled: selected },
+    ...(canQuickCreate(state) ? [{ value: "quick-create", label: "添加相连图形", icon: "workflow", kind: "submenu" as const, children: flowQuickCreateItems() }] : []),
+    { value: "sep-clipboard", label: "", kind: "separator" },
+    { value: "clipboard-copy", label: "复制", icon: "clipboardCopy", shortcut: "Ctrl/⌘ C", disabled: state.composing },
+    { value: "clipboard-cut", label: "剪切", icon: "scissors", shortcut: "Ctrl/⌘ X", disabled: selected },
+    { value: "clipboard-paste", label: "粘贴", icon: "clipboardPaste", shortcut: "Ctrl/⌘ V", disabled },
+    ...(state.selectedShapes.length ? [{ value: "duplicate", label: "创建副本", icon: "copy", shortcut: "Ctrl/⌘ D", disabled: selected }] : []),
+    { value: "sep-objects", label: "", kind: "separator" },
+    ...(grouping ? [{ ...grouping, shortcut: grouping.value === "group" ? "Ctrl/⌘ G" : "Ctrl/⌘ Shift G", disabled }] : []),
+    { value: state.selectionLocked ? "unlock" : "lock", label: state.selectionLocked ? "解锁" : "锁定", icon: state.selectionLocked ? "lockOpen" : "lock", disabled },
+    { value: "layers", label: "层级", icon: "layers", kind: "submenu", disabled: selected, children: [
+      { value: "layer-front", label: "置于顶层" }, { value: "layer-forward", label: "上移一层" },
+      { value: "layer-backward", label: "下移一层" }, { value: "layer-back", label: "置于底层" },
+    ] },
+    { value: "sep-delete", label: "", kind: "separator" },
+    { value: "delete", label: "删除", icon: "trash", tone: "danger", shortcut: "Delete", disabled: selected },
   ];
 }

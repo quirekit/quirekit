@@ -3,6 +3,7 @@ import type {
   QuireMeasuredContainerPaginationResult
 } from "./types";
 import { paginateQuireMeasuredContainerCore } from "./core";
+import { readQuireMeasuredItemList } from "./item-list";
 import { applyQuireKeepWithNextTail } from "./keep-tail";
 import { applyQuireWidowOrphanControl } from "./widow-orphan";
 import { placeQuireFragmentNotes, withQuirePendingNotes } from "./notes";
@@ -25,10 +26,11 @@ export function paginateQuireMeasuredContainer(
   options: QuireMeasuredContainerPaginationOptions
 ): QuireMeasuredContainerPaginationResult {
   const result = paginateQuireMeasuredContainerCore(options);
+  const items = readQuireMeasuredItemList(options.container);
 
   if (result.kind !== "spill"
-    || options.container.items[result.nextIndex - 1]?.breakAfter !== undefined
-    || options.container.items[result.nextIndex]?.breakBefore === "page") {
+    || items.at(result.nextIndex - 1)?.breakAfter !== undefined
+    || items.at(result.nextIndex)?.breakBefore === "page") {
     return withQuireFragmentNotes(result, options);
   }
 
@@ -53,8 +55,9 @@ function withQuireFragmentNotes(
   if (result.kind === "backtrack") {
     return result;
   }
-  const startIndex = clampQuireMeasuredContainerStartIndex(options.startIndex, options.container.items.length);
-  const finished = result.kind === "done" || result.nextIndex >= options.container.items.length;
+  const itemCount = readQuireMeasuredItemList(options.container).length;
+  const startIndex = clampQuireMeasuredContainerStartIndex(options.startIndex, itemCount);
+  const finished = result.kind === "done" || result.nextIndex >= itemCount;
   const placement = placeQuireFragmentNotes(
     finished ? { ...options, availableHeight: Number.POSITIVE_INFINITY } : options,
     startIndex,

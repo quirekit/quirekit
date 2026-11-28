@@ -2,15 +2,15 @@ import type { QuireTerminalPlacement } from "@quirekit/layout/pagination";
 import type { QuirePageSection } from "../../../document-profile/types";
 import type { QuireLayoutBox, QuireLayoutDocument } from "../../../layout/engine/types";
 import type { SectionLayoutProduct } from "./types";
+import { visitQuireContributingChildBoxes } from "../../../layout/engine/child-contributors";
 
 /** @param box - Measured subtree. @param position - Exact source identity. @returns The region's measured table box, independent of its zero flow footprint. */
 function measuredRegion(box: QuireLayoutBox, position: number): QuireLayoutBox | undefined {
   if (box.range.from === position && box.table) return box;
-  if ("children" in box) for (const child of box.children as readonly QuireLayoutBox[]) {
-    const found = measuredRegion(child, position);
-    if (found) return found;
-  }
-  return undefined;
+  // Only children that can hold a table are visited; plain leaves of a wide container cannot.
+  let found: QuireLayoutBox | undefined;
+  visitQuireContributingChildBoxes(box, (child) => { found ??= measuredRegion(child, position); });
+  return found;
 }
 
 /**

@@ -12,8 +12,22 @@ export function mindEditorToolbar(state: MindMapEditorState, ready: boolean, pan
   const unavailableReason = !ready || state.busy ? t("processing") : state.composing ? t("finishInput") : state.readOnly ? t("readOnlyReason") : undefined;
   const layouts = { "mind-map": t("mindMap"), "logical-right": t("logicalRight"), "logical-left": t("logicalLeft"), organization: t("organization"), timeline: t("timeline") } as const;
   const overlayProps = { width: "280px" };
+  // Laid out like the other QuireKit editors: a leading ☰ file menu, history, the text-labelled child entry as the
+  // main authoring action, then icon-only insertion, editing, formatting, layout and view controls.
   return [
-    { value: "files", label: t("files"), text: t("files"), icon: "folderOpen", kind: "toggle", pressed: panel === "files", disabled },
+    { value: "file-menu", label: t("fileMenu"), icon: "menu", kind: "menu", trigger: "disclosure", indicator: false, disabled: unavailable, items: [
+      { value: "files", label: t("filesMenuItem"), icon: "folderOpen", disabled },
+      { value: "export", label: t("export"), icon: "download", kind: "submenu", children: [
+        { value: "export-pdf", label: t("exportPdf"), icon: "fileText" },
+        { value: "export-png", label: t("exportPng"), icon: "image" },
+        { value: "export-svg", label: t("exportSvg"), icon: "fileImage" },
+        { value: "export-json", label: t("exportJson"), icon: "fileCode" },
+        { value: "export-xmind", label: t("exportXmind"), icon: "fileArchive" },
+        { value: "export-markdown", label: t("exportMarkdown"), icon: "fileCode" },
+        { value: "export-outline", label: t("exportOutline"), icon: "documentOutline" },
+      ] },
+      { value: "print", label: t("printMap"), icon: "printer" },
+    ] },
     { value: "files-separator", label: "", kind: "separator" },
     { value: "history", label: t("history"), kind: "group", children: [
       { value: "undo", label: t("undo"), icon: "undo", disabled: disabled || !state.canUndo, tooltip: t("undoHint") },
@@ -22,30 +36,20 @@ export function mindEditorToolbar(state: MindMapEditorState, ready: boolean, pan
     { value: "history-separator", label: "", kind: "separator" },
     { value: "add-child", label: t("addChild"), text: t("child"), icon: mindEditorActionIcons["add-child"], disabled: selected, tooltip: t("addChildHint"),
       ...(selected ? { disabledReason: unavailableReason ?? t("selectOne") } : {}) },
-    { value: "add-sibling", label: t("addSibling"), text: t("sibling"), icon: mindEditorActionIcons["add-sibling"], disabled: selected || state.selectedIsRoot,
+    { value: "add-sibling", label: t("addSibling"), icon: mindEditorActionIcons["add-sibling"], disabled: selected || state.selectedIsRoot,
       tooltip: t("addSiblingHint"), ...(selected || state.selectedIsRoot ? { disabledReason: unavailableReason ?? (state.selectedIsRoot ? t("rootNoSibling") : t("selectOne")) } : {}) },
-    { value: "insert", label: t("insert"), text: t("insert"), icon: "plus", kind: "menu", trigger: "disclosure", disabled, overlayProps, items: mindEditorInsertItems(state, ready, t) },
+    { value: "insert", label: t("insert"), icon: "insert", kind: "menu", trigger: "disclosure", disabled, overlayProps, items: mindEditorInsertItems(state, ready, t) },
     { value: "edit-separator", label: "", kind: "separator" },
-    { value: "edit", label: t("edit"), text: t("edit"), icon: "edit", kind: "menu", trigger: "disclosure", disabled: unavailable, overlayProps, items: mindEditorEditItems(state, ready, t) },
-    { value: "format", label: t("formatTopic"), text: t("format"), icon: "slidersHorizontal", kind: "toggle", pressed: panel === "format", disabled: unavailable, tooltip: t("formatHint") },
+    { value: "edit", label: t("edit"), icon: "edit", kind: "menu", trigger: "disclosure", disabled: unavailable, overlayProps, items: mindEditorEditItems(state, ready, t) },
+    { value: "format", label: t("formatTopic"), icon: "slidersHorizontal", kind: "toggle", pressed: panel === "format", disabled: unavailable, tooltip: t("formatHint") },
     { value: "view-separator", label: "", kind: "separator" },
-    { value: "layout", label: t("layout"), text: t("layout"), icon: "layoutGrid", kind: "menu", trigger: "disclosure", disabled,
+    { value: "layout", label: t("layout"), icon: "layoutGrid", kind: "menu", trigger: "disclosure", disabled,
       tooltip: t("layoutHint", { layout: layouts[state.layout] }), overlayProps, items: [
         { value: "layout-options", label: "", kind: "radio-group", selectedValue: `layout:${state.layout}`,
           children: Object.entries(layouts).map(([value, label]) => ({ value: `layout:${value}`, label, closeOnSelect: true })) },
       ] },
-    { value: "view", label: t("view"), text: t("view"), icon: "eye", kind: "menu", trigger: "disclosure", disabled: unavailable, overlayProps,
+    { value: "view", label: t("view"), icon: "eye", kind: "menu", trigger: "disclosure", disabled: unavailable, overlayProps,
       items: mindEditorViewItems(state, ready, panel === "find", t, overviewOpen) },
-    { value: "export-separator", label: "", kind: "separator" },
-    { value: "export", label: t("export"), text: t("export"), icon: "download", kind: "menu", trigger: "disclosure", disabled: unavailable, items: [
-      { value: "export-pdf", label: t("exportPdf"), icon: "fileText" },
-      { value: "export-png", label: t("exportPng"), icon: "image" },
-      { value: "export-svg", label: t("exportSvg"), icon: "fileImage" },
-      { value: "export-json", label: t("exportJson"), icon: "fileCode" },
-      { value: "export-xmind", label: t("exportXmind"), icon: "fileArchive" },
-      { value: "export-markdown", label: t("exportMarkdown"), icon: "fileCode" },
-      { value: "export-outline", label: t("exportOutline"), icon: "listTree" },
-    ] },
   ];
 }
 
@@ -58,6 +62,6 @@ export function mindEditorViewportToolbar(state: MindMapEditorState, ready: bool
     { value: "zoom-in", label: t("zoomIn"), icon: "zoomIn", disabled: disabled || state.scale >= 3 },
     { value: "zoom-separator", label: "", kind: "separator" },
     { value: "center", label: t("center"), icon: "scan", disabled },
-    { value: "fit", label: t("fit"), text: t("fit"), icon: "maximize", disabled },
+    { value: "fit", label: t("fit"), icon: "maximize", disabled },
   ];
 }

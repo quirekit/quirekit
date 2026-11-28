@@ -84,7 +84,8 @@ export function resolveQuireTextCaretAnchorForPath(
         candidate.visibleRect,
         options.caretWidth ?? defaultTextCaretAnchorWidth
       ),
-      source: "text"
+      source: "text",
+      ...(candidate.fragment.textColor === undefined ? {} : { textColor: candidate.fragment.textColor })
     };
   }
 

@@ -7,6 +7,7 @@ import type { MdMentionSource } from "../../commands/types";
 import type { MdDialogKind } from "../dialogs/types";
 import type { MdFileMode } from "../files/types";
 import { useMdDocumentLayer } from "../overlays/context";
+import { mdScrollportBounds } from "../overlays/scrollport";
 import type { MdEditorLocale, MdSelectionAction } from "../types";
 import { placeMdFloatingToolbar, type MdFloatingAnchor, type MdFloatingSize } from "./floating-placement";
 import Toolbar from "./toolbar.vue";
@@ -40,18 +41,6 @@ const style = computed(() => {
   if (!anchor) return undefined;
   return placed ? { left: `${placed.left}px`, top: `${placed.top}px` } : { left: `${anchor.center}px`, top: `${anchor.top}px`, visibility: "hidden" as const };
 });
-
-/**
- * @param element - Editor element.
- * @returns Client top of the nearest scrollport, which clips the document above it; the window's top edge when none scrolls.
- */
-function scrollportTop(element: HTMLElement): number {
-  const win = element.ownerDocument.defaultView!;
-  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-    if (/(auto|scroll|overlay)/u.test(win.getComputedStyle(parent).overflowY)) return Math.max(0, parent.getBoundingClientRect().top);
-  }
-  return 0;
-}
 
 // The toolbar's own box changes with the offered actions; track it instead of assuming a width.
 watch(surface, (element, _old, cleanup) => {
@@ -91,7 +80,7 @@ watch(() => props.editor, (editor, _old, cleanup) => {
     const sameLine = start && end && Math.abs(start.top - end.top) < 4;
     const left = sameLine ? (start.left + end.right) / 2 : (start ?? end)!.left;
     position.value = { center: left - origin.left, top: top - origin.top, bottom: bottom - origin.top, layerWidth: origin.width,
-      clearTop: scrollportTop(element) + props.stickyTop() - origin.top };
+      clearTop: mdScrollportBounds(element).top + props.stickyTop() - origin.top };
   }
   /** Coalesce selection, focus and size work into one frame; scrolling needs none. */
   function schedule(): void { if (!frame) frame = win.requestAnimationFrame(measure); }

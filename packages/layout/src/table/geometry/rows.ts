@@ -5,6 +5,7 @@ import type {
 } from "../types";
 import type { QuireTablePlacement } from "./placement";
 import type { QuireTableTrackLayout } from "./tracks";
+import { readQuireTableCellsStartingInRow } from "../source-rows";
 
 /**
  * Creates row fragments from resolved row heights and spacing.
@@ -83,9 +84,7 @@ function resolveRowRange(
   input: QuireTableLayoutInput,
   rowIndex: number
 ): QuireDocumentRange {
-  const rowCells = input.source.semanticCells.filter(
-    (cell) => cell.gridRect.startRow === rowIndex
-  );
+  const rowCells = readQuireTableCellsStartingInRow(input.source, rowIndex);
 
   if (rowCells.length > 0) {
     return {

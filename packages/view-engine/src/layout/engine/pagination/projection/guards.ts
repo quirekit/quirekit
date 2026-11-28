@@ -2,6 +2,7 @@ import type {
   QuireLayoutBox,
   QuireLayoutContainer
 } from "../../types";
+import { readQuireLayoutBoxSpans } from "../../../spans";
 
 /**
  * Checks whether a layout box owns child layout boxes.
@@ -12,5 +13,6 @@ import type {
 export function isQuireLayoutContainer(
   box: QuireLayoutBox
 ): box is QuireLayoutContainer {
-  return "children" in box && Array.isArray(box.children);
+  // A spanned container is one without reading its children, which would place them all.
+  return readQuireLayoutBoxSpans(box) !== undefined || ("children" in box && Array.isArray(box.children));
 }

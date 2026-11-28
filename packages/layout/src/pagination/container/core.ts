@@ -7,6 +7,8 @@ import {
 } from "./range";
 import { mergeQuireMeasuredContainerEndInfo } from "./end-info";
 import { shouldSpillBeforeQuireMeasuredGroup } from "./group-policy";
+import { canQuirePageEndAfter } from "./break-trailing";
+import { readQuireMeasuredItemList } from "./item-list";
 import { addQuireItemNotes, startQuireNoteArea } from "./notes";
 import {
   appendQuireMeasuredContainerSourceContext,
@@ -27,9 +29,10 @@ import type {
 export function paginateQuireMeasuredContainerCore(
   options: QuireMeasuredContainerPaginationOptions
 ): QuireMeasuredContainerPaginationResult {
+  const items = readQuireMeasuredItemList(options.container);
   const startIndex = clampQuireMeasuredContainerStartIndex(
     options.startIndex,
-    options.container.items.length
+    items.length
   );
   let consumedHeight = 0;
   let noteArea = startQuireNoteArea(options);
@@ -39,8 +42,8 @@ export function paginateQuireMeasuredContainerCore(
   const sourceContext = createQuireMeasuredContainerSourceContextBuilder(options);
   const successorPrefixes = new Map<number, number>();
 
-  for (let index = startIndex; index < options.container.items.length; index += 1) {
-    const item = options.container.items[index]!;
+  for (let index = startIndex; index < items.length; index += 1) {
+    const item = items.at(index)!;
 
     if (item.breakBefore === "page") {
       if (acceptedRange !== null) {
@@ -125,6 +128,17 @@ export function paginateQuireMeasuredContainerCore(
       }, sourceContext);
     }
 
+    // A page cannot end where the line a broken table draws below this item would not fit.
+    if (acceptedRange !== null && !canQuirePageEndAfter(items, index, nextHeight, options.availableHeight)) {
+      return withQuireMeasuredContainerSourceContext({
+        kind: "spill",
+        range: acceptedRange,
+        consumedHeight,
+        nextIndex,
+        endInfo
+      }, sourceContext);
+    }
+
     consumedHeight = nextHeight;
     noteArea = nextNoteArea;
     nextIndex = index + 1;
@@ -132,7 +146,7 @@ export function paginateQuireMeasuredContainerCore(
     endInfo = mergeQuireAcceptedItemEndInfo(endInfo, item.endInfo);
     appendQuireMeasuredContainerSourceContext(sourceContext, item);
 
-    if (item.breakAfter !== undefined && nextIndex < options.container.items.length) {
+    if (item.breakAfter !== undefined && nextIndex < items.length) {
       return withQuireMeasuredContainerSourceContext({
         kind: "spill",
         range: acceptedRange,

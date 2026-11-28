@@ -11,8 +11,9 @@ import {
   type QuireRetainedRegionProductDeclaration
 } from "../../../region-products";
 import type { QuireLayoutAnchor } from "../../types";
-import { compileQuireInlineVisualPlacement } from "../placement-reference";
-import type { QuireInlinePlacementGap } from "../placement-reference";
+import { compileQuireInlineVisualPlacement } from "@quirekit/layout/inline";
+import { resolveQuireCellSquareWrapEnd } from "@quirekit/layout/inline";
+import type { QuireInlinePlacementGap } from "@quirekit/layout/inline";
 import type {
   QuireInlineSourceCapabilitySidecar,
   QuireResolvedInlineSourceCapabilitySidecar
@@ -42,11 +43,13 @@ const anchoredObjectCapabilities = {
  *
  * @param anchors - Exact visual occurrences produced by source flow or pagination.
  * @param sourceCapabilities - Claimed View products keyed by source anchor id.
+ * @param storyClip - Optional clip of the receiving story within the document.
  * @returns Canonical retained products plus placement gaps.
  */
 export function compileQuireInlineRetainedProducts(
   anchors: readonly QuireLayoutAnchor[],
-  sourceCapabilities: readonly QuireInlineSourceCapabilitySidecar[]
+  sourceCapabilities: readonly QuireInlineSourceCapabilitySidecar[],
+  storyClip?: QuireRect
 ): QuireInlineRetainedProductCompilation {
   const declarations: QuireRetainedRegionProductDeclaration[] = [];
   const placementGaps: QuireInlinePlacementGap[] = [];
@@ -68,7 +71,10 @@ export function compileQuireInlineRetainedProducts(
     const placement = compileQuireInlineVisualPlacement({
       sourceAnchorId: anchor.sourceAnchorId,
       occurrence: anchor.occurrence,
-      placementReferences: anchor.placementReferences,
+      placementReferences: anchor.owner.region.kind === "table-cell"
+        && resolveQuireCellSquareWrapEnd(capability.placement, anchor.placementReferences.containingRegion.width) !== undefined
+        ? { ...anchor.placementReferences, column: anchor.placementReferences.containingRegion }
+        : anchor.placementReferences,
       ownerRegionKind: anchor.owner.region.kind
     }, capability.placement);
     if (placement.status === "gap") {
@@ -79,7 +85,8 @@ export function compileQuireInlineRetainedProducts(
     declarations.push(createAnchoredObjectDeclaration(
       anchor,
       capability,
-      placement.placement.rect
+      placement.placement.rect,
+      storyClip
     ));
   }
 
@@ -135,12 +142,14 @@ function indexSourceCapabilities(
  * @param anchor - Occurrence carrying source and presentation authority.
  * @param capability - Resolved View capability sidecar for the logical source.
  * @param rect - Resolved document-space placement rectangle.
+ * @param storyClip - Optional stricter clipping area of the receiving story.
  * @returns Complete retained-region declaration for the occurrence.
  */
 function createAnchoredObjectDeclaration(
   anchor: QuireLayoutAnchor,
   capability: QuireResolvedInlineSourceCapabilitySidecar,
-  rect: QuireLayoutAnchor["rect"]
+  rect: QuireLayoutAnchor["rect"],
+  storyClip?: QuireRect
 ): QuireRetainedRegionProductDeclaration {
   const interactionScope = anchor.interactionScope ?? anchor.owner;
   const source = { sourceId: anchor.sourceAnchorId, range: anchor.range };
@@ -211,9 +220,9 @@ function createAnchoredObjectDeclaration(
         rect,
         capability.presentation.interactionTransform?.rotation
       );
-  const pageRect = anchor.occurrence.kind === "page"
+  const pageRect = storyClip ?? (anchor.occurrence.kind === "page"
     ? anchor.placementReferences.page
-    : undefined;
+    : undefined);
   const clippedLayerContribution = pageRect === undefined
     ? { contribution: compiledLayerContribution, targetRect: rect }
     : clipQuireInlineRetainedContributionToPage(
@@ -283,6 +292,7 @@ function createAnchoredObjectDeclaration(
           interactionHit: {
             kind: "object",
             objectId: capability.placement.objectId,
+            role: capability.presentation.semanticRole,
             region,
             layer,
             source,

@@ -29,29 +29,36 @@ export function flowAlignmentRows(state: FlowchartEditorState): readonly QuireKi
   ];
 }
 
-/** @param state - Selection-only projection. @returns Layering, transformation and object organization commands. */
+/**
+ * Arrangement commands, the always-available automatic layout first. Selection commands appear only with a selection,
+ * and grouping shows only the action that applies, so the menu never opens as a column of greyed-out rows.
+ * @param state - Selection-only projection.
+ * @returns Layout, layering, transformation and object organization commands.
+ */
 export function flowArrangeItems(state: FlowchartEditorState): readonly QuireKitMenuEntry[] {
   const shapes = state.selectedShapes, count = shapes.length;
-  const pair = state.selectionLocked || count < 2 || shapes.some(s => s.startsWith("lane-") || s.startsWith("phase-") || s === "activation" || s === "destruction");
   const none = !state.selectedIds.length, blocked = none || state.selectionLocked;
+  const special = shapes.some(s => s.startsWith("lane-") || s.startsWith("phase-") || s === "activation" || s === "destruction");
+  const canGroup = !state.selectionLocked && count >= 2 && !special && !shapes.some(isSequenceParticipant);
+  const canUngroup = !blocked && shapes.includes("group");
+  const layout: QuireKitMenuEntry = { value: "auto-layout", label: "自动布局", icon: "network", kind: "submenu", children: [
+    { value: "layout-down", label: "从上到下", icon: "arrowDown" }, { value: "layout-right", label: "从左到右", icon: "arrowRight" },
+  ] };
+  if (none) return [layout, { value: "sep-objects", label: "", kind: "separator" }, { value: "unlock-all", label: "解锁全部图形", icon: "lockOpen" }];
   return [
-    { value: "layers", label: "层级", kind: "submenu", disabled: blocked, children: [
+    layout,
+    { value: "sep-transform", label: "", kind: "separator" },
+    { value: "layers", label: "层级", icon: "layers", kind: "submenu", disabled: blocked, children: [
       { value: "layer-front", label: "置于顶层" }, { value: "layer-forward", label: "上移一层" },
       { value: "layer-backward", label: "下移一层" }, { value: "layer-back", label: "置于底层" },
     ] },
-    { value: "transform", label: "旋转与翻转", kind: "submenu", disabled: blocked || !count || shapes.some(s => !canTransformFlowchartShape(s)), children: [
+    { value: "transform", label: "旋转与翻转", icon: "rotateCw", kind: "submenu", disabled: blocked || !count || shapes.some(s => !canTransformFlowchartShape(s)), children: [
       { value: "rotate-left", label: "向左旋转 90°", icon: "rotateCcw" }, { value: "rotate-right", label: "向右旋转 90°", icon: "rotateCw" },
       { value: "flip-horizontal", label: "水平翻转", icon: "flipHorizontal" }, { value: "flip-vertical", label: "垂直翻转", icon: "flipVertical" },
       { value: "transform-reset", label: "重置旋转与翻转" },
     ] },
-    { value: "objects", label: "对象", kind: "group", children: [
-      { value: "group", label: "组合", disabled: pair || shapes.some(isSequenceParticipant) },
-      { value: "ungroup", label: "取消组合", disabled: blocked || !shapes.includes("group") },
-      { value: "lock", label: "锁定", disabled: none }, { value: "unlock", label: "解锁", disabled: none },
-      { value: "unlock-all", label: "全部解锁" },
-    ] },
-    { value: "auto-layout", label: "自动布局", kind: "submenu", children: [
-      { value: "layout-down", label: "从上到下", icon: "arrowDown" }, { value: "layout-right", label: "从左到右", icon: "arrowRight" },
-    ] },
+    { value: "sep-objects", label: "", kind: "separator" },
+    ...(canUngroup ? [{ value: "ungroup", label: "取消组合", icon: "ungroup" }] : canGroup ? [{ value: "group", label: "组合", icon: "group" }] : []),
+    { value: state.selectionLocked ? "unlock" : "lock", label: state.selectionLocked ? "解锁" : "锁定", icon: state.selectionLocked ? "lockOpen" : "lock" },
   ];
 }

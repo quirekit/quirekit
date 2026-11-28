@@ -9,6 +9,7 @@ import { canSplit, TextSelection } from "@quirekit/pm";
 import {
   defaultWordHeadingStyleId,
   defaultWordParagraphFormatting,
+  normalizeWordParagraphFormatting,
   resolveWordHeadingLevel,
   resolveWordParagraphFormatting,
   type WordHeadingLevel
@@ -144,11 +145,11 @@ function createExitWordHeadingAtEndCommand(
     );
     const nextAttrs = {
       ...$from.parent.attrs,
-      wordParagraph: {
+      wordParagraph: normalizeWordParagraphFormatting({
         ...formatting,
         styleId: null,
         outlineLevel: null
-      }
+      })
     };
     const splitTypes = [{ type: paragraphType, attrs: nextAttrs }];
     if (!canSplit(context.tr.doc, $from.pos, 1, splitTypes)) return false;
@@ -235,7 +236,7 @@ function updateHeadings(
     delete nextAttrs.level;
     context.tr.setNodeMarkup(target.position, paragraphType, {
       ...nextAttrs,
-      wordParagraph: nextFormatting
+      wordParagraph: normalizeWordParagraphFormatting(nextFormatting)
     });
     changed = true;
   }

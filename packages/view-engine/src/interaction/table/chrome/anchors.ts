@@ -1,4 +1,4 @@
-import type { QuireTableLayoutSnapshot } from "../../../layout/engine/table";
+import type { QuireTableLayoutSnapshot, QuireTablePaintModelStore } from "../../../layout/engine/table";
 import { createTableInsertionAnchors } from "./insertions";
 import { createTableResizeAnchors } from "./resizes";
 import { createTableMissingBorderGuides } from "./guides";
@@ -17,10 +17,12 @@ import type {
  * Builds all affordances for one page-local Table fragment.
  *
  * @param table - Page-projected Table layout snapshot.
+ * @param paintModels - Optional per-view paint models shared across frames.
  * @returns Headless fragment chrome in document space.
  */
 export function createQuireTableChromeFragment(
-  table: QuireTableLayoutSnapshot
+  table: QuireTableLayoutSnapshot,
+  paintModels?: QuireTablePaintModelStore
 ): QuireTableChromeFragment {
   const tablePos = table.tableRange.from;
   const semanticCellIds = uniqueSemanticCellIds(
@@ -74,7 +76,7 @@ export function createQuireTableChromeFragment(
   return {
     fragmentId: table.fragmentId,
     tableRect,
-    guides: createTableMissingBorderGuides(table),
+    guides: createTableMissingBorderGuides(table, paintModels),
     corner: createTableChromeAnchor(
       `${table.fragmentId}:corner`,
       "table-corner",

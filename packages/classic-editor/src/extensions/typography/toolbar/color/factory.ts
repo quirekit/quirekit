@@ -7,6 +7,11 @@ import { resolveClassicColorToolbarTarget } from "./targets";
 import ColorControl from "./control.vue";
 import ColorMenuBody from "./menu-body.vue";
 
+/** Split-action states shared across editor states, so an unchanged state keeps one identity. */
+const plainAction: { readonly pressed?: boolean } = Object.freeze({});
+const pressedAction: { readonly pressed?: boolean } = Object.freeze({ pressed: true });
+const releasedAction: { readonly pressed?: boolean } = Object.freeze({ pressed: false });
+
 /**
  * Adapts document color commands to the complete public ColorPicker.
  * @param state - Reactive Classic context.
@@ -20,14 +25,18 @@ export function useClassicColorToolbar(state: ClassicEditorToolbarContributionSt
   const slot = resolveClassicColorToolbarTarget(target);
   const label = computed(() => resolveBuiltinClassicEditorMessage(context.value.locale, slot.messageKey));
   const disclosureLabel = computed(() => context.value.locale === "zh-CN" ? `选择${label.value}` : `Choose ${label.value.toLowerCase()}`);
-  const labels = computed(() => ({ resetLabel: context.value.locale === "zh-CN" ? "无颜色" : "No color" }));
+  // Keyed by the locale value, so the label object survives a replaced context.
+  const locale = computed(() => context.value.locale);
+  const labels = computed(() => ({ resetLabel: locale.value === "zh-CN" ? "无颜色" : "No color" }));
   // Omit absent rows so the public palette keeps its own default document colors.
   const palette = { showMore: slot.showMore, ...(slot.colors === undefined ? {} : { colors: slot.colors }) };
+  // One object per locale: the picker rerenders with its inputs, not with every editor state.
+  const pickerProps = computed(() => ({ ...labels.value, ...palette }));
   const recentColors = ref<string[]>([]);
   const paletteVisible = ref(false);
   const documentColor = computed(() => slot.read(context.value.editor));
   // Only brush-capable slots expose toggle semantics on the split action.
-  const actionState = computed(() => slot.pen === undefined ? {} : { pressed: slot.pen.isActive(context.value.editor) });
+  const actionState = computed(() => slot.pen === undefined ? plainAction : slot.pen.isActive(context.value.editor) ? pressedAction : releasedAction);
   const editableColor = ref(documentColor.value ?? slot.fallbackColor);
   // Split actions retain the chosen value across selections so it can be applied
   // to the next text range. Only an explicit color/reset action changes this state.
@@ -126,7 +135,7 @@ export function useClassicColorToolbar(state: ClassicEditorToolbarContributionSt
     if (!open && pendingRecentColor !== null) rememberColor(pendingRecentColor);
   }
 
-  return { label, disclosureLabel, labels, palette, actionState, recentColors, paletteVisible, editableColor, resetActive, previewColor, commitColor, resetColor, applyCurrentColor, updateOpen };
+  return { label, disclosureLabel, labels, palette, pickerProps, actionState, recentColors, paletteVisible, editableColor, resetActive, previewColor, commitColor, resetColor, applyCurrentColor, updateOpen };
 }
 
 /**

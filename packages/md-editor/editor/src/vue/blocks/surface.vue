@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from "vue";
 import { holdQuireDragCursor } from "@quirekit/ui";
-import { QuireBlockHandle, QuireIcon, QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent } from "@quirekit/ui/vue";
-import type { SourceBlockControls, SourceBlockRect } from "@quirekit/msfe-core";
+import { QuireBlockHandle, QuireIcon, QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent, quireBlockHandleHeight } from "@quirekit/ui/vue";
+import { readSourcePresentation, type SourceBlockControls, type SourceBlockRect } from "@quirekit/msfe-core";
 import type { MdBlockInsertionRequest } from "./insertion/types";
 import type { MdEditorLocale } from "../types";
 import { blockBadge, blockLabels } from "./labels";
@@ -31,8 +31,8 @@ function railEdge(): number {
 }
 const railStyle = computed(() => {
   const { firstLine, rect } = props.controls;
-  const point = projectMdLayerRect(layer.value, { left: Math.max(4, railEdge() - (badge.value.text ? 66 : 48)),
-    top: firstLine ? firstLine.top + (firstLine.height - 24) / 2 : rect.top, width: 0, height: 0 });
+  const point = projectMdLayerRect(layer.value, { left: Math.max(4, railEdge() - (badge.value.text ? 70 : 52)),
+    top: firstLine ? firstLine.top + (firstLine.height - quireBlockHandleHeight) / 2 : rect.top, width: 0, height: 0 });
   return { left: `${point.left}px`, top: `${point.top}px` };
 });
 /** @param rect - Client-space rectangle measured this frame. @returns Layer-local position that scrolls with the document. */
@@ -46,8 +46,11 @@ watch(() => props.controls.dragging, dragging => {
   releaseCursor = dragging ? holdQuireDragCursor(props.controls.editor.element.ownerDocument) : undefined;
 }, { immediate: true });
 onBeforeUnmount(() => releaseCursor?.());
-/** @param open - Explicit host menu state. */
-function menu(open: boolean): void { props.controls.pin(open); emit("update:open", open); if (!open) props.controls.focus(); }
+/** @param open - Explicit host menu state; the menu stays closed while an input method composes. */
+function menu(open: boolean): void {
+  if (open && readSourcePresentation(props.controls.editor.state).composing) return;
+  props.controls.pin(open); emit("update:open", open); if (!open) props.controls.focus();
+}
 </script>
 <template>
   <div data-md-block-controls data-qk-not-prose>

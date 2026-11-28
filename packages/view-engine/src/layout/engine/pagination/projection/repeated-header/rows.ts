@@ -1,6 +1,6 @@
 import type { QuireTableRowFragment } from "../../../table";
 import type { QuireRepeatedTableHeaderState } from "../../repeated-table-headers";
-import type { QuireSourceFlowClip } from "../source-flow";
+import type { QuireSourceFlowClip } from "@quirekit/layout/pagination";
 import { createQuireRepeatedHeaderTablePartId } from "../table/part-ids";
 
 /** Options for creating repeated table header row fragments. */

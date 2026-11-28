@@ -15,9 +15,11 @@ export function validateOFDColor(
   objectIndex: number,
   issues: OFDValidationIssue[]
 ): void {
-  if (!color) return;
+  if (!color) {
+    return;
+  }
   const values = [...color.value, color.alpha ?? 255];
-  if (values.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) {
+  if (values.some(value => !Number.isInteger(value) || value < 0 || value > 255)) {
     issues.push({
       code: "invalid-color",
       message: `Page ${pageIndex} object ${objectIndex} has an invalid color.`,

@@ -6,6 +6,8 @@ import {
 } from "./geometry/placement";
 import { layoutQuireTableRows, resolveQuireTableHeight } from "./geometry/rows";
 import { resolveQuireTableTrackLayout } from "./geometry/tracks";
+import { usesQuireTableSeparatedBorders } from "./border/occupancy/lines";
+import { resolveQuireTableBreakSpace } from "./page-break/space";
 import type {
   QuireTableGeometrySnapshot,
   QuireTableLayoutInput
@@ -76,6 +78,7 @@ export function layoutQuireTableGeometry(
     },
     tracks: tracks.tracks,
     rows,
-    cells
+    cells,
+    ...(usesQuireTableSeparatedBorders(input.source) ? {} : { breakSpace: resolveQuireTableBreakSpace(input.source) })
   };
 }

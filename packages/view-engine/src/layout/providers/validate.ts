@@ -9,6 +9,7 @@ import type {
   QuireLayoutSourceRef
 } from "@quirekit/layout/identity";
 import { collectQuireProviderChildFragments, collectQuireProviderChildProducts } from "./children";
+import { createQuireProviderRegionKey, indexFirstQuireProviderProduct } from "./product-index";
 
 /**
  * Validates provider output against the framework-owned execution context.
@@ -131,8 +132,14 @@ export function validateQuireLayoutProviderResult(
       retainedGapCode: gap.code,
     });
   }
-  const fragmentRoots = [...result.products.roots, ...(nestedProducts?.roots ?? [])];
-  const fragmentRegions = [...result.products.regions, ...(nestedProducts?.regions ?? [])];
+  const fragmentRoots = indexFirstQuireProviderProduct(
+    [...result.products.roots, ...(nestedProducts?.roots ?? [])],
+    (entry) => entry.id.value
+  );
+  const fragmentRegions = indexFirstQuireProviderProduct(
+    [...result.products.regions, ...(nestedProducts?.regions ?? [])],
+    (entry) => createQuireProviderRegionKey(entry.ref.rootId.value, entry.ref.regionId.value, entry.ref.visualInstanceId)
+  );
   for (const fragment of result.fragments) {
     const geometry = fragment.geometry;
     const ownership = fragment.view.root.ownership;
@@ -167,7 +174,7 @@ export function validateQuireLayoutProviderResult(
     const fragmentRootId = ownership.root.id.value;
     const fragmentRoot = fragmentRootId === undefined
       ? undefined
-      : fragmentRoots.find((entry) => entry.id.value === fragmentRootId);
+      : fragmentRoots.get(fragmentRootId);
     if (fragmentRoot === undefined) {
       gaps.push(createGap(
         context,
@@ -179,11 +186,11 @@ export function validateQuireLayoutProviderResult(
     }
 
     const fragmentRegion = ownership.owner.region;
-    const regionProduct = fragmentRegions.find((entry) =>
-      entry.ref.rootId.value === fragmentRegion.rootId.value
-      && entry.ref.regionId.value === fragmentRegion.regionId.value
-      && entry.ref.visualInstanceId === fragmentRegion.visualInstanceId
-    );
+    const regionProduct = fragmentRegions.get(createQuireProviderRegionKey(
+      fragmentRegion.rootId.value,
+      fragmentRegion.regionId.value,
+      fragmentRegion.visualInstanceId
+    ));
     if (regionProduct === undefined) {
       gaps.push(createGap(
         context,

@@ -24,6 +24,7 @@ export function createMountedViewScheduledUpdateLifecycle<
 ): MountedViewScheduledUpdateLifecycle<TRequest> {
   const revisionClock = createMountedViewUpdateRevisionClock();
   let destroyed = false;
+  let suspended = false;
   const scheduler = createMountedViewUpdateScheduler<
     MountedViewScheduledUpdate<TRequest>
   >({
@@ -62,9 +63,10 @@ export function createMountedViewScheduledUpdateLifecycle<
       : {})
   });
 
-  return {
+  const lifecycle: MountedViewScheduledUpdateLifecycle<TRequest> = {
     request: (request) => {
-      if (destroyed) return;
+      // A suspended lifecycle drops requests: the request that resumes it covers them.
+      if (destroyed || suspended) return;
       const scheduleMode = resolveMode(request.reason);
       const update = {
         ...request,
@@ -86,13 +88,22 @@ export function createMountedViewScheduledUpdateLifecycle<
     },
     resolveMode,
     currentRevision: () => revisionClock.current(),
-    flush: () => scheduler.flush(),
+    flush: () => !suspended && scheduler.flush(),
     getCounters: () => scheduler.getCounters(),
+    suspend: () => { suspended = true; },
+    isSuspended: () => suspended,
+    resume: (request) => {
+      if (!suspended) return false;
+      suspended = false;
+      lifecycle.request(request);
+      return true;
+    },
     destroy: () => {
       destroyed = true;
       scheduler.destroy();
     }
   };
+  return lifecycle;
 
   /**
    * Resolves cadence against focus at request time rather than mount time.

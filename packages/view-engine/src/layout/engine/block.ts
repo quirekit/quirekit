@@ -23,8 +23,9 @@ import {
 import { collectQuireInlineSourceLayoutAnchors } from "./inline/source-anchor";
 import { collectQuireInlineSourceCapabilitySidecars } from "./inline/source-capability";
 import { compileQuireInlineRetainedProducts } from "./inline/retained-product";
-import type { QuireInlinePlacementGap } from "./inline/placement-reference";
+import type { QuireInlinePlacementGap } from "@quirekit/layout/inline";
 import { reflowQuireBlockFlowChildren } from "./flow-exclusion";
+import { visitQuireContributingChildBoxes } from "./child-contributors";
 
 /**
  * Lays out a top-level block document from recursive block inputs.
@@ -89,10 +90,7 @@ export function layoutQuireBlockContainer(
     children: reflowQuireBlockFlowChildren({
       children: options.children,
       width: options.rect.width,
-      blockGap: options.blockGap,
-      ...(options.fragmentBlockSize === undefined
-        ? {}
-        : { fragmentBlockSize: options.fragmentBlockSize })
+      blockGap: options.blockGap
     })
   };
 
@@ -198,11 +196,7 @@ function collectQuireFlowExclusionGaps(
   box: QuireLayoutBox
 ): readonly QuireInlinePlacementGap[] {
   const gaps = [...(box.flowExclusionGaps ?? [])];
-  if ("children" in box && Array.isArray(box.children)) {
-    for (const child of box.children as readonly QuireLayoutBox[]) {
-      gaps.push(...collectQuireFlowExclusionGaps(child));
-    }
-  }
+  visitQuireContributingChildBoxes(box, (child) => { gaps.push(...collectQuireFlowExclusionGaps(child)); });
 
   return gaps.filter((gap, index) => gaps.findIndex((candidate) =>
     candidate.code === gap.code

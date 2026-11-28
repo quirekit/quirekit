@@ -1,4 +1,4 @@
-import type { DrawingPayload, DrawingShapeSegment } from "@quirekit/drawing-geometry";
+import { applyDrawingLineEnds, type DrawingPayload, type DrawingShapeSegment } from "@quirekit/drawing-geometry";
 import type { QuirePathCommand, QuirePoint, QuireRect } from "@quirekit/renderer";
 import { createWordDrawingBoxStyle } from "../../layout/engine/inline/source-capability/drawing/appearance";
 import { resolveWordDrawingGeometry } from "./resolve";
@@ -12,13 +12,12 @@ import { resolveDrawingPathFill } from "./fill";
  * @returns Portable paths with conservative transformed paint bounds.
  */
 export function createQuireWordShapePaintCommands(drawing: DrawingPayload, rect: QuireRect, id: string): readonly QuirePathCommand[] {
-  const { paths } = resolveWordDrawingGeometry(drawing, rect.width, rect.height);
-  return paths.map((path, index) => {
-    const style = createWordDrawingBoxStyle({ ...drawing.appearance, fill: {
-      ...drawing.appearance.fill, color: resolveDrawingPathFill(drawing.appearance.fill.color, path.fillMode)
-    } });
-    const stroke = style.stroke;
-    const points: QuirePoint[] = [];
+  const { paths } = resolveWordDrawingGeometry(drawing, rect.width, rect.height), { stroke: source } = drawing.appearance;
+  // Line ends belong to the first and last stroked open paths.
+  const stroked = paths.flatMap((path, index) => path.stroke && source.kind !== "none" ? [index] : []);
+  return paths.flatMap((path, index): QuirePathCommand[] => {
+    const style = createWordDrawingBoxStyle({ ...drawing.appearance, fill: { ...drawing.appearance.fill,
+      color: resolveDrawingPathFill(drawing.appearance.fill.color, path.fillMode) } }), stroke = style.stroke, points: QuirePoint[] = [];
     // Path coordinates belong to the producer; frame coordinates belong to layout.
     // Reflection precedes center rotation, matching the persisted DrawingML transform.
     /** @param point - Path-local point. @returns Final paint coordinate. */
@@ -33,18 +32,19 @@ export function createQuireWordShapePaintCommands(drawing: DrawingPayload, rect:
       points.push(result);
       return result;
     };
-    const segments = path.segments.map(segment => transformSegment(segment, project));
-    const expansion = path.stroke ? (stroke?.width ?? 0) / 2 : 0;
-    const xs = points.map(point => point.x), ys = points.map(point => point.y);
-    const left = Math.min(...xs) - expansion, top = Math.min(...ys) - expansion;
-    return { id: `${id}:path:${index}`, kind: "path", segments,
+    const { segments, markers } = applyDrawingLineEnds(path.segments.map(segment => transformSegment(segment, project)), { headEnd: index === stroked[0]
+      ? source.headEnd : undefined, tailEnd: index === stroked.at(-1) ? source.tailEnd : undefined }, stroke?.width ?? 1);
+    const expansion = path.stroke ? (stroke?.width ?? 0) / 2 : 0, paint = stroke?.color ?? "transparent";
+    const xs = points.map(point => point.x), ys = points.map(point => point.y), left = Math.min(...xs) - expansion, top = Math.min(...ys) - expansion;
+    return [{ id: `${id}:path:${index}`, kind: "path", segments,
       rect: { x: left, y: top, width: Math.max(...xs) + expansion - left, height: Math.max(...ys) + expansion - top },
       ...(path.fill && drawing.appearance.fill.kind !== "none" && style.fill !== undefined ? { fillStyle: style.fill } : {}),
       ...(path.stroke && drawing.appearance.stroke.kind !== "none" && stroke ? {
         strokeStyle: stroke.color, lineWidth: stroke.width ?? 1,
         ...(stroke.lineDash === undefined ? {} : { lineDash: stroke.lineDash })
       } : {})
-    };
+    }, ...markers.map((marker): QuirePathCommand => ({ id: `${id}:path:${index}:${marker.end}`, kind: "path", segments: marker.segments, rect: marker.bounds,
+      ...(marker.paint === "fill" ? { fillStyle: paint } : { strokeStyle: paint, lineWidth: stroke?.width ?? 1, lineJoin: "round", lineCap: "round" }) }))];
   });
 }
 

@@ -20,16 +20,16 @@ export function validateOFDPage(
   snapshot: OFDDocumentSnapshot,
   issues: OFDValidationIssue[]
 ): void {
-  if (!isOFDPositiveFinite(page.options.width)
-    || !isOFDPositiveFinite(page.options.height)) {
+  if (!isOFDPositiveFinite(page.options.width) || !isOFDPositiveFinite(page.options.height)) {
     issues.push({
       code: "invalid-geometry",
       message: `Page ${page.pageIndex} has invalid dimensions.`,
       pageIndex: page.pageIndex
     });
   }
+
   const nextObjectIndex = validateOFDPageBlockChildren(
-    page.layers.flatMap((layer) => layer.objects),
+    page.layers.flatMap(layer => layer.objects),
     page.pageIndex,
     0,
     issues
@@ -54,16 +54,20 @@ export function validateOFDTemplatePage(
   template: OFDTemplatePageSnapshot,
   issues: OFDValidationIssue[]
 ): void {
-  if (!isOFDPositiveFinite(template.options.width)
-    || !isOFDPositiveFinite(template.options.height)) {
+  if (
+    !isOFDPositiveFinite(template.options.width) ||
+    !isOFDPositiveFinite(template.options.height)
+  ) {
     issues.push({
       code: "invalid-geometry",
       message: `Template ${template.templateIndex} has invalid dimensions.`,
       pageIndex: template.templateIndex
     });
   }
-  if (template.options.zOrder !== undefined
-    && !["Background", "Foreground"].includes(template.options.zOrder)) {
+  if (
+    template.options.zOrder !== undefined &&
+    !["Background", "Foreground"].includes(template.options.zOrder)
+  ) {
     issues.push({
       code: "invalid-document-metadata",
       message: `Template ${template.templateIndex} has an invalid ZOrder.`,
@@ -71,7 +75,7 @@ export function validateOFDTemplatePage(
     });
   }
   validateOFDPageBlockChildren(
-    template.layers.flatMap((layer) => layer.objects),
+    template.layers.flatMap(layer => layer.objects),
     template.templateIndex,
     0,
     issues
@@ -91,10 +95,9 @@ function validateOFDTemplateReferences(
   issues: OFDValidationIssue[]
 ): void {
   for (const reference of page.templates) {
-    const exists = reference.documentIdentity === snapshot.documentIdentity
-      && snapshot.templates.some((template) =>
-        template.templateIdentity === reference.templateIdentity
-      );
+    const exists =
+      reference.documentIdentity === snapshot.documentIdentity &&
+      snapshot.templates.some(template => template.templateIdentity === reference.templateIdentity);
     if (!exists) {
       issues.push({
         code: "foreign-template",
@@ -102,8 +105,10 @@ function validateOFDTemplateReferences(
         pageIndex: page.pageIndex
       });
     }
-    if (reference.options.zOrder !== undefined
-      && !["Background", "Foreground"].includes(reference.options.zOrder)) {
+    if (
+      reference.options.zOrder !== undefined &&
+      !["Background", "Foreground"].includes(reference.options.zOrder)
+    ) {
       issues.push({
         code: "invalid-document-metadata",
         message: `Page ${page.pageIndex} has an invalid template ZOrder.`,

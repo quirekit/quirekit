@@ -74,28 +74,26 @@ const snapshot = {
 } satisfies QuireTableGeometrySnapshot;
 
 describe("Quire table paint model", () => {
+  it("paints the profile-resolved cell color over its source background", () => {
+    const cell = { ...snapshot.cells[0]!, shading: { fill: "000000", color: "FF0000", pattern: "pct65", paintFill: "A60000" } };
+    const model = buildQuireTablePaintModel({ ...snapshot, cells: [cell] });
+    expect(model.backgrounds).toContainEqual(expect.objectContaining({ fillStyle: "#A60000", rect: cell.rect }));
+  });
   // Horizontal lines fill the space layout reserves below the grid line, or above the table's bottom edge;
-  // vertical lines stop at the table's top and bottom edges.
+  // vertical lines stop at the table's top and bottom edges. A table without its own color paints no background.
   it("builds deterministic backgrounds, content clips, and solid borders", () => {
     expect(buildQuireTablePaintModel(snapshot)).toEqual({
-      backgrounds: [
-        {
-          id: "table-0:background",
-          range: { from: 0, to: 20 },
-          rect: { x: 10, y: 20, width: 300, height: 56 },
-          fillStyle: "#ffffff"
-        }
-      ],
+      backgrounds: [],
       contentClips: [
         {
           id: "table-0:cell-0-0:clip",
           semanticCellId: "semantic:r0:c0:g1:1",
-          rect: { x: 15, y: 25, width: 140, height: 18 }
+          rect: { x: 10, y: 25, width: 300, height: 18 }
         },
         {
           id: "table-0:cell-0-1:clip",
           semanticCellId: "semantic:r0:c1:g1:1",
-          rect: { x: 165, y: 25, width: 140, height: 18 }
+          rect: { x: 10, y: 25, width: 300, height: 18 }
         }
       ],
       borders: [
@@ -217,12 +215,6 @@ describe("Quire table paint model", () => {
     } as unknown as QuireTableGeometrySnapshot;
 
     expect(buildQuireTablePaintModel(styledSnapshot).backgrounds).toEqual([
-      {
-        id: "table-0:background",
-        range: { from: 0, to: 20 },
-        rect: { x: 10, y: 20, width: 300, height: 56 },
-        fillStyle: "#ffffff"
-      },
       {
         id: "table-0:cell-0-0:background",
         range: { from: 2, to: 6 },

@@ -15,7 +15,7 @@ import { localActions, actionState } from '../shared/part-actions';
 import { vChatFocusRecovery } from '../shared/focus-recovery';
 
 defineOptions({ inheritAttrs: false });
-const props = withDefaults(defineProps<QuireKitChatMessagePartProps>(), { defaultOpen: false, open: undefined });
+const props = withDefaults(defineProps<QuireKitChatMessagePartProps>(), { defaultOpen: false, open: undefined, showTextStatus: true });
 defineSlots<QuireKitChatPartSlots>();
 const emit = defineEmits<{
   /** Requests an optional controlled disclosure change. */
@@ -47,10 +47,9 @@ const state = computed(() => 'state' in props.part ? props.part.state ?? 'comple
     <div :key="identity" class="qk-chat-part__content">
       <template v-if="part.kind === 'text'">
         <slot name="text" :part="part">
-          <p v-if="part.format === 'markdown'" class="qk-chat-part__hint">{{ text.part.markdownFallback }}</p>
           <div class="qk-chat-part__text" dir="auto">{{ part.text }}</div>
         </slot>
-        <div v-if="state === 'stopped' || state === 'error'" class="qk-chat-part__hint">{{ text.status[state] }}</div>
+        <div v-if="showTextStatus && (state === 'stopped' || state === 'error')" class="qk-chat-part__hint">{{ text.status[state] }}</div>
       </template>
       <QuireChatReasoning v-else-if="part.kind === 'reasoning'" :part="part" :message-id="messageId" :open="open" :default-open="defaultOpen"
         @update:open="emit('update:open', $event)" @action="emit('action', $event)">

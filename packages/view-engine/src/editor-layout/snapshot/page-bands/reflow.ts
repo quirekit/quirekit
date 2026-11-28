@@ -117,7 +117,7 @@ function reflowDirectText(
     return { boxFields: {}, blockSizeDelta: 0 };
   }
 
-  const result = reflow.reflowInlineReplacements(replacements);
+  const result = reflow.reflowInlineReplacements(replacements, { from: box.range.from });
   const textFragments = translateQuireTextFragments(result.textFragments, {
     dx: box.rect.x,
     dy: box.rect.y

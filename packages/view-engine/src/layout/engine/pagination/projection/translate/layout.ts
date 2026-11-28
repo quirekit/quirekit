@@ -7,6 +7,7 @@ import type { QuireLayoutBoxSubLayoutFragment } from "../../../sub-layout";
 import { isQuireLayoutContainer } from "../guards";
 import type { QuireLayoutTranslation } from "../types";
 import { translateQuireRect } from "./rect";
+import { holdQuireProjection, type QuireHeldProjection } from "../cache/held-result";
 import { translateQuireLayoutBoxSubLayoutFragments } from "./sub-layout";
 import { translateQuireTableLayoutSnapshot } from "./table";
 import { translateQuireTextFragments } from "./text";
@@ -32,8 +33,8 @@ interface QuireProjectedLayoutBoxCacheEntry {
   readonly visualDx: number;
   /** Vertical visual-product projection offset. */
   readonly visualDy: number;
-  /** Layout box translated for the offset pair. */
-  readonly box: QuireLayoutBox;
+  /** Layout box translated for the offset pair, held while a frame references it. */
+  readonly box: QuireHeldProjection<QuireLayoutBox>;
 }
 
 /** Last page projection result keyed by source layout box object identity. */
@@ -70,14 +71,15 @@ export function translateQuireLayoutBox(
   }
 
   const entry = projectedLayoutBoxStore.get(box);
-  if (
-    entry !== undefined &&
+  const reused = entry !== undefined &&
     entry.dx === projection.dx &&
     entry.dy === projection.dy &&
     entry.visualDx === visualProjection.dx &&
     entry.visualDy === visualProjection.dy
-  ) {
-    return entry.box;
+    ? entry.box.deref()
+    : undefined;
+  if (reused !== undefined) {
+    return reused;
   }
 
   const rect = translateQuireRect(box.rect, projection);
@@ -142,7 +144,7 @@ export function translateQuireLayoutBox(
       dy: projection.dy,
       visualDx: visualProjection.dx,
       visualDy: visualProjection.dy,
-      box: translatedContainer
+      box: holdQuireProjection(translatedContainer)
     });
 
     return translatedContainer;
@@ -168,7 +170,7 @@ export function translateQuireLayoutBox(
     dy: projection.dy,
     visualDx: visualProjection.dx,
     visualDy: visualProjection.dy,
-    box: translated
+    box: holdQuireProjection(translated)
   });
 
   return translated;

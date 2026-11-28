@@ -1,6 +1,6 @@
 import type { QuireRect } from "@quirekit/renderer";
 import type { QuireLayoutBox } from "../../../types";
-import type { QuireSourceFlowClip } from "../source-flow";
+import type { QuireSourceFlowClip } from "@quirekit/layout/pagination";
 import type { QuirePageBodyProjection } from "../types";
 
 /** Source metadata and accepted geometry for a clipped layout box. */

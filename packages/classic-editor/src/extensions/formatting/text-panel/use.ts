@@ -1,5 +1,5 @@
-import { projectTextScale } from "./scale/projection";
-import { applyTextScale } from "./scale/commands";
+import { projectTextPosition, projectTextScale } from "./scale/projection";
+import { applyTextPosition, applyTextScale } from "./scale/commands";
 import { isUnderlineStyle, readUnderlineAttributes } from "@quirekit/extension-underline";
 import { readEffectiveDirectEmphasisState } from "@quirekit/extension-text-style";
 import { computed, onBeforeUnmount, shallowRef } from "vue";
@@ -39,6 +39,7 @@ export function useTextPanel(read: () => ClassicEditorRenderContext) {
   const canvasStyles = computed(() => collectClassicSelectedCanvasStyles(editor, segments.value));
   const effects = computed(() => projectTextEffects(canvasStyles.value));
   const scale = computed(() => projectTextScale(canvasStyles.value));
+  const position = computed(() => projectTextPosition(canvasStyles.value));
   const characterGrid = computed(() => projectCharacterGrid(canvasStyles.value));
   /** @param enabled - Direct override or inherited state. @returns Whether the complete grid edit is allowed. */
   function canSetCharacterGrid(enabled: boolean | null): boolean { return applyCharacterGrid(editor, enabled, true); }
@@ -50,6 +51,8 @@ export function useTextPanel(read: () => ClassicEditorRenderContext) {
    * @returns Whether one atomic edit was accepted.
    */
   function setScale(percentage: number | null): boolean { return applyTextScale(editor, percentage, true) && applyTextScale(editor, percentage); }
+  /** @param points - Signed offset in points, or null to restore inheritance. @returns Whether the edit was applied. */
+  function setPosition(points: number | null): boolean { return applyTextPosition(editor, points, true) && applyTextPosition(editor, points); }
   const hidden = computed(() => projectHiddenText(canvasStyles.value));
   /** @param enabled - Explicit hidden state. @returns Whether the complete edit is allowed without dispatch. */
   function canSetHidden(enabled: boolean): boolean { return applyHiddenText(editor, enabled, true); }
@@ -100,5 +103,5 @@ export function useTextPanel(read: () => ClassicEditorRenderContext) {
     const number = Number(points);
     if (number >= 1 && number <= 300) run(() => editor.commands.setFontSize(`${number}pt`));
   }
-  return { context, editor, disabled, message, value, size, scale, setScale, run, setColor, setHighlight, setUnderlineColor, setUnderline, setEmphasis, setSize, effects, canSetEffect, setEffect, hidden, canSetHidden, setHidden, characterGrid, canSetCharacterGrid, setCharacterGrid };
+  return { context, editor, disabled, message, value, size, scale, setScale, position, setPosition, run, setColor, setHighlight, setUnderlineColor, setUnderline, setEmphasis, setSize, effects, canSetEffect, setEffect, hidden, canSetHidden, setHidden, characterGrid, canSetCharacterGrid, setCharacterGrid };
 }

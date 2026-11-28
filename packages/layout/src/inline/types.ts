@@ -1,5 +1,6 @@
 import type {
   QuireTextAutoSpacing,
+  QuireTextLineFit,
   QuireDocumentRange,
   QuireRect,
   QuireTextAlignment,
@@ -14,6 +15,23 @@ import type { QuireLineBreakerPolicy } from "./line-breaker";
 
 /** Line-breaking strategy used by consumer-neutral inline layout. */
 export type QuireLineBreakMode = "word" | "anywhere" | "none";
+
+/** Vertical extents of one paint font around its baseline in CSS pixels. */
+export interface QuireFontLineExtents {
+  /** Extent above the baseline. */
+  readonly ascent: number;
+  /** Extent below the baseline. */
+  readonly descent: number;
+}
+
+/**
+ * Replaces one paint font's measured face box with document-specific single-line extents.
+ *
+ * @param font - CSS font shorthand of the measured run.
+ * @param measured - Measured face ascent and descent.
+ * @returns Replacement extents, or null to keep the measured face box and normal line height.
+ */
+export type QuireFontLineExtentsResolver = (font: string, measured: QuireFontLineExtents) => QuireFontLineExtents | null;
 
 /** One measured layout stage timing surfaced to diagnostics adapters. */
 export interface QuireLayoutMeasuredPhase {
@@ -69,6 +87,8 @@ export interface QuireInlineTextRun {
   readonly hiddenText?: QuireHiddenTextLayoutMode | undefined;
   /** Baseline shift in CSS pixels; positive values move the run upward. */
   readonly baselineShift?: number | undefined;
+  /** Part of the baseline shift, in CSS pixels, that also grows the line box (an absolute raise or lowering). */
+  readonly lineExtentShift?: number | undefined;
   /** Signed CSS-pixel spacing added after each paintable grapheme. */
   readonly letterSpacing?: number | undefined;
   /** Horizontal glyph-width ratio; tracking and vertical metrics remain independent. */
@@ -130,6 +150,10 @@ export interface QuireInlineLayoutOptions {
   readonly avoidPunctuationBreaks?: boolean | undefined;
   /** Neutral script-boundary ratios; no automatic spacing when omitted. */
   readonly autoSpacing?: QuireTextAutoSpacing | undefined;
+  /** Source-preserving line-edge fitting decisions. */
+  readonly lineFit?: QuireTextLineFit | undefined;
+  /** Optional document rule replacing measured face boxes in natural line metrics. */
+  readonly fontLineExtents?: QuireFontLineExtentsResolver | undefined;
   /**
    * Base paragraph direction for BiDi resolution. Defaults to `"auto"` (detect
    * from the first strong character); pure left-to-right content is unaffected.

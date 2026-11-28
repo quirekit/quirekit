@@ -1,3 +1,4 @@
+import { projectQuireSubLayoutRetainedProductsToPage } from "../../../layout/engine/pagination/projection/sub-layout-region-products";
 import { matchesQuireRegionOccurrence } from "../../../layout/owner-facts/region";
 import { cloneQuireTextFragmentWithLazyCaretStops } from "@quirekit/layout/text";
 import {
@@ -18,18 +19,16 @@ import { identifyQuireStoryTableOccurrence } from "./table-identity";
  * @param box - Layout box belonging to a repeated source tree.
  * @param suffix - Visual-instance suffix appended to snapshot-local ids.
  * @param pageIndex - Zero-based physical page that owns the occurrence.
+ * @param clip - Installed document-space extent of the page or drawing that owns the story.
  * @returns The same layout shape with occurrence ids and unchanged logical ownership.
  */
 export function identifyQuireStoryLayoutOccurrence<Layout extends QuireLayoutBox>(
   box: Layout,
   suffix: string,
-  pageIndex: number
+  pageIndex: number,
+  clip = box.paintBounds ?? box.rect
 ): Layout {
-  const viewProducts = projectNestedBoxViewProducts(
-    box,
-    suffix,
-    pageIndex
-  );
+  const viewProducts = projectNestedBoxViewProducts(box, suffix, pageIndex, clip);
   const textFragments = box.textFragments?.map((fragment) =>
     cloneQuireTextFragmentWithLazyCaretStops({
       source: fragment,
@@ -46,7 +45,7 @@ export function identifyQuireStoryLayoutOccurrence<Layout extends QuireLayoutBox
     identifySubLayoutFragment(fragment, suffix)
   );
   const children = "children" in box && Array.isArray(box.children)
-    ? box.children.map((child) => identifyQuireStoryLayoutOccurrence(child, suffix, pageIndex))
+    ? box.children.map((child) => identifyQuireStoryLayoutOccurrence(child, suffix, pageIndex, clip))
     : undefined;
 
   return {
@@ -74,21 +73,13 @@ function identifySubLayoutFragment(
 ): QuireLayoutBoxSubLayoutFragment {
   const projection = fragment.subLayout;
   const scopedResultId = `${occurrenceId}:${projection.geometry.id}`;
-  const scopedProjection = {
-    ...projection,
-    geometry: {
-      ...projection.geometry,
-      id: scopedResultId
-    },
-    view: {
-      ...projection.view,
-      resultId: scopedResultId
-    }
-  };
-
   return {
     ...fragment,
-    subLayout: projectQuireSubLayoutProjectionVisualInstance(scopedProjection)
+    subLayout: projectQuireSubLayoutProjectionVisualInstance({
+      ...projection,
+      geometry: { ...projection.geometry, id: scopedResultId },
+      view: { ...projection.view, resultId: scopedResultId }
+    })
   };
 }
 
@@ -102,32 +93,28 @@ function identifySubLayoutFragment(
  * @param box - Translated layout box inside the repeated story.
  * @param occurrenceId - Stable page-local story occurrence id.
  * @param pageIndex - Zero-based physical page that owns the occurrence.
+ * @param clip - Bounds of the installed story on the page.
  * @returns Page-local view products, or an empty object when none are needed.
  */
 function projectNestedBoxViewProducts(
   box: QuireLayoutBox,
   occurrenceId: string,
-  pageIndex: number
+  pageIndex: number,
+  clip: QuireLayoutBox["rect"]
 ): Pick<QuireLayoutBox, "viewRegion" | "regionProducts" | "layoutOwner"> {
-  const sourceRegion = box.viewRegion;
-  if (
-    sourceRegion === undefined
-    || sourceRegion.visualInstanceId === occurrenceId
-  ) {
-    return {};
-  }
-
-  const visualInstanceId = sourceRegion.visualInstanceId === undefined
-    ? occurrenceId
-    : `${occurrenceId}:${sourceRegion.visualInstanceId}`;
-  const installedRect = box.regionProducts?.regions.find((region) =>
-    matchesQuireRegionOccurrence(region.ref, sourceRegion)
-  )?.rect ?? box.rect;
-
-  return projectQuireLayoutBoxViewProductsToPage(
-    box,
-    pageIndex,
-    installedRect,
-    visualInstanceId
-  );
+  const { viewRegion, regionProducts } = box;
+  const priorId = viewRegion?.visualInstanceId;
+  const visualInstanceId = priorId === undefined || priorId === occurrenceId ? occurrenceId : `${occurrenceId}:${priorId}`;
+  const installed = viewRegion && regionProducts?.regions.find(region => matchesQuireRegionOccurrence(region.ref, viewRegion));
+  const rect = installed?.rect ?? box.rect;
+  const mixed = regionProducts?.regions.some(region => !viewRegion || !matchesQuireRegionOccurrence(region.ref, viewRegion));
+  const primary = viewRegion && priorId !== occurrenceId
+    ? projectQuireLayoutBoxViewProductsToPage(mixed ? { ...box, regionProducts: undefined } : box, pageIndex, rect, visualInstanceId)
+    : {};
+  // Nested controls already use document coordinates. Scope their installed geometry and all associated products together.
+  if (!mixed || !regionProducts) return primary;
+  return { ...primary, regionProducts: projectQuireSubLayoutRetainedProductsToPage({
+    products: regionProducts, primaryRegion: viewRegion, primaryPageRect: rect,
+    visualInstanceId, sourceClip: clip, translation: { dx: 0, dy: 0 }, retainPartialText: true
+  }) };
 }

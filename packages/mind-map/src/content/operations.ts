@@ -1,6 +1,6 @@
 import { readMindMapDocument } from "../model/document";
 import type { MindMapDocument, MindMapNode } from "../model/types";
-import { readMindMapDetails, readMindMapDetailsPatch } from "../details/validation";
+import { mindMapTreesDetailsVersion, readMindMapDetails, readMindMapDetailsPatch } from "../details/validation";
 import type { MindMapDetailsPatch } from "../details/types";
 import type { MindMapContentUpdate } from "./types";
 
@@ -39,7 +39,8 @@ export function applyMindMapContent(document: MindMapDocument, update: MindMapCo
   for (const item of update.annotations ?? []) annotations.set(item.id, item);
   // Final model admission checks cross-object references and aggregate image
   // budgets before the caller can publish any member of this batch.
-  const result = readMindMapDocument({ ...source, version: Math.max(5, source.version), root, floatingTopics, annotations: [...annotations.values()] });
+  const version = Math.max(mindMapTreesDetailsVersion([root, ...floatingTopics.map(topic => topic.root)]), source.version) as MindMapDocument["version"];
+  const result = readMindMapDocument({ ...source, version, root, floatingTopics, annotations: [...annotations.values()] });
   const same = JSON.stringify([result.root, result.floatingTopics ?? [], result.annotations ?? []])
     === JSON.stringify([source.root, source.floatingTopics ?? [], source.annotations ?? []]);
   return same ? document : result;

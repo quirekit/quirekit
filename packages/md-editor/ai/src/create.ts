@@ -27,7 +27,7 @@ export function createMdEditorAi(options: MdEditorAiOptions): MdEditorAi {
     panel: {
       id: "quirekit.ai",
       label: { "zh-CN": "AI 助手", en: "AI assistant" },
-      icon: "sparkles",
+      icon: "messageCircle",
       defaultOpen: options.defaultOpen ?? false,
       mount: context => mountMdEditorAiPanel(context, options, settings, connection)
     },

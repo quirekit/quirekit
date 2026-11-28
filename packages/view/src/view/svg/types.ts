@@ -21,7 +21,7 @@ import type { QuireHitTestResult } from "@quirekit/view-engine";
 import type { QuireListMarkerCollisionPolicy } from "@quirekit/view-engine";
 import type { QuireTextMeasurer } from "@quirekit/layout/text";
 import type { QuireMediaAssetResolver } from "@quirekit/media";
-import type { QuireImageResourceDecoder } from "../shared";
+import type { QuireImageResourceDecoder, QuireUnavailableImageCopy } from "../shared";
 import type { QuireLineBreakerPolicy } from "@quirekit/layout/inline";
 import type { QuirePageGeometry } from "@quirekit/layout/pagination";
 import type { QuireMountedViewRenderEvent } from "../types";
@@ -92,6 +92,8 @@ export interface SvgMountedViewRuntimeOptions {
   readonly mediaResolver?: QuireMediaAssetResolver | undefined;
   /** Optional browser image decoder override, primarily for host integration and tests. */
   readonly imageDecoder?: QuireImageResourceDecoder | undefined;
+  /** Captions for images that cannot be displayed; defaults to the document language's built-in captions. */
+  readonly unavailableImageCopy?: QuireUnavailableImageCopy | undefined;
   /** Optional text measurer used by mounted layout geometry. */
   readonly textMeasurer?: QuireTextMeasurer | undefined;
   /**
@@ -105,6 +107,8 @@ export interface SvgMountedViewRuntimeOptions {
   readonly lineBreaker?: QuireLineBreakerPolicy | undefined;
   /** Initial hidden-text presentation policy. Defaults to `normal`. */
   readonly hiddenTextViewMode?: QuireHiddenTextViewMode | undefined;
+  /** Leaves the first layout to `releaseInitialRender()`, so a host can load fonts first. Defaults to false. */
+  readonly deferInitialRender?: boolean | undefined;
   /** List-prefix collision policy. Defaults to compact measured clearance. */
   readonly listMarkerCollision?: QuireListMarkerCollisionPolicy | undefined;
   /** Whether to report diagnostic browser-native width reads for visible SVG text. */

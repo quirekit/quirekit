@@ -92,21 +92,35 @@ describe("Canvas browser text measurer", () => {
     expect(measurer.measureText("abc", "12px Carlito").width).toBe(21);
     expect(measureText).toHaveBeenCalledTimes(2);
 
+    // A late `loadingdone` with no newly loaded face keeps measurements and schedules nothing.
+    fontSet.dispatch("loadingdone");
+    expect(measurer.version).toBe(1);
+    expect(onFontSetChange).toHaveBeenCalledTimes(1);
+
     width = 19;
+    fontSet.faces.push({ status: "loaded", family: "Carlito" });
     fontSet.dispatch("loadingdone");
     expect(measurer.version).toBe(2);
+    expect(onFontSetChange).toHaveBeenCalledTimes(2);
     expect(measurer.measureText("abc", "12px Carlito").width).toBe(19);
 
+    // A reset without relayout clears measurements but schedules nothing.
+    fontSet.faces.push({ status: "loaded", family: "Carlito" });
+    measurer.invalidateIfFontSetChanged(false);
+    expect(measurer.version).toBe(3);
+    expect(onFontSetChange).toHaveBeenCalledTimes(2);
+
     measurer.destroy();
+    fontSet.faces.push({ status: "loaded", family: "Carlito" });
     fontSet.dispatch("loadingdone");
-    expect(measurer.version).toBe(2);
+    expect(measurer.version).toBe(3);
   });
 
   it("keeps measurements on a conditional refresh until the loaded font set changes", () => {
     const measureText = vi.fn(() => ({ width: 24 }));
     const context = { font: "", measureText } as unknown as CanvasRenderingContext2D;
     const fontSet = new FakeFontFaceSet();
-    fontSet.faces.push({ status: "loaded" });
+    fontSet.faces.push({ status: "loaded", family: "Carlito" });
     const onFontSetChange = vi.fn();
     const measurer = createCanvasBrowserTextMeasurer({
       ownerDocument: createMeasurementDocument(context, fontSet as unknown as FontFaceSet),
@@ -121,16 +135,25 @@ describe("Canvas browser text measurer", () => {
     expect(measureText).toHaveBeenCalledTimes(1);
 
     // A face added already loaded fires no loading event.
-    fontSet.faces.push({ status: "loaded" });
+    fontSet.faces.push({ status: "loaded", family: "Carlito" });
     measurer.invalidateIfFontSetChanged();
     expect(measurer.version).toBe(1);
     measurer.measureText("abc", "12px Carlito");
     expect(measureText).toHaveBeenCalledTimes(2);
 
-    fontSet.faces.push({ status: "loaded" });
+    fontSet.faces.push({ status: "loaded", family: "Carlito" });
     fontSet.dispatch("loadingdone");
     measurer.invalidateIfFontSetChanged();
     expect(measurer.version).toBe(2);
+ 
+    // Faces of a family no cached measurement used load without clearing anything.
+    fontSet.faces.push({ status: "loaded", family: "LXGW WenKai" });
+    fontSet.dispatch("loadingdone");
+    expect(measurer.version).toBe(2);
+    measurer.measureText("abc", "bold 12px \"LXGW WenKai\", Carlito");
+    fontSet.faces.push({ status: "loaded", family: "\"LXGW WenKai\"" });
+    fontSet.dispatch("loadingdone");
+    expect(measurer.version).toBe(3);
   });
 });
 
@@ -187,10 +210,10 @@ function createMeasurementDocument(
 class FakeFontFaceSet {
   private readonly listeners = new Map<string, Set<() => void>>();
   /** Faces registered in the set. */
-  readonly faces: { status: string }[] = [];
+  readonly faces: { status: string; family: string }[] = [];
 
   /** @returns Registered faces in insertion order. */
-  [Symbol.iterator](): IterableIterator<{ status: string }> {
+  [Symbol.iterator](): IterableIterator<{ status: string; family: string }> {
     return this.faces[Symbol.iterator]();
   }
 

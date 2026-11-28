@@ -6,6 +6,7 @@ import type { QuireViewRenderResult } from "../../types";
  * Builds a render result carrying a single caret rectangle.
  *
  * @param rect - Document-space caret rectangle.
+ * @param textColor - Optional glyph color of the text under the caret.
  * @returns Render result with the caret in its selection geometry.
  */
 function renderResultWithCaret(rect: {
@@ -13,10 +14,10 @@ function renderResultWithCaret(rect: {
   y: number;
   width: number;
   height: number;
-}): QuireViewRenderResult {
+}, textColor?: string): QuireViewRenderResult {
   return {
     selectionGeometry: {
-      carets: [{ position: { pos: 2, bias: 0 }, rect }],
+      carets: [{ position: { pos: 2, bias: 0 }, rect, ...(textColor === undefined ? {} : { textColor }) }],
       ranges: []
     }
   } as unknown as QuireViewRenderResult;
@@ -44,6 +45,15 @@ describe("resolveMountedDomCaretPlacement", () => {
     });
 
     expect(placement?.color).toBe("#0f172a");
+  });
+
+  it("follows the color of the text the caret sits in before the default caret color", () => {
+    const placement = resolveMountedDomCaretPlacement({
+      renderResult: renderResultWithCaret({ x: 10, y: 20, width: 1, height: 18 }, "#e5e7eb"),
+      displayListStyles: { caretFillStyle: "#0f172a" }
+    });
+
+    expect(placement?.color).toBe("#e5e7eb");
   });
 
   it("floors the caret width to a minimum of one document pixel", () => {

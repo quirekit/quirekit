@@ -19,7 +19,7 @@ import { sequenceTemplate, asyncSequenceTemplate } from "./structures/sequence";
 import { swimlaneTemplate } from "./structures/swimlanes";
 
 /** Original, editable built-in recipes. Blank is visible in every category. */
-export const flowchartTemplates: readonly FlowchartTemplate[] = [
+const builtIn: readonly FlowchartTemplate[] = [
   { id: "blank", label: "空白流程图", description: "从空白画布开始，自由组合图形与连线。" },
   { id: "er-commerce", label: "订单数据模型", category: "er", description: "客户、订单、明细与商品的实体字段、PK/FK 和 1..N / 0..N 关系。" },
   { id: "er-membership", label: "团队成员 ER 图", category: "er", description: "通过成员实体表达用户与团队的多对多关系；字段可新增、删除和排序。" },
@@ -52,6 +52,12 @@ export const flowchartTemplates: readonly FlowchartTemplate[] = [
   { id: "team", label: "团队协作", category: "relationship", description: "围绕共同目标明确产品、设计、研发与质量分工。" },
   { id: "sketch", label: "手绘 · 从灵感到落地", category: "workflow", description: "自然笔触与铅笔排线，梳理从想法到落地的过程。" },
 ];
+/** Gallery order: blank first, then everyday business diagrams, engineering models last; stable within a category. */
+const CATEGORY_ORDER = ["workflow", "swimlane", "organization", "analysis", "planning", "relationship", "architecture", "data", "sequence", "uml", "er"];
+/** Original, editable built-in recipes in gallery order. Blank is visible in every category. */
+export const flowchartTemplates: readonly FlowchartTemplate[] = builtIn.map((item, index) => ({ item, index }))
+  .sort((a, b) => (a.item.category ? CATEGORY_ORDER.indexOf(a.item.category) : -1) - (b.item.category ? CATEGORY_ORDER.indexOf(b.item.category) : -1) || a.index - b.index)
+  .map(({ item }) => item);
 const recipes = { "uml-order": orderClasses, "uml-services": serviceClasses, "er-commerce": commerceEntities, "er-membership": membershipEntities, order: orderRecipe, leave: leaveRecipe, expense: expenseRecipe, incident: incidentRecipe,
   release: releaseRecipe, cleaning: cleaningRecipe, backup: backupRecipe, application: applicationRecipe,
   services: servicesRecipe, timeline: timelineRecipe, improvement: improvementRecipe, team: teamRecipe,

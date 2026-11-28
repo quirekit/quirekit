@@ -4,6 +4,7 @@ import type { ClassicEditorToolbarContribution, ClassicEditorToolbarContribution
 import { useClassicFontLibrary } from "./use-font-library";
 import FontField from "./field.vue";
 import FontSurface from "./surface.vue";
+import { classicFontScopeValues, createClassicFontFamilyTouchEntry } from "./touch";
 
 /**
  * Declares separate script selector, font field, and Font Hub entries.
@@ -12,7 +13,7 @@ import FontSurface from "./surface.vue";
  */
 export function createClassicFontFamilyToolbar(state: ClassicEditorToolbarContributionState): ClassicEditorToolbarContribution {
   const controller = useClassicFontLibrary(state);
-  const items = computed<readonly QuireKitToolbarEntry[]>(() => [
+  const items = computed<readonly QuireKitToolbarEntry[]>(() => state.touch ? [createClassicFontFamilyTouchEntry(controller, state.context.editor.isEditable)] : [
     { value: "target", kind: "menu", trigger: "disclosure", label: controller.targetLabel.value,
       icon: "fontScript", items: controller.targetOptions.value, overlayProps: { width: "200px" } },
     { value: "family", kind: "custom", popup: "listbox", expanded: controller.pickerOpen.value, label: controller.message("fontFamily"), renderer: "field", disabled: !state.context.editor.isEditable },
@@ -22,7 +23,10 @@ export function createClassicFontFamilyToolbar(state: ClassicEditorToolbarContri
     items, context: controller, renderers: { field: markRaw(FontField) }, surface: markRaw(FontSurface),
     /** Dispatches a script change or opens the host-owned font dialog. @param event - Public toolbar intent. */
     execute(event) {
-      if (event.item.value === "target") controller.selectFontTarget(event.value);
+      if (event.item.value === "family") {
+        if (classicFontScopeValues(controller.targetOptions.value).has(event.value)) controller.selectFontTarget(event.value);
+        else void controller.selectFontOption(event.value);
+      } else if (event.item.value === "target") controller.selectFontTarget(event.value);
       else if (event.value === "hub") controller.openHub(event.nativeEvent);
     },
     /** @param event - Shared coordinator admission for the public font picker. */

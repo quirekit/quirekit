@@ -38,7 +38,7 @@ export const generalIconGroups = [
     ["moreVertical", "ellipsis-vertical"], ["menu", "menu"],
   ] },
   { id: "files", category: "files", scope: "general", entries: [
-    ["file", "file"], ["fileText", "file-text"],
+    ["file", "file"], ["fileText", "file-text"], ["markdown", "custom"],
     ["files", "files"], ["filePlus", "file-plus"],
     ["fileMinus", "file-minus"], ["fileSearch", "file-search"],
     ["fileCheck", "file-check"], ["fileX", "file-x"],
@@ -157,6 +157,6 @@ export const generalIconGroups = [
     ["group", "group"], ["ungroup", "ungroup"],
   ] },
   { id: "indicators", category: "navigation", scope: "general", entries: [
-    ["triangleUp", "custom"], ["triangleDown", "custom"],
+    ["stop", "custom"], ["triangleUp", "custom"], ["triangleDown", "custom"],
   ] },
 ];

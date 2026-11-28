@@ -24,6 +24,10 @@ export interface EditorUITableResizeRequest {
   readonly size: number;
 }
 
+/** Optional model-owned constraints applied identically to preview and release.
+ * @param request - Proposed unscaled source-pixel size. @returns Positive constrained size, or a nonfinite/nonpositive value to cancel capture. */
+export type EditorUITableResizeConstraint = (request: EditorUITableResizeRequest) => number;
+
 /** Structurally selected source range available to a reorder gesture. */
 export interface EditorUITableMoveSource {
   /** Axis whose selected items can move. */
@@ -117,12 +121,14 @@ export interface EditorUITableResizeController {
    * @param anchor - Mounted trailing-edge resize anchor.
    * @param fragment - Active page-local Table fragment.
    * @param sizing - Unscaled source-flow measurements from the same mounted model.
+   * @param constrain - Optional source-model size constraint captured for the gesture.
    */
   readonly start: (
     event: PointerEvent,
     anchor: QuireMountedTableChromeAnchor,
     fragment: QuireMountedTableChromeFragment,
-    sizing: QuireMountedTableChromeModel["sizing"]
+    sizing: QuireMountedTableChromeModel["sizing"],
+    constrain?: EditorUITableResizeConstraint
   ) => void;
   /**
    * Updates the current preview from a captured pointer move.
@@ -147,10 +153,12 @@ export interface EditorUITableResizeController {
 
 /** Product-neutral inputs for the shared spatial table controls. */
 export interface EditorUITableChromeProps {
+ /** Optional source-model constraints; public geometry remains in CSS pixels. */ readonly constrainResize?: EditorUITableResizeConstraint | undefined;
  /** Geometry in the scroll owner's coordinates. */ readonly fragment: QuireMountedTableChromeFragment;
  /** Same fragment in client coordinates for hit testing. */ readonly hitFragment: QuireMountedTableChromeFragment;
  /** Source CSS pixel sizes. */ readonly sizing: QuireMountedTableChromeModel["sizing"];
  /** Physical overlay host. */ readonly teleportTarget: HTMLElement;
+ /** Optional authored-document surface for idle boundary discovery; excludes floating tools. */ readonly documentRoot?: HTMLElement | undefined;
  /** Document event owner when distinct from the overlay host. */ readonly interactionRoot?: HTMLElement | undefined;
  /** Owning browser document. */ readonly ownerDocument: Document;
  /** Theme owner. */ readonly themeRoot: HTMLElement;
@@ -161,6 +169,8 @@ export interface EditorUITableChromeProps {
  /** Current column. */ readonly columnIndex: number;
  /** Full row rail paint. */ readonly rowBackground: string;
  /** Full column rail paint. */ readonly columnBackground: string;
+ /** Whether the column rail lies over document content above the table and stays transparent until hovered. */
+ readonly columnRailYields?: boolean | undefined;
  /** @param mode - Selection kind. @param index - Source index. @returns Structural coverage. */
  readonly selected: (mode: "row" | "column" | "table", index?: number) => boolean;
  /** @param axis - Axis. @param index - Source index. @returns Whether the current cell crosses this track. */

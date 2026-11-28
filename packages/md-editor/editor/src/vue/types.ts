@@ -27,6 +27,13 @@ export interface MdEditorProps extends Omit<MdEditorExtensionOptions, "view"> {
   /** Host document links: `[[` search inserts a link, recognized links render as references with a hover preview. Read once on mount. */ readonly documentLinks?: MdDocumentLinks;
   /** Host image storage; enables pasting, dropping and uploading images. Read once on mount. */ readonly images?: MdImageStorage;
   /** Maps stored image addresses to displayed ones, e.g. site-relative paths of a remote site or local files read into blob URLs. Read once on mount. */ readonly imageSource?: MdImageSource;
+  /**
+   * Host editing for images it recognises, such as an image that embeds another document; return true when handled,
+   * false to open the image dialog.
+   * @param image - Stored address and alternative text of the image being edited.
+   * @returns Whether the host took over the edit.
+   */
+  readonly imageEdit?: (image: { readonly url: string; readonly alt: string }) => boolean;
   /** Hint shown while an editable document is empty; an empty string hides it. Defaults to a localized prompt. Read once on mount. */ readonly placeholder?: string;
   /** Comment workspace, such as `mdComments()` from `@quirekit/md-editor-comments`; omitted or false hides comments. Read once on mount. */ readonly comments?: MdCommentsPlugin | false;
   /** Initial Markdown, read once on mount; omit when a prepared source provider owns initialization. */ readonly markdown?: string;

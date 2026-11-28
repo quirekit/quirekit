@@ -30,13 +30,33 @@ import type {
   WordTableRowRef
 } from "./types";
 
+/** Table maps derived from immutable table nodes, shared by every consumer of the same node. */
+const tableMaps = new WeakMap<PMNode, WordTableMap>();
+
 /**
  * Creates a derived Word table map from a `wordTable` ProseMirror node.
+ *
+ * The map depends only on the immutable node, so repeated requests for the
+ * same node return the same map.
  *
  * @param tableNode - Source `wordTable` node.
  * @returns Derived table map.
  */
 export function createWordTableMap(tableNode: PMNode): WordTableMap {
+  const retained = tableMaps.get(tableNode);
+  if (retained !== undefined) return retained;
+  const map = buildWordTableMap(tableNode);
+  tableMaps.set(tableNode, map);
+  return map;
+}
+
+/**
+ * Derives a Word table map without consulting the node cache.
+ *
+ * @param tableNode - Source `wordTable` node.
+ * @returns Derived table map.
+ */
+function buildWordTableMap(tableNode: PMNode): WordTableMap {
   const declaredGridWidth = getDeclaredGridWidth(tableNode);
   const diagnostics: WordTableMapDiagnostic[] = [];
   const rows: WordTableRowRef[] = [];

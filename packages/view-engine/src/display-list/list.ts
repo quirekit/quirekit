@@ -1,3 +1,4 @@
+import { findQuireNodeAt } from "@quirekit/core";
 import { doesQuireRectIntersectClip } from "../layout/geometry/clip";
 import { observeNewDisplayCommands, traceQuireDisplayListPhase } from "./instrumentation";
 import { appendInvisibleCharacterCommands } from "./commands/invisible-characters";
@@ -13,6 +14,7 @@ import {
 import type { QuireLayoutNode } from "../layout";
 import type { QuireLayoutSnapshot } from "../editor-layout";
 import { buildQuireTablePaintModel } from "@quirekit/layout/table";
+import { paintQuireTableCellContent } from "@quirekit/layout/writing-mode";
 import {
   appendDecorationBackgroundCommands,
   appendDecorationNodeCommands
@@ -22,8 +24,10 @@ import { appendDecorationGutterMarkerCommands } from "./commands/gutter-marker";
 import { appendPageChromeCommands, appendPageRuleCommands } from "./commands/pages";
 import {
   appendQuireLayerContributionCommands,
-  appendQuireRuntimeActivatedLayerContributionCommands
+  appendQuireRuntimeActivatedLayerContributionCommands,
+  type QuireLayerContributionDisplayFilter
 } from "./commands/layer-contributions";
+import { appendQuireLayerContributionBatch } from "./commands/contribution-paint";
 import { appendDocumentBackgroundCommand } from "./commands/primitives";
 import {
   appendCaretCommands,
@@ -45,7 +49,8 @@ import {
 import type { QuireTextCommandTraceStats } from "./text/types";
 import {
   appendParagraphBorderCommands,
-  appendParagraphShadingCommand
+  appendParagraphShadingCommand,
+  extendParagraphDecorationToGroup
 } from "./commands/paragraph-decoration/index";
 import { compileQuireTablePaintCommands } from "./table";
 import { doesQuireContentNodeIntersectClip } from "./table/visibility";
@@ -55,9 +60,11 @@ import type {
 } from "./types";
 import { resolveQuireViewLayerPlaneDescriptor } from "../view-graph";
 import { createQuireDrawingTextContentRootResolver } from "./composition/drawing-text";
+import { createQuireDrawingTextLayerResolver, isQuireDrawingTextContentLayer } from "./composition/drawing-layers";
 import { quireNeutralDocumentProfile } from "../document-profile/defaults";
 import { appendContentCommandBatch, createDrawingTextContentClip } from "./composition/content-clip";
 import type { QuireContentClip } from "./composition/types";
+import { adoptQuireTablePaintModel } from "../layout/engine/table/paint/store";
 
 const emptyLayoutNodes: readonly QuireLayoutNode[] = [];
 
@@ -91,6 +98,7 @@ export function buildQuireDisplayList(
   const resolveDrawingTextRoot = createQuireDrawingTextContentRootResolver(
     readQuireDrawingTextContentRoots(options.snapshot.root.children)
   );
+  const resolveDrawingTextLayers = createQuireDrawingTextLayerResolver(options.snapshot, clipRects);
   let observedCommandCount = 0;
 
   /**
@@ -110,6 +118,38 @@ export function buildQuireDisplayList(
       commands.length = 0;
       observedCommandCount = 0;
     }
+  }
+
+  /**
+   * Paints drawing shells with the complete content of their own occurrences.
+   * @param accepts - The current document-level layer phase.
+   */
+  function appendDrawingContentPhase(accepts: QuireLayerContributionDisplayFilter): void {
+    const textTraceStats = createQuireTextCommandTraceStats(trace);
+    appendQuireLayerContributionCommands(
+      commands, options.snapshot, "content", clipRects, options.ownerCommandCollector, options.surfaceConfig,
+      contribution => resolveQuireAuxiliaryStoryOpacity(contribution.interactionScope ?? contribution.owner, options, styles),
+      contribution => !isQuireDrawingTextContentLayer(contribution) && accepts(contribution),
+      (contribution, paintOrder, step) => {
+        const storyRoot = resolveDrawingTextRoot(contribution);
+        if (storyRoot === undefined) return;
+        const nested = resolveDrawingTextLayers(storyRoot);
+        // Keep direct owner orders strictly inside the shell's paint interval.
+        // They must agree with composite order when drawings overlap on a page.
+        const count = nested.length + 1;
+        const behind = nested.filter(isQuireContributionAtOrBelowContent);
+        for (const [index, layer] of behind.entries()) {
+          appendQuireLayerContributionBatch(commands, layer, paintOrder - step * (behind.length - index) / count,
+            options.ownerCommandCollector, options.surfaceConfig, storyRoot.paintOpacity);
+        }
+        appendContentCommands(commands, [storyRoot], options, styles, textTraceStats, clipRects, paintOrder, createDrawingTextContentClip(storyRoot));
+        for (let index = behind.length; index < nested.length; index += 1) {
+          appendQuireLayerContributionBatch(commands, nested[index]!, paintOrder + step * (index - behind.length + 1) / count,
+            options.ownerCommandCollector, options.surfaceConfig, storyRoot.paintOpacity);
+        }
+      }
+    );
+    emitQuireTextCommandTraceStats(textTraceStats);
   }
 
   runObservedDisplayListPhase(
@@ -144,40 +184,7 @@ export function buildQuireDisplayList(
   );
   runObservedDisplayListPhase(
     "display-list:layer-contribution-behind-content",
-    () => {
-      const textTraceStats = createQuireTextCommandTraceStats(trace);
-      appendQuireLayerContributionCommands(
-        commands,
-        options.snapshot,
-        "content",
-        clipRects,
-        options.ownerCommandCollector,
-        options.surfaceConfig,
-        (contribution) => resolveQuireAuxiliaryStoryOpacity(
-          contribution.interactionScope ?? contribution.owner,
-          options,
-          styles
-        ),
-        isQuireContributionAtOrBelowContent,
-        (contribution, paintOrder) => {
-          const storyRoot = resolveDrawingTextRoot(contribution);
-          if (storyRoot === undefined) {
-            return;
-          }
-          appendContentCommands(
-            commands,
-            [storyRoot],
-            options,
-            styles,
-            textTraceStats,
-            clipRects,
-            paintOrder,
-            createDrawingTextContentClip(storyRoot)
-          );
-        }
-      );
-      emitQuireTextCommandTraceStats(textTraceStats);
-    }
+    () => appendDrawingContentPhase(isQuireContributionAtOrBelowContent)
   );
   // Page rules sit between behind-text drawings (retained order 50-52) and body content (100).
   runObservedDisplayListPhase(
@@ -248,40 +255,7 @@ export function buildQuireDisplayList(
   );
   runObservedDisplayListPhase(
     "display-list:layer-contribution-above-content",
-    () => {
-      const textTraceStats = createQuireTextCommandTraceStats(trace);
-      appendQuireLayerContributionCommands(
-        commands,
-        options.snapshot,
-        "content",
-        clipRects,
-        options.ownerCommandCollector,
-        options.surfaceConfig,
-        (contribution) => resolveQuireAuxiliaryStoryOpacity(
-          contribution.interactionScope ?? contribution.owner,
-          options,
-          styles
-        ),
-        isQuireContributionAboveContent,
-        (contribution, paintOrder) => {
-          const storyRoot = resolveDrawingTextRoot(contribution);
-          if (storyRoot === undefined) {
-            return;
-          }
-          appendContentCommands(
-            commands,
-            [storyRoot],
-            options,
-            styles,
-            textTraceStats,
-            clipRects,
-            paintOrder,
-            createDrawingTextContentClip(storyRoot)
-          );
-        }
-      );
-      emitQuireTextCommandTraceStats(textTraceStats);
-    }
+    () => appendDrawingContentPhase(isQuireContributionAboveContent)
   );
   runObservedDisplayListPhase(
     "display-list:layer-contribution-overlay",
@@ -428,36 +402,16 @@ function appendContentCommands(
     }
 
     if (node.table) {
-      appendQuireOwnedContentCommands(
-        commands,
-        node,
-        options,
-        (ownerCommands) => appendContentCommandBatch(
-          ownerCommands,
-          node,
-          contentClip,
-          (clippedCommands) => appendTableNodeCommands(
-            clippedCommands,
-            node,
-            options,
-            styles,
-            textTraceStats,
-            clipRects
-          )
-        ),
-        paintOrder,
-        resolveQuireContentNodeOpacity(node, options, styles)
-      );
+      appendQuireOwnedContentCommands(commands, node, options, (ownerCommands) => appendContentCommandBatch(ownerCommands, node, contentClip,
+        (clippedCommands) => appendTableNodeCommands(clippedCommands, node, options, styles, textTraceStats, clipRects)),
+      paintOrder, resolveQuireContentNodeOpacity(node, options, styles));
       continue;
     }
 
     const children = node.children;
     if (children !== undefined && children.length > 0) {
       const ordinaryChildren = node.subLayoutDisplayChunks === undefined
-        ? children
-        : children.filter(
-            (child) => child.interactionRole !== "source-geometry"
-          );
+        ? children : children.filter((child) => child.interactionRole !== "source-geometry");
       appendContentCommands(
         commands,
         ordinaryChildren,
@@ -498,7 +452,8 @@ function appendContentCommands(
         node,
         contentClip,
         (clippedCommands) => {
-          appendParagraphShadingCommand(clippedCommands, node);
+          const decorated = extendParagraphDecorationToGroup(node, nodes[index + 1]);
+          appendParagraphShadingCommand(clippedCommands, decorated);
           appendTextNodeCommands(
             clippedCommands,
             node,
@@ -506,7 +461,7 @@ function appendContentCommands(
             styles,
             textTraceStats
           );
-          appendParagraphBorderCommands(clippedCommands, node, styles);
+          appendParagraphBorderCommands(clippedCommands, decorated, styles);
         }
       ),
       paintOrder,
@@ -598,7 +553,7 @@ function isQuireCheckedTaskRange(
   const document = (snapshot.state as Partial<QuireLayoutSnapshot["state"]>).doc;
   if (document === undefined) return false;
   const model = snapshot.documentProfile?.paragraphModel ?? quireNeutralDocumentProfile.paragraphModel;
-  const direct = document.nodeAt(range.from);
+  const direct = findQuireNodeAt(document, range.from);
   if (direct?.isTextblock) return model.isCheckedTask(direct);
   const resolved = document.resolve(Math.max(0, Math.min(document.content.size, range.from)));
   for (let depth = resolved.depth; depth >= 0; depth -= 1) {
@@ -689,23 +644,21 @@ function appendTableNodeCommands(
     "display-list:table-paint-model",
     () => buildQuireTablePaintModel(table)
   );
-  if (cachedPaintModel === undefined) {
-    options.commandCache?.setTablePaintModel(table, paintModel);
-  }
+  if (cachedPaintModel === undefined) options.commandCache?.setTablePaintModel(table, paintModel);
+  adoptQuireTablePaintModel(table, paintModel);
   const cachedTableCommands = options.commandCache?.getTablePaintCommands(paintModel);
   const tableCommands = cachedTableCommands ?? traceQuireDisplayListPhase(
     options.trace,
     "display-list:table-command-compile",
     () => compileQuireTablePaintCommands(paintModel)
   );
-  if (cachedTableCommands === undefined) {
-    options.commandCache?.setTablePaintCommands(paintModel, tableCommands);
-  }
+  if (cachedTableCommands === undefined) options.commandCache?.setTablePaintCommands(paintModel, tableCommands);
   const cellNodesById = createTableCellLayoutNodeLookup(node);
 
   for (const command of tableCommands) {
     if (command.kind === "clip") {
-      if (!doesQuireRectIntersectClip(command.rect, clipRects)) {
+      // Cull by the cell itself; its paint clip spans the table's width.
+      if (!doesQuireRectIntersectClip(findTableCellLayoutNodeForClip(node, command, cellNodesById)?.rect ?? command.rect, clipRects)) {
         commands.push(command);
         continue;
       }
@@ -754,22 +707,12 @@ function buildTableCellClipCommands(
   cellNodesById?: ReadonlyMap<string, QuireLayoutNode> | undefined
 ): readonly QuireDisplayCommand[] {
   const cellNode = findTableCellLayoutNodeForClip(tableNode, clip, cellNodesById);
-  const commands: QuireDisplayCommand[] = [];
-
-  const children = cellNode?.children ?? emptyLayoutNodes;
-  appendContentCommands(
-    commands,
-    children,
-    options,
-    styles,
-    textTraceStats,
-    clipRects,
-    100,
-    undefined,
-    true
-  );
-
-  return commands;
+  return paintQuireTableCellContent(tableNode.table?.cells, clip.id, cellNode?.children ?? emptyLayoutNodes, (children, logical) => {
+    const commands: QuireDisplayCommand[] = [];
+    appendContentCommands(commands, children, logical ? { ...options, clipRects: undefined } : options,
+      styles, textTraceStats, logical ? undefined : clipRects, 100, undefined, true);
+    return commands;
+  });
 }
 
 /**
@@ -814,10 +757,7 @@ function createTableCellLayoutNodeLookup(
 ): ReadonlyMap<string, QuireLayoutNode> | undefined {
   const children = tableNode.children;
 
-  if (children === undefined || children.length === 0) {
-    return undefined;
-  }
-
+  if (children === undefined || children.length === 0) return undefined;
   const lookup = new Map<string, QuireLayoutNode>();
 
   for (let index = 0; index < children.length; index += 1) {

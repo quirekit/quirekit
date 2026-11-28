@@ -13,6 +13,8 @@ interface StoryBatchEntry {
   readonly reads: ReadonlyMap<string, string | undefined>;
   /** Compiled story sources. */
   readonly result: unknown;
+  /** Effective drawing frames available when the story batch measured its anchors. */
+  readonly frameExtentSignature: string;
 }
 
 /**
@@ -34,6 +36,7 @@ export class QuireStorySourceTable {
    * @param values - Candidate text of the requesting pass, absent for stored text.
    * @param lifecycle - Provider lifecycle of the requesting pass.
    * @param compile - Compiles the batch with a recording view of `values`.
+   * @param frameExtentSignature - Measured drawing geometry this batch can consume.
    * @returns Reused or newly compiled story sources.
    */
   read<Result>(
@@ -42,17 +45,19 @@ export class QuireStorySourceTable {
     fitTablesToWidth: boolean,
     values: ReadonlyMap<string, string> | undefined,
     lifecycle: QuireLayoutProviderExecutionLifecycle,
-    compile: (values: ReadonlyMap<string, string>, lifecycle: QuireLayoutProviderExecutionLifecycle) => Result
+    compile: (values: ReadonlyMap<string, string>, lifecycle: QuireLayoutProviderExecutionLifecycle) => Result,
+    frameExtentSignature = ""
   ): Result {
     const key = `${batch}\u0000${width}\u0000${fitTablesToWidth}`;
     const entry = this.entries.get(key);
     // Every lookup also reaches the pass's own recorder, so section reuse sees story dependencies.
-    if (entry !== undefined && [...entry.reads].every(([id, text]) => values?.get(id) === text)) return entry.result as Result;
+    if (entry?.frameExtentSignature === frameExtentSignature
+      && [...entry.reads].every(([id, text]) => values?.get(id) === text)) return entry.result as Result;
     const recorded = new RecordedOccurrenceValues(values ?? []);
     const observed = observeContinuations(lifecycle);
     const result = compile(recorded, observed.lifecycle);
     for (const id of recorded.reads.keys()) values?.get(id);
-    if (!observed.retainsState()) this.entries.set(key, { reads: recorded.reads, result });
+    if (!observed.retainsState()) this.entries.set(key, { reads: recorded.reads, result, frameExtentSignature });
     else this.entries.delete(key);
     return result;
   }

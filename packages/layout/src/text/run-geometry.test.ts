@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveQuireTextFragmentRunRect } from "./run-geometry";
+import { resolveQuireTextFragmentCaretRect, resolveQuireTextFragmentRunRect } from "./run-geometry";
 import type { QuireTextFragment } from "./types";
 
 /**
@@ -41,5 +41,23 @@ describe("resolveQuireTextFragmentRunRect", () => {
       width: 40,
       height: 34
     });
+  });
+});
+
+describe("resolveQuireTextFragmentCaretRect", () => {
+  it("sizes the caret from the font size around the baseline, ignoring widened run extents", () => {
+    const fragment = { ...createFragment({ runAscent: 21, runDescent: 9 }), font: "20px \"Noto Serif SC\", serif" };
+    expect(resolveQuireTextFragmentCaretRect(fragment)).toEqual({ x: 10, y: 27.25, width: 40, height: 23.75 });
+  });
+
+  it("gives empty and collapsed fragments the same caret as text of the same size", () => {
+    const text = { ...createFragment({ runAscent: 15, runDescent: 4 }), font: "20px Calibri" };
+    const collapsed = { ...createFragment(), text: "", font: "20px Calibri" };
+    expect(resolveQuireTextFragmentCaretRect(collapsed)).toEqual(resolveQuireTextFragmentCaretRect(text));
+  });
+
+  it("keeps the run box when the font size cannot be read", () => {
+    expect(resolveQuireTextFragmentCaretRect({ ...createFragment({ runAscent: 12, runDescent: 4 }), font: "serif" }))
+      .toEqual({ x: 10, y: 34, width: 40, height: 16 });
   });
 });

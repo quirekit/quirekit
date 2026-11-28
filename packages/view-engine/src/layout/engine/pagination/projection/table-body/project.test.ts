@@ -53,6 +53,25 @@ describe("table body projection", () => {
     });
   });
 
+  it("gives a page no empty part of a row that its flow band only touches", () => {
+    // Row heights summed in another order leave the next row's top a hair above the page's flow band bottom.
+    const result = projectQuireTableBodyToPage({
+      table: createTable({
+        rows: [
+          createRow({ id: "row-0", rowIndex: 0, range: { from: 1, to: 10 }, rect: { x: 0, y: 0, width: 200, height: 40 } }),
+          createRow({ id: "row-1", rowIndex: 1, range: { from: 10, to: 20 }, rect: { x: 0, y: 40 - 1e-9, width: 200, height: 40 } })
+        ],
+        cells: [],
+        hitTargets: []
+      }),
+      pageRange: { from: 1, to: 10 },
+      flowClip: { top: 0, bottom: 40 },
+      projection: createProjection({ pageIndex: 0, range: { from: 1, to: 10 } })
+    });
+
+    expect(result.rows.map((row) => row.id)).toEqual(["row-0"]);
+  });
+
   it("keeps a row-spanning cell on a continuation page by covered row geometry", () => {
     const result = projectQuireTableBodyToPage({
       table: createTable({

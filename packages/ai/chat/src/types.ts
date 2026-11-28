@@ -1,4 +1,4 @@
-import type { QuireDocumentChange, QuireDocumentSdk } from "@quirekit/ai-runtime";
+import type { QuireDocumentChange, QuireDocumentSdk, QuireDocumentSelectionSource } from "@quirekit/ai-runtime";
 
 /** Capability flags declared by one application-supplied chat model. */
 export interface AiChatModelCapabilities {
@@ -168,6 +168,8 @@ export interface AiChatMessage {
   readonly role: "assistant" | "user";
   /** User plain text or assistant-authored safe Markdown source. */
   readonly content: string;
+  /** Excerpt attached to this user message at submission, including an empty string for non-text content. */
+  readonly selectionQuote?: string | undefined;
   /** Ordered raw provider reasoning, text, and audited execution parts. */
   readonly parts?: readonly AiChatMessagePart[] | undefined;
   /** ISO timestamp retained for product persistence adapters. */
@@ -323,19 +325,37 @@ export interface AiChatImage {
   /** Frees the URL once the card no longer shows it. */
   release(): void;
 }
+/** A follow-up accepted for a future turn in this document binding. */
+export interface AiChatQueuedRequest {
+  /** Stable identity for withdrawing one unsent request. */
+  readonly id: string;
+  /** Literal accepted prompt. */
+  readonly prompt: string;
+  /** Selection excerpt fixed when the follow-up was queued. */
+  readonly selectionQuote?: string | undefined;
+}
+
+/** The optional selection quote for the next chat turn, independent of the editor selection itself. */
+export interface AiChatDraftSelection extends QuireDocumentSelectionSource {
+  /** Remove this selection from automatic context until a different selection is made. */
+  dismiss(): void;
+}
+
 /** Immutable presentation snapshot, independent of Vue and panel lifetime. */
 export interface AiChatSnapshot {
   /** Identity of the displayed conversation. */
   readonly conversationId: string;
   /** Current editable draft, preserved while generation runs. */
   readonly draft: string;
+  /** Accepted follow-ups in dispatch order. A nonempty idle queue waits for explicit resumption. */
+  readonly queued: readonly AiChatQueuedRequest[];
   /** Ordered visible messages; never used as model authority. */
   readonly messages: readonly AiChatMessage[];
   /** Available model profiles. */
   readonly models: readonly AiChatModelDescriptor[];
   /** Selected model identity. */
   readonly selectedModelId: string;
-  /** Next-turn write policy, immutable while a turn is active. */
+  /** Effective write policy for the active turn, or the user's next-turn preference while idle. */
   readonly authorizationMode: AiChatAuthorizationMode;
   /** Whether a run or session reset is in flight. */
   readonly pending: boolean;
@@ -355,6 +375,8 @@ export type AiChatRestoredConversation = Pick<AiChatSnapshot, "conversationId" |
 export interface AiChatController {
   /** Stable application configuration. */
   readonly options: AiChatWorkspaceOptions;
+  /** Live composer quote, when supported by the document binding. */
+  readonly selectionReference?: AiChatDraftSelection | undefined;
   /** Read the current immutable projection.
    * @returns Snapshot for a framework adapter.
    */
@@ -380,6 +402,19 @@ export interface AiChatController {
    * @returns Completion of this turn, with errors retained in the snapshot.
    */
   submit(): Promise<void>;
+  /** Capture the draft and its document target while a turn runs or a queue is paused.
+   * @returns Whether the request was accepted and the draft cleared.
+   */
+  enqueue(): boolean;
+  /** Withdraw one unsent request and release its captured target.
+   * @param id - Queued request identity.
+   * @returns The withdrawn text for editing, or undefined if it already left the queue.
+   */
+  withdrawQueued(id: string): string | undefined;
+  /** Start the oldest paused request. Subsequent requests advance upon successful completion.
+   * @returns Settlement of the turn started by this call.
+   */
+  resumeQueue(): Promise<void>;
   /** Cancel an active turn without discarding already committed document effects. */
   stop(): void;
   /** Decide one SDK-owned candidate.

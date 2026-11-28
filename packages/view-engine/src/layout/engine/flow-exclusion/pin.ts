@@ -38,7 +38,7 @@ export function stabilizeOwnedBlockFlowPlacements(
     const baseline = baselineByAnchor.get(exclusion.sourceAnchorId);
     if (baseline === undefined) continue;
 
-    const delta = baseline.rect.y - (blockY + exclusion.rect.y);
+    const delta = (baseline.placementY ?? baseline.rect.y) - (blockY + exclusion.rect.y);
     if (delta !== 0) {
       deltas.set(exclusion.sourceAnchorId, delta);
     }

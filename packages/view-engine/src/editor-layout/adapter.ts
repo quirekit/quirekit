@@ -114,7 +114,7 @@ export function adaptQuireLayoutDocumentToSnapshot(
 
   const snapshot: QuireLayoutSnapshotDraft = {
     state: options.state,
-    ...(options.document.paginationTextDiagnostics === undefined ? {} : { paginationTextDiagnostics: options.document.paginationTextDiagnostics }),
+    ...(options.document.paginationTextDiagnostics === undefined ? {} : { paginationTextDiagnostics: options.document.paginationTextDiagnostics }), ...(options.document.paginationTextValues === undefined ? {} : { paginationTextValues: options.document.paginationTextValues }),
     ...(placementSources.size === 0 ? {} : {
       placementAnchors: options.document.anchors.filter(anchor => placementSources.has(anchor.sourceAnchorId))
     }),
@@ -200,13 +200,9 @@ function adaptLayoutBox(
         )
       ])
     : undefined;
-  const children = adaptLayoutChildren(
-    box,
-    snapshotClipRects,
-    resolvedInteractionRole,
-    layoutOwner,
-    selection
-  );
+  // Logical vertical content answers queries only through its frame-carrying products.
+  const vertical = subLayoutQueryProducts?.hitTargets[0]?.writingModeFrame !== undefined;
+  const children = adaptLayoutChildren(box, snapshotClipRects, vertical ? "paint-only" : resolvedInteractionRole, layoutOwner, selection);
 
   return {
     id: box.id,

@@ -41,6 +41,7 @@ export {
   textareaRecipeCatalog,
   tooltipRecipeCatalog,
   toolbarRecipeCatalog,
+  editBarRecipeCatalog,
   toastRecipeCatalog,
   treeViewRecipeCatalog
 } from "./recipes";
@@ -88,6 +89,9 @@ export { anchorRecipeCatalog } from "./recipes/anchor";
 export { codeBlockRecipeCatalog } from "./recipes/code-block";
 export { proseRecipeCatalog } from "./recipes/prose";
 export { descriptionsShortcuts, descriptionsRecipeCatalog, descriptionsStaticCss } from './recipes/descriptions';
+export { blockHandleStaticCss } from './recipes/block-handle';
+export { taskPanelStaticCss } from './recipes/task-panel';
+export { actionDirectoryStaticCss } from './recipes/action-directory';
 
 export * from './recipes/hierarchy-picker';
 

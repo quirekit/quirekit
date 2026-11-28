@@ -5,6 +5,7 @@ import {
   extendQuireMeasuredContainerRange
 } from "./range";
 import { mergeQuireMeasuredContainerEndInfo } from "./end-info";
+import { readQuireMeasuredItemList } from "./item-list";
 import type {
   QuireMeasuredContainerPaginationOptions,
   QuireMeasuredContainerPaginationResult
@@ -21,16 +22,16 @@ export function applyQuireWidowOrphanControl(
   spill: QuireMeasuredContainerPaginationResult & { readonly kind: "spill" },
   options: QuireMeasuredContainerPaginationOptions
 ): QuireMeasuredContainerPaginationResult {
-  const items = options.container.items;
+  const items = readQuireMeasuredItemList(options.container);
   const startIndex = clampQuireMeasuredContainerStartIndex(options.startIndex, items.length);
   const breakIndex = spill.nextIndex;
-  const group = items[breakIndex]?.group;
+  const group = items.at(breakIndex)?.group;
 
   if (group === undefined) {
     return spill;
   }
 
-  const groupItem = items[breakIndex] ?? items[breakIndex - 1];
+  const groupItem = items.at(breakIndex) ?? items.at(breakIndex - 1);
   const widows = Math.max(
     1,
     Math.trunc(groupItem?.groupWidows ?? options.widows ?? 1)
@@ -41,12 +42,12 @@ export function applyQuireWidowOrphanControl(
   );
 
   let remaining = 0;
-  for (let i = breakIndex; i < items.length && items[i]!.group === group; i += 1) {
+  for (let i = breakIndex; i < items.length && items.at(i)!.group === group; i += 1) {
     remaining += 1;
   }
 
   let accepted = 0;
-  for (let i = breakIndex - 1; i >= startIndex && items[i]!.group === group; i -= 1) {
+  for (let i = breakIndex - 1; i >= startIndex && items.at(i)!.group === group; i -= 1) {
     accepted += 1;
   }
 
@@ -83,13 +84,13 @@ export function recomputeQuireMeasuredContainerSpill(
   startIndex: number,
   nextIndex: number
 ): QuireMeasuredContainerPaginationResult {
-  const items = options.container.items;
+  const items = readQuireMeasuredItemList(options.container);
   let consumedHeight = 0;
   let endInfo = options.incomingEndInfo;
   let acceptedRange: QuireDocumentRange | null = null;
 
   for (let index = startIndex; index < nextIndex; index += 1) {
-    const item = items[index]!;
+    const item = items.at(index)!;
     const itemGap = acceptedRange === null ? 0 : Math.max(0, item.gapBefore ?? 0);
     consumedHeight += itemGap + Math.max(0, item.height);
     acceptedRange = extendQuireMeasuredContainerRange(acceptedRange, item.range);
@@ -98,7 +99,7 @@ export function recomputeQuireMeasuredContainerSpill(
 
   return {
     kind: "spill",
-    range: acceptedRange ?? createCollapsedQuireRange(items[startIndex]!.range.from),
+    range: acceptedRange ?? createCollapsedQuireRange(items.at(startIndex)!.range.from),
     consumedHeight,
     nextIndex,
     endInfo

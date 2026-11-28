@@ -18,7 +18,7 @@ export function useMindEditorPanels(editor: () => MindMapEditor | undefined, sta
   function open(value: string, force = false): boolean {
     if (value.startsWith("detail:")) {
       const field = value.slice(7);
-      if (!["image", "link", "note", "marker"].includes(field)) return false;
+      if (!["image", "link", "note", "marker", "kind", "ref", "props"].includes(field)) return false;
       if (state.readOnly || state.busy || state.composing || !state.selectedCount || field !== "marker" && state.selectedCount !== 1) return true;
       detailRequest.value = { field: field as MindEditorDetailRequest["field"] };
       name.value = "details"; return true;

@@ -1,4 +1,5 @@
 import { resolveQuireDrawingControlOverflow } from "../../../../../drawing/control-points/overflow";
+import { mergeDrawingOverflow, resolveDrawingOutsideOutline } from "@quirekit/drawing-geometry";
 import { resolveQuireDrawingLineHitAreas } from "../../../../../drawing/hit-targets";
 import { resolveQuireWordShapeTextInsets, resolveQuireWordShapeVisualOverflow } from "../../../../../drawing/geometry";
 import type { QuireDrawingModelProfile, QuireDrawingObject } from "../../../../../document-profile/types";
@@ -8,8 +9,11 @@ import { createEmbeddedDrawingSelectedView } from "./embedded-view";
 import { createWordDrawingView } from "./view";
 import {
   createQuireDrawingSelectedObjectView,
-  quireDrawingSelectionHandleHitRadius
+  quireDrawingRotationButtonRadius,
+  quireDrawingSelectionHandleHitRadius,
+  resolveQuireDrawingRotationButtonCenter
 } from "../../../../../interaction/drawing-controller/products";
+import { usesQuireDrawingEndpoints } from "../../../../../drawing/control-points";
 import type {
   QuireInlineSourceCapabilityResolver,
   QuireInlineSourcePresentation
@@ -41,8 +45,8 @@ export function createQuireDrawingObjectSourceCapabilityResolver(
   return {
     nodeType: anchorNodeType,
     resolve(input) {
-      const object = drawingModel.readObject(input.attrs, options.document);
-      if (object === undefined) {
+      const authored = drawingModel.readObject(input.attrs, options.document);
+      if (authored === undefined) {
         return {
           status: "gap",
           gaps: [{
@@ -53,6 +57,16 @@ export function createQuireDrawingObjectSourceCapabilityResolver(
         };
       }
 
+      // Placement and presentation must agree on the same measured frame.
+      const extent = options.frameExtentsById?.get(authored.objectId);
+      const object = extent === undefined ? authored : {
+        ...authored,
+        drawing: { ...authored.drawing, extent },
+        placement: {
+          ...authored.placement,
+          extent: { ...authored.placement.extent, inlineSize: extent.width, blockSize: extent.height }
+        }
+      };
       return {
         status: "resolved",
         placement: object.placement,
@@ -82,14 +96,17 @@ function createViewPresentation(
   const drawingTransform = createQuireWordPictureImageTransform(
     attrs.drawing.transform
   );
-  const viewVisualOverflow = attrs.drawing.kind === "embedded" ? undefined : attrs.drawing.kind === "picture" ? resolveQuireWordPictureVisualOverflow(
-    attrs.drawing.extent,
-    drawingTransform
-  ) : resolveQuireWordShapeVisualOverflow(attrs.drawing);
+  const outline = attrs.drawing.kind === "picture" ? resolveDrawingOutsideOutline(attrs.drawing) : undefined;
+  const viewVisualOverflow = attrs.drawing.kind === "embedded" ? undefined : attrs.drawing.kind === "picture" ? mergeDrawingOverflow(
+    resolveQuireWordPictureVisualOverflow(attrs.drawing.extent, drawingTransform),
+    outline && resolveQuireWordShapeVisualOverflow(outline.drawing), outline?.outset ?? 0) : resolveQuireWordShapeVisualOverflow(attrs.drawing);
   const interactionTransform = attrs.drawing.transform.rotation % 360 !== 0
     ? { rotation: attrs.drawing.transform.rotation }
     : undefined;
   const interactionHitAreas = resolveQuireDrawingLineHitAreas(attrs.drawing);
+  // Pictures, shapes and text boxes turn freely by a button above the frame; lines turn by moving their ends.
+  const rotatable = attrs.drawing.kind !== "embedded" && !usesQuireDrawingEndpoints(attrs.drawing);
+  const rotateButton = rotatable ? resolveQuireDrawingRotationButtonCenter(attrs.drawing.extent.width) : undefined;
   return {
     view: createWordDrawingView(attrs),
     ...(viewVisualOverflow === undefined ? {} : { viewVisualOverflow }),
@@ -104,7 +121,8 @@ function createViewPresentation(
         objectId: attrs.objectId,
         drawingId: attrs.drawing.drawingId,
         drawing: attrs.drawing,
-        lockAspectRatio: attrs.drawing.transform.lockAspectRatio,
+        lockAspectRatio: attrs.drawing.transform.lockAspectRatio, behindText: attrs.placement.paintOrder === "behind-content",
+        showRotationHandle: rotatable,
         ...(attrs.storyId === null || textBody === null
           ? {}
           : {
@@ -124,7 +142,8 @@ function createViewPresentation(
       viewVisualOverflow,
       attrs.drawing.kind === "embedded" && attrs.embeddedPresentation?.resizePolicy === undefined ? 1 : quireDrawingSelectionHandleHitRadius,
       interactionTransform?.rotation,
-      attrs.drawing
+      attrs.drawing,
+      rotateButton === undefined ? [] : [{ ...rotateButton, radius: quireDrawingRotationButtonRadius }]
     ),
     selectedViewActivation: {
       kind: "selected-owner",

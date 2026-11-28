@@ -2,13 +2,7 @@ import type { OFDPageBlockChildSnapshot } from "../document/state";
 import type { OFDValidationIssue } from "../document/types";
 import type { OFDAnnotationSnapshot } from "./state";
 
-const annotationTypes = new Set([
-  "Link",
-  "Path",
-  "Highlight",
-  "Stamp",
-  "Watermark"
-]);
+const annotationTypes = new Set(["Link", "Path", "Highlight", "Stamp", "Watermark"]);
 
 /** Callback that validates appearance graphics in the existing page ID space. */
 export type OFDAnnotationChildValidator = (
@@ -37,6 +31,7 @@ export function validateOFDAnnotations(
   let nextObjectIndex = objectIndex;
   for (const annotation of annotations) {
     const { boundary } = annotation.appearance;
+
     if (!annotationTypes.has(annotation.options.type)) {
       issues.push({
         code: "invalid-annotation",
@@ -74,6 +69,7 @@ export function validateOFDAnnotations(
         });
       }
     }
+
     nextObjectIndex = validateChildren(
       annotation.appearance.children,
       pageIndex,
@@ -91,14 +87,17 @@ export function validateOFDAnnotations(
  */
 function isValidOFDDate(value: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(value);
-  if (!match) return false;
+  if (!match) {
+    return false;
+  }
+
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year
-    && date.getUTCMonth() === month - 1
-    && date.getUTCDate() === day;
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
 }
 
 /**
@@ -113,10 +112,12 @@ function isValidBoundary(boundary: {
   readonly width: number;
   readonly height: number;
 }): boolean {
-  return Number.isFinite(boundary.x)
-    && Number.isFinite(boundary.y)
-    && Number.isFinite(boundary.width)
-    && Number.isFinite(boundary.height)
-    && boundary.width > 0
-    && boundary.height > 0;
+  return (
+    Number.isFinite(boundary.x) &&
+    Number.isFinite(boundary.y) &&
+    Number.isFinite(boundary.width) &&
+    Number.isFinite(boundary.height) &&
+    boundary.width > 0 &&
+    boundary.height > 0
+  );
 }

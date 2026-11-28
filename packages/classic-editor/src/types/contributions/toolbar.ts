@@ -13,6 +13,8 @@ export interface ClassicEditorToolbarContributionState {
   readonly context: ClassicEditorRenderContext;
   /** Optional exact-target guard checked before delayed or direct document mutations. */
   readonly isTargetCurrent?: () => boolean;
+  /** Whether the entries present on the touch edit bar, where value fields become menus opened from the bottom. */
+  readonly touch?: boolean | undefined;
 }
 
 /** Feature-owned entries and bodies rendered through the public Toolbar. */

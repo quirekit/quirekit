@@ -3,20 +3,12 @@ import { translateQuireLayoutBox } from "../../../layout/engine/pagination/proje
 import {
   projectQuireLayoutBoxViewProductsToPage
 } from "../../../layout/engine/pagination/projection/split-box/visual-instance";
-import {
-  compileQuireInlineSourceVisualOccurrences
-} from "../../../layout/engine/pagination/projection/anchor-occurrence";
-import {
-  compileQuireInlineRetainedProducts
-} from "../../../layout/engine/inline/retained-product";
-import {
-  filterQuireInlineSourceCapabilitySidecarsBySourceAnchorIds
-} from "../../../layout/engine/inline/source-capability";
 import type {
   QuireLayoutContainer,
   QuireLayoutDocument
 } from "../../../layout/engine/types";
 import { attachQuireStoryCommandOwner } from "./command-owner";
+import { compileQuireStoryDrawingProducts } from "./drawings";
 import { identifyQuireStoryLayoutOccurrence } from "./identity";
 import type { QuirePageBandStoryInstanceResult, QuirePageBandStorySourceLayout } from "./types";
 import { instantiateQuirePageBandFields } from "./fields";
@@ -70,7 +62,7 @@ export function createQuirePageBandStoryInstance(
     pageCount,
     textMeasurer,
     pageModel,
-    facts,
+    { ...facts, physicalPageIndex: page.pageIndex },
     paginationTextDiagnostics
   );
   let occurrenceSource = reflowQuirePageBandOccurrence(
@@ -123,9 +115,9 @@ export function createQuirePageBandStoryInstance(
         ownedSource,
         ownedSource.layoutOwner
       );
-  const occurrenceResult = compileQuireInlineSourceVisualOccurrences({
-    anchors: ownedAnchors,
-    projections: [{
+  const drawingProducts = compileQuireStoryDrawingProducts(
+    { anchors: ownedAnchors, sourceCapabilities: evaluatedCapabilities },
+    {
       pageIndex: page.pageIndex,
       sourceRange: source.layout.range,
       visualInstanceId,
@@ -134,22 +126,9 @@ export function createQuirePageBandStoryInstance(
       pageRect: page.pageRect,
       dx,
       dy
-    }],
-    mode: "complete"
-  });
-  const anchors = viewProducts.layoutOwner === undefined
-    ? occurrenceResult.anchors
-    : occurrenceResult.anchors.map((anchor) => ({
-        ...anchor,
-        interactionScope: viewProducts.layoutOwner
-      }));
-  const sourceCapabilities = filterQuireInlineSourceCapabilitySidecarsBySourceAnchorIds(
-    evaluatedCapabilities,
-    anchors.map((anchor) => anchor.sourceAnchorId)
-  );
-  const anchorCompilation = compileQuireInlineRetainedProducts(
-    anchors,
-    sourceCapabilities
+    },
+    viewProducts.layoutOwner,
+    origin === undefined ? "complete" : "mounted-window"
   );
 
   return {
@@ -157,11 +136,7 @@ export function createQuirePageBandStoryInstance(
     instance: identifyQuireStoryLayoutOccurrence({
       ...translated,
       ...viewProducts
-    }, visualInstanceId, page.pageIndex),
-    anchors,
-    sourceCapabilities,
-    occurrenceGaps: occurrenceResult.gaps,
-    regionProducts: anchorCompilation.products,
-    placementGaps: anchorCompilation.placementGaps
+    }, visualInstanceId, page.pageIndex, page.pageRect),
+    ...drawingProducts
   };
 }

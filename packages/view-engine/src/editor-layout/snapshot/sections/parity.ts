@@ -29,6 +29,7 @@ export function appendSectionPaddingPage(product: SectionLayoutProduct, pageInde
     pageIndex,
     range: { from: previous.range.to, to: previous.range.to },
     pageRect: { ...previous.pageRect, y }, bodyRect,
+    ...(previous.marginRect ? { marginRect: { ...previous.marginRect, y: previous.marginRect.y + dy } } : {}),
     rect: { ...bodyRect, height: 0 },
     sourceFlowY: (previous.sourceFlowY ?? previous.bodyRect.y) + (previous.sourceFlowHeight ?? previous.rect.height),
     sourceFlowHeight: 0,

@@ -1,5 +1,6 @@
 import { createHunspellFromStrings, type Hunspell } from "hunspell-wasm";
 import type { HunspellBackend, HunspellDictionarySource } from "../types";
+import { suggestHunspellSpelling } from "./suggestions";
 
 /** Message of the error raised for a dictionary that is not loaded, recognised across the worker boundary. */
 export const hunspellNotLoadedMessage = "Hunspell dictionary is not loaded";
@@ -71,7 +72,7 @@ export function createInlineHunspellBackend(maxInstances = Number.POSITIVE_INFIN
       const instance = read(key);
       return words.map((word) => instance.testSpelling(word));
     },
-    suggest: async (key: string, word: string) => read(key).getSpellingSuggestions(word),
+    suggest: async (key: string, word: string) => suggestHunspellSpelling(read(key), word, key),
     setUserWords: async (words: readonly string[]) => {
       userWords = [...words];
       const kept = new Set(userWords);

@@ -1,7 +1,15 @@
 {
   "name": "@quirekit/editor-ui",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/quirekit/quirekit.git",
@@ -29,6 +37,58 @@
       "types": "./dist/vue.d.mts",
       "import": "./dist/vue.mjs"
     },
+    "./vue/formatting": {
+      "types": "./dist/formatting.d.mts",
+      "import": "./dist/formatting.mjs"
+    },
+    "./vue/table": {
+      "types": "./dist/table.d.mts",
+      "import": "./dist/table.mjs"
+    },
+    "./vue/search": {
+      "types": "./dist/search.d.mts",
+      "import": "./dist/search.mjs"
+    },
+    "./vue/block-rail": {
+      "types": "./dist/block-rail.d.mts",
+      "import": "./dist/block-rail.mjs"
+    },
+    "./block-rail": {
+      "types": "./dist/block-rail-placement.d.mts",
+      "import": "./dist/block-rail-placement.mjs"
+    },
+    "./ruler": {
+      "types": "./dist/ruler.d.mts",
+      "import": "./dist/ruler.mjs"
+    },
+    "./vue/shapes": {
+      "types": "./dist/shapes.d.mts",
+      "import": "./dist/shapes.mjs"
+    },
+    "./formatting": {
+      "types": "./dist/text-formatting.d.mts",
+      "import": "./dist/text-formatting.mjs"
+    },
+    "./vue/object": {
+      "types": "./dist/object.d.mts",
+      "import": "./dist/object.mjs"
+    },
+    "./vue/floating-panel": {
+      "types": "./dist/floating-panel.d.mts",
+      "import": "./dist/floating-panel.mjs"
+    },
+    "./vue/context-card": {
+      "types": "./dist/context-card.d.mts",
+      "import": "./dist/context-card.mjs"
+    },
+    "./vue/overlay": {
+      "types": "./dist/overlay.d.mts",
+      "import": "./dist/overlay.mjs"
+    },
+    "./vue/seal": {
+      "types": "./dist/seal.d.mts",
+      "import": "./dist/seal.mjs"
+    },
     "./styles.css": "./dist/vue.css"
   },
   "types": "./dist/index.d.mts",
@@ -39,7 +99,10 @@
   },
   "dependencies": {
     "@quirekit/core": "workspace:*",
+    "@quirekit/drawing-geometry": "workspace:*",
+    "@quirekit/extension-authoring": "workspace:*",
     "@quirekit/extensions": "workspace:*",
+    "@quirekit/seal": "workspace:*",
     "@quirekit/extension-underline": "workspace:*",
     "@quirekit/suggestion": "workspace:*",
     "@quirekit/view-engine": "workspace:*",

@@ -4,6 +4,7 @@ import {
   type QuireDocumentRange,
   type QuireTextCommand
 } from "@quirekit/renderer";
+import { readQuireTextBetween } from "@quirekit/core";
 import type { QuireDecorationTextSpan } from "../../decorations";
 import type { QuireLayoutNode } from "../../layout";
 import type { QuireTextFragment } from "@quirekit/layout/text";
@@ -510,5 +511,5 @@ function extractNodeText(
   options: QuireDisplayListOptions,
   range: QuireDocumentRange
 ): string {
-  return options.snapshot.state.pm.doc.textBetween(range.from, range.to, "\n", "\n");
+  return readQuireTextBetween(options.snapshot.state.pm.doc, range.from, range.to, "\n", "\n");
 }

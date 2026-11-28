@@ -65,6 +65,7 @@ export { tabsRecipeCatalog, tabsShortcuts } from "./tabs";
 export { textareaRecipeCatalog, textareaShortcuts } from "./textarea";
 export { tooltipRecipeCatalog, tooltipShortcuts } from "./tooltip";
 export { toolbarRecipeCatalog, toolbarShortcuts } from "./toolbar";
+export { editBarRecipeCatalog, editBarShortcuts } from "./edit-bar";
 export {
   treeViewRecipeCatalog,
   treeViewShortcuts,

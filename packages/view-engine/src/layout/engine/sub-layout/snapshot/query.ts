@@ -14,6 +14,11 @@ import type {
   QuireSubLayoutQueryProducts,
   QuireSubLayoutSelectionRect
 } from "../types";
+import {
+  createQuireSubLayoutQueryProductsWithLazyCarets,
+  joinQuireSubLayoutQueryPositionRanges,
+  readQuireSubLayoutQueryPositionRange
+} from "../lazy-products";
 import { readQuireSubLayoutFragments } from "./fragments";
 
 /**
@@ -37,119 +42,112 @@ export function adaptQuireSubLayoutQueryProductsForSnapshot(
 
   // Select line fragments first so viewport clipping cannot retain a visible
   // line while removing its shorter run caret rectangles or horizontal endpoints.
-  const visibleFragments = fragments.map((fragment) => {
+  // Products are clipped and filtered before the single copy that adds ownership;
+  // the products of one fragment share its owner, which depends only on the projection.
+  const selectionRects: QuireSubLayoutSelectionRect[] = [];
+  const hitTargets: QuireHitTarget[] = [];
+  for (const fragment of fragments) {
     const projection = fragment.subLayout;
-    const selectionRects = projection.view.queryProducts.selectionRects.flatMap((product) => {
-      const rect = clipQuireSubLayoutTextLine(product.rect, projection.geometry.interactionClip);
-      return rect === null ? [] : [{ ...product, rect }];
-    }).filter(
-      (rect) => intersectsClip(rect.rect, snapshotClipRects)
-        || (rect.rect.width === 0 && snapshotClipRects?.some((clip) =>
-          clipQuireSubLayoutTextLine(rect.rect, clip) !== null
-        ) === true)
-    );
-    return {
-      projection,
-      selectionRects,
-      textOccurrenceKeys: new Set(selectionRects.map(getQuireSubLayoutTextOccurrenceKey))
-    };
-  });
-  const products: QuireSubLayoutQueryProducts = {
-    selectionRects: visibleFragments.flatMap(({ projection, selectionRects }) =>
-      selectionRects.map((rect) =>
-        normalizeQuireSubLayoutSelectionRectForSnapshot(rect, projection)
-      )
-    ),
-    caretStops: visibleFragments.flatMap(({ projection, textOccurrenceKeys }) =>
-      projection.view.queryProducts.caretStops
-        .filter((stop) => textOccurrenceKeys.has(getQuireSubLayoutTextOccurrenceKey(stop)))
-        .map((stop) =>
-          normalizeQuireSubLayoutCaretStopForSnapshot(stop, projection)
-        )
-    ),
-    hitTargets: fragments.flatMap((fragment) =>
-      fragment.subLayout.view.queryProducts.hitTargets
-        .flatMap(target => {
-          const rect = intersectQuireRects(target.rect, fragment.subLayout.geometry.interactionClip);
-          return rect === null ? [] : [{ ...target, rect }];
-        })
-        .filter((target) => intersectsClip(target.rect, snapshotClipRects))
-        .map((target) =>
-          normalizeQuireSubLayoutHitTargetForSnapshot(target, fragment.subLayout)
-        )
-    ),
-    inputAnchors: fragments.flatMap((fragment) =>
-      fragment.subLayout.view.queryProducts.inputAnchors
-        .flatMap(anchor => {
-          const rect = intersectQuireRects(anchor.rect, fragment.subLayout.geometry.interactionClip);
-          return rect === null ? [] : [{ ...anchor, rect }];
-        })
-        .filter((anchor) => intersectsClip(anchor.rect, snapshotClipRects))
-        .map((anchor) =>
-          normalizeQuireSubLayoutInputAnchorForSnapshot(anchor, fragment.subLayout)
-        )
-    )
-  };
+    const ownerOf = createOwnerSlot(projection);
+    selectVisibleSelectionRects(projection, snapshotClipRects, intersectsClip, ownerOf, selectionRects);
+    for (const target of projection.view.queryProducts.hitTargets) {
+      const rect = intersectQuireRects(target.rect, projection.geometry.interactionClip);
+      if (rect !== null && intersectsClip(rect, snapshotClipRects)) {
+        hitTargets.push(normalizeQuireSubLayoutHitTargetForSnapshot(target, rect, projection, ownerOf));
+      }
+    }
+  }
 
-  // Retained ownership remains authoritative even when every product is clipped.
-  return products;
+  // Caret stops and input anchors hold several objects per character and are read
+  // only when an interaction queries the cell, so they are filtered on first read.
+  return createQuireSubLayoutQueryProductsWithLazyCarets({ selectionRects, hitTargets }, () => {
+    const caretStops: QuireSubLayoutCaretStop[] = [], inputAnchors: QuireSubLayoutInputAnchor[] = [];
+    for (const fragment of fragments) {
+      const projection = fragment.subLayout;
+      const queryProducts = projection.view.queryProducts;
+      const ownerOf = createOwnerSlot(projection);
+      const textOccurrenceKeys = new Set<string>();
+      selectVisibleSelectionRects(projection, snapshotClipRects, intersectsClip, ownerOf, undefined, textOccurrenceKeys);
+      for (const stop of queryProducts.caretStops) {
+        if (textOccurrenceKeys.has(getQuireSubLayoutTextOccurrenceKey(stop))) {
+          caretStops.push({ ...stop, queryOwner: stop.queryOwner ?? ownerOf() });
+        }
+      }
+      for (const anchor of queryProducts.inputAnchors) {
+        const rect = intersectQuireRects(anchor.rect, projection.geometry.interactionClip);
+        if (rect !== null && intersectsClip(rect, snapshotClipRects)) {
+          inputAnchors.push({ ...anchor, rect, queryOwner: anchor.queryOwner ?? ownerOf() });
+        }
+      }
+    }
+    return { caretStops, inputAnchors };
+  }, joinQuireSubLayoutQueryPositionRanges(
+    fragments.map((fragment) => readQuireSubLayoutQueryPositionRange(fragment.subLayout.view.queryProducts))
+  ));
 }
 
 /**
- * Normalizes a sub-layout selection rectangle for mounted snapshot query consumers.
- *
- * @param rect - Sub-layout selection rectangle to normalize.
- * @param result - Sub-layout result that owns the product.
- * @returns Selection rectangle with retained ownership facts.
+ * @param projection - Sub-layout projection.
+ * @returns Function creating its shared query owner on first use.
  */
-function normalizeQuireSubLayoutSelectionRectForSnapshot(
-  rect: QuireSubLayoutSelectionRect,
-  result: QuireSubLayoutProjection
-): QuireSubLayoutSelectionRect {
-  return {
-    ...rect,
-    queryOwner: rect.queryOwner ??
-      createQuireSubLayoutQueryProductOwner(result)
-  };
+function createOwnerSlot(projection: QuireSubLayoutProjection): () => ReturnType<typeof createQuireSubLayoutQueryProductOwner> {
+  let owner: ReturnType<typeof createQuireSubLayoutQueryProductOwner> | undefined;
+  return () => owner ??= createQuireSubLayoutQueryProductOwner(projection);
 }
 
 /**
- * Normalizes a sub-layout caret stop for mounted snapshot query consumers.
+ * Selects the selection rectangles of one sub-layout that remain visible after clipping.
  *
- * @param stop - Sub-layout caret stop to normalize.
- * @param result - Sub-layout result that owns the product.
- * @returns Caret stop with retained ownership facts.
+ * @param projection - Sub-layout projection.
+ * @param snapshotClipRects - Active snapshot clip rectangles, or undefined.
+ * @param intersectsClip - Predicate for filtering document-space rectangles.
+ * @param ownerOf - Shared owner of this projection's products.
+ * @param selected - Receives the clipped rectangles, when wanted.
+ * @param textOccurrenceKeys - Receives the text occurrence key of every visible line, when wanted.
  */
-function normalizeQuireSubLayoutCaretStopForSnapshot(
-  stop: QuireSubLayoutCaretStop,
-  result: QuireSubLayoutProjection
-): QuireSubLayoutCaretStop {
-  return {
-    ...stop,
-    queryOwner: stop.queryOwner ??
-      createQuireSubLayoutQueryProductOwner(result)
-  };
+function selectVisibleSelectionRects(
+  projection: QuireSubLayoutProjection,
+  snapshotClipRects: readonly QuireRect[] | undefined,
+  intersectsClip: (rect: QuireRect, clipRects: readonly QuireRect[] | undefined) => boolean,
+  ownerOf: () => ReturnType<typeof createQuireSubLayoutQueryProductOwner>,
+  selected?: QuireSubLayoutSelectionRect[],
+  textOccurrenceKeys?: Set<string>
+): void {
+  for (const product of projection.view.queryProducts.selectionRects) {
+    const rect = clipQuireSubLayoutTextLine(product.rect, projection.geometry.interactionClip);
+    if (rect === null) continue;
+    const visible = intersectsClip(rect, snapshotClipRects)
+      || (rect.width === 0 && snapshotClipRects?.some((clip) => clipQuireSubLayoutTextLine(rect, clip) !== null) === true);
+    if (!visible) continue;
+    // The key reads the product's own owner, before the shared owner is filled in.
+    textOccurrenceKeys?.add(getQuireSubLayoutTextOccurrenceKey(product));
+    selected?.push({ ...product, rect, queryOwner: product.queryOwner ?? ownerOf() });
+  }
 }
 
 /**
  * Normalizes a sub-layout hit target for mounted snapshot query consumers.
  *
  * @param target - Sub-layout hit target to normalize.
+ * @param rect - Target rectangle clipped to the sub-layout interaction clip.
  * @param result - Sub-layout result that owns the query product.
+ * @param ownerOf - Shared owner of the fragment's products.
  * @returns Hit target with inherited retained region, layer, and pointer policy.
  */
 function normalizeQuireSubLayoutHitTargetForSnapshot(
   target: QuireHitTarget,
-  result: QuireSubLayoutProjection
+  rect: QuireRect,
+  result: QuireSubLayoutProjection,
+  ownerOf: () => NonNullable<QuireHitTarget["queryOwner"]>
 ): QuireHitTarget {
   const facts = resolveQuireViewLayerTargetFacts(target);
-  const queryOwner = target.queryOwner ??
-    createQuireSubLayoutQueryProductOwner(result);
+  const queryOwner = target.queryOwner ?? ownerOf();
   const ownership = result.view.root.ownership;
   const owner = ownership.status === "resolved" ? ownership.owner : undefined;
 
   return {
     ...target,
+    rect,
     queryOwner,
     ...(target.viewRegion !== undefined || queryOwner.region === undefined
       ? {}
@@ -173,20 +171,3 @@ function normalizeQuireSubLayoutHitTargetForSnapshot(
   };
 }
 
-/**
- * Normalizes a sub-layout input anchor for mounted snapshot query consumers.
- *
- * @param anchor - Sub-layout input anchor to normalize.
- * @param result - Sub-layout result that owns the product.
- * @returns Input anchor with retained ownership facts.
- */
-function normalizeQuireSubLayoutInputAnchorForSnapshot(
-  anchor: QuireSubLayoutInputAnchor,
-  result: QuireSubLayoutProjection
-): QuireSubLayoutInputAnchor {
-  return {
-    ...anchor,
-    queryOwner: anchor.queryOwner ??
-      createQuireSubLayoutQueryProductOwner(result)
-  };
-}

@@ -416,6 +416,8 @@ export interface QuireTextLineSpacing {
 export interface QuireTextLayoutOptions {
   /** Optional Han/Latin and numeric boundary gaps; absent means no automatic spacing. */
   readonly autoSpacing?: QuireTextAutoSpacing | undefined;
+  /** Policies for fitting preserved spaces and full-width punctuation into a line. */
+  readonly lineFit?: QuireTextLineFit | undefined;
   /** Explicit paragraph stops projected into CSS pixels. */
   readonly tabs?: QuireTextTabs | undefined;
   /**
@@ -516,4 +518,19 @@ export interface QuireTextLayoutOptions {
   /** Optional sink receiving text-layout subphase timings for diagnostics. */
   readonly trace?: QuireTextLayoutTraceSink | undefined;
 }
+/** Source-preserving exceptions to natural-advance wrapping. */
+export interface QuireTextLineFit {
+  /** Allow ordinary blank advances to hang beyond the text boundary. */
+  readonly hangTrailingSpaces?: boolean | undefined;
+  /** Use spare space in full-width CJK punctuation to fit the next text group. */
+  readonly compressPunctuation?: boolean | undefined;
+  /** Let one full-width closing mark extend past the line end instead of moving to the next line. */
+  readonly hangPunctuation?: boolean | undefined;
+  /**
+   * Places runs of different heights at the top, centre or bottom of the line's text box instead of on the shared
+   * baseline; absent keeps the baseline. Text layout ignores it; inline fragment placement applies it.
+   */
+  readonly textAlignment?: "top" | "center" | "bottom" | undefined;
+}
+
 import type { QuireTextAutoSpacing } from "./auto-spacing/types";

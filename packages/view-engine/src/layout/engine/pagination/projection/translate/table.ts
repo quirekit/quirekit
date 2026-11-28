@@ -7,6 +7,7 @@ import type {
 import type { QuireTableGridTrack } from "@quirekit/layout/table";
 import type { QuireLayoutTranslation } from "../types";
 import { translateQuireRect } from "./rect";
+import { holdQuireProjection, type QuireHeldProjection } from "../cache/held-result";
 
 /** Cached page-projected table snapshot for one projection offset. */
 interface QuireProjectedTableLayoutSnapshotCacheEntry {
@@ -14,8 +15,8 @@ interface QuireProjectedTableLayoutSnapshotCacheEntry {
   readonly dx: number;
   /** Vertical page projection offset. */
   readonly dy: number;
-  /** Table snapshot translated for the offset pair. */
-  readonly table: QuireTableLayoutSnapshot;
+  /** Table snapshot translated for the offset pair, held while a frame references it. */
+  readonly table: QuireHeldProjection<QuireTableLayoutSnapshot>;
 }
 
 /** Page-projected table snapshots keyed by source table object identity. */
@@ -39,12 +40,11 @@ export function translateQuireTableLayoutSnapshot(
 
   const key = createQuireTableProjectionOffsetKey(projection);
   const cached = projectedTableLayoutSnapshotStore.get(table)?.get(key);
-  if (
-    cached !== undefined &&
-    cached.dx === projection.dx &&
-    cached.dy === projection.dy
-  ) {
-    return cached.table;
+  const reused = cached !== undefined && cached.dx === projection.dx && cached.dy === projection.dy
+    ? cached.table.deref()
+    : undefined;
+  if (reused !== undefined) {
+    return reused;
   }
 
   const translated = {
@@ -63,10 +63,14 @@ export function translateQuireTableLayoutSnapshot(
     entries = new Map();
     projectedTableLayoutSnapshotStore.set(table, entries);
   }
+  // A table repeated on many pages gains one entry per offset; collected copies leave the map here.
+  for (const [offset, entry] of entries) {
+    if (entry.table.deref() === undefined) entries.delete(offset);
+  }
   entries.set(key, {
     dx: projection.dx,
     dy: projection.dy,
-    table: translated
+    table: holdQuireProjection(translated)
   });
 
   return translated;

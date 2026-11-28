@@ -89,3 +89,14 @@ function withOrdinals(params: unknown, ordinals: readonly string[] | undefined):
   for (const name of ordinals) if (typeof copy[name] === "number") copy[name] = (copy[name] as number) - 1;
   return copy;
 }
+
+/**
+ * Commands offered to the model: write commands whose required host ports are present.
+ * @param document - Source document port.
+ * @param ports - Host resources.
+ * @returns Offered commands by name.
+ */
+export function offeredQuireAiSourceCommands(document: QuireAiSourceDocument, ports: Readonly<Record<string, unknown>>): Map<string, QuireAiSourceCommandDescriptor> {
+  return new Map([...document.commands()].filter(([, descriptor]) => descriptor.risk !== "read"
+    && (descriptor.requires ?? []).every(key => ports[key] !== undefined)));
+}

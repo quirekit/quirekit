@@ -14,6 +14,7 @@ import type {
   QuireLayoutSourceRef
 } from "@quirekit/layout/identity";
 import type { QuirePageFragment } from "@quirekit/layout/pagination";
+import type { QuireWritingModeProduct } from "@quirekit/layout/writing-mode";
 import type {
   QuireViewInteractionHit,
   QuireViewLayerRef,
@@ -30,7 +31,7 @@ import type {
 import type {
   QuireInlinePlacementGap,
   QuireInlinePlacementReferenceSet
-} from "./inline/placement-reference";
+} from "@quirekit/layout/inline";
 import type { QuireTableLayoutSnapshot } from "./table";
 import type { QuireRetainedRegionProducts } from "../region-products";
 import type { QuireLayoutBoxSubLayoutFragment } from "./sub-layout";
@@ -82,7 +83,7 @@ export interface QuireLayoutAnchor {
 }
 
 /** Hit-test target emitted by the layout engine. */
-export interface QuireHitTarget {
+export interface QuireHitTarget extends QuireWritingModeProduct {
   /** Stable target id within a layout snapshot. */
   readonly id: string;
   /** Document range represented by this target. */
@@ -173,6 +174,8 @@ export interface QuirePaginationTextDiagnostic {
 export interface QuireLayoutDocument extends QuireLayoutContainer {
   /** Source caches retained when pagination text cannot be safely accepted. */
   readonly paginationTextDiagnostics?: readonly QuirePaginationTextDiagnostic[] | undefined;
+  /** Converged pagination text without a diagnostic, by canonical source position. */
+  readonly paginationTextValues?: ReadonlyMap<number, string> | undefined;
   /** Renderer-neutral source anchors produced by the layout pass. */
   readonly anchors: readonly QuireLayoutAnchor[];
   /** Typed failures produced while compiling logical anchors into occurrences. */

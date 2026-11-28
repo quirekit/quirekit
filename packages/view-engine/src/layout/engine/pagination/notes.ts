@@ -1,11 +1,20 @@
-import type { QuireMeasuredContainer, QuireMeasuredContainerNote } from "@quirekit/layout/pagination";
+import {
+  createQuireListedMeasuredContainer,
+  readQuireMeasuredItemList,
+  registerQuireMeasuredContainerNotes,
+  type QuireMeasuredContainer,
+  type QuireMeasuredContainerItem,
+  type QuireMeasuredContainerNote,
+  type QuireMeasuredItemList
+} from "@quirekit/layout/pagination";
 import type { QuireLayoutDocumentPaginationOptions, QuireLayoutPaginationNote } from "./types";
 
 /**
  * Attaches each note to the measured item whose range holds its reference.
  *
  * Returns a new container so cached measured items stay unchanged; notes whose
- * reference lies outside the container are ignored.
+ * reference lies outside the container are ignored. A container read through a
+ * list stays one: only the items that receive notes are replaced, when they are read.
  *
  * @param container - Measured body container.
  * @param notes - Notes with reference positions and measured heights.
@@ -18,25 +27,76 @@ export function attachQuireMeasuredContainerNotes(
   if (notes === undefined || notes.length === 0) {
     return container;
   }
+  const list = readQuireMeasuredItemList(container);
+  const listed = !Array.isArray(list);
   const byItem = new Map<number, QuireMeasuredContainerNote[]>();
   for (const note of notes) {
-    const index = container.items.findIndex((item) =>
-      item.range.from <= note.referencePosition && note.referencePosition < item.range.to);
+    const index = listed
+      ? findQuireMeasuredItemAt(list, note.referencePosition)
+      : container.items.findIndex((item) =>
+          item.range.from <= note.referencePosition && note.referencePosition < item.range.to);
     if (index < 0) continue;
-    const list = byItem.get(index) ?? [];
-    list.push({ id: note.id, height: note.height, ...(note.lines === undefined ? {} : { lines: note.lines }) });
-    byItem.set(index, list);
+    const itemNotes = byItem.get(index) ?? [];
+    itemNotes.push({ id: note.id, height: note.height, ...(note.lines === undefined ? {} : { lines: note.lines }) });
+    byItem.set(index, itemNotes);
   }
   if (byItem.size === 0) {
     return container;
   }
-  return {
-    ...container,
-    items: container.items.map((item, index) => {
+  /** @param item - Measured item. @param itemNotes - Notes referenced inside it. @returns The item carrying them. */
+  const attach = (item: QuireMeasuredContainerItem, itemNotes: readonly QuireMeasuredContainerNote[]): QuireMeasuredContainerItem =>
+    ({ ...item, notes: [...(item.notes ?? []), ...itemNotes] });
+  if (!listed) {
+    return {
+      ...container,
+      items: container.items.map((item, index) => {
+        const itemNotes = byItem.get(index);
+        return itemNotes === undefined ? item : attach(item, itemNotes);
+      })
+    };
+  }
+  const attached = new Map<number, QuireMeasuredContainerItem>();
+  const noted = createQuireListedMeasuredContainer(container, {
+    length: list.length,
+    at(index) {
       const itemNotes = byItem.get(index);
-      return itemNotes === undefined ? item : { ...item, notes: [...(item.notes ?? []), ...itemNotes] };
-    })
-  };
+      if (itemNotes === undefined) return list.at(index);
+      let item = attached.get(index);
+      if (item === undefined) {
+        item = attach(list.at(index)!, itemNotes);
+        attached.set(index, item);
+      }
+      return item;
+    }
+  });
+  // Pagination looks notes up by id; the items carrying them are known here,
+  // so it does not have to visit every item to find them.
+  const notedList = readQuireMeasuredItemList(noted);
+  registerQuireMeasuredContainerNotes(noted, [...byItem.keys()].sort((left, right) => left - right)
+    .flatMap((index) => notedList.at(index)!.notes ?? []));
+  return noted;
+}
+
+/**
+ * Finds the item whose range holds a document position.
+ *
+ * Measured items follow each other in document order, so the first item
+ * ending behind the position is the only one that can hold it.
+ *
+ * @param list - Measured items in source order.
+ * @param position - Document position.
+ * @returns Index of the item holding the position, or -1.
+ */
+function findQuireMeasuredItemAt(list: QuireMeasuredItemList, position: number): number {
+  let low = 0;
+  let high = list.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (list.at(middle)!.range.to > position) high = middle;
+    else low = middle + 1;
+  }
+  const item = list.at(low);
+  return item !== undefined && item.range.from <= position ? low : -1;
 }
 
 /**

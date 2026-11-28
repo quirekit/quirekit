@@ -1,6 +1,7 @@
 export { default as QuireMarkdown } from "./markdown.vue";
 export { withMarkdownReading } from "./contributions/extension";
 export { renderMarkdown } from "./rendering/render";
+export { expandedCodeComponents } from "./rendering/expanded-code";
 export { MarkdownRenderer } from "./cache/renderer";
 export type { MarkdownRenderWork, MarkdownCacheLimits } from "./cache/types";
 export { sameReadingSnapshot } from "./rendering/snapshot";

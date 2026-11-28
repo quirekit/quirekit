@@ -90,7 +90,7 @@ test("XMind archives ask only for a canvas and import the keyboard choice immedi
 test("native files retain the complete versioned example and closing a pending read leaves it unchanged", async ({ page }) => {
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
   await page.getByRole("button", { name: "模板与导入", exact: true }).click();
-  const sample = JSON.parse(await readFile(new URL("../../../apps/classic-editor-demo/src/showcase/mind-map/sample.json", import.meta.url), "utf8"));
+  const sample = JSON.parse(await readFile(new URL("../../../tooling/editor-showcase/mind-map/sample.json", import.meta.url), "utf8"));
   await page.getByLabel("导入脑图文件", { exact: true }).setInputFiles({ name: "原生.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(sample.document)) });
   await expect(page.locator(".qk-mind-editor__files")).toHaveCount(0);
   await expect(page.locator(".smm-node image")).toHaveCount(1);

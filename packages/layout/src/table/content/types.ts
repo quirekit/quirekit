@@ -1,3 +1,4 @@
+import type { QuireInlineSourceCapabilitySidecar } from "../../inline/source-capability";
 import type { QuireBlockFlowInput } from "../../block-flow";
 import type { QuireDocumentRange, QuireRect } from "@quirekit/renderer";
 
@@ -69,6 +70,22 @@ export interface QuireTableCellBlockFlowContainerRequest<
   readonly children: readonly Input[];
 }
 
+/** Placed child geometry consumed when a cell contains a floating inline source. */
+export interface QuireTableCellMeasuredChild {
+  /** Final block bounds in the containing flow. */
+  readonly rect: QuireRect;
+  /** Optional neutral drawing declarations owned by this block. */
+  readonly sourceCapabilities?: readonly QuireInlineSourceCapabilitySidecar[] | undefined;
+}
+
+/** Normal flow and optional placed children returned by the cell's layout service. */
+export interface QuireTableCellMeasuredFlow {
+  /** Ordinary content bounds before admitting contained floats. */
+  readonly rect: QuireRect;
+  /** Measured child blocks in the same coordinates as the content bounds. */
+  readonly children?: readonly QuireTableCellMeasuredChild[] | undefined;
+}
+
 /** Options for measuring recursive block flow inside one table cell. */
 export interface MeasureQuireTableCellBlockFlowOptions<
   Input extends QuireBlockFlowInput
@@ -91,5 +108,5 @@ export interface MeasureQuireTableCellBlockFlowOptions<
    */
   readonly layoutContainer: (
     request: QuireTableCellBlockFlowContainerRequest<Input>
-  ) => { readonly rect: QuireRect };
+  ) => QuireTableCellMeasuredFlow;
 }

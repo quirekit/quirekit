@@ -1,15 +1,16 @@
+import type { QuireBlockFrameSpec } from "@quirekit/layout/block-flow";
 import type { QuireTextTabs, QuireTextLayoutOptions } from "@quirekit/renderer";
 import type { QuireDocumentFontTheme, QuireEditor, QuireEditorState, QuireFontSelectionResolver, QuireNodeCanvasTextStyle } from "@quirekit/core";
-import type { QuireBlockPaginationPolicy } from "@quirekit/layout/block-flow";
+import type { QuireBlockPaginationPolicy, QuireDrawingTextFlowFrame } from "@quirekit/layout/block-flow";
 import type { QuireTableSource } from "@quirekit/layout/table";
-import type { QuireInlineSourcePlacementDeclaration } from "@quirekit/layout/inline";
+import type { QuireInlineLayoutOptions, QuireInlineSourcePlacementDeclaration } from "@quirekit/layout/inline";
 import type { QuireMediaIntrinsicSize, QuireMediaReference } from "@quirekit/media";
 import type {
   DrawingAnchor, DrawingAnchorInput, DrawingAnchorPatch, DrawingPayload, DrawingPresetName, DrawingShapeGeometry,
-  DrawingEmbeddedPresentation
+  DrawingEmbeddedPresentation, DrawingTextFrameGrowth
 } from "@quirekit/drawing-geometry";
 import type { QuireImageColorAdjustment, QuireImageSourceCrop } from "@quirekit/renderer";
-import type { QuirePageGeometry, QuirePaginationReferenceFacts } from "@quirekit/layout/pagination";
+import type { QuirePageGeometry, QuirePaginationOccurrenceFacts, QuirePaginationReferenceFacts } from "@quirekit/layout/pagination";
 import type { QuireTextMeasurer } from "@quirekit/layout/text";
 import type { Node as ProseMirrorNode, Selection } from "@quirekit/pm";
 import type { QuireDocumentRange, QuireRect } from "@quirekit/renderer";
@@ -160,7 +161,8 @@ export interface QuireParagraphBorder {
 }
 
 /** Effective paragraph formatting in layout terms. */
-export interface QuireParagraphFormatting extends Pick<QuireTextLayoutOptions, "autoSpacing" | "avoidPunctuationBreaks"> {
+export interface QuireParagraphFormatting extends Pick<QuireTextLayoutOptions, "autoSpacing" | "avoidPunctuationBreaks" | "lineFit">,
+  Pick<QuireInlineLayoutOptions, "fontLineExtents"> {
   /** Explicit logical tab stops in CSS pixels; absent for ordinary text flow. */
   readonly tabs?: QuireTextTabs | undefined;
   /** Model-owned effective formatting passed back to the model. */
@@ -194,13 +196,27 @@ export interface QuireParagraphFormatting extends Pick<QuireTextLayoutOptions, "
     readonly fontFamily: string | null; readonly underline: boolean | null; readonly strike: boolean | null;
     readonly color: string | null;
   } | null;
+  /**
+   * Adjacent-paragraph spacing context. Between sibling paragraphs with equal keys, a contextual
+   * paragraph's spacing on the side facing the other is ignored; absent paragraphs never take part.
+   */
+  readonly spacingContext?: {
+    /** Identity compared with adjacent sibling paragraphs. */
+    readonly key: string;
+    /** Whether this paragraph's spacing toward a same-key neighbour is ignored. */
+    readonly contextual: boolean;
+  } | undefined;
+  /** Frame the paragraph leaves the text flow into; absent for paragraphs in the flow. */
+  readonly frame?: QuireBlockFrameSpec | undefined;
   /** Fill and logical borders, or null for a plain paragraph. */
   readonly decoration: {
     /** Symmetric expansion of the text indentation interval in CSS pixels. */
     readonly inlineOutset?: number | undefined;
     readonly fill?: string | undefined; readonly top?: QuireParagraphBorder | undefined;
     readonly bottom?: QuireParagraphBorder | undefined; readonly start?: QuireParagraphBorder | undefined;
-    readonly end?: QuireParagraphBorder | undefined;
+    readonly end?: QuireParagraphBorder | undefined; readonly between?: QuireParagraphBorder | undefined;
+    /** Adjacent paragraphs with equal keys form one border group. */
+    readonly groupKey?: string | undefined;
   } | null;
 }
 
@@ -211,7 +227,7 @@ export interface QuireParagraphModelProfile {
   /** Reads a paragraph node's direct indentation as a model-owned token. */
   readonly nodeIndentation: (node: ProseMirrorNode) => unknown;
   /** Resolves an indentation token into logical start, end and first-line insets in CSS pixels. */
-  readonly resolveIndentation: (indentation: unknown, characterPitch: number, characterGrid?: QuireCharacterGrid | null) =>
+  readonly resolveIndentation: (indentation: unknown, characterPitch: number, characterGrid?: QuireCharacterGrid | null, containerWidth?: number) =>
     { readonly start: number; readonly end: number; readonly firstLine: number };
   /** Resolves list markers keyed by paragraph position. */
   readonly listMarkers: (doc: ProseMirrorNode) => ReadonlyMap<number, QuireListMarker>;
@@ -228,8 +244,8 @@ export interface QuireParagraphModelProfile {
   readonly isCheckedTask: (textblock: ProseMirrorNode) => boolean;
   /** Resolves the document-wide style authority. */
   readonly styleContext: (doc: ProseMirrorNode) => QuireParagraphStyleContext;
-  /** Resolves effective formatting; `tableLayer` is the containing cell's style layer token. */
-  readonly resolveParagraph: (node: ProseMirrorNode, context: QuireParagraphStyleContext, tableLayer: unknown) =>
+  /** Resolves effective formatting; `tableLayer` is the containing cell's style layer token, `insideTableCell` whether it sits in a cell. */
+  readonly resolveParagraph: (node: ProseMirrorNode, context: QuireParagraphStyleContext, tableLayer: unknown, insideTableCell?: boolean) =>
     QuireParagraphFormatting;
   /** Creates cache identity for style-derived typography of one paragraph. */
   readonly styleTextSignature: (node: ProseMirrorNode, context: QuireParagraphStyleContext, tableLayer: unknown) => string;
@@ -279,8 +295,8 @@ export interface QuirePageModelProfile {
   readonly firstPageNumber: (section: QuirePageSection) => number;
   /** Formats a page number or page count with the section's number format. */
   readonly formatPageNumber: (section: QuirePageSection, value: number) => string;
-  /** @param section - Effective section, or null for unsectioned documents. @param value - Accepted integer page/count fact. @param token - Opaque source-owned formatting specification. @param doc - Canonical document for document-wide policy. @param reference - Optional physical source/target relation. @returns Formatted text, or null to retain the source cache for an unsupported context. */
-  readonly formatPaginationText?: (section: QuirePageSection | null, value: number, token: unknown, doc?: ProseMirrorNode, reference?: QuirePaginationReferenceFacts) => string | null;
+  /** @param section - Effective section, or null for unsectioned documents. @param value - Accepted integer page/count fact. @param token - Opaque source-owned formatting specification. @param doc - Canonical document for document-wide policy. @param reference - Optional physical source/target relation. @param bodyRanges - Canonical body ranges on the page. @param occurrence - Layout facts for policies that need more than the primary value. @returns Formatted text, or null to retain the source cache for an unsupported context. */
+  readonly formatPaginationText?: (section: QuirePageSection | null, value: number, token: unknown, doc?: ProseMirrorNode, reference?: QuirePaginationReferenceFacts, bodyRanges?: readonly QuireDocumentRange[], occurrence?: QuirePaginationOccurrenceFacts) => string | null;
   /** @param doc - Canonical source. @param token - Opaque source recipe. @param bodyRanges - Accepted body ranges on the physical sheet. @returns Occurrence text, or null to preserve the source result. */
   readonly formatPageSourceText?: (doc: ProseMirrorNode, token: unknown, bodyRanges: readonly QuireDocumentRange[]) => string | null;
   /** Chooses the persisted story shown in one page band, or null when the band is empty. */
@@ -289,6 +305,8 @@ export interface QuirePageModelProfile {
   readonly bandDistance: (section: QuirePageSection, band: QuirePageBand) => number | null;
   /** Decides whether a measured band pushes the body edge away from it. */
   readonly bandClampsBody: (section: QuirePageSection, band: QuirePageBand) => boolean;
+  /** @param doc - Document. @param band - Page band. @param hasStory - Whether the page shows a story there. @returns Detached container of empty blocks the band also reserves, measured but never painted, or null. */
+  readonly bandPadding?: (doc: ProseMirrorNode, band: QuirePageBand, hasStory: boolean) => ProseMirrorNode | null;
   /** Resolves the document's page fill color, or null for the surface default. */
   readonly pageFill: (doc: ProseMirrorNode) => string | null;
   /** Lists footnotes whose bodies sit at the bottom of the page or column holding their reference. */
@@ -447,13 +465,13 @@ export interface QuireDrawingPicture {
 }
 
 /** Drawing object a document model anchors in text. */
-export interface QuireDrawingObject {
+export interface QuireDrawingObject extends QuireDrawingTextFlowFrame {
   /** Stable anchor object identity. */
   readonly objectId: string;
   /** Drawing payload painted inside the object frame. */
   readonly drawing: DrawingPayload<QuireDrawingPicture>;
-  /** Text-box story identity, or null for a drawing without text. */
-  readonly storyId: string | null;
+  /** Axes on which the story can enlarge the layout frame. */
+  readonly textFrameGrowth?: DrawingTextFrameGrowth;
   /** Renderer-neutral placement of the object frame. */
   readonly placement: QuireInlineSourcePlacementDeclaration;
   /** Prepared embedded presentation, independent of document-specific content. */

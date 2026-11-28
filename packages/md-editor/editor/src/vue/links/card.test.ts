@@ -152,3 +152,24 @@ it("keeps the card through presentation-only updates without re-reading or measu
   expect(action("编辑链接")).toBeTruthy();
   expect(read).not.toHaveBeenCalled(); expect(query).not.toHaveBeenCalled(); expect(capture).not.toHaveBeenCalled();
 });
+
+it("shows a non-ASCII destination as written while copying the normalized address", async () => {
+  const writeText = vi.fn(async () => undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  const { click } = await mount("[说明](资料/使用说明.md)");
+  await click("说明");
+  await vi.waitFor(() => expect(action("复制链接")).toBeTruthy());
+  expect(document.querySelector(".md-link-context__url")?.textContent).toBe("资料/使用说明.md");
+  action("复制链接").click();
+  await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith("%E8%B5%84%E6%96%99/%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md"));
+});
+
+it("edits a non-ASCII destination as written and keeps the source on an unchanged apply", async () => {
+  const markdown = "[说明](资料/使用说明.md)", { editor, click } = await mount(markdown);
+  await click("说明");
+  await vi.waitFor(() => expect(action("编辑链接")).toBeTruthy());
+  action("编辑链接").click(); await nextTick();
+  await vi.waitFor(() => expect(document.querySelector<HTMLInputElement>("[data-md-destination]")?.value).toBe("资料/使用说明.md"));
+  [...document.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent?.trim() === "应用")!.click(); await nextTick();
+  expect(editor.getMarkdown()).toBe(markdown);
+});

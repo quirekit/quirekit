@@ -27,6 +27,7 @@ export type {
   CanvasMeasuredSourceCacheCounters
 } from "./cache";
 export {
+  createQuireTablePaintModelStore,
   layoutQuireBlockContainer,
   layoutQuireBlockDocument,
   layoutQuireSinglePageTable,
@@ -85,6 +86,7 @@ export type {
   QuireTableCellFragment,
   QuireTableHitTarget,
   QuireTableLayoutSnapshot,
+  QuireTablePaintModelStore,
   QuireTableRowFragment
 } from "./engine";
 export type {

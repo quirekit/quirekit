@@ -16,7 +16,7 @@ import type {
   QuireViewGraphSnapshot,
   QuireViewLayerTargetIndex
 } from "../view-graph";
-import type { QuireInlinePlacementGap } from "./engine/inline/placement-reference";
+import type { QuireInlinePlacementGap } from "@quirekit/layout/inline";
 import type {
   QuireSubLayoutDisplayChunkReference,
   QuireSubLayoutQueryProducts
@@ -93,10 +93,14 @@ export interface QuireLayoutPage {
   readonly range: QuireDocumentRange;
   /** Full page rectangle in canvas coordinate space. */
   readonly pageRect: QuireRect;
+  /** Physical section margin rectangle when stories constrain the body. */
+  readonly marginRect?: QuireRect | undefined;
   /** Body/content rectangle in canvas coordinate space. */
   readonly bodyRect: QuireRect;
   /** Zero-width vertical separator lines between this page's non-empty columns. */
   readonly columnSeparators?: readonly QuireRect[] | undefined;
+  /** Page borders shown on the page. */
+  readonly pageBorders?: import("@quirekit/layout/pagination").QuirePagePaintedBorders | undefined;
   /** Filled separator rules above this page's note areas. */
   readonly noteSeparators?: readonly QuireRect[] | undefined;
   /** Document ranges of the note parts shown on this page, so off-window notes still map to a page. */
@@ -225,9 +229,7 @@ export interface QuireLayoutInteractionQueryIndex {
 }
 
 /** Consumer-neutral immutable product of one layout compilation. */
-export interface QuireLayoutProductSnapshot {
-  /** Observable pagination-text admission and convergence failures. */
-  readonly paginationTextDiagnostics?: readonly import("./engine/types").QuirePaginationTextDiagnostic[] | undefined;
+export interface QuireLayoutProductSnapshot extends Pick<import("./engine/types").QuireLayoutDocument, "paginationTextDiagnostics" | "paginationTextValues"> {
   /** Accepted inline placement references, retained for exact object property editing. */
   readonly placementAnchors?: readonly import("./engine/types").QuireLayoutAnchor[] | undefined;
   /** Root layout node for the visible document. */

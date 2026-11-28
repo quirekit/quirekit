@@ -1,8 +1,9 @@
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
+import type { QuireRect } from "@quirekit/renderer";
 import type { QuireTextMeasurer } from "@quirekit/layout/text";
 import type { QuirePageModelProfile, QuirePageSection } from "../../../document-profile/types";
 import type { QuireLayoutDocument } from "../../../layout/engine/types";
-import type { QuireStorySourceLayout } from "../page-bands/source";
+import type { QuireStorySourceLayout } from "../page-bands/types";
 
 /** Measured body of one page-bottom footnote and its body reference. */
 export interface QuirePageFootnoteSourceLayout extends QuirePageNoteSourceLayout {
@@ -41,6 +42,8 @@ export interface AttachQuirePageNoteInstancesOptions<Source extends QuirePageNot
   readonly textMeasurer: QuireTextMeasurer;
   /** Page semantics supplying the separator rule and numbering. */
   readonly pageModel: QuirePageModelProfile;
+  /** Window of the projection; pages outside it keep their note facts but get no note instances. */
+  readonly clipRects?: readonly QuireRect[] | undefined;
 }
 
 /** Inputs for placing footnote bodies at the bottom of their pages or columns. */

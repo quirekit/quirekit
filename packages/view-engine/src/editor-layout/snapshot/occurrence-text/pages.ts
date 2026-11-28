@@ -2,6 +2,7 @@ import { findQuireSourceFlowPage as findPaginationTextPage } from "@quirekit/lay
 export { findQuireSourceFlowPage as findPaginationTextPage, isQuireSourcePositionInRanges as isRepeatingPaginationTextSource } from "@quirekit/layout/pagination";
 import type { QuireDocumentRange } from "@quirekit/renderer";
 import type { QuireLayoutBox } from "../../../layout/engine/types";
+import { visitQuireContributingChildBoxes } from "../../../layout/engine/child-contributors";
 import type { PaginationTextBand } from "./types";
 
 /** @param box - Complete source tree. @param bands - Full pagination bands. @returns Merged source ranges whose table headers can repeat on multiple pages. */
@@ -12,7 +13,8 @@ export function collectRepeatingPaginationTextRanges(box: QuireLayoutBox, bands:
     if (current.table && findPaginationTextPage(bands, current.rect.y) !== findPaginationTextPage(bands, current.rect.y + current.rect.height - 0.01)) {
       ranges.push(...current.table.rows.filter(row => row.isHeader).map(row => row.range));
     }
-    if ("children" in current) for (const child of current.children as readonly QuireLayoutBox[]) visit(child);
+    // Only children that can hold a table are visited; plain leaves of a wide container cannot.
+    visitQuireContributingChildBoxes(current, visit);
   }
   visit(box);
   const merged: QuireDocumentRange[] = [];

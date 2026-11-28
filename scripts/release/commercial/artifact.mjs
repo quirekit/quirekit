@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { transform } from "esbuild";
 
 const scriptFile = /\.(?:m|c)?js$/u;
@@ -112,4 +113,25 @@ export function verifyArtifact(directory, manifest, licenseHeading) {
   }
   if (readFileSync(join(directory, "package.json"), "utf8").includes("workspace:")) errors.push("workspace: protocol left in package.json");
   return errors.map((error) => `${manifest.name}: ${error}`);
+}
+
+/**
+ * Lists the raw entry names of a gzipped tarball, including the metadata entries that
+ * platform tar tools hide when listing.
+ * @param {string} path - Tarball path.
+ * @returns {string[]} Entry names in archive order.
+ */
+export function tarballEntries(path) {
+  const bytes = gunzipSync(readFileSync(path));
+  const names = [];
+  // Each entry is a 512-byte header followed by its content padded to 512 bytes.
+  for (let offset = 0; offset + 512 <= bytes.length;) {
+    const name = bytes.subarray(offset, offset + 100).toString("utf8").replace(/\0.*$/su, "");
+    if (name === "") break;
+    const prefix = bytes.subarray(offset + 345, offset + 500).toString("utf8").replace(/\0.*$/su, "");
+    const size = Number.parseInt(bytes.subarray(offset + 124, offset + 136).toString("utf8").replace(/\0.*$/su, "").trim() || "0", 8);
+    names.push(prefix === "" ? name : `${prefix}/${name}`);
+    offset += 512 + Math.ceil(size / 512) * 512;
+  }
+  return names;
 }

@@ -1,8 +1,16 @@
 {
   "name": "@quirekit/data-view-editor",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "MIT shared table and kanban authoring workspace.",
   "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
   "type": "module",
   "sideEffects": [
     "**/*.css"

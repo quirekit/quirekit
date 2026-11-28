@@ -15,6 +15,10 @@ interface Props {
 interface Slots {
   /** Rows contained by this visual and semantic group. */
   readonly default: () => unknown;
+  /** Decorative mark before the label, such as the icon of the source the rows belong to. */
+  readonly leading?: () => unknown;
+  /** Short status after the label, such as a signed-in state; it is not read as part of the label. */
+  readonly trailing?: () => unknown;
 }
 
 const { id, label, inset = false } = defineProps<Props>();
@@ -25,9 +29,14 @@ defineSlots<Slots>();
   <Menu.ItemGroup v-bind="id === undefined ? {} : { id }" class="qk-menu__group">
     <Menu.ItemGroupLabel
       v-if="label"
-      :class="['qk-menu__group-label', { 'qk-menu__group-label--inset': inset }]"
+      :class="['qk-menu__group-label', { 'qk-menu__group-label--inset': inset, 'qk-menu__group-label--slotted': $slots.leading || $slots.trailing }]"
     >
-      {{ label }}
+      <template v-if="$slots.leading || $slots.trailing">
+        <span v-if="$slots.leading" class="qk-menu__group-leading" aria-hidden="true"><slot name="leading" /></span>
+        <span class="qk-menu__group-text">{{ label }}</span>
+        <span v-if="$slots.trailing" class="qk-menu__trailing"><slot name="trailing" /></span>
+      </template>
+      <template v-else>{{ label }}</template>
     </Menu.ItemGroupLabel>
     <slot />
   </Menu.ItemGroup>

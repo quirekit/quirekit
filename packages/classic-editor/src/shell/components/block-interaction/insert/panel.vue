@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { QuireIcon, QuireInput, QuireMenuItem, QuireMenuSeparator, QuireMenuGroup, QuireToolbar, QuireToolbarAction } from "@quirekit/ui/vue";
+import { QuireIcon, QuireMenuItem, QuireMenuSeparator, QuireMenuGroup } from "@quirekit/ui/vue";
+import { EditorUIBlockInsertSearch } from "@quirekit/editor-ui/vue/block-rail";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type { ClassicEditorBlockInsertionTarget, ClassicEditorInsertItemContribution } from "@classic/types";
 import type { ClassicEditorShellModel } from "../../../types";
@@ -60,54 +61,19 @@ async function insert(value: string): Promise<void> {
     if (handled) { emit("close"); context.editor.view.focus(); }
   } finally { busy.value = false; }
 }
-/** @param event - Search navigation; editing keys remain inside the public field. */
-function navigateSearch(event: KeyboardEvent): void {
-  if (event.key === "Escape") return;
-  if (event.key === "ArrowDown" || event.key === "ArrowUp" || (event.key === "ArrowLeft" && !query.value)) {
-    (event.currentTarget as HTMLElement).closest<HTMLElement>('[role="menu"]')?.focus({ preventScroll: true });
-    return;
-  }
-  event.stopPropagation();
-}
 </script>
 
 <template>
-  <div class="qk-block-insert-search" @keydown="navigateSearch">
-    <QuireInput v-model="query" size="sm" width="100%" type="search" clearable
-      :aria-label="english ? 'Search insert content' : '搜索插入内容'" :placeholder="english ? 'Search content' : '搜索内容'">
-      <template #leading><QuireIcon name="search" /></template>
-    </QuireInput>
-  </div>
-  <QuireToolbar v-if="entries.length && !query.trim()" class="qk-block-insert-shortcuts"
-    :label="english ? 'Text and lists' : '正文与列表'" align="start" overflow="visible" preserve-focus data-block-insert-types>
-    <div class="qk-block-insert-shortcut-grid">
-      <QuireToolbarAction v-for="entry in entries" :key="entry.value" :label="entry.label" :disabled="entry.disabled ?? false"
-        v-bind="entry.icon ? {} : { text: entry.label }" @activate="insert(entry.value)">
-        <template v-if="entry.icon" #default><QuireIcon :name="entry.icon" /></template>
-      </QuireToolbarAction>
-    </div>
-  </QuireToolbar>
-  <template v-else>
-    <QuireMenuItem v-for="entry in entries" :key="entry.value" :value="entry.value" :disabled="entry.disabled ?? false" :close-on-select="false" @select="insert(entry.value)">
-      <template #leading><QuireIcon :name="entry.icon" /></template>{{ entry.label }}
-    </QuireMenuItem>
-  </template>
-  <QuireMenuSeparator v-if="entries.length && groups.length" />
-  <QuireMenuGroup v-for="group in groups" :key="group.id" :label="group.label">
-    <template v-for="item in group.items" :key="item.definition.id">
-      <Picker v-if="definition(item.definition.id)?.toolbar" :definition="definition(item.definition.id)!" :model="model"
-        :label="item.label" :color="color(definition(item.definition.id)!)" :disabled="busy || !item.canExecute" :parent-id="parentId" :portal-target="portalTarget" />
-      <QuireMenuItem v-else :value="item.definition.id" :disabled="busy || !item.canExecute" :close-on-select="false" @select="insert(item.definition.id)">
-        <template #leading><QuireIcon :name="item.definition.action.icon" :style="{ color: color(definition(item.definition.id)!) }" /></template>{{ item.label }}
-      </QuireMenuItem>
-    </template>
-  </QuireMenuGroup>
-  <p v-if="!entries.length && !groups.length" class="qk-block-insert-feedback" role="status">{{ english ? 'No matching content' : '没有匹配的内容' }}</p>
+  <EditorUIBlockInsertSearch v-model:query="query" :entries="entries" :english="english" :empty="!entries.length && !groups.length" @select="insert">
+    <QuireMenuSeparator v-if="entries.length && groups.length" />
+    <QuireMenuGroup v-for="group in groups" :key="group.id" :label="group.label">
+      <template v-for="item in group.items" :key="item.definition.id">
+        <Picker v-if="definition(item.definition.id)?.toolbar" :definition="definition(item.definition.id)!" :model="model"
+          :label="item.label" :color="color(definition(item.definition.id)!)" :disabled="busy || !item.canExecute" :parent-id="parentId" :portal-target="portalTarget" />
+        <QuireMenuItem v-else :value="item.definition.id" :disabled="busy || !item.canExecute" :close-on-select="false" @select="insert(item.definition.id)">
+          <template #leading><QuireIcon :name="item.definition.action.icon" :style="{ color: color(definition(item.definition.id)!) }" /></template>{{ item.label }}
+        </QuireMenuItem>
+      </template>
+    </QuireMenuGroup>
+  </EditorUIBlockInsertSearch>
 </template>
-
-<style>
-.qk-block-insert-search { padding: var(--qk-space-inline-tight); }
-.qk-block-insert-shortcuts { --qk-toolbar-surface: transparent; display: flex; inline-size: 100%; box-sizing: border-box; padding: var(--qk-space-inline-tight); }
-.qk-block-insert-shortcut-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--qk-space-inline-tight); justify-items: center; inline-size: 100%; }
-.qk-block-insert-feedback { margin: 0; padding: var(--qk-space-inline); color: var(--qk-color-text-secondary); font-size: var(--qk-type-helper-font-size); }
-</style>

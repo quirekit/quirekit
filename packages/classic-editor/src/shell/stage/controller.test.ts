@@ -30,11 +30,12 @@ function createStage() {
   const mountRect = { left: 0, top: 0, width: 1000 };
   const rail = { hidden: true };
   const listener = vi.fn();
+  const firstStage = vi.fn();
   const controller = createClassicEditorStageController({
     root, workspaceViewport: viewport, documentScrollContent: { style },
     canvasMount: { style: canvasStyle, getBoundingClientRect: () => mountRect },
     ruler: new EventTarget(), workspaceToolbar: Object.assign(new EventTarget(), { style }), documentSidebar: rail
-  } as unknown as ClassicEditorShellRegions, listener);
+  } as unknown as ClassicEditorShellRegions, listener, firstStage);
   const bounds = { x: 0, y: 0, width: 1000, height: 4800 };
   const pages = [0, 1600, 3200].map(y => ({ pageRect: { x: 0, y, width: 1000, height: 1400 } }));
   /** Runs only the callbacks already queued for this browser frame. */
@@ -43,12 +44,23 @@ function createStage() {
     frames.clear();
     pending.forEach(callback => callback(0));
   };
-  return { controller, root, viewport, listener, style, canvasStyle, mountRect, bounds, pages, rail, frames, flush, disconnect, resize: () => resize() };
+  return { controller, firstStage, root, viewport, listener, style, canvasStyle, mountRect, bounds, pages, rail, frames, flush, disconnect, resize: () => resize() };
 }
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Classic automatic zoom stage lifecycle", () => {
+  it("reports the first staged frame once, only after document geometry arrives", () => {
+    const { controller, firstStage, bounds, pages, flush } = createStage();
+    controller.setZoom(100, "manual"); flush();
+    expect(firstStage).not.toHaveBeenCalled();
+    controller.setDocumentLayout(bounds, pages); flush();
+    expect(firstStage).toHaveBeenCalledOnce();
+    controller.setZoom(120, "manual"); flush();
+    expect(firstStage).toHaveBeenCalledOnce();
+    controller.destroy();
+  });
+
   it("keeps deliberate rail panning when a stale overlay temporarily extends the resized scroll range", () => {
     const { controller, viewport, style, rail, bounds, pages, flush, resize } = createStage();
     const properties = new Map<string, number>();
@@ -108,6 +120,26 @@ describe("Classic automatic zoom stage lifecycle", () => {
     viewport.clientWidth = 938;
     resize(); flush();
     expect(viewport.scrollLeft).toBe(viewport.scrollWidth - viewport.clientWidth);
+    controller.destroy();
+  });
+
+  it("moves the paper toward the start when a fitting review rail would otherwise overflow", () => {
+    const { controller, viewport, style, rail, bounds, pages, flush, resize } = createStage();
+    const properties = new Map<string, number>();
+    style.setProperty.mockImplementation((name: string, value: string) => { properties.set(name, parseFloat(value)); });
+    /** @returns Stage start, stage width and rail width committed by the last frame. */
+    const read = () => ["--qk-classic-stage-start", "--qk-classic-stage-width", "--qk-classic-right-sidebar-width"].map(name => properties.get(name));
+    viewport.clientWidth = 1400;
+    controller.setDocumentLayout(bounds, pages); flush();
+    expect(read().slice(0, 2)).toEqual([152, 1096]);
+    rail.hidden = false;
+    controller.schedule(); flush();
+    // 1000px paper, 340px rail: the stage keeps 30px gutters and ends where the rail begins.
+    expect(read()).toEqual([0, 1060, 340]);
+    expect(viewport.scrollLeft).toBe(0);
+    viewport.clientWidth = 2000;
+    resize(); flush();
+    expect(read()).toEqual([452, 1096, 340]);
     controller.destroy();
   });
 

@@ -1,10 +1,10 @@
 import { requireOFDPackageXmlEntry } from "./entries";
 import { requireOFDPackageLocation } from "./locations";
-import { collectOFDImageReferences } from "./resources";
+import { collectOFDFontReferences, collectOFDImageReferences } from "./resources";
 import type { OFDPackageVerificationIssue } from "./types";
 import {
   getOFDPackageXmlAttribute,
-  getOFDPackageXmlText,
+  getOFDPackageXmlTexts,
   isOFDPackageXmlRecord,
   requireOFDPackageXmlRoot,
   type OFDPackageXmlEntry
@@ -15,6 +15,7 @@ import {
  *
  * @param path - Page content XML path.
  * @param xmlEntries - Parsed XML entries.
+ * @param entries - Complete uncompressed archive entries.
  * @param fontIds - Declared public font resource IDs.
  * @param imageIds - Declared document multimedia resource IDs.
  * @param compositeIds - Declared composite graphic-unit resource IDs.
@@ -31,23 +32,49 @@ export function verifyOFDPageObjectReferences(
 ): void {
   const entry = requireOFDPackageXmlEntry(path, xmlEntries, issues);
   const page = entry && requireOFDPackageXmlRoot(entry, "Page", issues);
-  if (!entry || !page) return;
-  const resolvedImageIds = new Set(imageIds);
-  const pageRes = getOFDPackageXmlText(page.PageRes);
-  if (pageRes) {
-    const pageResPath = requireOFDPackageLocation(entry.path, pageRes, entries, issues, "PageRes");
-    if (pageResPath) {
-      collectOFDImageReferences(
-        pageResPath,
-        xmlEntries,
-        entries,
-        resolvedImageIds,
-        new Set(),
-        issues
-      );
-    }
+
+  if (!entry || !page) {
+    return;
   }
-  verifyOFDGraphicObjectReferences(path, page, fontIds, resolvedImageIds, compositeIds, issues);
+
+  const resolvedImageIds = new Set(imageIds);
+  const resolvedFontIds = new Set(fontIds);
+  const resolvedCompositeIds = new Set(compositeIds);
+  const paths = getOFDPackageXmlTexts(page.PageRes).flatMap(location => {
+    const resource = requireOFDPackageLocation(entry.path, location, entries, issues, "PageRes");
+    return resource ? [resource] : [];
+  });
+
+  for (const resource of paths) {
+    collectOFDFontReferences(resource, xmlEntries, entries, resolvedFontIds, issues);
+    collectOFDImageReferences(
+      resource,
+      xmlEntries,
+      entries,
+      resolvedImageIds,
+      resolvedCompositeIds,
+      issues
+    );
+  }
+  for (const resource of paths) {
+    verifyOFDCompositeResourceObjectReferences(
+      resource,
+      xmlEntries,
+      resolvedFontIds,
+      resolvedImageIds,
+      resolvedCompositeIds,
+      issues
+    );
+  }
+
+  verifyOFDGraphicObjectReferences(
+    path,
+    page,
+    resolvedFontIds,
+    resolvedImageIds,
+    resolvedCompositeIds,
+    issues
+  );
 }
 
 /**
@@ -70,7 +97,11 @@ export function verifyOFDCompositeResourceObjectReferences(
 ): void {
   const entry = requireOFDPackageXmlEntry(path, xmlEntries, issues);
   const resource = entry && requireOFDPackageXmlRoot(entry, "Res", issues);
-  if (!entry || !resource) return;
+
+  if (!entry || !resource) {
+    return;
+  }
+
   verifyOFDGraphicObjectReferences(path, resource, fontIds, imageIds, compositeIds, issues);
 }
 
@@ -92,7 +123,7 @@ function verifyOFDGraphicObjectReferences(
   compositeIds: ReadonlySet<string>,
   issues: OFDPackageVerificationIssue[]
 ): void {
-  visitElements(root, "TextObject", (object) => {
+  visitElements(root, "TextObject", object => {
     const font = getOFDPackageXmlAttribute(object, "Font");
     if (!font || !fontIds.has(font)) {
       issues.push({
@@ -103,7 +134,7 @@ function verifyOFDGraphicObjectReferences(
       });
     }
   });
-  visitElements(root, "ImageObject", (object) => {
+  visitElements(root, "ImageObject", object => {
     const resourceId = getOFDPackageXmlAttribute(object, "ResourceID");
     if (!resourceId || !imageIds.has(resourceId)) {
       issues.push({
@@ -114,7 +145,7 @@ function verifyOFDGraphicObjectReferences(
       });
     }
   });
-  visitElements(root, "CompositeObject", (object) => {
+  visitElements(root, "CompositeObject", object => {
     const resourceId = getOFDPackageXmlAttribute(object, "ResourceID");
     if (!resourceId || !compositeIds.has(resourceId)) {
       issues.push({
@@ -140,13 +171,23 @@ function visitElements(
   visit: (element: Record<string, unknown>) => void
 ): void {
   if (Array.isArray(value)) {
-    for (const child of value) visitElements(child, name, visit);
+    for (const child of value) {
+      visitElements(child, name, visit);
+    }
     return;
   }
-  if (!isOFDPackageXmlRecord(value)) return;
-  const matching = value[name];
-  for (const element of Array.isArray(matching) ? matching : [matching]) {
-    if (isOFDPackageXmlRecord(element)) visit(element);
+  if (!isOFDPackageXmlRecord(value)) {
+    return;
   }
-  for (const child of Object.values(value)) visitElements(child, name, visit);
+
+  const matching = value[name];
+
+  for (const element of Array.isArray(matching) ? matching : [matching]) {
+    if (isOFDPackageXmlRecord(element)) {
+      visit(element);
+    }
+  }
+  for (const child of Object.values(value)) {
+    visitElements(child, name, visit);
+  }
 }

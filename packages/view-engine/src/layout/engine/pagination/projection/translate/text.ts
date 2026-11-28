@@ -10,6 +10,7 @@ import {
 } from "@quirekit/layout/text";
 import type { QuireLayoutTranslation } from "../types";
 import { translateQuireRect } from "./rect";
+import { holdQuireProjection, type QuireHeldProjection } from "../cache/held-result";
 
 /** Cached page-projected text fragment for one source fragment object. */
 interface QuireProjectedTextFragmentCacheEntry {
@@ -17,8 +18,8 @@ interface QuireProjectedTextFragmentCacheEntry {
   readonly dx: number;
   /** Vertical page projection offset. */
   readonly dy: number;
-  /** Text fragment translated for the offset pair. */
-  readonly fragment: QuireTextFragment;
+  /** Text fragment translated for the offset pair, held while a frame references it. */
+  readonly fragment: QuireHeldProjection<QuireTextFragment>;
 }
 
 /** Cached translated fragment array for one source fragment array object. */
@@ -27,8 +28,8 @@ interface QuireProjectedTextFragmentArrayCacheEntry {
   readonly dx: number;
   /** Vertical page projection offset. */
   readonly dy: number;
-  /** Fragment array translated for the offset pair. */
-  readonly fragments: readonly QuireTextFragment[];
+  /** Fragment array translated for the offset pair, held while a frame references it. */
+  readonly fragments: QuireHeldProjection<readonly QuireTextFragment[]>;
 }
 
 /** Last page projection array result keyed by source fragment array identity. */
@@ -55,12 +56,11 @@ export function translateQuireTextFragments(
   }
 
   const entry = projectedTextFragmentArrayStore.get(fragments);
-  if (
-    entry !== undefined &&
-    entry.dx === projection.dx &&
-    entry.dy === projection.dy
-  ) {
-    return entry.fragments;
+  const reused = entry !== undefined && entry.dx === projection.dx && entry.dy === projection.dy
+    ? entry.fragments.deref()
+    : undefined;
+  if (reused !== undefined) {
+    return reused;
   }
 
   const translated: QuireTextFragment[] = [];
@@ -69,15 +69,16 @@ export function translateQuireTextFragments(
     translated.push(translateQuireTextFragment(fragments[index]!, projection));
   }
 
+  const result = readQuireTextFragmentFlowOrderMetadata(fragments)?.sortedByLineTop === true
+    ? markQuireTextFragmentsSortedByLineTop(translated)
+    : translated;
   projectedTextFragmentArrayStore.set(fragments, {
     dx: projection.dx,
     dy: projection.dy,
-    fragments: translated
+    fragments: holdQuireProjection(result)
   });
 
-  return readQuireTextFragmentFlowOrderMetadata(fragments)?.sortedByLineTop === true
-    ? markQuireTextFragmentsSortedByLineTop(translated)
-    : translated;
+  return result;
 }
 
 /**
@@ -96,12 +97,11 @@ export function translateQuireTextFragment(
   }
 
   const entry = projectedTextFragmentStore.get(fragment);
-  if (
-    entry !== undefined &&
-    entry.dx === projection.dx &&
-    entry.dy === projection.dy
-  ) {
-    return entry.fragment;
+  const reused = entry !== undefined && entry.dx === projection.dx && entry.dy === projection.dy
+    ? entry.fragment.deref()
+    : undefined;
+  if (reused !== undefined) {
+    return reused;
   }
 
   const translated = cloneQuireTextFragmentWithLazyCaretStops({
@@ -116,7 +116,7 @@ export function translateQuireTextFragment(
   projectedTextFragmentStore.set(fragment, {
     dx: projection.dx,
     dy: projection.dy,
-    fragment: translated
+    fragment: holdQuireProjection(translated)
   });
 
   return translated;
@@ -139,13 +139,14 @@ function attachProjectedTextFragmentSource(
   const projectedRetainedSource = retainedSource === undefined
     ? undefined
     : projectedTextFragmentStore.get(retainedSource);
-
-  if (
-    projectedRetainedSource !== undefined &&
+  const projectedRetained = projectedRetainedSource !== undefined &&
     projectedRetainedSource.dx === projection.dx &&
     projectedRetainedSource.dy === projection.dy
-  ) {
-    attachQuireTextFragmentSource(translated, projectedRetainedSource.fragment);
+    ? projectedRetainedSource.fragment.deref()
+    : undefined;
+
+  if (projectedRetained !== undefined) {
+    attachQuireTextFragmentSource(translated, projectedRetained);
     return;
   }
 

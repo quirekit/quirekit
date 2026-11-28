@@ -238,6 +238,10 @@ export interface LitAstDocumentProtection {
 
 /** Model-independent document settings preserved by LitAST. */
 export interface LitAstDocumentSettings {
+  /** Whether ordinary spaces at a line end participate in wrapping. */
+  readonly wrapTrailSpaces?: boolean | undefined;
+  /** Explicit document character-spacing mode used for East Asian text. */
+  readonly characterSpacingControl?: "doNotCompress" | "compressPunctuation" | "compressPunctuationAndJapaneseKana" | undefined;
   /** Whether justified soft-break lines retain natural spacing. */
   readonly doNotExpandShiftReturn?: boolean | undefined;
   /** Whether subsequent document edits should be recorded as revisions. */
@@ -360,9 +364,35 @@ export interface LitAstImagePictureTransform {
   readonly lockAspectRatio: boolean;
 }
 
-/** Semantic external click hyperlink carried by one Picture. */
+/** Solid or absent paint of a Picture fill or line. */
+export interface LitAstImagePaint {
+  /** Whether the paint is absent or one solid color. */
+  readonly kind: "none" | "solid";
+  /** `#RRGGBB` color, or null when absent. */
+  readonly color: string | null;
+  /** Opacity from zero through one. */
+  readonly opacity: number;
+}
+
+/** Line drawn around a Picture, entirely outside its frame in Word. */
+export interface LitAstImageOutline extends LitAstImagePaint {
+  /** Line width in CSS pixels. */
+  readonly width: number;
+  /** Dash preset. */
+  readonly dash: "solid" | "dash" | "dot" | "dash-dot";
+}
+
+/** Picture fill behind the image and line around it, from `pic:spPr`. */
+export interface LitAstImagePictureAppearance {
+  /** Fill painted behind the image within its frame. */
+  readonly fill: LitAstImagePaint;
+  /** Line painted around the frame. */
+  readonly stroke: LitAstImageOutline;
+}
+
+/** Semantic click hyperlink carried by one Picture. */
 export interface LitAstImageClickHyperlink {
-  /** Canonical external HTTP or HTTPS target. */
+  /** HTTP(S) URL or local bookmark with its leading hash. */
   readonly href: string;
   /** Optional user-visible hover tooltip. */
   readonly tooltip: string | null;
@@ -379,6 +409,8 @@ export interface LitAstImageAttrs {
   readonly sourceCrop?: LitAstImageSourceCrop | null | undefined;
   /** Complete Picture transform, null for malformed source evidence, or absent in compatible runtimes. */
   readonly pictureTransform?: LitAstImagePictureTransform | null | undefined;
+  /** Picture fill and line; absent for a frameless Picture. */
+  readonly pictureAppearance?: LitAstImagePictureAppearance | undefined;
   /** Reconciled Picture click hyperlink, null for conflicting source evidence. */
   readonly clickHyperlink?: LitAstImageClickHyperlink | null | undefined;
   /** Semantic anchored movement; fixed placement requires two page-relative positions. */

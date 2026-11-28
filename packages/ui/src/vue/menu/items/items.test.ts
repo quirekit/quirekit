@@ -3,6 +3,8 @@ import { createApp, h, nextTick, ref } from "vue";
 import { LocaleProvider } from "@ark-ui/vue/locale";
 import { expect, it } from "vitest";
 import Menu from "../menu.vue";
+import Group from "../menu-group.vue";
+import Item from "../menu-item.vue";
 import Items from "./items.vue";
 
 it.each(["en-US", "ar-AE"])("keeps option icons separate from one trailing check in %s", async locale => {
@@ -105,5 +107,32 @@ it("accepts live root items, forwards one action, and applies disabled updates",
     await nextTick();
     host.querySelector('[data-value="copy"]')!.dispatchEvent(new CustomEvent("menu:select", { bubbles: true }));
     expect(selected).toEqual(["copy"]);
+  } finally { app.unmount(); host.remove(); }
+});
+
+it("lays out a group label with a leading mark and a trailing status", async () => {
+  const host = document.createElement("div"); document.body.append(host);
+  const app = createApp({ render: () => h(Menu, { defaultOpen: true, portalled: false }, {
+    trigger: () => h("button", "Source"),
+    default: () => [
+      h(Group, { label: "Claude" }, {
+        leading: () => h("span", { class: "mark" }, "C"),
+        trailing: () => "Signed in",
+        default: () => h(Item, { value: "sonnet" }, () => "Sonnet")
+      }),
+      h(Group, { label: "Plain" }, { default: () => h(Item, { value: "other" }, () => "Other") })
+    ]
+  }) });
+  try {
+    app.mount(host);
+    await nextTick();
+    const [rich, plain] = [...host.querySelectorAll(".qk-menu__group-label")];
+    expect(rich?.classList.contains("qk-menu__group-label--slotted")).toBe(true);
+    expect(rich?.querySelector(".qk-menu__group-leading")?.getAttribute("aria-hidden")).toBe("true");
+    expect(rich?.querySelector(".qk-menu__group-text")?.textContent).toBe("Claude");
+    expect(rich?.querySelector(".qk-menu__trailing")?.textContent).toBe("Signed in");
+    expect(plain?.classList.contains("qk-menu__group-label--slotted")).toBe(false);
+    expect(plain?.textContent?.trim()).toBe("Plain");
+    expect(plain?.children.length).toBe(0);
   } finally { app.unmount(); host.remove(); }
 });

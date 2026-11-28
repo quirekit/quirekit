@@ -8,7 +8,7 @@ import {
   clipQuireRectToSourceFlowClip,
   intersectQuireSourceFlowClips,
   type QuireSourceFlowClip
-} from "../source-flow";
+} from "@quirekit/layout/pagination";
 import { summarizeQuireTableCellSourceFlowSlice } from "../table/cell-content";
 import { createQuireSplitTablePartId } from "../table/part-ids";
 import type { QuirePageBodyProjection } from "../types";

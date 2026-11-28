@@ -104,6 +104,7 @@ export class SvgPageStackPresentation extends MountedPageStackPresentation<SvgPa
         this.lifecycle.markPainted(realizedFrames);
       },
       onVisiblePagesChange: (visiblePageIndices) => {
+        options.onMountedPagesChange?.(visiblePageIndices);
         options.runtime?.onVisiblePagesChange?.(visiblePageIndices);
       }
     });

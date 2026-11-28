@@ -5,9 +5,9 @@ import type { QuirePathSegment } from "@quirekit/renderer";
  * Converts fontkit path commands into renderer path segments.
  *
  * @param commands - Fontkit path commands in font units.
- * @param scale - Font-unit to CSS-pixel scale.
+ * @param scale - Font-unit to target-unit scale; use one to preserve font units.
  * @param flipY - Whether to invert y coordinates for Canvas baselines.
- * @returns Renderer path segments in glyph-local CSS pixels.
+ * @returns Renderer path segments in glyph-local target units.
  */
 export function convertFontKitPathCommands(
   commands: readonly PathCommand[],
@@ -31,7 +31,7 @@ export function convertFontKitPathCommands(
  * Converts one fontkit path command into a renderer path segment.
  *
  * @param command - Fontkit path command in font units.
- * @param scale - Font-unit to CSS-pixel scale.
+ * @param scale - Font-unit to target-unit scale.
  * @param flipY - Whether to invert y coordinates for Canvas baselines.
  * @returns Renderer path segment, or null when the command is malformed.
  */
@@ -78,7 +78,7 @@ function convertFontKitPathCommand(
  *
  * @param args - Fontkit command arguments.
  * @param offset - Argument offset where the x/y pair starts.
- * @param scale - Font-unit to CSS-pixel scale.
+ * @param scale - Font-unit to target-unit scale.
  * @param flipY - Whether to invert y coordinates for Canvas baselines.
  * @returns Converted point, or null when the pair is missing.
  */
@@ -97,13 +97,13 @@ function readPathPoint(
 }
 
 /**
- * Converts one font-unit point into glyph-local CSS pixels.
+ * Converts one font-unit point into glyph-local target units.
  *
  * @param x - Font-unit x coordinate.
  * @param y - Font-unit y coordinate.
- * @param scale - Font-unit to CSS-pixel scale.
+ * @param scale - Font-unit to target-unit scale.
  * @param flipY - Whether to invert y coordinates for Canvas baselines.
- * @returns Renderer point in glyph-local CSS pixels.
+ * @returns Renderer point in glyph-local target units.
  */
 function toPathPoint(
   x: number,

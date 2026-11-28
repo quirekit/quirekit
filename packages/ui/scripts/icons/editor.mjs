@@ -18,7 +18,7 @@ export const editorIconGroups = [
     ["type", "type"], ["heading", "heading-1"],
     ["heading2", "heading-2"], ["heading3", "heading-3"],
     ["heading4", "heading-4"], ["heading5", "heading-5"],
-    ["heading6", "heading-6"], ["textQuote", "text-quote"],
+    ["heading6", "heading-6"], ["documentOutline", "custom"], ["textQuote", "text-quote"],
     ["textSearch", "text-search"], ["spellCheck", "spell-check"],
     ["spellCheck2", "spell-check-2"],
   ] },

@@ -82,7 +82,8 @@ interface QuireTextblockTailWindowReuseResult {
 
 /** Request for trying to reuse a previous textblock local-shape entry. */
 export interface QuireTextblockTailReuseRequest extends Pick<ShapeTextblockFragmentsRequest,
-  "id" | "metrics" | "baseDirection" | "contentStart" | "options" | "avoidPunctuationBreaks" | "autoSpacing"> {
+  "id" | "metrics" | "baseDirection" | "contentStart" | "options" | "avoidPunctuationBreaks" | "autoSpacing" | "lineFit"
+  | "fontLineExtents"> {
   /** Previous retained simple textblock shape. */
   readonly previous: CanvasTextblockTailShapeCacheEntry;
   /** Current single inline run collected from the textblock. */

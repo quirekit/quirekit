@@ -1,7 +1,4 @@
-import type {
-  OFDDocumentSnapshot,
-  OFDPageBlockChildSnapshot
-} from "../document/state";
+import type { OFDDocumentSnapshot, OFDPageBlockChildSnapshot } from "../document/state";
 import type { OFDValidationIssue } from "../document/types";
 import { isOFDPositiveFinite } from "./numbers";
 
@@ -16,31 +13,48 @@ export function validateOFDCompositeGraphicUnits(
   issues: OFDValidationIssue[]
 ): void {
   for (const unit of snapshot.compositeGraphicUnits) {
-    if (!isOFDPositiveFinite(unit.options.width)
-      || !isOFDPositiveFinite(unit.options.height)) {
+    if (!isOFDPositiveFinite(unit.options.width) || !isOFDPositiveFinite(unit.options.height)) {
       issues.push({
         code: "invalid-geometry",
         message: "OFD CompositeGraphicUnit has invalid Width or Height."
       });
     }
+
     const thumbnail = unit.options.thumbnail;
-    if (thumbnail && (thumbnail.documentIdentity !== snapshot.documentIdentity
-      || !snapshot.images.includes(thumbnail))) {
+
+    if (
+      thumbnail &&
+      (thumbnail.documentIdentity !== snapshot.documentIdentity ||
+        !snapshot.images.includes(thumbnail))
+    ) {
       issues.push({
         code: "foreign-resource",
         message: "OFD CompositeGraphicUnit references a foreign thumbnail image."
       });
     }
-    validateOFDCompositeReferences(snapshot, unit.layers.flatMap((layer) => layer.objects), issues);
+
+    validateOFDCompositeReferences(
+      snapshot,
+      unit.layers.flatMap(layer => layer.objects),
+      issues
+    );
   }
   for (const page of snapshot.pages) {
-    validateOFDCompositeReferences(snapshot, page.layers.flatMap((layer) => layer.objects), issues);
+    validateOFDCompositeReferences(
+      snapshot,
+      page.layers.flatMap(layer => layer.objects),
+      issues
+    );
     for (const annotation of page.annotations) {
       validateOFDCompositeReferences(snapshot, annotation.appearance.children, issues);
     }
   }
   for (const template of snapshot.templates) {
-    validateOFDCompositeReferences(snapshot, template.layers.flatMap((layer) => layer.objects), issues);
+    validateOFDCompositeReferences(
+      snapshot,
+      template.layers.flatMap(layer => layer.objects),
+      issues
+    );
   }
 }
 
@@ -61,9 +75,11 @@ function validateOFDCompositeReferences(
       validateOFDCompositeReferences(snapshot, child.children, issues);
       continue;
     }
-    if (child.type === "composite" && (child.composite.documentIdentity
-      !== snapshot.documentIdentity
-      || !snapshot.compositeGraphicUnits.some((unit) => unit.source === child.composite))) {
+    if (
+      child.type === "composite" &&
+      (child.composite.documentIdentity !== snapshot.documentIdentity ||
+        !snapshot.compositeGraphicUnits.some(unit => unit.source === child.composite))
+    ) {
       issues.push({
         code: "foreign-resource",
         message: "OFD graphic references a foreign CompositeGraphicUnit."

@@ -19,6 +19,7 @@ function coreOperations() {
   return [
     Type.Object({
       op: Type.Literal("replace"), block: blockId,
+      through: Type.Optional(Type.String({ pattern: "^b[0-9]+$", description: "Last block of a range at the same level: replaces block through this block, with everything between and inside them." })),
       text: Type.String({ description: "Markdown replacing the block's source; may hold several blocks." })
     }, { additionalProperties: false }),
     Type.Object({

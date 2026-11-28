@@ -79,3 +79,17 @@ it("an open mobile overflow retains a custom draft and its shell through a mode 
   expect(document.querySelector('[aria-label="Note draft"]')).toBe(input); expect(input.value).toBe("Unsaved draft");
   expect(input.closest('.qk-drawer__content')).not.toBeNull(); expect(document.activeElement).toBe(input);
 });
+
+it("leaves desktop-only entries out of mobile items and rows and restores them on desktop", async () => {
+  const mode = ref("mobile" as "mobile" | "desktop");
+  const settings = { value: "settings", label: "Settings", mobile: false };
+  const host = mount(() => h("div", [
+    h(Toolbar, { label: "Items", mode: mode.value, overflow: "visible", items: [{ value: "bold", label: "Bold" }, { value: "group", label: "Group", kind: "group", children: [{ value: "italic", label: "Italic" }, settings] }] }),
+    h(Toolbar, { label: "Rows", mode: mode.value, rows: [{ value: "row", label: "Row", items: [{ value: "center", label: "Center" }, settings] }] })
+  ]));
+  await nextTick();
+  const labels = () => [...host.querySelectorAll("[data-qk-toolbar-item]")].map(button => button.getAttribute("aria-label"));
+  expect(labels()).toEqual(["Bold", "Italic", "Center"]);
+  mode.value = "desktop"; await nextTick();
+  expect(labels()).toEqual(["Bold", "Italic", "Settings", "Center", "Settings"]);
+});

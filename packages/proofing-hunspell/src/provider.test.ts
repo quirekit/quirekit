@@ -34,6 +34,16 @@ describe("Hunspell provider", () => {
     expect(suggestions).toContain("the");
   });
 
+  it("keeps the title-cased common correction inside a bounded suggestion list", async () => {
+    const provider = createHunspellProofingProvider({ dictionaries: { "en-US": loadEnUs } });
+    const suggestions = await provider.suggest!({ text: "Teh", language: "en-US", kind: "spelling", maxSuggestions: 3, signal });
+    expect(suggestions).toContain("The");
+    expect(suggestions.every(word => word[0] === word[0]!.toUpperCase())).toBe(true);
+    const engine = createHunspellWordEngine({ dictionaries: { "en-US": loadEnUs } });
+    expect((await engine.suggest("iPhonee", "en-US", signal))[0]).toBe("iPhone");
+    engine.dispose?.();
+  });
+
   it("resolves regional tags to their primary dictionary through explicit or primary-tag fallbacks", () => {
     const engine = createHunspellWordEngine({ dictionaries: { en: loadEnUs }, fallbacks: { "en-AU": "en" } });
 

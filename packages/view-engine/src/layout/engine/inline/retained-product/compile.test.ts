@@ -83,6 +83,13 @@ describe("inline retained product compiler", () => {
     expect(targets.some(target => containsQuireTargetPoint(target.rect, target.hitArea, { x: 145, y: 224 }))).toBe(false);
     expect(targets.some(target => containsQuireTargetPoint(target.rect, target.hitArea, { x: 172, y: 263 }))).toBe(false);
   });
+  it("carries the owner's semantic role on the object hit", () => {
+    const capability = createCapability();
+    const result = compileQuireInlineRetainedProducts([createAnchor()], [{ ...capability,
+      presentation: { ...capability.presentation, semanticRole: "text" } }]);
+    const hit = result.products.hitTargets[0]!.interactionHit;
+    expect(hit?.kind === "object" ? hit.role : undefined).toBe("text");
+  });
   it("compiles one source occurrence into complete renderer-neutral products", () => {
     const result = compileQuireInlineRetainedProducts(
       [createAnchor()],

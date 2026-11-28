@@ -12,7 +12,7 @@ import type { QuireEditorViewStatus } from "../types";
 export interface ResolveMountedPointerCursorOptions {
   /** CSS cursor declared by the view target under the pointer, when any. */
   readonly targetCursor?: string | undefined;
-  /** Whether the accepted hit belongs to an object rather than its underlying caret. */
+  /** Whether the accepted hit belongs to a movable object rather than its underlying caret or a text-like object. */
   readonly overObject?: boolean | undefined;
   /** Whether the pointer maps to editable document content. */
   readonly overContent: boolean;

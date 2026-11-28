@@ -3,6 +3,7 @@ import { EditorView, ViewPlugin, type ViewUpdate } from "@quirekit/cm-view";
 import { boundaryInputCorrection } from "./changes";
 import { boundaryNavigation } from "./navigation";
 import { composedTextPlacement } from "./composition";
+import { deferredMarkInput } from "../../commands/formatting/deferred";
 import { pendingMarkCleanup } from "../../commands/formatting/pending";
 import { editingBoundaryRules } from "./registry";
 import { editingSelection } from "./selection";
@@ -58,7 +59,7 @@ const restore = ViewPlugin.fromClass(class {
 });
 
 /** Shared instance identity prevents one input pipeline per feature/provider. */
-export const editingBoundaryRuntime = [Prec.highest(EditorState.transactionFilter.of(filter)), Prec.high(nativeReplacement), boundaryNavigation, restore, composedTextPlacement, pendingMarkCleanup];
+export const editingBoundaryRuntime = [Prec.highest(EditorState.transactionFilter.of(filter)), Prec.high(nativeReplacement), boundaryNavigation, restore, composedTextPlacement, pendingMarkCleanup, deferredMarkInput];
 
 /** @param rules - Feature-owned syntax contracts, highest precedence first. @returns Shared navigation, input protection and endpoint recovery; duplicate installations reuse one runtime. */
 export function editingBoundaries(rules: readonly EditingBoundaryRule[]): Extension {

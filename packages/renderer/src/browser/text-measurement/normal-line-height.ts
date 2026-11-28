@@ -94,6 +94,24 @@ export function measureBrowserNormalLineHeight(
 }
 
 /**
+ * Lists the glyph samples that measuring the given text probes for normal line heights.
+ *
+ * Hosts that preload web fonts before layout add these characters, so the probes do not
+ * start further face downloads after the faces for the text itself are ready.
+ *
+ * @param text - Text a document will measure.
+ * @returns Distinct samples, one per script present in the text.
+ */
+export function readQuireNormalLineHeightSamples(text: string): string {
+  let samples = "";
+  if (/\p{Script=Han}/u.test(text)) samples += hanLineHeightSample;
+  if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)) samples += kanaLineHeightSample;
+  if (/\p{Script=Hangul}/u.test(text)) samples += hangulLineHeightSample;
+  if (/[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text)) samples += normalLineHeightSample;
+  return samples;
+}
+
+/**
  * Selects one bounded script sample for the browser-normal line-height cache.
  *
  * The same CSS stack can resolve Latin and East Asian glyphs to different

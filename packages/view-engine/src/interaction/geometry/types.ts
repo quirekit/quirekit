@@ -261,6 +261,8 @@ export interface QuireInteractionCaretAtPositionResult
   readonly position: QuireDocumentPosition;
   /** Caret rectangle in document coordinates. */
   readonly rect: QuireRect;
+  /** Glyph color of the text the caret sits in, when that text sets one. */
+  readonly textColor?: string | undefined;
 }
 
 /** Options used to resolve selection rectangles from interaction geometry. */

@@ -6,6 +6,15 @@ export interface OFDFontSubsetOptions {
   readonly preserveHinting?: boolean;
   /** Whether kerning/layout data should be preserved; defaults to false. */
   readonly preserveKerning?: boolean;
+  /** Whether to preserve all original naming records, including notices. */
+  readonly preserveNames?: boolean;
+  /** Glyph IDs that must remain, such as those text objects address through glyph transforms. */
+  readonly glyphIds?: Iterable<number>;
+  /**
+   * Whether glyph IDs keep their source numbering, so content addressing glyphs by ID stays valid; dropped glyphs
+   * become empty. Defaults to false, which renumbers the kept glyphs densely.
+   */
+  readonly retainGlyphIds?: boolean;
 }
 
 /** Standalone sfnt outline flavor accepted by OFD embedding. */

@@ -35,9 +35,8 @@ export function hitTestQuireLayerTargetsAtPoint(
 
     targetChain.push(decision);
 
-    if (decision.decision === "pass-through") {
-      continue;
-    }
+    if (decision.decision === "pass-through"
+      || (candidate.layer.plane === "drawing-behind-content" && options.isTextAtPoint?.() === true)) continue;
 
     return {
       hit: mapQuireLayerTargetCandidateToHit(

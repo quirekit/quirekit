@@ -41,7 +41,8 @@ function selected(record: Record<string, unknown> | undefined): unknown {
 
 it("does not update stable switches on context refresh and keeps language/backend actions live", async () => {
   const update = vi.fn();
-  const model = shallowReactive({ locale: "en", backend: "canvas", theme: createTheme(),
+  const switchBackend = vi.fn();
+  const model = shallowReactive({ locale: "en", backend: "canvas", theme: createTheme(), switchBackend,
     context: { locale: "en", backend: "canvas", instance: { update } }
   } as unknown as ClassicEditorShellModel);
   const host = document.createElement("div");
@@ -64,11 +65,10 @@ it("does not update stable switches on context refresh and keeps language/backen
   await nextTick();
   expect(selected(locale.at(-1))).toBe("zh-CN");
   expect(locale.at(-1)?.lang).toBe("zh-CN");
-  const latestUpdate = vi.fn();
-  model.context = { ...model.context!, instance: Object.assign({}, model.context!.instance, { update: latestUpdate }) };
-  await nextTick();
+  (backend[0]?.onSelect as (value: string) => void)("svg");
+  expect(switchBackend).not.toHaveBeenCalled();
   (backend[0]?.onSelect as (value: string) => void)("canvas");
-  expect(latestUpdate).toHaveBeenCalledWith({ view: { backend: "canvas" } });
+  expect(switchBackend).toHaveBeenCalledWith("canvas");
   expect(update).not.toHaveBeenCalled();
   expect(host.querySelector('button[aria-label="Rendering backend: Canvas"], button[aria-label^="渲染"]')).not.toBeNull();
 });

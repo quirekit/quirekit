@@ -17,6 +17,8 @@ const { message } = useClassicEditorShellContributions(toRef(props, "model"));
 const documentName = computed(() => (
   props.model.context?.instance.documentName ?? message("untitledDocument")
 ));
+// The name stays read-only until an instance is mounted; read as a value, not from the context object.
+const unmounted = computed(() => props.model.context === undefined);
 const draftName = ref(documentName.value);
 
 watch(documentName, name => { draftName.value = name; });
@@ -42,7 +44,7 @@ function commitDocumentName(details: QuireKitEditableValueDetails): void {
         :label="message('documentName')"
         hide-label
         :placeholder="message('untitledDocument')"
-        :read-only="model.context === undefined"
+        :read-only="unmounted"
         :controls="false"
         activation-mode="click"
         submit-mode="both"

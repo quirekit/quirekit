@@ -38,6 +38,7 @@ export * from "./toolbar";
 export * from "./tree-view";
 export * from "./toast";
 export * from "./editable";
+export * from "./edit-bar";
 export * from "./clipboard";
 export * from "./empty-state";
 export * from "./listbox";

@@ -26,7 +26,9 @@ export function createQuireDrawingTextContentRootResolver(
   const rootsByOccurrence = new Map<string, QuireLayoutNode[]>();
 
   for (const root of roots) {
-    const key = createDrawingTextRootOccurrenceKey(root);
+    const region = root.layoutOwner?.region;
+    if (region?.kind !== "drawing-text") continue;
+    const key = createOccurrenceKey(region.rootId.value, "root:word-drawing-text:", region.visualInstanceId);
     if (key === null) {
       continue;
     }
@@ -39,65 +41,23 @@ export function createQuireDrawingTextContentRootResolver(
   }
 
   return (contribution) => {
-    const key = createContributionOccurrenceKey(contribution);
-    if (key === null) {
-      return undefined;
-    }
-    return rootsByOccurrence.get(key)?.shift();
+    const region = contribution.owner.region;
+    if (region.kind !== "floating-object") return undefined;
+    const key = createOccurrenceKey(region.regionId.value, "region:anchored-object:", region.visualInstanceId);
+    return key === null ? undefined : rootsByOccurrence.get(key)?.shift();
   };
-}
-
-/**
- * Creates the shell-side object occurrence key.
- *
- * @param contribution - Candidate retained layer contribution.
- * @returns Object/page key, or null for a non-object contribution.
- */
-function createContributionOccurrenceKey(
-  contribution: QuireLayerContribution
-): string | null {
-  const region = contribution.owner.region;
-  const prefix = "region:anchored-object:";
-  if (region.kind !== "floating-object" || !region.regionId.value.startsWith(prefix)) {
-    return null;
-  }
-  return createOccurrenceKey(
-    region.regionId.value.slice(prefix.length),
-    region.visualInstanceId
-  );
-}
-
-/**
- * Creates the story-side object occurrence key.
- *
- * @param root - Candidate attached drawing-text root.
- * @returns Object/page key, or null for unrelated layout content.
- */
-function createDrawingTextRootOccurrenceKey(
-  root: QuireLayoutNode
-): string | null {
-  const region = root.layoutOwner?.region;
-  const prefix = "root:word-drawing-text:";
-  if (region?.kind !== "drawing-text" || !region.rootId.value.startsWith(prefix)) {
-    return null;
-  }
-  return createOccurrenceKey(
-    region.rootId.value.slice(prefix.length),
-    region.visualInstanceId
-  );
 }
 
 /**
  * Combines logical object identity with the page-local occurrence.
  *
- * @param objectId - Stable drawing object identity.
+ * @param id - Stable owner id carrying the drawing object identity.
+ * @param prefix - Role-specific prefix that precedes the object id.
  * @param visualInstanceId - Optional occurrence identity supplied by pagination.
- * @returns Stable paint-composition key.
+ * @returns Stable paint-composition key, or null for an unrelated region.
  */
-function createOccurrenceKey(
-  objectId: string,
-  visualInstanceId: string | undefined
-): string {
+function createOccurrenceKey(id: string, prefix: string, visualInstanceId: string | undefined): string | null {
+  if (!id.startsWith(prefix)) return null;
   const pageMatch = visualInstanceId?.match(/(?:^|:)page:(\d+)(?::|$)/u);
-  return `${objectId}\u0000${pageMatch?.[1] ?? "continuous"}`;
+  return `${id.slice(prefix.length)}\u0000${pageMatch?.[1] ?? "continuous"}`;
 }

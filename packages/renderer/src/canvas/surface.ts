@@ -6,6 +6,7 @@ import type {
 } from "../core/display-list";
 import type { QuireDrawSurface } from "../core";
 import { paintCanvasImageCommand } from "./image";
+import { resolveQuireSyntheticBold } from "../core/font/synthetic-bold";
 import type {
   Canvas2DDrawSurfaceOptions,
   Canvas2DRenderTarget
@@ -32,14 +33,16 @@ export function createCanvas2DDrawSurface(
     fillText(source): void {
       withCanvasTextScale(target, source, (command) => {
         withCommandOpacity(target, command.opacity, () => {
-          target.font = command.font;
+          const painted = emboldenTextCommand(target, command);
+          target.font = painted.font;
           target.letterSpacing = `${command.letterSpacing ?? 0}px`;
-          paintNativeTextCommand(target, command);
+          paintNativeTextCommand(target, painted);
         });
       });
     },
     fillGlyphRun(source): void {
-      withCanvasTextScale(target, source, (command) => {
+      withCanvasTextScale(target, source, (scaled) => {
+        const command = emboldenTextCommand(target, scaled);
         withCommandOpacity(target, command.opacity, () => {
           target.letterSpacing = `${command.letterSpacing ?? 0}px`;
           if (options.glyphRunPainter?.paintGlyphRun(
@@ -92,8 +95,11 @@ export function createCanvas2DDrawSurface(
             target,
             command.strokeStyle,
             command.lineWidth ?? 1,
-            command.lineDash
+            command.lineDash,
+            command.lineCap
           );
+          target.lineJoin = command.lineJoin ?? "miter";
+          target.miterLimit = command.miterLimit ?? 10;
           target.stroke?.();
         }
       });
@@ -130,6 +136,24 @@ export function createCanvas2DDrawSurface(
       });
     }
   };
+}
+
+/**
+ * Synthesizes bold for filled text whose browser bold is weaker than word processors draw it.
+ *
+ * @param target - Canvas target; its transform gives the device size the browser paints at.
+ * @param command - Text or glyph-run command after text scaling.
+ * @returns The command, or a regular-weight fill-and-stroke copy when bold must be synthesized.
+ */
+function emboldenTextCommand<T extends QuireTextPaintCommand>(target: Canvas2DRenderTarget, command: T): T {
+  if ((command.paintMode ?? "fill") !== "fill") return command;
+  const transform = (target as { getTransform?: () => DOMMatrix }).getTransform?.();
+  const bold = resolveQuireSyntheticBold(command.font, {
+    ownerDocument: (target as { canvas?: { ownerDocument?: Document } }).canvas?.ownerDocument,
+    pixelRatio: transform === undefined ? 1 : Math.hypot(transform.c, transform.d)
+  });
+  return bold === undefined ? command
+    : { ...command, font: bold.font, paintMode: "fill-stroke", strokeStyle: command.fillStyle, lineWidth: bold.lineWidth };
 }
 
 /**

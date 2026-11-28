@@ -16,6 +16,8 @@ The consuming project also needs: `vue` (^3.5.0).
 
 Create a conversation with `createAiChatController()` and mount its interface with `mountAiChatWorkspace()`. Supply a responder for model requests. The creator manages conversation and view lifetimes separately.
 
+During generation, call `controller.enqueue()` to queue the current draft. Acceptance captures the document selection, model and write policy. Read pending entries from `getSnapshot().queued` and use `withdrawQueued(id)` to retrieve the original text. Requests run in order after a successful turn. A stop or failure pauses the queue until `resumeQueue()`. Resetting or destroying the controller releases unsent requests.
+
 ## Things to know
 
 - For a complete product setup, start with Classic AI or Md Editor AI. Installing this package does not configure a working model by itself.

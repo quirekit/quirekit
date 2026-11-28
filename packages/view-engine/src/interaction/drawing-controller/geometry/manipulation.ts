@@ -1,5 +1,5 @@
 import type { QuirePoint } from "@quirekit/renderer";
-import { resizeQuireDrawingFrame } from "./resize/frame";
+import { moveDrawingFrame, resizeDrawingFrame, rotateDrawingFrame } from "@quirekit/drawing-geometry";
 import type {
   QuireDrawingControllerOptions,
   QuireDrawingFrame,
@@ -45,9 +45,9 @@ export function createQuireDrawingManipulationTrack(
   options: QuireDrawingControllerOptions
 ): QuireDrawingTransientTrack {
   const previewFrame = kind === "move"
-    ? moveFrame(startFrame, startPoint, currentPoint)
+    ? moveDrawingFrame(startFrame, startPoint, currentPoint)
     : kind === "resize" && handle !== undefined
-      ? resizeQuireDrawingFrame(
+      ? resizeDrawingFrame(
           startFrame,
           startPoint,
           currentPoint,
@@ -56,7 +56,7 @@ export function createQuireDrawingManipulationTrack(
           options.minimumExtent ?? defaultMinimumExtent,
           options
         )
-      : rotateFrame(startFrame, startPoint, currentPoint);
+      : rotateDrawingFrame(startFrame, startPoint, currentPoint);
   return {
     kind,
     startFrame,
@@ -64,62 +64,4 @@ export function createQuireDrawingManipulationTrack(
     startPoint,
     currentPoint
   };
-}
-
-/**
- * Translates a frame by pointer displacement.
- *
- * @param frame - Accepted start frame.
- * @param start - Gesture origin.
- * @param current - Current pointer point.
- * @returns Translated preview frame.
- */
-function moveFrame(
-  frame: QuireDrawingFrame,
-  start: QuirePoint,
-  current: QuirePoint
-): QuireDrawingFrame {
-  return {
-    ...frame,
-    rect: {
-      ...frame.rect,
-      x: frame.rect.x + current.x - start.x,
-      y: frame.rect.y + current.y - start.y
-    }
-  };
-}
-
-/**
- * Rotates a frame around its accepted center.
- *
- * @param frame - Accepted start frame.
- * @param start - Gesture origin.
- * @param current - Current pointer point.
- * @returns Rotated preview frame.
- */
-function rotateFrame(
-  frame: QuireDrawingFrame,
-  start: QuirePoint,
-  current: QuirePoint
-): QuireDrawingFrame {
-  const center = {
-    x: frame.rect.x + frame.rect.width / 2,
-    y: frame.rect.y + frame.rect.height / 2
-  };
-  const startAngle = Math.atan2(start.y - center.y, start.x - center.x);
-  const currentAngle = Math.atan2(current.y - center.y, current.x - center.x);
-  const delta = (currentAngle - startAngle) * 180 / Math.PI;
-  return { ...frame, rotation: normalizeRotation(frame.rotation + delta) };
-}
-
-/**
- * Normalizes a clockwise rotation to `[0, 360)`.
- *
- * @param rotation - Candidate degree value.
- * @returns Normalized rotation.
- */
-function normalizeRotation(rotation: number): number {
-  const normalized = rotation % 360;
-  const positive = normalized < 0 ? normalized + 360 : normalized;
-  return Math.abs(positive) < 1e-10 ? 0 : Math.round(positive * 1e10) / 1e10;
 }

@@ -5,6 +5,7 @@ import type { DocxRoundTripMetadata, DocxRoundTripValue } from './types.js';
 
 export const metadataKey = 'docxRoundTrip';
 export const baselineKey = 'docxRoundTripBaseline';
+export const sourceFingerprintKey = 'docxRoundTripSourceFingerprint';
 export const optionalKey = 'docxRoundTripOptional';
 export const namespace = 'urn:quirekit:docx:round-trip:1';
 export const maxStoreBytes = 1_048_576;
@@ -37,7 +38,8 @@ export function validateMetadata(value: unknown): DocxRoundTripMetadata {
 
 /** @param node - Authored or parsed control. @returns Fingerprint used to invalidate subsequent in-memory edits. */
 export function semanticBaseline(node: LitAstNode): string {
-  return digest(JSON.stringify(node, (key, value) => key === metadataKey || key === baselineKey ? undefined : value));
+  return digest(JSON.stringify(node, (key, value) =>
+    key === metadataKey || key === baselineKey || key === sourceFingerprintKey ? undefined : value));
 }
 
 /** @param node - Tagged fallback. @returns Valid metadata only while its parsed visible content remains unchanged. */

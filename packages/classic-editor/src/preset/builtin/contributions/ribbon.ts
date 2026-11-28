@@ -10,7 +10,7 @@ const copy = getBuiltinClassicEditorText;
 const toggleOutlineAction: ClassicEditorActionDefinition = {
   id: "view.toggle-outline",
   label: copy("outline"),
-  icon: "listTree",
+  icon: "documentOutline",
   order: 311,
   canExecute: () => true,
   isActive: ({ ui }) => ui.state.leftSidebar.visible,
@@ -87,6 +87,7 @@ readonly ClassicEditorContribution[] = Object.freeze([
     id: "home-history",
     tabId: "home",
     label: copy("history"),
+    mobile: "history",
     order: 110
   },
   {
@@ -94,6 +95,8 @@ readonly ClassicEditorContribution[] = Object.freeze([
     id: "insert-content",
     tabId: "insert",
     label: copy("insert"),
+    // Pictures, tables and links come before page structure on a phone.
+    mobileOrder: 190,
     order: 210
   },
   {

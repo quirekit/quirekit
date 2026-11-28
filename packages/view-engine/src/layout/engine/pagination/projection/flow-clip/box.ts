@@ -16,29 +16,21 @@ export function createProjectedLayoutBoxBase(
   options: ProjectedQuireFlowClipBoxOptions
 ): QuireLayoutBox {
   const viewProducts = projectQuireFlowClipBoxViewProducts(options);
+  const decoration = options.box.paragraphDecoration;
 
   return {
     id: options.id,
     range: options.range,
     rect: options.rect,
-    ...(options.box.inlineLayoutRect === undefined
-      ? {}
-      : {
-          inlineLayoutRect: createProjectedInlineLayoutRect(
-            options.box.inlineLayoutRect,
-            options.projection,
-            options.rect
-          )
-        }),
-    ...(options.box.layoutSignature === undefined
-      ? {}
-      : { layoutSignature: options.box.layoutSignature }),
-    ...(options.box.nodeHandle === undefined
-      ? {}
-      : { nodeHandle: options.box.nodeHandle }),
-    ...(options.box.viewRoot === undefined
-      ? {}
-      : { viewRoot: options.box.viewRoot }),
+    ...(options.box.inlineLayoutRect === undefined ? {}
+      : { inlineLayoutRect: createProjectedInlineLayoutRect(options.box.inlineLayoutRect, options.projection, options.rect) }),
+    ...(decoration === undefined ? {} : { paragraphDecoration: { ...decoration,
+      // A paragraph cut by the clip keeps its top border on its first part and its bottom border on its last.
+      firstFragment: decoration.firstFragment && options.range.from <= options.box.range.from,
+      lastFragment: decoration.lastFragment && options.range.to >= options.box.range.to } }),
+    ...(options.box.layoutSignature === undefined ? {} : { layoutSignature: options.box.layoutSignature }),
+    ...(options.box.nodeHandle === undefined ? {} : { nodeHandle: options.box.nodeHandle }),
+    ...(options.box.viewRoot === undefined ? {} : { viewRoot: options.box.viewRoot }),
     ...viewProducts,
     ...(options.box.layoutOwner === undefined || viewProducts.layoutOwner !== undefined
       ? {}

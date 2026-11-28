@@ -1,4 +1,5 @@
 import type { QuireTextFragment } from "@quirekit/layout/text";
+import { defineQuireLazyLayoutSignature, digestQuireLayoutSignature } from "@quirekit/layout/block-flow";
 import type { QuireBlockLayoutInput } from "../../layout/engine/block-types";
 import { createQuireInlineSourceCapabilitySignature } from "../../layout/engine/inline/source-capability";
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
@@ -30,7 +31,7 @@ const maxVariantContextKeys = 256;
  *
  * The variant is a pure function of the node and the paragraph context: the
  * model, its style signature (the contract's stable style identity), the table
- * style layer, line grid, table-cell flag, wrap policy and hidden-text mode. It is memoized
+ * style layer, line grid, table-cell flag, wrap policy, container foreground and hidden-text mode. It is memoized
  * per immutable node so unchanged paragraphs skip style resolution each frame.
  *
  * @param node - Candidate textblock.
@@ -41,7 +42,7 @@ export function resolveTextblockMeasurementCacheVariant(
   node: ProseMirrorNode,
   options: QuireProseMirrorBlockInputOptions
 ): string {
-  const key = readVariantContextKey(options);
+  const key = readQuireTextblockVariantContextKey(options);
   const memo = variantMemo.get(node);
   if (memo?.key === key) return memo.variant;
   const variant = computeTextblockMeasurementCacheVariant(node, options);
@@ -55,7 +56,7 @@ export function resolveTextblockMeasurementCacheVariant(
  * @param options - Active collection options.
  * @returns Key object shared by equal contexts.
  */
-function readVariantContextKey(options: QuireProseMirrorBlockInputOptions): object {
+export function readQuireTextblockVariantContextKey(options: QuireProseMirrorBlockInputOptions): object {
   const cached = variantContextKeysByOptions.get(options);
   if (cached !== undefined) return cached;
   const model = options.paragraphModel ?? quireNeutralDocumentProfile.paragraphModel;
@@ -65,11 +66,12 @@ function readVariantContextKey(options: QuireProseMirrorBlockInputOptions): obje
     // Style signatures can be long; intern them so the key stays short per paragraph.
     context.signature == null ? `token:${readContextObjectId(context.token)}` : readSignatureId(context.signature),
     context.justifySoftBreaks,
-    readContextObjectId(options.wordTableCellStyleLayer),
+    readContextObjectId(options.tableCellStyleLayer),
     JSON.stringify(options.lineGrid ?? null),
     JSON.stringify(options.characterGrid ?? null),
-    options.insideWordTableCell === true,
+    options.insideTableCell === true,
     options.lineBreakMode,
+    options.containerTextColor,
     options.hiddenTextViewMode ?? "normal"
   ].join("\u0000");
   let key = variantContextKeys.get(text);
@@ -129,20 +131,21 @@ function computeTextblockMeasurementCacheVariant(
 ): string {
   const model = options.paragraphModel ?? quireNeutralDocumentProfile.paragraphModel;
   const context = options.paragraphStyleContext ?? model.styleContext(options.state.doc);
-  const paragraphFormatting = model.resolveParagraph(node, context, options.wordTableCellStyleLayer);
+  const paragraphFormatting = model.resolveParagraph(node, context, options.tableCellStyleLayer, options.insideTableCell);
   const measurementVariant = resolveQuireTextblockMeasurementCacheVariant(
     paragraphFormatting,
     options.lineGrid,
-    options.insideWordTableCell,
+    options.insideTableCell,
     context.signature !== null
   );
-  const nodeStyleVariant = model.styleTextSignature(node, context, options.wordTableCellStyleLayer);
+  const nodeStyleVariant = model.styleTextSignature(node, context, options.tableCellStyleLayer);
   const compatibilityVariant = paragraphFormatting.alignment === "justify"
     ? `|justify-soft-breaks:${context.justifySoftBreaks}`
     : "";
   const wrapVariant = options.lineBreakMode === "word" ? "" : `|wrap:${options.lineBreakMode}`;
   const characterVariant = options.characterGrid ? `|character-grid:${JSON.stringify(options.characterGrid)}` : "";
-  const styleAwareVariant = `${measurementVariant}${compatibilityVariant}|node-style:${nodeStyleVariant}${wrapVariant}${characterVariant}`;
+  const colorVariant = options.containerTextColor === undefined ? "" : `|container-color:${options.containerTextColor}`;
+  const styleAwareVariant = `${measurementVariant}${compatibilityVariant}|node-style:${nodeStyleVariant}${wrapVariant}${characterVariant}${colorVariant}`;
   return (options.hiddenTextViewMode ?? "normal") === "normal"
     ? styleAwareVariant
     : `${styleAwareVariant}|hidden-text:formatting-inspection`;
@@ -205,7 +208,33 @@ export function createTextblockLayoutSignature(
     contentStart
   );
 
-  return signature;
+  // The full text repeats every fragment's text, geometry and caret stops; caches keep only its digest.
+  return digestQuireLayoutSignature(signature);
+}
+
+/**
+ * Defines the lazy layout signature of a collected textblock input.
+ *
+ * The signature closure lives as long as the input does. It is created here so
+ * that it captures only the products it reads: created inside the collector,
+ * it would share that function's scope with closures over the conversion
+ * options and keep the editor state of the collecting frame alive.
+ *
+ * @param input - Collected textblock input receiving the signature.
+ * @param fragments - Its shaped text fragments.
+ * @param sourceAnchors - Its logical source anchors.
+ * @param sourceCapabilities - Its claimed View capability sidecars.
+ * @param contentStart - Absolute position used to normalize source offsets.
+ */
+export function defineTextblockLayoutSignature(
+  input: QuireBlockLayoutInput,
+  fragments: readonly QuireTextFragment[],
+  sourceAnchors: NonNullable<QuireBlockLayoutInput["sourceAnchors"]>,
+  sourceCapabilities: NonNullable<QuireBlockLayoutInput["sourceCapabilities"]>,
+  contentStart: number
+): void {
+  defineQuireLazyLayoutSignature(input, () =>
+    createTextblockLayoutSignature(fragments, sourceAnchors, sourceCapabilities, contentStart));
 }
 
 /**
@@ -299,8 +328,8 @@ function createTextFragmentLayoutSignature(fragment: QuireTextFragment): string 
 export function resolveBlockCollectionCacheVariant(
   options: QuireProseMirrorBlockInputOptions
 ): string {
-  const contextVariant = options.insideWordTableCell === true
-    ? `word-table-cell:${JSON.stringify(options.wordTableCellStyleLayer ?? null)}`
+  const contextVariant = options.insideTableCell === true
+    ? `table-cell:${JSON.stringify(options.tableCellStyleLayer ?? null)}`
     : options.lineGrid === null
     || options.lineGrid === undefined
       ? "default"
@@ -316,7 +345,9 @@ export function resolveBlockCollectionCacheVariant(
     ? tableStyleVariant : `${tableStyleVariant}|wrap:${options.lineBreakMode}`;
   const paragraphVariant = styleContext.justifySoftBreaks
     ? wrapVariant : `${wrapVariant}|justify-soft-breaks:false`;
+  const colorVariant = options.containerTextColor === undefined
+    ? paragraphVariant : `${paragraphVariant}|container-color:${options.containerTextColor}`;
   return (options.hiddenTextViewMode ?? "normal") === "normal"
-    ? paragraphVariant
-    : `${paragraphVariant}|hidden-text:formatting-inspection`;
+    ? colorVariant
+    : `${colorVariant}|hidden-text:formatting-inspection`;
 }

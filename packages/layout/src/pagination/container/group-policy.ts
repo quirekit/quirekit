@@ -1,6 +1,7 @@
+import { readQuireMeasuredItemList } from "./item-list";
 import type {
-  QuireMeasuredContainerItem,
-  QuireMeasuredContainerPaginationOptions
+  QuireMeasuredContainerPaginationOptions,
+  QuireMeasuredItemList
 } from "./types";
 
 /**
@@ -20,8 +21,8 @@ export function shouldSpillBeforeQuireMeasuredGroup(
   hasAcceptedItems: boolean,
   successorPrefixes: Map<number, number>
 ): boolean {
-  const items = options.container.items;
-  const item = items[index];
+  const items = readQuireMeasuredItemList(options.container);
+  const item = items.at(index);
   if (item === undefined || !isQuireMeasuredGroupStart(items, index)) {
     return false;
   }
@@ -32,11 +33,11 @@ export function shouldSpillBeforeQuireMeasuredGroup(
     ? Math.max(0, item.gapBefore ?? 0)
     : 0;
   const shouldKeepTogether = item.keepTogether === true;
-  const nextItem = items[groupEnd];
+  const nextItem = items.at(groupEnd);
   // A splittable keep-with-next group flows line by line; its tail is carried to the successor afterwards.
   const keepWithNextHeight = item.keepWithNext === true && !canQuireMeasuredGroupSplit(options, index, groupEnd)
     && nextItem !== undefined
-    && items[groupEnd - 1]?.breakAfter === undefined && nextItem.breakBefore !== "page"
+    && items.at(groupEnd - 1)?.breakAfter === undefined && nextItem.breakBefore !== "page"
     ? groupHeight
       + Math.max(0, nextItem.gapBefore ?? 0)
       + measureSuccessorPrefix(options, groupEnd, successorPrefixes)
@@ -71,16 +72,16 @@ export function shouldSpillBeforeQuireMeasuredGroup(
  * @returns Minimum successor height that can remain with the preceding group.
  */
 function measureSuccessorPrefix(options: QuireMeasuredContainerPaginationOptions, start: number, cache: Map<number, number>): number {
-  const items = options.container.items;
+  const items = readQuireMeasuredItemList(options.container);
   const chain: number[] = [];
   let cursor = start;
   // Follow only connected keep groups. A local work stack avoids recursion for
   // long selections, while memoized suffixes are shared by later group checks.
   while (!cache.has(cursor)) {
-    const first = items[cursor]!;
+    const first = items.at(cursor)!;
     const end = findQuireMeasuredGroupEnd(items, cursor);
-    if (first.keepWithNext === true && !canQuireMeasuredGroupSplit(options, cursor, end) && items[end] !== undefined
-      && items[end - 1]?.breakAfter === undefined && items[end]?.breakBefore !== "page") {
+    if (first.keepWithNext === true && !canQuireMeasuredGroupSplit(options, cursor, end) && items.at(end) !== undefined
+      && items.at(end - 1)?.breakAfter === undefined && items.at(end)?.breakBefore !== "page") {
       chain.push(cursor);
       cursor = end;
     } else {
@@ -94,7 +95,7 @@ function measureSuccessorPrefix(options: QuireMeasuredContainerPaginationOptions
     const current = chain.pop()!;
     const end = findQuireMeasuredGroupEnd(items, current);
     const height = measureQuireMeasuredItemRun(items, current, end)
-      + Math.max(0, items[end]!.gapBefore ?? 0) + cache.get(end)!;
+      + Math.max(0, items.at(end)!.gapBefore ?? 0) + cache.get(end)!;
     cache.set(current, height <= options.availableHeight ? height : measureUnlinkedPrefix(options, current, end));
   }
   return cache.get(start)!;
@@ -108,7 +109,7 @@ function measureSuccessorPrefix(options: QuireMeasuredContainerPaginationOptions
  * @returns Whether the group is neither kept together nor too short to split.
  */
 export function canQuireMeasuredGroupSplit(options: QuireMeasuredContainerPaginationOptions, start: number, end: number): boolean {
-  const first = options.container.items[start]!;
+  const first = readQuireMeasuredItemList(options.container).at(start)!;
   if (first.keepTogether === true || first.group === undefined) return false;
   const widows = Math.max(1, Math.trunc(first.groupWidows ?? options.widows ?? 1));
   const orphans = Math.max(1, Math.trunc(first.groupOrphans ?? options.orphans ?? 1));
@@ -123,8 +124,8 @@ export function canQuireMeasuredGroupSplit(options: QuireMeasuredContainerPagina
  * @returns Entire keep-together group or its orphan minimum.
  */
 function measureUnlinkedPrefix(options: QuireMeasuredContainerPaginationOptions, start: number, end: number): number {
-  const items = options.container.items;
-  const first = items[start]!;
+  const items = readQuireMeasuredItemList(options.container);
+  const first = items.at(start)!;
   const height = measureQuireMeasuredItemRun(items, start, end);
   if (first.keepTogether === true && height <= options.availableHeight) return height;
   const orphans = Math.max(1, Math.trunc(first.groupOrphans ?? options.orphans ?? 1));
@@ -139,16 +140,16 @@ function measureUnlinkedPrefix(options: QuireMeasuredContainerPaginationOptions,
  * @returns Whether the candidate starts a complete group.
  */
 function isQuireMeasuredGroupStart(
-  items: readonly QuireMeasuredContainerItem[],
+  items: QuireMeasuredItemList,
   index: number
 ): boolean {
-  const group = items[index]?.group;
+  const group = items.at(index)?.group;
   if (group === undefined) {
     return true;
   }
 
-  return index === 0 || items[index - 1]?.group !== group
-    || items[index - 1]?.breakAfter !== undefined || items[index]?.breakBefore === "page";
+  return index === 0 || items.at(index - 1)?.group !== group
+    || items.at(index - 1)?.breakAfter !== undefined || items.at(index)?.breakBefore === "page";
 }
 
 /**
@@ -158,18 +159,18 @@ function isQuireMeasuredGroupStart(
  * @param startIndex - First item in the group.
  * @returns Exclusive group end index.
  */
-function findQuireMeasuredGroupEnd(
-  items: readonly QuireMeasuredContainerItem[],
+export function findQuireMeasuredGroupEnd(
+  items: QuireMeasuredItemList,
   startIndex: number
 ): number {
-  const group = items[startIndex]?.group;
+  const group = items.at(startIndex)?.group;
   if (group === undefined) {
     return startIndex + 1;
   }
 
   let endIndex = startIndex + 1;
-  while (endIndex < items.length && items[endIndex]?.group === group
-    && items[endIndex - 1]?.breakAfter === undefined && items[endIndex]?.breakBefore !== "page") {
+  while (endIndex < items.length && items.at(endIndex)?.group === group
+    && items.at(endIndex - 1)?.breakAfter === undefined && items.at(endIndex)?.breakBefore !== "page") {
     endIndex += 1;
   }
   return endIndex;
@@ -184,13 +185,13 @@ function findQuireMeasuredGroupEnd(
  * @returns Fresh-page height with the first leading gap collapsed.
  */
 function measureQuireMeasuredItemRun(
-  items: readonly QuireMeasuredContainerItem[],
+  items: QuireMeasuredItemList,
   startIndex: number,
   endIndex: number
 ): number {
   let height = 0;
   for (let index = startIndex; index < endIndex; index += 1) {
-    const item = items[index]!;
+    const item = items.at(index)!;
     const gap = index === startIndex ? 0 : Math.max(0, item.gapBefore ?? 0);
     height += gap + Math.max(0, item.height);
   }

@@ -28,41 +28,44 @@ export function translateQuirePaginationPageRecord(
     end: record.end === null ? null : translateQuirePaginationCheckpoint(record.end, delta),
     ...(record.endItem === undefined
       ? {}
-      : { endItem: translateQuirePaginationItemAnchor(record.endItem, delta) })
+      : { endItem: translateQuirePaginationItemAnchor(record.endItem, delta) }),
+    ...(record.lookahead === undefined
+      ? {}
+      : { lookahead: translateQuirePaginationItemAnchor(record.lookahead, delta) })
   };
 }
 
 /**
- * Checks whether a translated record still points at current measured items.
+ * Checks whether a retained record, once translated, points at current measured items.
  *
- * @param record - Translated record.
+ * @param record - Retained record in the coordinates of the previous stream.
  * @param container - Current measured container.
- * @returns Whether all retained item anchors align.
+ * @param delta - Translation the record would receive.
+ * @returns Whether every retained item anchor lands on an identical current item.
  */
 export function isQuirePaginationPageRecordAligned(
   record: QuirePaginationPageRecord,
-  container: QuireMeasuredContainer
+  container: QuireMeasuredContainer,
+  delta: QuirePaginationCheckpointDelta
 ): boolean {
-  return isQuirePaginationItemAnchorAligned(record.start.nextItem, container) &&
-    (record.end === null || isQuirePaginationItemAnchorAligned(record.end.nextItem, container)) &&
+  return isQuirePaginationItemAnchorAligned(record.start.nextItem, container, delta) &&
+    (record.end === null || isQuirePaginationItemAnchorAligned(record.end.nextItem, container, delta)) &&
     (record.endItem === undefined ||
-      isQuirePaginationItemAnchorAligned(record.endItem, container));
+      isQuirePaginationItemAnchorAligned(record.endItem, container, delta)) &&
+    (record.lookahead === undefined ||
+      isQuirePaginationItemAnchorAligned(record.lookahead, container, delta));
 }
 
 /**
- * Checks whether suffix records carry opaque continuation payloads.
+ * Checks whether one record carries an opaque continuation payload.
  *
- * @param records - Candidate retained suffix.
- * @returns Whether any boundary or page end carries continuation state.
+ * @param record - Candidate retained record.
+ * @returns Whether its boundaries or page end carry continuation state.
  */
-export function hasQuirePaginationContinuationState(
-  records: readonly QuirePaginationPageRecord[]
-): boolean {
-  return records.some((record) =>
-    record.start.continuationState !== undefined ||
+export function hasQuirePaginationContinuationState(record: QuirePaginationPageRecord): boolean {
+  return record.start.continuationState !== undefined ||
     record.end?.continuationState !== undefined ||
-    record.fragment.endInfo.continuationState !== undefined
-  );
+    record.fragment.endInfo.continuationState !== undefined;
 }
 
 /**

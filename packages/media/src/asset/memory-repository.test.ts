@@ -128,6 +128,28 @@ describe("in-memory media repository", () => {
     ]
   ];
 
+  it("stores opaque source files as their own kind with any valid MIME type", () => {
+    const repository = createQuireMemoryMediaRepository();
+    const font: QuireMediaAssetInput = {
+      assetId: "font-1",
+      kind: "file",
+      mimeType: "application/vnd.openxmlformats-officedocument.obfuscatedFont",
+      bytes: new Uint8Array([1, 2, 3]),
+      fileName: "font1.odttf"
+    };
+    const reference = repository.put(font);
+    expect(repository.resolve(reference)).toMatchObject({
+      kind: "file",
+      mimeType: font.mimeType,
+      bytes: new Uint8Array([1, 2, 3]),
+      fileName: "font1.odttf"
+    });
+    expect(() => repository.put({ ...font, assetId: "font-2", intrinsicSize: { width: 1, height: 1 } }))
+      .toThrow(QuireMediaAssetValidationError);
+    expect(() => repository.put({ ...font, assetId: "font-3", mimeType: "not a type" }))
+      .toThrow(QuireMediaAssetValidationError);
+  });
+
   it.each(invalidAssets)("rejects invalid complete assets", (input, code) => {
     const repository = createQuireMemoryMediaRepository();
 
@@ -210,6 +232,18 @@ describe("media references and resolver composition", () => {
     const result = await chain.resolve(reference);
     expect(result?.bytes).toEqual(sourceBytes);
     expect(result?.bytes).not.toBe(sourceBytes);
+  });
+
+  it("answers synchronously while every consulted resolver does", async () => {
+    const reference = createQuireAssetMediaReference("image-1");
+    const asset = { reference, kind: "image" as const, mimeType: "image/png", bytes: new Uint8Array([7]) };
+    const chain = createQuireMediaResolverChain([{ resolve: () => undefined }, { resolve: () => asset }]);
+    const result = chain.resolve(reference);
+    expect(result).not.toBeInstanceOf(Promise);
+    expect((result as typeof asset).bytes).toEqual(asset.bytes);
+    expect(createQuireMediaResolverChain([{ resolve: () => undefined }]).resolve(reference)).toBeUndefined();
+    const failing = createQuireMediaResolverChain([{ resolve: () => { throw new Error("offline"); } }]).resolve(reference);
+    await expect(failing).rejects.toThrow("offline");
   });
 
   it("rejects a resolver result for a different reference", async () => {

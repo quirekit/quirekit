@@ -3,20 +3,20 @@ import { flowRuntimeText } from "../locale/messages";
 import { isLocked } from "../structure/permissions";
 import type { Cell, Edge } from "@antv/x6";
 import { readFlowchart, serializeFlowchart, replaceFlowchartText } from "@quirekit/flowchart";
-import { captionLayout } from "../../geometry/caption";
 import { readNode, readEdge, readGraph } from "../../codec/read";
 import { presentCell } from "../presentation";
 import type { FlowRuntime, FlowTextInput } from "../types";
 import { bindFlowIme } from "./ime";
+import { frameCaptionInput } from "./caption";
 
 /** @param runtime - Instance state and coordinate authority. @returns Native text lifecycle without global listeners. */
 export function createTextInput(runtime: FlowRuntime): FlowTextInput {
-  let active: Cell | undefined, input: HTMLTextAreaElement | undefined;
+  let active: Cell | undefined, input: HTMLTextAreaElement | undefined, overlay: HTMLElement | undefined;
   const unbindLocale = bindFlowLocale(runtime, () => { if (input) input.setAttribute("aria-label", flowRuntimeText(runtime.locale, active?.isNode() ? "图形文字" : "连线文字")); });
   let ime: ReturnType<typeof bindFlowIme> | undefined;
   /** Releases the overlay and restores the one visible SVG caption. */
   function close(): void {
-    ime?.destroy(); ime = undefined; input?.remove(); input = undefined;
+    ime?.destroy(); ime = undefined; overlay?.remove(); overlay = undefined; input = undefined;
     const cell = active; active = undefined;
     if (cell && !runtime.destroyed && runtime.graph.hasCell(cell)) {
       runtime.graph.findViewByCell(cell)?.container.querySelector<SVGElement>(".x6-edge-label")?.style.removeProperty("visibility");
@@ -49,41 +49,32 @@ export function createTextInput(runtime: FlowRuntime): FlowTextInput {
     active = cell;
     const theme = runtime.appearance, view = runtime.graph.findViewByCell(cell);
     const node = cell.isNode() ? readNode(cell) : undefined;
-    const box = cell.getBBox();
-    if (node) {
-      const caption = captionLayout(node);
-      box.x = node.x + caption.left; box.y = node.y + caption.top; box.width = caption.width; box.height = caption.height;
-    }
-    const bounds = node ? runtime.graph.localToClient(box) : view?.container.querySelector(".x6-edge-label")?.getBoundingClientRect();
-    if (!bounds) { active = undefined; return; }
-    const host = runtime.mount.getBoundingClientRect(), scale = runtime.graph.zoom();
+    const bounds = node ? undefined : view?.container.querySelector(".x6-edge-label")?.getBoundingClientRect();
+    if (!node && !bounds) { active = undefined; return; }
     input = runtime.mount.ownerDocument.createElement("textarea");
     input.setAttribute("aria-label", flowRuntimeText(runtime.locale, node ? "图形文字" : "连线文字"));
     input.placeholder = flowRuntimeText(runtime.locale, node ? "图形文字" : "连线文字");
     input.dataset.flowText = "";
     input.value = node ? node.text : readEdge(cell as Edge).label;
-    const width = node ? bounds.width : Math.max(140, bounds.width + 24);
-    const height = node ? bounds.height : Math.max(56, bounds.height + 24);
-    Object.assign(input.style, { position: "absolute", zIndex: "10", left: `${bounds.x - host.x - (width - bounds.width) / 2}px`,
-      top: `${bounds.y - host.y - (height - bounds.height) / 2}px`, width: `${width}px`, height: `${height}px`,
-      boxSizing: "border-box", resize: "none", border: `1px solid ${theme.primary}`, borderRadius: "4px", outline: "none",
-      padding: "0", background: node?.style.fill ?? theme.surface, color: node?.style.color ?? theme.text,
-      font: `${node?.style.bold ? 600 : 400} ${(node?.style.fontSize ?? 14) * scale}px ${theme.fontFamily}`, textAlign: node?.style.textAlign ?? "center", lineHeight: "1.4" });
     cell.attr(node ? node.textSpans?.length ? "richLabel/opacity" : "label/opacity" : "line/opacity", node ? 0 : 1, { qkDerived: true });
-    if (!node) view?.container.querySelector<SVGElement>(".x6-edge-label")?.style.setProperty("visibility", "hidden");
-    if (node?.rotation) {
-      const caption = captionLayout(node);
-      input.style.transformOrigin = `${(node.width / 2 - caption.left) * scale}px ${(node.height / 2 - caption.top) * scale}px`;
-      input.style.transform = `rotate(${node.rotation}deg)`;
+    if (node) overlay = frameCaptionInput(runtime, node, input);
+    else if (bounds) {
+      // A connector label may be empty, so its input keeps a visible box on the path.
+      const host = runtime.mount.getBoundingClientRect(), width = Math.max(140, bounds.width + 24), height = Math.max(56, bounds.height + 24);
+      Object.assign(input.style, { position: "absolute", zIndex: "10", left: `${bounds.x - host.x - (width - bounds.width) / 2}px`,
+        top: `${bounds.y - host.y - (height - bounds.height) / 2}px`, width: `${width}px`, height: `${height}px`,
+        boxSizing: "border-box", resize: "none", border: `1px solid ${theme.primary}`, borderRadius: "4px", outline: "none",
+        padding: "0", background: theme.surface, color: theme.text, font: `400 ${14 * runtime.graph.zoom()}px ${theme.fontFamily}`, textAlign: "center", lineHeight: "1.4" });
+      view?.container.querySelector<SVGElement>(".x6-edge-label")?.style.setProperty("visibility", "hidden");
+      runtime.mount.append(input); overlay = input;
     }
-    runtime.mount.append(input);
     ime = bindFlowIme(input, runtime.notify);
     input.addEventListener("keydown", event => {
       event.stopPropagation();
       if (ime?.guard(event)) return;
       try {
-        if (event.key === "Escape") { event.preventDefault(); close(); runtime.mount.focus(); }
-        else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); commit(); runtime.mount.focus(); }
+        // Enter and Escape both finish editing and keep the text; Shift+Enter starts a new line.
+        if (event.key === "Escape" || event.key === "Enter" && !event.shiftKey) { event.preventDefault(); commit(); runtime.mount.focus(); }
       } catch (error) { runtime.fail(error); }
     });
     input.addEventListener("pointerdown", event => event.stopPropagation());

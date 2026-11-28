@@ -18,6 +18,3 @@ const selected = computed(() => {
   <Gallery :locale="context.locale" :model-value="selected" :disabled="disabled" @select="scope.execute" />
 </template>
 
-<style>
-.qk-classic-underline-popup { width: calc(var(--qk-control-compact) * 12); }
-</style>

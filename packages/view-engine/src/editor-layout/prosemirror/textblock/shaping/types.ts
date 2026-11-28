@@ -4,18 +4,39 @@ import type { QuireInlineSourceAnchor, QuireInlineTextRun } from "@quirekit/layo
 import type { QuireTextLineMetricContribution } from "@quirekit/renderer";
 import type { QuireListMarker, QuireParagraphAlignment, QuireParagraphFormatting } from "../../../../document-profile/types";
 import type { QuireInlineSourceCapabilitySidecar } from "../../../../layout/engine/inline/source-capability";
-import type { QuireInlinePlacementGap } from "../../../../layout/engine/inline/placement-reference";
+import type { QuireInlinePlacementGap } from "@quirekit/layout/inline";
 import type { QuireBlockFlowExclusion } from "../../../../layout/engine/block-types";
 import type { QuireProseMirrorBlockInputOptions } from "../../types";
 import type { QuireNodeTextMetrics } from "../../font";
 import type { QuireTextblockIndentationGeometry } from "../indentation";
 
 /** Inputs needed to shape one textblock's inline runs into fragments. */
-export interface ShapeTextblockFragmentsRequest extends Pick<QuireParagraphFormatting, "avoidPunctuationBreaks" | "tabs" | "autoSpacing"> {
+/**
+ * Conversion options text shaping reads.
+ *
+ * A reflow service keeps its shaping request for as long as the paragraph is
+ * unchanged, so the request must not hold the editor state or anything else
+ * bound to the document version it was collected from.
+ */
+export type QuireTextblockShapeOptions = Pick<
+  QuireProseMirrorBlockInputOptions,
+  "width" | "textMeasurer" | "lineBreakMode" | "lineBreaker" | "blockShapeCache"
+  | "paragraphModel" | "layoutDirtyRange" | "trace" | "insideTableCell"
+> & {
+  /**
+   * Whether justified lines ending in a soft break stretch.
+   *
+   * Only this fact of the paragraph style context is read; the context itself
+   * carries a style signature that is rebuilt for every document version.
+   */
+  readonly justifySoftBreaks?: boolean | undefined;
+};
+
+export interface ShapeTextblockFragmentsRequest extends Pick<QuireParagraphFormatting, "avoidPunctuationBreaks" | "tabs" | "autoSpacing" | "lineFit" | "fontLineExtents"> {
   /** Textblock node used as the shape cache key. */
   readonly node: ProseMirrorNode;
-  /** Conversion options carrying the shape cache and inline layout inputs. */
-  readonly options: QuireProseMirrorBlockInputOptions;
+  /** Shaping inputs taken from the conversion options. */
+  readonly options: QuireTextblockShapeOptions;
   /** Stable id used for produced fragment ids. */
   readonly id: string;
   /** Inline runs collected from the textblock content. */

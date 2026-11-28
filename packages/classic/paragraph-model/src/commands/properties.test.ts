@@ -3,8 +3,40 @@ import { StarterKit } from "@quirekit/starter-kit";
 import { describe, expect, it } from "vitest";
 import { WordParagraph } from "../extension";
 import { readWordParagraphSelectionContext } from "../selection";
+import { resolveWordParagraphFormatting } from "../model";
+
+/** @param value - Stored paragraph formatting. @returns Dotted paths of `null` members outside `preservation`. */
+function nullPaths(value: unknown, path = ""): string[] {
+  if (value === null) return [path];
+  if (typeof value !== "object" || Array.isArray(value)) return [];
+  return Object.entries(value as Record<string, unknown>).flatMap(([key, member]) =>
+    path === "" && key === "preservation" ? [] : nullPaths(member, path ? `${path}.${key}` : key));
+}
 
 describe("Word paragraph properties", () => {
+  it("sets, clears and validates the vertical character alignment", () => {
+    const editor = createEditor();
+    try {
+      expect(editor.commands.setWordParagraphProperties({ properties: { textAlignment: "center" } })).toBe(true);
+      expect(resolveWordParagraphFormatting(editor.state.doc.firstChild?.attrs.wordParagraph).textAlignment).toBe("center");
+      expect(editor.commands.setWordParagraphProperties({ properties: { textAlignment: "middle" as never } })).toBe(false);
+      expect(editor.commands.setWordParagraphProperties({ properties: { textAlignment: null } })).toBe(true);
+      expect(editor.state.doc.firstChild?.attrs.wordParagraph).not.toHaveProperty("textAlignment");
+    } finally { editor.destroy(); }
+  });
+
+  it("stores formatting written by commands without null members", () => {
+    const editor = createEditor();
+    try {
+      expect(editor.commands.setWordParagraphProperties({ properties: { alignment: "center", outlineLevel: 2 } })).toBe(true);
+      expect(editor.commands.setWordParagraphProperties({ properties: { outlineLevel: null } })).toBe(true);
+      const stored = editor.state.doc.firstChild?.attrs.wordParagraph;
+      expect(nullPaths(stored)).toEqual([]);
+      expect(stored).toMatchObject({ alignment: "center", preservation: { litAstAttrs: { customProperty: "retained" } } });
+      expect(stored).not.toHaveProperty("outlineLevel");
+    } finally { editor.destroy(); }
+  });
+
   it.each([{ snapToGrid: "off" }, { adjustRightIndent: 0 }, { snapToGrid: undefined }, { unknown: true }, null])
     ("rejects invalid grid patches without dispatch: %s", documentGrid => {
       const editor = createEditor();
@@ -29,14 +61,14 @@ describe("Word paragraph properties", () => {
       editor.commands.setWordParagraphProperties({ properties: { styleId: "Heading2" } });
       for (const outlineLevel of [2, 9, null]) {
         expect(editor.commands.setWordParagraphProperties({ properties: { outlineLevel } })).toBe(true);
-        expect(editor.state.doc.firstChild?.attrs.wordParagraph).toMatchObject({
+        expect(resolveWordParagraphFormatting(editor.state.doc.firstChild?.attrs.wordParagraph)).toMatchObject({
           styleId: "Heading2", outlineLevel,
           preservation: { litAstAttrs: { customProperty: "retained" } }
         });
       }
       for (const outlineLevel of [9, 2, null]) {
         expect(editor.commands.undo()).toBe(true);
-        expect(editor.state.doc.firstChild?.attrs.wordParagraph).toMatchObject({ styleId: "Heading2", outlineLevel });
+        expect(resolveWordParagraphFormatting(editor.state.doc.firstChild?.attrs.wordParagraph)).toMatchObject({ styleId: "Heading2", outlineLevel });
       }
       expect(editor.commands.redo()).toBe(true);
       expect(editor.state.doc.firstChild?.attrs.wordParagraph.outlineLevel).toBe(2);
@@ -95,7 +127,7 @@ describe("Word paragraph properties", () => {
       }
     })).toBe(true);
 
-    expect(editor.state.doc.child(0).attrs.wordParagraph).toMatchObject({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph)).toMatchObject({
       alignment: "justify",
       direction: "rtl",
       pagination: {

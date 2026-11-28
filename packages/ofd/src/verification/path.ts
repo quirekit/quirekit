@@ -5,10 +5,7 @@
  * @param location - Relative OFD location value.
  * @returns Normalized package path, or undefined when the location is unsafe.
  */
-export function resolveOFDPackageLocation(
-  ownerPath: string,
-  location: string
-): string | undefined {
+export function resolveOFDPackageLocation(ownerPath: string, location: string): string | undefined {
   return resolveFromDirectory(directoryOf(ownerPath), location);
 }
 
@@ -25,11 +22,11 @@ export function resolveOFDPackageResourceLocation(
   baseLocation: string | undefined,
   location: string
 ): string | undefined {
-  if (!baseLocation) return resolveOFDPackageLocation(ownerPath, location);
+  if (!baseLocation) {
+    return resolveOFDPackageLocation(ownerPath, location);
+  }
   const basePath = resolveOFDPackageLocation(ownerPath, baseLocation);
-  return basePath === undefined
-    ? undefined
-    : resolveFromDirectory(basePath, location);
+  return basePath === undefined ? undefined : resolveFromDirectory(basePath, location);
 }
 
 /**
@@ -39,13 +36,13 @@ export function resolveOFDPackageResourceLocation(
  * @returns Whether the path is a normalized relative package location.
  */
 export function isSafeOFDPackagePath(path: string): boolean {
-  return path.length > 0
-    && !path.startsWith("/")
-    && !path.includes("\\")
-    && !path.includes("\0")
-    && path.split("/").every((part) => (
-      part.length > 0 && part !== "." && part !== ".."
-    ));
+  return (
+    path.length > 0 &&
+    !path.startsWith("/") &&
+    !path.includes("\\") &&
+    !path.includes("\0") &&
+    path.split("/").every(part => part.length > 0 && part !== "." && part !== "..")
+  );
 }
 
 /**
@@ -55,11 +52,10 @@ export function isSafeOFDPackagePath(path: string): boolean {
  * @param location - Relative location within the directory.
  * @returns Normalized path, or undefined for an unsafe location.
  */
-function resolveFromDirectory(
-  directory: string,
-  location: string
-): string | undefined {
-  if (!isSafeOFDPackagePath(location)) return undefined;
+function resolveFromDirectory(directory: string, location: string): string | undefined {
+  if (!isSafeOFDPackagePath(location)) {
+    return undefined;
+  }
   const path = directory.length === 0 ? location : `${directory}/${location}`;
   return isSafeOFDPackagePath(path) ? path : undefined;
 }

@@ -4,8 +4,9 @@ import type { QuireKitToolbarExecuteEvent, QuireKitToolbarOpenChangeEvent } from
 import type { QuireKitToolbarProps as Props, QuireKitToolbarSlots as Slots } from "./types";
 import ToolbarBody from "./items/body.vue";
 import { useToolbarRoot } from "./use-toolbar-root";
-import { toolbarLabelsKey, toolbarMobileKey, toolbarSizingKey } from "./context";
+import { toolbarLabelsKey, toolbarMobileKey, toolbarSheetKey, toolbarSizingKey } from "./context";
 import { useToolbarMobile } from "./presentation/mode";
+import { shownToolbarEntries, shownToolbarRows } from "./presentation/visibility";
 import { useToolbarScroll } from "./scrolling/use-scroll";
 import { useToolbarCollapse } from "./collapse/use-collapse";
 import ToolbarMore from "./collapse/more.vue";
@@ -25,6 +26,7 @@ const {
   preserveFocus = false,
   variant = "plain",
   mode = "desktop",
+  popupPresentation = "anchored",
   overflowPortalTarget,
   overflowRestoreFocus = true,
   orientation = "horizontal",
@@ -39,6 +41,7 @@ const {
 } = defineProps<Props>();
 const text = useQuireKitMessages("toolbar");
 provide(toolbarSizingKey, computed(() => sizing));
+provide(toolbarSheetKey, computed(() => popupPresentation === "bottom"));
 const slots = defineSlots<Slots>();
 const multirow = computed(() => !slots.default && rows !== undefined);
 const resolvedOrientation = computed(() => multirow.value ? "horizontal" : orientation);
@@ -64,6 +67,8 @@ const root = useToolbarRoot({
 const mobile = useToolbarMobile(root.element, () => mode);
 provide(toolbarMobileKey, mobile);
 provide(toolbarLabelsKey, computed(() => mobile.value && resolvedOrientation.value === "vertical"));
+const shownItems = computed(() => items === undefined ? undefined : shownToolbarEntries(items, mobile.value));
+const shownRows = computed(() => rows === undefined ? undefined : shownToolbarRows(rows, mobile.value));
 const effectiveOverflow = computed(() => overflow ?? (mobile.value && items !== undefined && !slots.default && rows === undefined ? "collapse" : "scroll"));
 const overflowOpen = shallowRef(false), overflowSurface = shallowRef<HTMLElement | null>(null);
 const scrolling = useToolbarScroll({
@@ -75,7 +80,7 @@ const scrolling = useToolbarScroll({
 
 // Collapse applies to configured single-row items; slots and explicit rows keep their own layout.
 const collapsing = computed(() => (effectiveOverflow.value === "collapse" || overflowOpen.value || overflowSurface.value !== null) && resolvedOrientation.value === "horizontal" && !slots.default && rows === undefined && items !== undefined);
-const collapse = useToolbarCollapse({ root: root.element, enabled: () => collapsing.value, items: () => items ?? [],
+const collapse = useToolbarCollapse({ root: root.element, enabled: () => collapsing.value, items: () => shownItems.value ?? [],
   paused: () => overflowOpen.value || overflowSurface.value !== null, metrics: () => mobile.value });
 
 /** @param open - Accepted overflow task state. @param trigger - Original operation entry. */
@@ -130,7 +135,7 @@ function preserveHostFocus(event: PointerEvent): void {
     <div :ref="element => { scrolling.content.value = element as HTMLElement | null }"
       data-qk-toolbar-content :class="['qk-toolbar__content', multirow && 'qk-toolbar__content--rows', !scrolling.enabled.value && !multirow && 'qk-toolbar__content--visible']">
     <slot>
-      <ToolbarBody :items="collapsing ? collapse.visible.value : items" :rows="rows" :context="context" :renderers="renderers" :units="collapsing"
+      <ToolbarBody :items="collapsing ? collapse.visible.value : shownItems" :rows="shownRows" :context="context" :renderers="renderers" :units="collapsing"
         @execute="execute" @open-change="emit('openChange', $event)">
         <template v-if="$slots.item" #item="scope"><slot name="item" v-bind="scope" /></template>
         <template v-if="$slots.content" #content="scope"><slot name="content" v-bind="scope" /></template>

@@ -36,6 +36,7 @@ export function resolveQuireInteractionCaretAtPosition(
     position: caret.position,
     rect: caret.rect,
     source: "layout-caret",
+    ...(caret.textColor === undefined ? {} : { textColor: caret.textColor }),
     ...(caret.queryOwner === undefined ? {} : { queryOwner: caret.queryOwner }),
     ...(caret.queryOwner?.region === undefined
       ? {}

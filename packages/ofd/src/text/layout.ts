@@ -1,15 +1,7 @@
-import {
-  create,
-  type Font,
-  type FontCollection
-} from "fontkit";
+import { create, type Font, type FontCollection } from "fontkit";
 import type { OFDTextCode } from "../model";
 import type { OFDFont } from "../resources";
-import type {
-  OFDTextCodeLayoutOptions,
-  OFDTextMeasurement,
-  OFDTextMeasureOptions
-} from "./types";
+import type { OFDTextCodeLayoutOptions, OFDTextMeasurement, OFDTextMeasureOptions } from "./types";
 
 const parsedFonts = new WeakMap<OFDFont, Font>();
 
@@ -38,17 +30,22 @@ export function measureOFDText(
   const codePoints = Array.from(text);
   const advances = codePoints.map((character, index) => {
     const codePoint = character.codePointAt(0)!;
+
     if (!face.hasGlyphForCodePoint(codePoint)) {
       throw new TypeError(
         `Embedded OFD font "${font.options.fontName}" does not contain ${formatCodePoint(codePoint)}.`
       );
     }
+
     const spacing = index < codePoints.length - 1 ? letterSpacing : 0;
     return face.glyphForCodePoint(codePoint).advanceWidth * scale + spacing;
   });
 
   return Object.freeze({
     advances: Object.freeze(advances),
+    glyphs: Object.freeze(
+      codePoints.map(character => face.glyphForCodePoint(character.codePointAt(0)!).id)
+    ),
     width: advances.reduce((total, advance) => total + advance, 0),
     ascent: face.ascent * scale,
     descent: Math.abs(face.descent * scale)
@@ -87,7 +84,9 @@ export function createOFDTextCode(
  */
 function resolveFontFace(font: OFDFont): Font {
   const cached = parsedFonts.get(font);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   if (!font.data) {
     throw new TypeError(
       `Logical OFD font "${font.options.fontName}" requires explicit TextCode placement.`
@@ -95,15 +94,13 @@ function resolveFontFace(font: OFDFont): Font {
   }
 
   let parsed: Font | FontCollection;
+
   try {
-    parsed = create(
-      font.data as unknown as Parameters<typeof create>[0]
-    );
+    parsed = create(font.data as unknown as Parameters<typeof create>[0]);
   } catch (error) {
-    throw new TypeError(
-      `Embedded OFD font "${font.options.fontName}" cannot be parsed.`,
-      { cause: error }
-    );
+    throw new TypeError(`Embedded OFD font "${font.options.fontName}" cannot be parsed.`, {
+      cause: error
+    });
   }
   if (isFontCollection(parsed)) {
     throw new TypeError("OFD convenience text layout requires one complete font face.");
@@ -111,6 +108,7 @@ function resolveFontFace(font: OFDFont): Font {
   if (!Number.isFinite(parsed.unitsPerEm) || parsed.unitsPerEm <= 0) {
     throw new TypeError("Embedded OFD font has invalid units-per-em metrics.");
   }
+
   parsedFonts.set(font, parsed);
   return parsed;
 }
@@ -121,9 +119,7 @@ function resolveFontFace(font: OFDFont): Font {
  * @param value - Parsed font or collection.
  * @returns Whether the parser returned a collection.
  */
-function isFontCollection(
-  value: Font | FontCollection
-): value is FontCollection {
+function isFontCollection(value: Font | FontCollection): value is FontCollection {
   return "fonts" in value;
 }
 
@@ -133,18 +129,14 @@ function isFontCollection(
  * @param text - Authored Unicode text.
  * @param options - Measurement options.
  */
-function assertTextMeasureOptions(
-  text: string,
-  options: OFDTextMeasureOptions
-): void {
+function assertTextMeasureOptions(text: string, options: OFDTextMeasureOptions): void {
   if (text.length === 0) {
     throw new TypeError("OFD text measurement requires non-empty text.");
   }
   if (!Number.isFinite(options.size) || options.size <= 0) {
     throw new TypeError("OFD text measurement requires a positive finite size.");
   }
-  if (options.letterSpacing !== undefined
-    && !Number.isFinite(options.letterSpacing)) {
+  if (options.letterSpacing !== undefined && !Number.isFinite(options.letterSpacing)) {
     throw new TypeError("OFD text letter spacing must be finite.");
   }
 }

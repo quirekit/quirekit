@@ -32,10 +32,13 @@ export class SourceBlockInteraction {
     this.win.addEventListener("resize", this.measure);
     this.win.addEventListener("blur", this.deactivate);
   }
-  /** @returns Whether native editing currently permits block actions. */
+  /** @returns Whether this view shows block controls at all. */
+  private shown(): boolean {
+    return !this.destroyed && !this.view.state.readOnly && this.view.state.facet(modeFacet) === "live";
+  }
+  /** @returns Whether block actions may start; a composition keeps the controls shown but inert. */
   private enabled(): boolean {
-    return !this.destroyed && !this.view.state.readOnly && !this.view.state.field(compositionField)
-      && this.view.state.facet(modeFacet) === "live";
+    return this.shown() && !this.view.state.field(compositionField);
   }
   /** @param event - Native body pointer; at most one accepted coordinate query per frame. */
   private hover = (event: PointerEvent): void => {
@@ -59,7 +62,7 @@ export class SourceBlockInteraction {
   }
   /** Reads only the hovered/caret ancestor path and the source/target rectangles. */
   private measure = (): void => {
-    if (!this.enabled()) { this.clear(); return; }
+    if (!this.shown()) { this.clear(); return; }
     this.view.requestMeasure({ key: this,
       read: view => {
         if (!this.pinned && !this.gesture && this.pointer) {
@@ -78,7 +81,7 @@ export class SourceBlockInteraction {
       },
       write: value => {
         if (this.destroyed) return;
-        if (!value || !this.enabled()) {
+        if (!value || !this.shown()) {
           this.opening = false; this.current = null; this.options.change(null); this.options.insertionChange?.(null); return;
         }
         if (value.kind === "insertion") {
@@ -159,12 +162,13 @@ export class SourceBlockInteraction {
     this.endGesture(); this.opening = false; this.block = null; this.blank = null; this.pointer = null; this.current = null;
     this.options.change(null); this.options.insertionChange?.(null);
   }
-  /** @param update - Accepted native dependencies; text input closes an open menu or drag, while idle controls follow the caret in place. */
+  /** @param update - Accepted native dependencies; text input or a starting composition closes an open menu or drag, while idle controls follow the caret in place. */
   update(update: ViewUpdate): void {
-    if (!this.enabled()) { this.clear(); return; }
-    const reactivated = update.startState.readOnly || update.startState.field(compositionField)
+    if (!this.shown()) { this.clear(); return; }
+    const composing = update.state.field(compositionField);
+    const reactivated = update.startState.readOnly || update.startState.field(compositionField) !== composing
       || update.startState.facet(modeFacet) !== "live";
-    if (update.docChanged && (this.pinned || this.gesture)) this.clear();
+    if ((update.docChanged || composing) && (this.pinned || this.gesture)) this.clear();
     if ((update.selectionSet || update.docChanged || sourceInputFocusChanged(update) || reactivated) && !this.pinned && !this.gesture) {
       this.pointer = null; this.locate(sourceInputHasFocus(update.view) ? update.state.selection.main.head : null);
       if (!update.state.selection.main.empty) this.blank = null;

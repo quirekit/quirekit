@@ -12,6 +12,9 @@ export interface MindMapTopicDetails {
   /** Literal plain-text note. */ readonly note?: string;
   /** One portable priority marker. */ readonly marker?: "priority-1" | "priority-2" | "priority-3";
   /** Self-contained image and its display dimensions. */ readonly image?: MindMapTopicImage;
+  /** Topic type such as `step` or `case`, admitted from document version 7. */ readonly kind?: string;
+  /** Ordered text properties read by tools, admitted from document version 7. */ readonly props?: Readonly<Record<string, string>>;
+  /** Identity of a topic in the same map this topic refers to, admitted from document version 7; may dangle. */ readonly ref?: string;
 }
 
 /** Explicit updates; null deletes that field and omission leaves it unchanged. */

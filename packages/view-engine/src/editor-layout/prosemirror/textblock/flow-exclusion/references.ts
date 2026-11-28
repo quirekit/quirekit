@@ -3,7 +3,7 @@ import {
   findQuireTextCaretStopAtPosition,
   type QuireTextFragment
 } from "@quirekit/layout/text";
-import type { QuireInlinePlacementReferenceSet } from "../../../../layout/engine/inline/placement-reference";
+import type { QuireInlinePlacementReferenceSet } from "@quirekit/layout/inline";
 import type { ResolveQuireTextblockFlowSlotsOptions } from "./types";
 
 /**

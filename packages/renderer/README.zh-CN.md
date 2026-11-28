@@ -352,3 +352,17 @@ import { qkView, renderCanvasDisplayList } from "@quirekit/renderer";
 ```
 
 当前不承诺 subpath imports 的稳定性。QuireKit 会优先维护根导出的兼容性。
+
+## 独立文字间距入口
+
+`@quirekit/renderer/text-spacing` 暴露 `expandTextSlotAdvances`、`canDistributeGrapheme` 与 `TextSpacingGrapheme`，供不同文档模型共享断行后的两端／分散对齐。该入口没有浏览器或绘制后端依赖，详见 [API](./API.zh-CN.md)。
+
+## 共享字体槽分类
+
+`@quirekit/renderer/text-fonts` 提供不依赖绘制后端、DOM 或 PM 的 `classifyTextFontSlot`、`isTextFontContinuation` 与 `TextFontSlot`。Classic 布局与 OFD 共用同一 Unicode 分类；文档特有提示、字体继承、资源及 shaping 仍由调用方拥有。
+
+`@quirekit/renderer/text-case` 提供不依赖编辑器的“更改大小写”转换 `convertTextCaseUnits`、`mapTextWidth`、`TextCaseMode` 与 `TextCaseUnit`。Classic 命令与 OFD 编辑器共用同一转换；范围选择、文字替换与历史由调用方负责。
+
+`@quirekit/renderer/text-decoration` 提供 `resolveTextUnderlineGeometry` 与 `resolveTextWaveCurves`：Classic 渲染与 OFD 编辑器共用的、随字号缩放的下划线线宽、偏移、虚线比例与波浪形状，长度单位由调用方决定。
+
+`@quirekit/renderer/text-counters` 提供 `formatTextCounter` 与 `TextCounterFormat` 值空间，用于生成列表与标题编号，Classic 编号与 OFD 编辑器共用。

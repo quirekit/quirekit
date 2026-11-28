@@ -108,7 +108,7 @@ export async function createX6FlowchartEditor(options: FlowchartEditorOptions): 
     return { ...formatState, selectionLocked: selectionLocked(runtime), selectedIds: selected.map(c => c.id), selectedKind: !selected.length ? null : selected[0]!.isNode() ? "node" : "edge",
       selectedShapes: nodes.map(node => node.shape), selectedStyle: selectionStyle(nodes, edges, runtime.appearance),
       composing: text.isComposing(), readOnly: runtime.readOnly, presenting: runtime.presenting, canUndo: graph.canUndo(), canRedo: graph.canRedo(),
-      scale: graph.zoom(), x: translation.tx, y: translation.ty };
+      scale: graph.zoom(), x: translation.tx, y: translation.ty, drawing: runtime.drawing };
   }
   /** Releases exactly this graph's resources; repeated calls are harmless. */
   function destroy(): void {

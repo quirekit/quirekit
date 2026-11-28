@@ -98,6 +98,8 @@ function compilePreviewCommands(
         objectId: state.identity.objectId,
         drawingId: state.identity.drawingId,
         lockAspectRatio: state.lockAspectRatio,
+        // The button follows the frame while it is dragged; lines carry endpoints instead, which the view decides.
+        showRotationHandle: state.drawing?.kind !== "embedded",
         drawing: state.track.previewDrawing ?? (state.drawing === undefined ? undefined : {
           ...state.drawing, extent: { width: frame.rect.width, height: frame.rect.height }
         })

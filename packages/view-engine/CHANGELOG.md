@@ -1,5 +1,313 @@
 # @quirekit/view-engine
 
+## 0.1.0
+
+### Patch Changes
+
+- A click on text that lies over a picture or shape behind the text now places the caret in the text instead of selecting the drawing, as in Word; the drawing is still selected where no text covers it. Dragging a text selection across such a drawing keeps selecting text.
+
+  压在“衬于文字下方”图片或形状上的文字，点击时定位到文字而不是选中图形，与 Word 一致；没有文字的地方仍可选中图形。拖选文字经过这类图形时也继续选择文字。
+
+- Block layout keeps the boxes of unchanged paragraphs on both sides of an edit in a long section instead of placing each paragraph again; a paragraph that only moved in the document gets its box when it is first read.
+
+  长分节里编辑点前后未改动的段落，块布局整段沿用上一帧的盒子，不再逐段放置；只在文档里移动了位置的段落，等到第一次被读取时才生成它的盒子。
+
+- The text caret is now sized from the font size alone, 15/16 em above the baseline and 1/4 em below, instead of filling the whole line. East Asian and Latin text, collapsed hidden text, paragraph ends and empty lines of one size share one caret height. Line height, pagination and selection highlights are unchanged. `resolveQuireTextFragmentCaretRect` returns this box.
+
+  文字光标改为只按字号取高（基线以上 15/16 em、以下 1/4 em），不再撑满整行。同一字号下，中文、西文、折叠的隐藏文字、段尾与空段落的光标高度一致。行高、分页和选区高亮不变。`resolveQuireTextFragmentCaretRect` 返回这一光标框。
+
+- The canvas caret now takes the color of the text it sits in, so it stays visible in light text on dark text boxes, shaded cells and paragraphs. Text without its own color keeps the default caret color.
+
+  画布光标改为跟随所在文字的颜色，在深色文本框、深色底纹单元格和段落里的浅色文字中也能看清。没有单独设置颜色的文字仍用默认光标色。
+
+- Show chapter numbers in page numbers as Word does. A section that includes the chapter number shows the number of the last numbered heading of the chosen level up to the end of each page, or the first one after it, then the separator and the page number, as in `6.3–9`; headers, footers and body page fields all follow it. The page-number panel adds Include chapter number, Chapter starts with style and Use separator, and `setWordPageNumber` accepts `chapter`. The page model's `formatPaginationText` receives the page's body ranges.
+
+  页码按 Word 的规则显示章节号：分节选择包含章节号后，每页显示截至本页末尾的最后一个所选级别的带编号标题的编号（前面没有时取后面第一个），再接分隔符与页码，例如 `6.3–9`；页眉页脚与正文中的页码都如此。页码面板增加“包含章节号”“章节起始样式”“使用分隔符”，`setWordPageNumber` 接受 `chapter`。页面模型的 `formatPaginationText` 增加本页正文范围参数。
+
+- Fix Classic production ruler styles, SVG formula images in PDF, derived fields in protected documents, page-relative picture wrapping and body dragging, HTML list paste with atomic numbering resources, reset-crop action availability, viewport stability while editing picture dimensions, OFD link fragment ranges and per-command font fallback order, and title-cased English spelling suggestions. Keep inherited Word paragraph metrics stable across DOCX/DOTX round trips, share neutral placement geometry through Layout, and preserve rich-paste transform order.
+
+  修复 Classic 生产标尺样式、PDF 中的 SVG 公式、受保护文档的派生域显示、页面相对图片环绕与主体拖动、带原子编号资源的 HTML 列表粘贴、重置裁剪动作可用性、图片尺寸编辑时的视口稳定性、OFD 链接片段范围与逐命令字体兜底顺序，以及英文首字母大写词的拼写建议。继承 Word 段落指标在 DOCX/DOTX 往返中保持一致，中立放置几何统一归于 Layout，富文本粘贴转换保持既有顺序。
+
+- Honor Word's trailing-space wrapping setting and fit Chinese punctuation on tight lines in Classic and its fixed-layout exports. Show the configured page margins when a header or footer occupies part of the text area.
+
+  Classic 和固定版式导出遵循 Word 的行尾空格换行设置，在行宽不足时压缩中文标点空白。页眉或页脚占用正文空间时，编辑器角标显示文档设置的页边距。
+
+- Make lookups in parents with many children independent of their position: pruned traversals compare a wide parent with its previous version instead of testing every child, and the display list reads paragraph text and task state through an offset index. Typing near the end of a long flat document no longer walks the blocks before the caret for these lookups.
+
+  子节点很多的父节点上的查找不再随位置变慢：剪枝遍历只和上一个版本比较子节点，显示列表取段落文字与任务状态改用偏移表二分。在长文档末尾输入时，这些查找不再从头数过前面的块。
+
+- Lines and connectors now draw their arrowheads (triangle, stealth, open arrow, diamond and oval) at the sizes Word uses, and keep them through DOCX import and export. Flowcharts and diagrams built from arrow lines, empty effect lists, hidden extension effects or flipped connectors in scaled groups now import as editable shapes instead of placeholder boxes, and legacy `.doc` files keep more shape types and the straight lines inside groups.
+
+  线条和连接线现在会按 Word 的尺寸绘制箭头（三角、燕尾、开放箭头、菱形和圆点），DOCX 导入导出也会保留。用箭头线组成的流程图和示意图，以及带空效果列表、隐藏扩展效果或在缩放组合中翻转的连接线，导入后成为可编辑图形，不再显示为占位框；旧版 `.doc` 文件也保留更多形状类型和组合中的直线。
+
+- A shape whose drawing payload omits the picture field no longer paints a filled rectangle behind its own geometry, so custom shapes such as corner masks keep their open areas.
+
+  形状的绘图数据省略图片字段时，不再在自身几何之下多画一块填充矩形，遮角等自定义形状的镂空区域得以保留。
+
+- Measure eligible rectangular drawing text boxes before positioning them. Shape auto-fit grows the frame to keep text visible and respects explicit line breaks. DOCX round trips retain the authored dimensions and fitting settings.
+
+  先测量支持自动贴合的矩形文本框，再确定其位置。框可随文字增长并保留显式换行，DOCX 往返保留源尺寸和贴合设置。
+
+- Exported DOCX files now carry the page numbers shown in the editor for page, page-count, section and page-reference fields, including table-of-contents page numbers, instead of empty results marked for refresh. Word no longer asks to update these fields on open, and declining keeps the page numbers. Layout snapshots expose the accepted page-dependent text, and the editor instance reads it with `readPaginationText`.
+
+  导出的 DOCX 中，页码、总页数、节和页码引用域（含目录页码）写入编辑器当前显示的页码，不再是带刷新标记的空结果。Word 打开时不再因为这些域询问是否更新，选择“否”也能看到页码。排版快照提供已确认的分页文本，编辑器实例可通过 `readPaginationText` 读取。
+
+- Render weights beyond regular and bold from font names. A weight face name such as `Noto Sans SC Light`, `Calibri Light` or `Noto Serif SC Black` falls back to its typographic family at that weight, so canvas measurement, painting and export use the light, medium, semibold or black face; bold on such a font goes one weight heavier. The document keeps the font name unchanged, and the Classic font list offers these weights for application-mounted families that declare them.
+
+  文字可以按字体名呈现常规和加粗以外的字重。`Noto Sans SC Light`、`Calibri Light`、`Noto Serif SC Black` 这类字重字体名缺失时，按同一字族的对应字重绘制，画布量宽、绘制与导出都使用细体、中粗、半粗或特粗字面；这类字体再加粗时加重一档。文档中的字体名保持不变，Classic 字体下拉为声明了多字重的挂载字族列出这些字重。
+
+- Clicking or dragging on the text beside a drop cap or another text frame now places the caret and selection in that text instead of in the frame's paragraph.
+
+  点击或拖选首字下沉及其他文本框架旁边的正文时，光标与选区落在该正文中，不再落进框架段落。
+
+- Text beside a Word frame keeps wrapping around the whole frame on later pages instead of running underneath it after the content above changes height.
+
+  框架旁的正文在后面的页面上也绕开整个框架，上方内容高度变化后不再压到框架下面。
+
+- Opening large DOCX files allocates about a fifth less temporary memory and peaks lower. The styles part is parsed once for all readers in an import, OOXML structure parsing and namespace indexing no longer allocate per element, the authoring API is shared between converted nodes, and table-cell query products are copied once. Exported documents are unchanged.
+
+  打开大型 DOCX 时的临时内存分配减少约五分之一，峰值更低。一次导入中样式部件只为各读取方解析一次；OOXML 结构解析与命名空间索引不再按元素分配；写作接口在各节点间共享；表格单元格的查询产品只复制一次。导出结果不变。
+
+- Large tables respond faster to clicks and typing. Border classification, layout result validation, row text slicing and gridline guides now look cells up by row and id instead of rescanning the whole table, so their cost grows with the number of cells rather than its square.
+
+  大表格的点击与输入更快响应。边框外圈判断、排版结果校验、行文字切分和表格虚框改为按行号与 id 查找单元格，不再反复遍历整张表，耗时随单元格数线性增长，而不是平方增长。
+
+- Typing in long tables stays responsive as rows are added. The Word table map is built once per table version instead of once per consumer, and row geometry, row heights, page projection, border merging and cell actions find cells by row or id instead of rescanning the table.
+
+  长表格增加行数后，输入依然跟手。Word 表格映射每个表格版本只构建一次，不再由每个使用方各建一遍；行几何、行高、分页投影、边框合并与单元格操作改为按行号或 id 查找单元格，不再反复遍历整张表。
+
+- Scrolling through a long document no longer keeps a projected copy of every page it passed: projection caches hold their copies only while a frame still uses them, footnote and endnote instances are built only for the pages in the window, and table paint caches keep short digest keys with a smaller bound. On a 177-page document the production build's resident heap drops from 358 to 326 MiB, with the same layout and caret geometry.
+
+  滚动长文档时不再为经过的每一页保留一份投影副本：投影缓存只在仍有帧使用时持有副本，脚注与尾注实例只为窗口内的页生成，表格绘制缓存改用短摘要键并收紧上限。177 页文档在生产构建下常驻堆从 358 MiB 降到 326 MiB，排版与光标几何不变。
+
+- Large documents take less memory: table cells build their caret positions only when an interaction queries them, and paragraph, style-text and table-row layout signatures are kept as short digests. On a 177-page document the resident heap drops from 648 to 583 MiB and the peak from 1,373 to 1,265 MiB, with the same layout. `@quirekit/layout` exports `digestQuireLayoutSignature`.
+
+  大文档占用的内存更少：表格单元格的光标位置在交互查询时才生成，段落、样式文字与表格行的排版签名改为保存短摘要。177 页文档的常驻堆从 648 MiB 降到 583 MiB，峰值从 1,373 MiB 降到 1,265 MiB，排版结果不变。`@quirekit/layout` 导出 `digestQuireLayoutSignature`。
+
+- Large documents open with less memory: text fragments, layout inputs and table-cell query products that compute caret positions or layout signatures on first read now share one getter, so the browser keeps them as compact objects instead of per-object dictionaries. On a 177-page document the production build's resident heap drops from 466 to 416 MiB and the smallest JS heap that can open it from about 940 to 820 MiB, with the same layout and caret geometry.
+
+  大文档打开时占用的内存更少：按需计算光标位置或排版签名的文字片段、排版输入与表格单元格查询产品改为共用一个读取函数，浏览器得以把它们保存为紧凑对象，而不是每个对象一份属性字典。177 页文档在生产构建下常驻堆从 466 MiB 降到 416 MiB，能打开它的最小 JS 堆从约 940 MiB 降到 820 MiB，排版与光标几何不变。
+
+- Opening a document with many tables needs less memory: table cells keep their caret positions and input anchors unbuilt through layout and snapshot adaptation, and caret and input-anchor queries skip cells that cannot contain the position. On a 177-page document the smallest JS heap that can open it drops from about 760 to 670 MiB in the production build, with the same caret geometry.
+
+  打开表格多的文档时需要的内存更少：表格单元格的光标位置与输入锚点在排版和快照适配阶段保持未生成，求光标与输入锚点时跳过不可能包含该位置的单元格。177 页文档在生产构建下能打开它的最小 JS 堆从约 760 MiB 降到 670 MiB，光标几何不变。
+
+- A paragraph at the top of a page that becomes shorter now moves back to the previous page as soon as it fits, instead of staying behind until another edit repaginates the document; a page-break rule such as keep with next that changes without moving any text is applied at once. Pagination after Enter is also several times faster in documents whose paragraphs repeat the same shape.
+
+  页首的段落变短到能放进上一页时，现在会立即回到上一页，不再等其他编辑触发重新分页才纠正；只改了分页规则（例如与下段同页）而文字位置不变时，也会立即生效。段落形状重复的文档里，回车后的分页快了数倍。
+
+- Typing in a long single-section document no longer rebuilds the pagination input of every line on each keystroke: lines are generated only for the page being repaginated and at the edges of the other pages. In a 12000-paragraph document a keystroke frame takes about 13 ms instead of 24 ms and allocates about a third of the memory; pressing Enter is faster as well.
+
+  在很长的单分节文档里打字，不再每次按键为每一行重建分页输入：只生成被重排那一页的行，以及其余各页边缘的行。12000 段的文档里一次按键的排版帧从约 24 ms 降到约 13 ms，分配的内存约为原来的三分之一；回车也更快。
+
+- Render more native Word charts from their saved data, including combination, scatter, bubble, and ChartEx plots. Paint embedded drawings inside text boxes and page notes, preserving the original DOCX chart data.
+
+  从保存的数据渲染更多 Word 原生图表，包括组合图、散点图、气泡图和 ChartEx 图表。绘制文本框与页注中的嵌入对象，并保留原始 DOCX 图表数据。
+
+- Fit nested table grids to their containing cell so text wraps within the visible area and remains editable.
+
+  按父单元格的可用宽度排版嵌套表格，使文字在可见区域内换行并可继续编辑。
+
+- Project nested table rows, cells, and content together when a parent cell spans pages. Classic displays previously hidden nested content and resolves its caret and hit positions on the correct page.
+
+  父单元格跨页时一并投影嵌套表格的行、单元格和内容。Classic 恢复此前漏画的嵌套正文，并在对应页面定位光标和点击位置。
+
+- Selected pictures, shapes and text boxes share the editors' selection look: a thin outline in the theme colour, round white handles ringed in it, and a round rotate button with an arrow above the frame that turns the object freely. Object toolbars open above the rotate button so it stays within reach. Hosts colour the button through the new `buttonStrokeStyle` and `buttonIconStrokeStyle` object-selection roles, and chrome that opens above a drawing keeps clear of it with `quireDrawingRotationButtonReach` or a target's `controlClearance`.
+
+  选中的图片、形状和文本框改用各编辑器统一的选中样式：主题色细边框、主题色描边的白色圆形手柄，以及框上方带箭头的圆形旋转按钮，可自由旋转对象。对象工具栏改在旋转按钮上方弹出，不再挡住按钮。宿主可通过新增的 `buttonStrokeStyle` 与 `buttonIconStrokeStyle` 选中颜色角色设置按钮颜色；在绘图上方弹出的界面可用 `quireDrawingRotationButtonReach` 或对象目标的 `controlClearance` 让开按钮。
+
+- Support all of Classic's underline styles in OFD text. Dotted, dashed, dot-dash and wavy underlines compile to standard stroked PathObjects with native dash patterns or Bézier curves, merging contiguous pieces of one line and pen into a single path, while solid styles keep their filled rectangles. Underline geometry now comes from the shared `@quirekit/renderer/text-decoration` entry, which Classic rendering also uses without visual change.
+
+  OFD 文字支持 Classic 的全部下划线线型。点线、虚线、点划线和波浪线编译为带原生虚线模式或贝塞尔曲线的标准描边 PathObject，同一行同一画笔的连续片段合并为一个路径；实线类仍为填充矩形。下划线几何改由共享入口 `@quirekit/renderer/text-decoration` 提供，Classic 渲染同样使用且外观不变。
+
+- Share Classic click tracking through a document-independent pointer package and expose lightweight word segmentation. Align OFD word, paragraph and table-cell multi-click selection, preserving ranges on pointer release. Keep glyph-path rendering while correcting physical page scaling and projecting crisp carets across zoom and device pixel ratios without opacity-animation resampling.
+
+  将 Classic 连续点击计数抽为独立指针包，并提供轻量分词入口。OFD 复用词、段落及单元格的多击选择规则，松开鼠标后保留扩展选区。继续使用字形路径绘制，修正页面物理比例，并在缩放和不同设备像素密度下绘制清晰光标，避免透明度动画造成二次采样。
+
+- Add independent Chinese and Western font authoring with layered script slots, actual font measurement, caret geometry and native OFD resource round trips. Share the existing Unicode font-slot classifier through a renderer-neutral entry while retaining Classic classification behavior.
+
+  增加独立中文与西文字体编辑，支持分层字体槽、实际字体度量、光标几何及原生 OFD 资源往返。通过中性 renderer 入口复用已有 Unicode 字体槽分类器，保持 Classic 原有分类行为。
+
+- `@quirekit/editor-ui` adds the `./formatting`, `./vue/object` and `./vue/floating-panel` subpaths, which load neither the document core nor the view engine; the package root and `./vue` still export the same names. The object frame now uses `resizeDrawingFrame` and `rotateDrawingFrame`, which move from the view engine into `@quirekit/drawing-geometry` together with `moveDrawingFrame`; the view engine's drawing controller keeps its behaviour and calls them.
+
+  `@quirekit/editor-ui` 新增 `./formatting`、`./vue/object`、`./vue/floating-panel` 子入口，不加载文档内核与视图引擎；包根与 `./vue` 仍导出相同名称。对象外框改用从视图引擎移入 `@quirekit/drawing-geometry` 的 `resizeDrawingFrame`、`rotateDrawingFrame`（另有 `moveDrawingFrame`），视图引擎的绘图控制器行为不变，改为调用它们。
+
+- Page models can reserve extra empty space in the header and footer bands through the optional `bandPadding` member, measured like a story but never painted. Classic uses it to follow Word: with a page color, every page reserves an empty header and footer, and the header one more body line, so pages break where Word breaks them.
+
+  页面模型可以通过可选成员 `bandPadding` 在页眉、页脚区额外预留空段落，按 Story 测量但不绘制。Classic 借此与 Word 一致：设了页面颜色时，每页都为空页眉和空页脚留出位置，页眉另多一个正文空行，分页位置与 Word 相同。
+
+- Typing in a long paginated document no longer tests every layout node and display owner against every page. Pages are found by vertical position, so this part of a keystroke stays the same as the document grows: about 1.8 ms less per key at 230 pages and 4.8 ms less at 460 pages.
+
+  在很长的分页文档里打字时，不再把每个排版节点和显示归属者与每一页逐个比较，改为按纵坐标定位所在的页，这部分开销不再随文档变长而增长：230 页时每次按键少约 1.8 ms，460 页时少约 4.8 ms。
+
+- Expose physical sheet and document page totals together to page-model formatters.
+
+  向页面模型的格式化函数提供同一分页结果中的物理页序号和全文页数。
+
+- Consecutive paragraphs with the same borders and side indents now form one bordered box, as in Word: the top border closes only the first paragraph, the bottom border only the last, the sides and shading run through the spacing between them, and a between border is drawn between paragraphs. Consecutive shaded paragraphs with the same indents also fill the spacing between them.
+
+  边框与左右缩进相同的相邻段落与 Word 一样合成一个框：上边框只在首段、下边框只在末段，左右边框与底纹连续穿过段间距，设置了段间框线时画在段与段之间。缩进相同、只有底纹的相邻段落，底纹同样填满段间距。
+
+- Text beside a picture or shape positioned relative to its paragraph keeps wrapping around the whole object on every page, and an object reaching past the bottom or top of its page no longer narrows the text on the neighbouring page.
+
+  段落相对定位的图片或形状旁的正文在每一页都绕开整个对象；对象超出所在页正文的上下边界时，不再挤窄相邻页面的文字。
+
+- Pictures now show, import and export their outline and fill. As in Word, the outline is drawn entirely outside the picture frame without changing layout, and the fill lies behind the image. DOCX reads and writes them in `pic:spPr`; frameless pictures export unchanged, and styles that cannot be represented are approximated with a warning.
+
+  图片支持显示、导入和导出边框与填充。与 Word 一致，边框整条画在图片框外、不改变排版，填充位于图片下方。DOCX 在 `pic:spPr` 中读写；无边框图片的导出不变，无法表达的样式近似处理并给出警告。
+
+- Wrap overwide auto-fitting text boxes at the containing flow width and position their contextual toolbar using the visible page bounds. Preserve editable lines and physical page sizes when exporting positioned OFD text to DOCX.
+
+  超宽自动贴合文本框按所属正文宽度换行，工具条根据页内可见范围定位。OFD 定位文字导出 DOCX 时保留可编辑的源换行和物理纸张尺寸。
+
+- Keep numbered headers and footers visible on every page when displaying or exporting documents with shared page content.
+
+  含编号的共享页眉和页脚可以在每一页正确显示和导出。
+
+- A selected picture behind the text no longer captures clicks on the text over it: it moves by its edges, as text boxes do, so clicking text inside its frame places the caret there, while blank parts of the picture keep it selected.
+
+  选中衬于文字下方的图片后，点击图片范围内的文字不再被图片拦截：这类图片改为拖动边缘移动（与文本框一致），点文字直接定位光标，点图片空白处仍保持选中。
+
+- Paragraph borders and shading inside a table row that breaks across pages are now painted; a paragraph split by the page break keeps its top border on its first part and its bottom border on its last.
+
+  跨页的表格行里，段落边框和底纹现在会正常绘制；被分页切开的段落只在开头部分画上边框、在结尾部分画下边框。
+
+- Draw one winning line on a table edge shared by two cells whose coordinates differ only by floating-point noise, instead of both cells' borders, as Word does. A page that only touches the top of the next row no longer gets an empty part of that row with a stray line at its bottom.
+
+  相邻两个单元格共用的表格边，坐标只差浮点误差时也只画冲突胜出的那一条线，与 Word 一致，不再两条都画；页面只碰到下一行顶边时，不再在页底多出一段只带一条线的空行。
+
+- Reserve the border a table draws where it breaks between pages, as Word does. The line below the last part on a page hangs below it and must fit in the page body, so a row moves to the next page when it would not; a page continuing the table opens with its top border above the first row's text. Pages break at the same rows as in Word, and the lines at a break no longer overlap the text. Measured containers accept `pageBreakTrailing` for the space an item needs below it when the page breaks after it.
+
+  按 Word 的做法为表格跨页断开处的边框留出空间：页面最后一段下方的线画在其下并必须落在正文区内，放不下时这一行移到下一页；续页从表格上边框开始，首行文字在线下方。分页位置与 Word 相同，断开处的线不再压到文字。分页容器的条目新增 `pageBreakTrailing`，表示在其后断页时需要的下方空间。
+
+- Table cell text is no longer clipped sideways at the cell border, as in Word: a marker hanging on the border between two columns is painted whole in the editor, PDF and OFD. Cells are still culled by their own bounds.
+
+  与 Word 一致，单元格文字在水平方向不再被单元格边框裁掉：压在两列分界线上的记号在编辑器、PDF、OFD 中完整显示；视口剔除仍按单元格自身范围。
+
+- Editing after a large table no longer rebuilds the content placement of its unchanged cells. Each cell keeps its laid-out content and query products while its measured content and geometry stay the same.
+
+  在大表格之后编辑时，不再重建未改动单元格的内容放置。单元格的测量内容和几何不变时，沿用已排好的内容与查询产物。
+
+- Wrap text around cell-anchored square pictures within the cell content area, include them in row height, and keep exact-fit pictures visible after pagination.
+
+  单元格内的方形环绕图片按内容区排版，文字沿图侧换行，表格自动行高容纳完整图片，分页后贴合格高的图片也能正常显示。
+
+- Clicking, the caret, selection and dragging now work inside vertical table cells: a click lands on the character boundary under it, the caret is a horizontal bar across the column, selections highlight along the column, and the up and down arrow keys step through the column one character at a time.
+
+  竖排表格单元格内可以点击定位、显示光标、选择和拖选：点击落在指针所在的字间，光标是横跨该列的横条，选区沿列高亮，上下方向键在列内逐字移动。
+
+- Table cells now lay out and paint vertical text from Word's text direction: `tbRlV` keeps Chinese characters upright in right-to-left columns, `tbRl` and `btLr` turn the whole text. Vertical text does not make its row taller, matching Word, and PDF export follows the screen. The table toolbar and Table settings offer a Text direction choice. Clicking, the caret and selection inside vertical cells are not finished yet.
+
+  表格单元格按 Word 的文字方向排版和绘制竖排文字：`tbRlV` 让汉字直立、从右向左分列，`tbRl` 与 `btLr` 整段转向。与 Word 一致，竖排文字不撑高行；PDF 导出与屏幕一致。表格工具条和“表格设置”可选择文字方向。竖排单元格内的点击定位、光标和选区尚未完成。
+
+- Table gridline guides no longer rebuild border paint for every page of a long table after each edit. Chrome reuses the paint model the display list already resolved, and unchanged page fragments keep their model across edits.
+
+  长表格编辑后，表格虚框不再为每一页重算边框绘制。虚框直接使用显示列表已算好的绘制模型，未变化的页片段在编辑之间沿用原模型。
+
+- Align centred and bottom-aligned cells of a table row divided between pages as Word does: the cell aligns within the part of the row on the page where its content begins, and continues at the top on later pages. The row breaks where its lines sit before alignment, so a short centred cell stays on the first page instead of moving to the next. A bottom-aligned cell no longer loses its first-page part. Canvas, PDF and OFD export follow the same rule.
+
+  表格中被拆到两页的行，居中、底端对齐的单元格改为与 Word 一致：在内容开始的那一页、按这一行在本页的那段对齐，之后各页靠顶。行按对齐前的位置断开，单行居中的内容留在第一页，不再跑到下一页；底端对齐的单元格在第一页不再缺失。Canvas 显示与 PDF、OFD 导出一致。
+
+- Paginating a long table builds its row items faster. Row measurement reads each cell's text directly from its laid-out boxes instead of first building sub-layout roots and projections for every cell.
+
+  长表格分页时生成行条目更快。行测量直接从单元格已排好的盒子读取文字，不再先为每个单元格构建子布局根与投影。
+
+- Text inside shapes and text boxes now follows the text body's vertical anchor: a short story sits in the middle or at the bottom of its frame when the shape says so, as in Word, instead of always at the top.
+
+  形状和文本框里的文字按文本主体的垂直锚定位置排布：文字较少时可以居中或靠下，与 Word 一致，不再总是靠上。
+
+- Hovering a phonetic guide, an inline equation or a field result now shows the text cursor instead of the move cursor. Pictures and shapes keep the move cursor.
+
+  鼠标悬停在拼音指南、行内公式或域结果上时显示文字光标，不再显示移动光标；图片和形状仍显示移动光标。
+
+- Pictures whose content cannot be displayed now show a designed placeholder that states the reason — the image file is missing, its format is not supported, or it could not be read — in the interface language, instead of a gray "preserved object" box. Imported Word pictures keep their size, position and description; images that fail to load at run time use the same placeholder, and PDF export draws it without a caption. Image commands gain an optional `unavailable` reason, and hosts can supply their own captions through `unavailableImageCopy`.
+
+  无法显示内容的图片现在显示专门设计的默认图，并按界面语言说明原因：图片资源缺失、图片格式不受支持或图片无法读取，不再是写着“已保留的对象”的灰框。导入的 Word 图片保留原尺寸、位置与描述；运行时加载失败的图片使用同一默认图，PDF 导出画不带文字的默认图。图片命令新增可选的 `unavailable` 原因，宿主可通过 `unavailableImageCopy` 提供自己的文案。
+
+- Typing in a long section no longer looks up every other paragraph of that section: unchanged paragraphs on both sides of the cursor keep their collected layout input from the previous frame, and a section pushed down by an edit ahead of it is carried over as a whole.
+
+  在长分节里输入时，不再逐个查询这一节的其他段落：光标前后未改动的段落都沿用上一帧收集到的排版输入；前面的编辑把后面的节整体推后时，那一节整段沿用。
+
+- Pressing Enter or pasting paragraphs in a long document no longer repaginates the pages before the edit. An editor that stamps an attribute on the new paragraph in a follow-up transaction used to make the whole document count as changed.
+
+  在长文档里回车或粘贴段落后，不再重新分页编辑点之前的页。此前编辑器在后续事务里给新段落补属性时，整篇文档都会被当成已变化。
+
+- A paragraph that grows or shrinks by a line no longer makes every later paragraph of a long section be laid out and measured again; they keep their boxes and move down or up together.
+
+  长分节里一个段落多出或少掉一行时，其后的段落不再逐个重新排版和测量，而是带着原来的盒子整体下移或上移。
+
+- Pressing Enter, joining two paragraphs or deleting a paragraph in a long section no longer lays out every paragraph after it again. The paragraphs behind the edit keep their layout and are only renumbered, so such an edit in a 6000-paragraph section takes about a tenth of the time it did.
+
+  在长分节里回车、合并两段或删除一个段落时，不再把其后的每个段落重新排一遍。后面的段落沿用已有排版，只重新编号，6000 段的分节里这类操作的耗时降到原来的十分之一左右。
+
+- Pagination measurement keeps the line items of unchanged paragraphs in a long section and no longer builds their boxes on every keystroke.
+
+  长分节里未改动段落的分页测量项直接沿用上一帧的结果，不再每次按键为它们生成盒子。
+
+- The internal table-cell markers of `QuireProseMirrorBlockInputOptions` are renamed from `insideWordTableCell` and `wordTableCellStyleLayer` to `insideTableCell` and `tableCellStyleLayer`, so the engine no longer names Word schema.
+
+  `QuireProseMirrorBlockInputOptions` 的内部单元格标记由 `insideWordTableCell`、`wordTableCellStyleLayer` 改名为 `insideTableCell`、`tableCellStyleLayer`，引擎不再出现 Word 结构的名称。
+
+- Compile the selection structure index without walking parts of the document that hold no selection owner.
+
+  编译选区结构索引时不再遍历不含选区归属节点的部分。
+
+- A paragraph that only moves in the document keeps its text reflow service instead of getting a new one on every keystroke. `QuireBlockTextFlowReflow.reflow` and `reflowInlineReplacements` now take the block's current placement as a required last argument.
+
+  只在文档里移动位置的段落沿用原来的重排服务，不再每次按键新建一个。`QuireBlockTextFlowReflow` 的 `reflow` 与 `reflowInlineReplacements` 新增必填的最后一个参数：块当前的位置。
+
+- Fixed retained layout products keeping old document versions alive: every paragraph that had been edited pinned the editor state of the keystroke that last changed it, so memory grew with the number of edited paragraphs in long documents.
+
+  修复排版缓存留住旧文档版本的问题：每个编辑过的段落都会钉住它最后一次被修改时的编辑器状态，长文档里内存随编辑过的段落数增长。
+
+- Start each layout of a multi-section document from the page-number text of the previous one, so typing no longer lays out sections with page-dependent fields twice when the page numbers stay the same.
+
+  多分节文档每次排版从上一次的页码文字起步；页码没变时，含页码类域的节不再每次按键排两遍。
+
+- Typing after pressing Enter earlier in a long section no longer costs more than typing before it: paragraphs whose index changed keep their layout signature and their text paint commands instead of rebuilding them on every keystroke.
+
+  在长分节里先回车、再在其后打字，不再比回车前更慢：下标变过的段落保留排版签名和文字绘制命令，不再每次按键重建。
+
+- Building the document-level anchor, capability, flow-gap and table hit-target lists no longer walks every paragraph of a long section on each keystroke; only children that can contribute are visited, and the list of those children is carried over from the previous frame.
+
+  每次按键生成文档级的锚点、源能力、排除缺口与表格命中目标清单时，不再遍历长分节的每个段落：只访问可能有贡献的子级，这份下标表从上一帧沿用。
+
+- Projecting the visible pages of a long section finds the paragraphs on those pages by position instead of testing every paragraph, so typing anywhere in a long document costs about the same as typing at its end.
+
+  投影长分节的可见页时，按位置直接找到这些页上的段落，不再逐个判断每个段落；在长文档任意位置输入的耗时与在文末输入基本相同。
+
+- Paragraphs now honour Word's "Don't add space between paragraphs of the same style": the setting is read from direct formatting and from styles such as List Paragraph, a contextual paragraph drops its spacing toward a neighbour of the same style, and the Paragraph panel offers the checkbox. List items imported from Word no longer show the style's space between them.
+
+  段落支持 Word 的“不在相同样式的段落间增加间距”：从直接格式和“列表段落”等样式读取该设置，开启后与相同样式的相邻段落之间不计本段朝向对方一侧的段距；段落面板提供对应复选框。从 Word 导入的列表项之间不再出现样式规定的段距。
+
+- Display the supported shapes and text of retained Word drawing groups at their original anchor and keep the native group on export. Inherit shape text color from the drawing theme while honoring paragraph and run formatting.
+
+  Classic 按原锚点显示 Word 组合绘图中可解析的形状和文字，导出时保留原生组合。形状内文字继承绘图主题默认色，并尊重段落和字符的显式格式。
+
+- Word documents now lay out Chinese, Japanese and Korean fonts with Word's single-line height, 1.3 times the font's own height, so pages break where Word breaks them. A full-width closing mark such as "。" or "，" may also extend past the end of a line instead of pulling the previous character onto the next line, unless the paragraph turns `overflowPunct` off.
+
+  Word 文档中的中日韩字体按 Word 的单倍行高排版，即字体自身高度的 1.3 倍，分页位置与 Word 一致。“。”“，”等全角收尾标点可以伸出行尾，不再把前一个字一起带到下一行；段落关闭 `overflowPunct` 时保持原来的换行方式。
+
+- Flow ordinary text through fixed-size linked Word text boxes using each frame's width. DOCX exports retain one text story and the native links between frames.
+
+  Word 链接文本框里的普通文字按各固定框的宽度接续排版。导出 DOCX 时保留一份正文及框之间的原生链接。
+
+- Word page borders now display: a section's borders draw around its pages, measured from the sheet edge or from the text, on all pages, the first page only or every page but the first, behind or with the page's printed rules, in Canvas and SVG alike. They are read as section properties and written back with their source spelling; documents saved with the earlier preserved envelope still export it. Paragraph and page borders share one stroke geometry. A paragraph's empty section properties now count as a section break when comparing round trips.
+
+  支持显示 Word 页面边框：节的边框绘制在其页面四周，可从纸张边缘或正文起算，可显示于所有页、仅首页或首页以外的页，位于正文之下或与页面分隔线同层，Canvas 与 SVG 一致。页面边框作为节属性读取并按源写法写回；以旧的原文记录保存的文档仍可导出。段落边框与页面边框共用同一套线条几何。比较往返结果时，段落中的空节属性视为分节符。
+
+- Word text frames and drop caps now lay out: a framed paragraph leaves the text flow, sits at its frame's width and position, and the following text wraps around it or, for frames that allow no text beside them, continues below. Frames are read from direct formatting and styles and written back with their source spelling; inside table cells they stay in the cell's text, as in Word.
+
+  支持 Word 文本框架与首字下沉：带框架的段落离开正文，按框架的宽度和位置排版，后面的文字从旁边绕过；不允许旁边有文字的框架让正文从其下方继续。框架从直接格式与样式读取，并按源写法写回；表格单元格里的框架段落与 Word 一样按普通段落排版。
+
+- Text can be raised or lowered by a number of points, as Word's Font › Position does: the value is read from and written to DOCX, the run is drawn at the offset and a large raise or lowering makes room in the line, the Text panel offers a Position field, and tracked formatting changes record and describe it.
+
+  文字支持按磅提升或降低，与 Word“字体 → 位置”一致：DOCX 读写该设置，绘制时按偏移移动文字，偏移较大时行高随之增加；文本面板提供“位置”输入，格式修订会记录并在审阅中显示。
+
+- Respect explicit cell widths during table AutoFit. Keep measured minimum widths and recalculate retained tracks when width properties change.
+
+  表格自动适应时考虑显式单元格宽度，保留内容需要的最小空间，并在宽度属性变化时重新计算网格。
+
 ## 0.0.3
 
 ## 0.0.2

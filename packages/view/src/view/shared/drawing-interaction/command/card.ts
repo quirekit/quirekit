@@ -26,7 +26,7 @@ export function createDrawingCommandCard(
   // Product controls own pointer input; bubbling into the document would replace
   // the exact NodeSelection before the popup can apply an appearance command.
   toolbar.addEventListener("pointerdown", event => event.stopPropagation());
-  applyDrawingCommandCardStyle(toolbar, options.rect);
+  applyDrawingCommandCardStyle(toolbar, options);
   const menus = createDrawingCommandMenuController(ownerDocument, toolbar,
     command => options.onOpenMenuChange(command));
   const tooltips = createDrawingCommandTooltipController(ownerDocument, toolbar);
@@ -63,7 +63,7 @@ export function createDrawingCommandCard(
     /** @param next - Same-object facts projected after a retained-layout refresh. */
     update(next): void {
       options = next;
-      applyDrawingCommandCardStyle(toolbar, options.rect);
+      applyDrawingCommandCardStyle(toolbar, options);
     },
     /** @param command - Native menu restored after canonical state changes. */
     openMenu(command): void {

@@ -7,9 +7,11 @@ import {
 /** Browser-backed text measurer owned by a mounted Canvas view. */
 export interface CanvasBrowserTextMeasurer extends QuireTextMeasurer {
   /** Explicitly clears measurements after already-loaded faces are registered. */
-  invalidate(): void;
+  /** @param relayout - Whether to schedule a relayout; defaults to true. */
+  invalidate(relayout?: boolean): void;
   /** Clears measurements only when the loaded font faces changed since the last clear. */
-  invalidateIfFontSetChanged(): void;
+  /** @param relayout - Whether to schedule a relayout; defaults to true. */
+  invalidateIfFontSetChanged(relayout?: boolean): void;
   /** Releases cached measurements retained by the mounted view. */
   destroy(): void;
 }
@@ -46,9 +48,9 @@ export function createCanvasBrowserTextMeasurer(
   });
   const fontRevision = createBrowserFontMeasurementRevision(
     options.ownerDocument,
-    () => {
+    (relayout) => {
       metricsReader?.clear();
-      options.onFontSetChange?.();
+      if (relayout) options.onFontSetChange?.();
     }
   );
 
@@ -57,13 +59,14 @@ export function createCanvasBrowserTextMeasurer(
       return fontRevision.version;
     },
     measureText(text, font) {
+      fontRevision.noteMeasuredFont(font);
       return metricsReader?.measureText(text, font) ?? fallback.measureText(text, font);
     },
-    invalidate() {
-      fontRevision.invalidate();
+    invalidate(relayout) {
+      fontRevision.invalidate(relayout);
     },
-    invalidateIfFontSetChanged() {
-      fontRevision.invalidateIfChanged();
+    invalidateIfFontSetChanged(relayout) {
+      fontRevision.invalidateIfChanged(relayout);
     },
     destroy() {
       fontRevision.destroy();

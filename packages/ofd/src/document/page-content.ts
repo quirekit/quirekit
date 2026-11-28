@@ -93,10 +93,7 @@ export abstract class OFDPageContent {
    * @param options - Boundary, transform, clipping, and actions.
    * @returns This page content for fluent authoring.
    */
-  drawComposite(
-    composite: OFDCompositeGraphicUnit,
-    options: OFDDrawCompositeOptions
-  ): this {
+  drawComposite(composite: OFDCompositeGraphicUnit, options: OFDDrawCompositeOptions): this {
     this.obtainDefaultLayer().drawComposite(composite, options);
     return this;
   }
@@ -107,8 +104,10 @@ export abstract class OFDPageContent {
    * @returns Immutable ordered layer snapshots.
    */
   protected snapshotLayers(): readonly OFDLayerSnapshot[] {
-    if (this.layers.length === 0) this.obtainDefaultLayer();
-    return Object.freeze(this.layers.map((layer) => layer.toSnapshot()));
+    if (this.layers.length === 0) {
+      this.obtainDefaultLayer();
+    }
+    return Object.freeze(this.layers.map(layer => layer.toSnapshot()));
   }
 
   /**

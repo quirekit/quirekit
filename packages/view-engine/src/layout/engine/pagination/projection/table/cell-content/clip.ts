@@ -3,7 +3,7 @@ import type { QuireTableCellFragment } from "../../../../table";
 import {
   createQuireFlowRectFromProjectedRect,
   type QuireSourceFlowClip
-} from "../../source-flow";
+} from "@quirekit/layout/pagination";
 import type { QuirePageBodyProjection } from "../../types";
 
 /** Source-flow geometry used to project children inside one table-cell fragment. */

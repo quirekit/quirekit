@@ -7,6 +7,28 @@ import type { WordNamedCharacterStyle } from "../model/types";
 const model = createWordStylesParagraphModelSemantics();
 
 describe("Word styles paragraph model semantics", () => {
+  it.each([{ wordStyleRegistry: null }, { wordSettings: null }])("uses natural metrics for the Word document independently of paragraph source shape %j", attrs => {
+    const schema = new Schema({ nodes: { doc: { content: "paragraph+", attrs: Object.fromEntries(Object.keys(attrs).map(key => [key, { default: null }])) },
+      paragraph: { content: "text*", attrs: { wordParagraph: { default: null } } }, text: {} } });
+    const paragraph = schema.node("paragraph", null, [schema.text("Body")]);
+    const context = model.styleContext(schema.node("doc", attrs, [paragraph]));
+    const plain = model.resolveParagraph(paragraph, context, undefined);
+    const imported = model.resolveParagraph(schema.node("paragraph", { wordParagraph: {} }, [schema.text("Body")]), context, undefined);
+    expect(plain.naturalLineMetrics).toBe(true);
+    expect(imported.naturalLineMetrics).toBe(true);
+    expect(plain.signature).toBe(imported.signature);
+  });
+
+  it("keeps a framed paragraph in the flow of a table cell", () => {
+    const context = model.styleContext({ attrs: { wordStyleRegistry: createDefaultWordParagraphStyleRegistry() } } as never);
+    const framed = { attrs: { wordParagraph: { frame: { w: 2400, xAlign: "right", wrap: "around" } } } } as never;
+    const body = model.resolveParagraph(framed, context, undefined);
+    const cell = model.resolveParagraph(framed, context, undefined, true);
+    expect(body.frame?.horizontal).toMatchObject({ align: "end", width: 160 });
+    expect(cell.frame).toBeUndefined();
+    expect(cell.signature).not.toBe(body.signature);
+  });
+
   it("inherits kinsoku from paragraph styles and lets direct false or true win", () => {
     const base = createDefaultWordParagraphStyleRegistry();
     const registry = { ...base, styles: { ...base.styles, Normal: { ...base.styles.Normal!,
@@ -39,6 +61,16 @@ describe("Word styles paragraph model semantics", () => {
 
     expect(context).toEqual({ token: undefined, signature: null });
     expect(model.styleTextSignature({ attrs: {} } as never, context, undefined)).toBe("word-paragraph-style-text:none|null");
+    expect(model.resolveParagraph({ attrs: {} } as never, context, undefined).naturalLineMetrics).toBe(false);
+  });
+
+  it("keeps generic paragraphs neutral when only Word page settings are installed", () => {
+    const schema = new Schema({ nodes: { doc: { content: "paragraph+", attrs: { wordSettings: { default: null } } },
+      paragraph: { content: "text*" }, text: {} } });
+    const paragraph = schema.node("paragraph", null, [schema.text("Neutral body")]);
+    const context = model.styleContext(schema.node("doc", null, [paragraph]));
+    expect(context.token).toBeDefined();
+    expect(model.resolveParagraph(paragraph, context, undefined).naturalLineMetrics).toBe(false);
   });
 
   it("resolves the built-in registry when the schema declares one", () => {

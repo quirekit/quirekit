@@ -2,13 +2,18 @@ export { drawingPresetNames } from "./presets/names";
 export { isDrawingPreset, isLineDrawingPreset, isOpenDrawingPreset, readDrawingAdjustments } from "./presets/catalog";
 export type { DrawingPresetName, DrawingPathFill } from "./presets/types";
 export { resolveDrawingPreset } from "./evaluation/resolve";
-export type { DrawingGeometryPoint, DrawingGeometrySegment, ResolvedDrawingPath, ResolvedDrawingGeometry } from "./evaluation/types";
+export { resolveDrawingCustomGeometry } from "./evaluation/custom";
+export { applyDrawingLineEnds, resolveDrawingLineEnd } from "./line-ends";
+export type { DrawingLineEndMarker, DrawingLineEndPlacement, ResolvedDrawingLineEnd } from "./line-ends";
+export { drawingShapeCatalog } from "./catalog";
+export type { DrawingShapeCatalogGroup, DrawingShapeCatalogItem } from "./catalog";
+export type { DrawingCustomGeometry, DrawingGeometryPoint, DrawingGeometrySegment, ResolvedDrawingPath, ResolvedDrawingGeometry } from "./evaluation/types";
 export { resolveDrawingAdjustmentHandles } from "./adjustments/resolve";
 export { solveDrawingAdjustment } from "./adjustments/solve";
 export type { DrawingAdjustmentAxis, DrawingAdjustmentHandle, DrawingAdjustmentRequest } from "./adjustments/types";
 export type {
-  DrawingAppearance, DrawingExtent, DrawingFill, DrawingKind, DrawingPayload, DrawingShapeGeometry, DrawingShapePath,
-  DrawingShapePoint, DrawingShapeSegment, DrawingShapeTextRect, DrawingStroke, DrawingTextBody, DrawingTextInsets,
+  DrawingAppearance, DrawingExtent, DrawingFill, DrawingKind, DrawingLineEnd, DrawingPayload, DrawingShapeGeometry, DrawingShapePath,
+  DrawingShapePoint, DrawingShapeSegment, DrawingShapeTextRect, DrawingStroke, DrawingTextBody, DrawingTextFrameGrowth, DrawingTextInsets,
   DrawingTransform, DrawingEmbeddedReference, DrawingEmbeddedReplacement, DrawingEmbeddedPresentation
 } from "./model/types";
 export type {
@@ -19,3 +24,5 @@ export type {
   DrawingWrapDistances, DrawingWrapInput, DrawingWrapMode, DrawingWrapSide
 } from "./model/anchor";
 export type { DrawingResizePolicy, DrawingResizeWidthSnap } from "./model/resize/types";
+export { mergeDrawingOverflow, moveDrawingFrame, outsetDrawingFrameRect, resizeDrawingFrame, resolveDrawingOutsideOutline, rotateDrawingFrame } from "./frame";
+export type { DrawingFrame, DrawingFramePoint, DrawingFrameRect, DrawingOutsideOutline, DrawingOverflow, DrawingResizeHandle } from "./frame";

@@ -1,41 +1,43 @@
-import type { QuireRect } from "@quirekit/renderer";
+import { quireDrawingRotationButtonReach } from "@quirekit/view-engine";
+import type { CreateDrawingCommandCardOptions } from "./types";
 
 const toolbarGap = 10;
+/** Gap above the object, clearing the rotate button that sits over its top edge. */
+const aboveGap = toolbarGap + quireDrawingRotationButtonReach;
+/** Card height assumed before the card is measured. */
+const estimatedToolbarHeight = 40;
 
 /**
  * Applies selected-object command-card styling in document coordinates.
  *
  * @param toolbar - Command-card root.
- * @param rect - Accepted selected drawing rectangle in document coordinates.
+ * @param placement - Selected drawing and left boundary in document coordinates.
  */
 export function applyDrawingCommandCardStyle(
   toolbar: HTMLElement,
-  rect: QuireRect
+  placement: Pick<CreateDrawingCommandCardOptions, "rect" | "toolbarLeft">
 ): void {
-  applyDrawingCommandCardPosition(toolbar, rect);
-  toolbar.style.display = "flex";
-  toolbar.style.alignItems = "center";
-  toolbar.style.gap = "3px";
-  toolbar.style.padding = "5px";
-  toolbar.style.border = "1px solid var(--qk-color-border-subtle, rgba(100, 116, 139, 0.24))";
-  toolbar.style.borderRadius = "8px";
-  toolbar.style.background = "var(--qk-color-surface-overlay, rgba(255, 255, 255, 0.98))";
-  toolbar.style.boxShadow = "var(--qk-elevation-overlay, 0 6px 20px rgba(15, 23, 42, 0.16))";
+  applyDrawingCommandCardPosition(toolbar, placement);
+  Object.assign(toolbar.style, { display: "flex", alignItems: "center", gap: "3px", padding: "5px",
+    border: "1px solid var(--qk-color-border-subtle, rgba(100, 116, 139, 0.24))", borderRadius: "8px",
+    background: "var(--qk-color-surface-overlay, rgba(255, 255, 255, 0.98))",
+    boxShadow: "var(--qk-elevation-overlay, 0 6px 20px rgba(15, 23, 42, 0.16))" });
 }
 
 /**
  * Positions a toolbar without imposing another visual surface around product UI.
  * @param toolbar - Bare document-space positioning host.
- * @param rect - Accepted selected-object rectangle.
+ * @param placement - Selected drawing and left boundary in document coordinates.
  */
-export function applyDrawingCommandCardPosition(toolbar: HTMLElement, rect: QuireRect): void {
-  toolbar.style.position = "absolute";
-  toolbar.style.left = `${rect.x + rect.width / 2}px`;
-  toolbar.style.top = `${rect.y - toolbarGap}px`;
-  toolbar.style.transform = "translate(-50%, -100%)";
-  toolbar.style.zIndex = "8";
-  toolbar.style.pointerEvents = "auto";
-  toolbar.style.whiteSpace = "nowrap";
+export function applyDrawingCommandCardPosition(
+  toolbar: HTMLElement, { rect, toolbarLeft }: Pick<CreateDrawingCommandCardOptions, "rect" | "toolbarLeft">
+): void {
+  const center = rect.x + rect.width / 2;
+  // Above the object unless the card would cross the document's top edge; then folded inside the object's top edge.
+  const inside = rect.y - aboveGap - (toolbar.offsetHeight || estimatedToolbarHeight) < 0;
+  Object.assign(toolbar.style, { position: "absolute", left: `${center}px`, top: `${rect.y + (inside ? toolbarGap : -aboveGap)}px`,
+    transform: `translate(max(-50%, ${toolbarLeft - center}px), ${inside ? "0" : "-100%"})`,
+    zIndex: "8", pointerEvents: "auto", whiteSpace: "nowrap" });
 }
 
 /**

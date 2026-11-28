@@ -1,4 +1,5 @@
 import type { Node as PMNode } from "@quirekit/pm";
+import type { QuireJSONContent } from "@quirekit/core";
 import type { ClassicEditorRenderContext } from "../../types";
 
 /** Live instance facts read at the final synchronous write boundary. */
@@ -7,6 +8,12 @@ export interface ClassicDocumentImportOwner {
   readonly readContext: () => ClassicEditorRenderContext | undefined;
   /** @returns Monotonic accepted-document revision, including silent updates and undo. */
   readonly readRevision: () => number;
+  /**
+   * Readies host resources for a document about to be committed.
+   * @param document - Canonical document.
+   * @param signal - Import cancellation.
+   */
+  readonly prepareDocument?: (document: QuireJSONContent, signal: AbortSignal) => Promise<void>;
 }
 
 /** Private attempt state; files and bytes never enter product feedback snapshots. */

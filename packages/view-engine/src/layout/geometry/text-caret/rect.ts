@@ -3,7 +3,7 @@ import { intersectQuireRects } from "@quirekit/renderer";
 import type { QuireTextCaretStop, QuireTextFragment } from "@quirekit/layout/text";
 import {
   findQuireTextCaretStopAtXWithinRect,
-  resolveQuireTextFragmentRunRect
+  resolveQuireTextFragmentCaretRect
 } from "@quirekit/layout/text";
 
 /**
@@ -21,7 +21,7 @@ export function buildQuireTextCaretAnchorRect(
   visibleRect: QuireRect,
   caretWidth: number
 ): QuireRect {
-  const runRect = resolveQuireTextFragmentRunRect(fragment);
+  const runRect = resolveQuireTextFragmentCaretRect(fragment);
   const clippedRect = intersectQuireRects(runRect, visibleRect);
 
   if (!clippedRect) {

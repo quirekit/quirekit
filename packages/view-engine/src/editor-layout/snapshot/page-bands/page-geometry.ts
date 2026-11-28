@@ -4,6 +4,7 @@ import {
 } from "@quirekit/layout/pagination";
 import type { QuireRect } from "@quirekit/renderer";
 import type { QuirePageBand, QuirePageSection } from "../../../document-profile/types";
+import { quirePageBandPaddingId } from "./source";
 import type {
   QuirePageBandStorySourceLayout,
   ResolveQuirePageBandPageGeometryOptions
@@ -35,6 +36,7 @@ export function resolveQuirePageBandPageGeometry(
   const variant = (pageIndex: number) => resolveEffectiveBodyRect({ options, section, sources, pageIndex });
   return {
     ...options.pageGeometry,
+    marginRectVariants: options.pageGeometry.marginRectVariants ?? options.pageGeometry.bodyRectVariants ?? {},
     bodyRectVariants: { first: variant(0), even: variant(1), odd: variant(2) }
   };
 }
@@ -57,36 +59,16 @@ interface ResolveEffectiveBodyRectOptions {
  * @param input - Page selection, source layouts, and section.
  * @returns Effective body rectangle expressed in first-page coordinates.
  */
-function resolveEffectiveBodyRect(
-  input: ResolveEffectiveBodyRectOptions
-): QuireRect {
+function resolveEffectiveBodyRect(input: ResolveEffectiveBodyRectOptions): QuireRect {
   const { pageGeometry, pageModel } = input.options;
-  const pageOffset = input.pageIndex
-    * (pageGeometry.pageRect.height + (pageGeometry.pageGap ?? 0));
-  const resolvedGeometry = resolveQuirePageGeometryForIndex(
-    pageGeometry,
-    input.pageIndex
-  );
-  const baseBodyRect = {
-    ...resolvedGeometry.bodyRect,
-    y: resolvedGeometry.bodyRect.y - pageOffset
-  };
+  const pageOffset = input.pageIndex * (pageGeometry.pageRect.height + (pageGeometry.pageGap ?? 0));
+  const { bodyRect } = resolveQuirePageGeometryForIndex(pageGeometry, input.pageIndex);
+  const baseTop = bodyRect.y - pageOffset, baseBottom = baseTop + bodyRect.height;
   const headerBottom = resolveBandBoundary(input, "header");
   const footerTop = resolveBandBoundary(input, "footer");
-  const bodyTop = pageModel.bandClampsBody(input.section, "header") && headerBottom !== null
-    ? Math.max(baseBodyRect.y, headerBottom)
-    : baseBodyRect.y;
-  const baseBodyBottom = baseBodyRect.y + baseBodyRect.height;
-  const bodyBottom = pageModel.bandClampsBody(input.section, "footer") && footerTop !== null
-    ? Math.min(baseBodyBottom, footerTop)
-    : baseBodyBottom;
-
-  return {
-    x: baseBodyRect.x,
-    y: bodyTop,
-    width: baseBodyRect.width,
-    height: Math.max(0, bodyBottom - bodyTop)
-  };
+  const bodyTop = pageModel.bandClampsBody(input.section, "header") && headerBottom !== null ? Math.max(baseTop, headerBottom) : baseTop;
+  const bodyBottom = pageModel.bandClampsBody(input.section, "footer") && footerTop !== null ? Math.min(baseBottom, footerTop) : baseBottom;
+  return { x: bodyRect.x, y: bodyTop, width: bodyRect.width, height: Math.max(0, bodyBottom - bodyTop) };
 }
 
 /**
@@ -96,25 +78,16 @@ function resolveEffectiveBodyRect(
  * @param band - Band boundary to resolve.
  * @returns First-page-coordinate boundary, or `null` when no story is selected.
  */
-function resolveBandBoundary(
-  input: ResolveEffectiveBodyRectOptions,
-  band: QuirePageBand
-): number | null {
+function resolveBandBoundary(input: ResolveEffectiveBodyRectOptions, band: QuirePageBand): number | null {
   const { pageModel, documentNode, pageGeometry } = input.options;
-  const storyId = pageModel.bandStory({
-    doc: documentNode,
-    section: input.section,
-    band,
-    sectionPageIndex: input.pageIndex
-  });
-  const source = storyId === null ? undefined : input.sources.get(storyId);
+  const storyId = pageModel.bandStory({ doc: documentNode, section: input.section, band, sectionPageIndex: input.pageIndex });
+  const found = storyId === null ? undefined : input.sources.get(storyId);
+  const source = found?.kind === band ? found : undefined;
+  const padding = input.sources.get(quirePageBandPaddingId(band, source !== undefined));
   const distance = pageModel.bandDistance(input.section, band);
-  if (source === undefined || source.kind !== band || distance === null) {
-    return null;
-  }
-
+  if ((source ?? padding) === undefined || distance === null) return null;
+  // The profile's padding is measured like a story and extends the band past its content.
+  const height = (source?.layout.rect.height ?? 0) + (padding?.layout.rect.height ?? 0);
   const pageRect = pageGeometry.pageRect;
-  return band === "header"
-    ? pageRect.y + distance + source.layout.rect.height
-    : pageRect.y + pageRect.height - distance - source.layout.rect.height;
+  return band === "header" ? pageRect.y + distance + height : pageRect.y + pageRect.height - distance - height;
 }

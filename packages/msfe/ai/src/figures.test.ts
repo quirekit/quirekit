@@ -33,6 +33,22 @@ function setup() {
 }
 
 describe("AI figures in MSFE", () => {
+  it("offers diagram commands to headless hosts, which write them without a preview", async () => {
+    const parent = document.body.appendChild(document.createElement("div"));
+    const editor = createMsfeEditor({ parent, markdown: "正文。", extensions: [StarterKit, MsfeFlowchart, MsfeMindMap, MsfeAi] });
+    editors.push(editor);
+    const headless = createMsfeDocumentSdk(editor, { documentId: "doc" });
+    const description = headless.tools().find(tool => tool.name === "document_edit")!.description;
+    expect(description).toContain("insertFlowchart");
+    expect(description).toContain("insertMindMap");
+    const request = headless.captureRequest();
+    const result = await headless.invoke({ toolName: "document_edit", operationId: "x", requestId: request.id,
+      input: { operations: [{ op: "insertFlowchart", block: "b1", params: { nodes: [{ id: "a", text: "开始" }, { id: "b", text: "结束" }], edges: [{ id: "e", from: "a", to: "b" }] } }] } });
+    expect(result.summary).toContain("Applied 1 operation(s).");
+    const fence = /```quirekit-flowchart\n(.+)\n```/su.exec(editor.getMarkdown())![1]!;
+    expect(JSON.parse(fence)).toMatchObject({ preview: null, document: { revision: 1 } });
+  });
+
   it("inserts and updates a flowchart as one undo step each", async () => {
     const { editor, sdk, edit, read } = setup();
     expect(sdk.instructions()).toContain("Illustrated writing");
@@ -54,18 +70,11 @@ describe("AI figures in MSFE", () => {
     expect(await read()).not.toContain("财务复核");
   });
 
-  it("inserts a mind map and refuses figures without a renderer", async () => {
+  it("inserts a mind map", async () => {
     const { editor, edit, read } = setup();
     await read();
     expect(await edit([{ op: "insertMindMap", block: "b2", params: { root: "项目计划", topics: [{ id: "t1", text: "需求", parent: "root" }, { id: "t2", text: "排期", parent: "root" }] } }])).toContain("Applied 1 operation(s).");
     expect(await read()).toMatch(/思维导图 \{.*"text":"排期"/u);
     expect(editor.getMarkdown()).toContain("```quirekit-mind-map");
-    const parent = document.body.appendChild(document.createElement("div"));
-    const bare = createMsfeEditor({ parent, markdown: "段落。", extensions: [StarterKit, MsfeFlowchart, MsfeAi] });
-    editors.push(bare);
-    const sdk = createMsfeDocumentSdk(bare, { documentId: "bare" });
-    const request = sdk.captureRequest();
-    const result = await sdk.invoke({ toolName: "document_edit", operationId: "x", requestId: request.id, input: { operations: [{ op: "insertFlowchart", block: "b1", params: { nodes: [{ id: "a", text: "A" }] } }] } });
-    expect(result.summary).toContain("the host provides no flowchart renderer");
   });
 });

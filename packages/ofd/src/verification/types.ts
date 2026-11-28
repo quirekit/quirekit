@@ -72,7 +72,7 @@ export class OFDPackageVerificationError extends Error {
    * @param result - Invalid result produced by the package verifier.
    */
   constructor(result: OFDPackageVerificationResult) {
-    super(result.issues.map((issue) => issue.message).join("\n"));
+    super(result.issues.map(issue => issue.message).join("\n"));
     this.name = "OFDPackageVerificationError";
     this.result = result;
   }

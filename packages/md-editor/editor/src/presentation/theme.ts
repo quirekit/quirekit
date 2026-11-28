@@ -1,6 +1,7 @@
 import { EditorView } from "@quirekit/cm-view";
 import { Prec } from "@quirekit/cm-state";
 import { themeVariableReferences as token } from "@quirekit/ui";
+import { mdObjectSelector } from "../vue/objects/resolve";
 
 /** A neutral hint that keeps text legible over both light and dark Prose surfaces. */
 /** Document glyph masked with the link colour. */
@@ -66,6 +67,8 @@ export const proseEditorGeometry = Prec.high(EditorView.theme({
   // static and passive; focus/composition and touch handles keep native ownership.
   "&[data-md-retained-selection]:not(.cm-focused) > .cm-scroller > .cm-cursorLayer": { animation: "none !important", opacity: "1" },
   "&[data-md-object-selected] > .cm-scroller > .cm-cursorLayer": { display: "none" },
+  // Focused or pressed objects show the editor's selection ring instead of the native focus outline.
+  [`& :is(${mdObjectSelector}):is(:focus, :focus-visible, :active)`]: { outline: "none" },
   "&[data-md-retained-selection]:not(.cm-focused) > .cm-scroller > .cm-cursorLayer .cm-cursor-primary": { display: "block", visibility: "visible", borderLeftColor: token.color.text.accent },
   // The find-and-replace card floats over the text, so its top panel adds no band or height.
   ".cm-panels.cm-panels-top:has(> .msfe-search-panel)": { height: "0", overflow: "visible", border: "none", background: "transparent" },

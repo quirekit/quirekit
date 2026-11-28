@@ -57,6 +57,7 @@ describe("shared view coordsAtPos geometry", () => {
       throw new Error("Expected repeated ordinary text hit.");
     }
 
+    // The caret takes its height from the font size (1.1875 em), not from the line box.
     expect(resolveQuireViewCoordsAtPos({
       geometrySnapshot: snapshot,
       pos: hit.pos,
@@ -66,8 +67,8 @@ describe("shared view coordsAtPos geometry", () => {
     })).toEqual({
       left: 20,
       right: 21,
-      top: 120,
-      bottom: 144
+      top: 123,
+      bottom: 142
     });
   });
 });

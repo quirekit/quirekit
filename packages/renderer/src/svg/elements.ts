@@ -20,6 +20,7 @@ import {
   formatSvgTextStyle
 } from "./format";
 import { formatSvgImageTransform } from "./image-transform";
+import { emboldenSvgTextCommand } from "./synthetic-bold";
 
 /**
  * Creates an SVG layer group.
@@ -156,6 +157,9 @@ export function createSvgPath(document: Document, command: QuirePathCommand): SV
   element.setAttribute("data-quirekit-command-id", command.id);
   applySvgCommandOpacity(element, command.opacity);
 
+  if (command.lineCap !== undefined) element.setAttribute("stroke-linecap", command.lineCap);
+  if (command.lineJoin !== undefined) element.setAttribute("stroke-linejoin", command.lineJoin);
+  if (command.miterLimit !== undefined) element.setAttribute("stroke-miterlimit", formatSvgNumber(command.miterLimit));
   if (command.strokeStyle !== undefined) {
     element.setAttribute("stroke", command.strokeStyle);
   }
@@ -282,7 +286,9 @@ function applySvgTextAttributes(
   command: QuireTextPaintCommand
 ): void {
   const transform = formatQuireTextScaleTransform(command);
-  command = unscaleQuireTextCommand(command);
+  const ownerDocument = element.ownerDocument;
+  command = emboldenSvgTextCommand({ ownerDocument, pixelRatio: ownerDocument.defaultView?.devicePixelRatio ?? 1 },
+    unscaleQuireTextCommand(command));
   if (transform !== undefined) element.setAttribute("transform", transform);
   element.setAttribute("x", formatSvgNumber(resolveSvgTextAnchorX(command)));
   element.setAttribute("y", formatSvgNumber(command.origin.y));

@@ -86,6 +86,8 @@ export interface DrawingEmbeddedPresentation {
   readonly resourceKey?: string;
   /** Description shown while no prepared image is available. */
   readonly label: string;
+  /** Why the embedded image cannot be displayed; set for pictures whose content is missing, unsupported or unreadable. */
+  readonly unavailableImage?: "missing" | "unsupported" | "unreadable";
   /** Input revision used to invalidate retained paint. */
   readonly signature: string;
   /** Explicit owner authorization and transient bounds for resizing this embedding. */
@@ -134,6 +136,20 @@ export interface DrawingStroke {
   readonly opacity: number;
   /** Canonical dash preset. */
   readonly dash: "solid" | "dash" | "dot" | "dash-dot";
+  /** Marker at the start of an open path. */
+  readonly headEnd?: DrawingLineEnd;
+  /** Marker at the end of an open path. */
+  readonly tailEnd?: DrawingLineEnd;
+}
+
+/** A DrawingML line-end marker. */
+export interface DrawingLineEnd {
+  /** Marker shape. */
+  readonly type: "triangle" | "stealth" | "diamond" | "oval" | "arrow";
+  /** Marker width class across the line. */
+  readonly width: "sm" | "med" | "lg";
+  /** Marker length class along the line. */
+  readonly length: "sm" | "med" | "lg";
 }
 
 /** Independent visual appearance owned by a drawing payload. */
@@ -156,6 +172,9 @@ export interface DrawingTextInsets {
   readonly left: number;
 }
 
+/** Axes on which a measured story may grow its content frame. */
+export type DrawingTextFrameGrowth = "height" | "width-and-height";
+
 /** Persisted text-body layout properties independent of rich story content. */
 export interface DrawingTextBody {
   /** Frame-to-text insets. */
@@ -172,6 +191,8 @@ export interface DrawingTextBody {
   readonly autofit: "none" | "shape-to-text" | "shrink-text" | "fit-frame";
   /** Optional glyph opacity; absence is fully opaque. */
   readonly opacity?: number;
+  /** Opaque foreground inherited by text without a resolved color of its own. */
+  readonly defaultColor?: string;
 }
 
 /**

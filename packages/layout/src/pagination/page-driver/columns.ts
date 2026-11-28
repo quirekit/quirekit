@@ -1,5 +1,5 @@
 import type { QuireDocumentRange, QuireRect } from "@quirekit/renderer";
-import { paginateQuireMeasuredContainer } from "../container";
+import { paginateQuireMeasuredContainer, readQuireMeasuredItemList } from "../container";
 import type {
   QuireMeasuredContainer,
   QuireMeasuredContainerAcceptedResult,
@@ -63,7 +63,7 @@ export function paginateQuireColumnPage(
   options: QuireColumnPageOptions
 ): QuireColumnPageResult | null {
   const { container, geometry } = options;
-  const items = container.items;
+  const items = readQuireMeasuredItemList(container);
   const columns: QuirePageColumnFragment[] = [];
   let startIndex = options.startIndex;
   let endInfo = options.incomingEndInfo;
@@ -118,7 +118,7 @@ export function paginateQuireColumnPage(
       done = true;
       break;
     }
-    if (items[startIndex - 1]?.breakAfter === "page" || items[startIndex]?.breakBefore === "page") {
+    if (items.at(startIndex - 1)?.breakAfter === "page" || items.at(startIndex)?.breakBefore === "page") {
       break;
     }
   }

@@ -95,18 +95,18 @@ describe("resolveLayoutRectAtPos", () => {
   it("uses the requested downstream side at a wrapped text boundary", () => {
     expect(resolveLayoutRectAtPos(wrappedBoundaryNodes, 4, 1)).toEqual({
       x: 10,
-      y: 44,
+      y: 47,
       width: 1,
-      height: 24
+      height: 19
     });
   });
 
   it("uses the requested upstream side at a wrapped text boundary", () => {
     expect(resolveLayoutRectAtPos(wrappedBoundaryNodes, 4, -1)).toEqual({
       x: 40,
-      y: 20,
+      y: 23,
       width: 1,
-      height: 24
+      height: 19
     });
   });
 
@@ -122,9 +122,9 @@ describe("resolveLayoutRectAtPos", () => {
   it("clips no-wrap table cell text positions to the visible cell content", () => {
     expect(resolveLayoutRectAtPos(clippedNoWrapCellNodes, 20, 1)).toEqual({
       x: 115,
-      y: 25,
+      y: 28,
       width: 1,
-      height: 24
+      height: 19
     });
   });
 });

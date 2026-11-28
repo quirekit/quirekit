@@ -4,6 +4,7 @@ import type {
 } from "@quirekit/extensions";
 import {
   defaultWordParagraphFormatting,
+  normalizeWordParagraphFormatting,
   resolveWordParagraphFormatting
 } from "./model";
 import { collectSelectedWordParagraphs } from "./selection";
@@ -88,7 +89,7 @@ function mutateWordParagraphFormatting(
     if (JSON.stringify(current) === JSON.stringify(next)) continue;
     context.tr.setNodeMarkup(target.position, undefined, {
       ...target.node.attrs,
-      wordParagraph: next
+      wordParagraph: normalizeWordParagraphFormatting(next)
     });
     changed = true;
   }

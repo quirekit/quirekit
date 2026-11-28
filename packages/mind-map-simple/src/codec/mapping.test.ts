@@ -57,3 +57,20 @@ it("tolerates known transient selection metadata but rejects rich text", () => {
   Object.assign(vendor.data, { richText: true });
   expect(() => fromSimpleTree(vendor, source)).toThrow(/Rich text/);
 });
+
+it("round-trips topic kinds, properties and references, displaying them as tags that are never read back", () => {
+  const map = readMindMapDocument({ version: 7, revision: 0, layout: "mind-map", floatingTopics: [], annotations: [],
+    root: { id: "r", text: "签署", collapsed: false, children: [
+      { id: "seal", text: "盖章确认", collapsed: false, children: [], details: { kind: "step", props: { flow: "placeSeal" } } },
+      { id: "case", text: "用例", collapsed: false, children: [], details: { kind: "case", ref: "seal" } },
+      { id: "old", text: "旧用例", collapsed: false, children: [], details: { ref: "gone" } },
+    ] } });
+  const vendor = toSimpleTree(map);
+  const [seal, use, dangling] = vendor.children.map(child => child.data);
+  const texts = (tags: { text: string }[] | undefined) => (tags ?? []).map(tag => tag.text);
+  expect(texts(seal!.tag)).toEqual(["step"]);
+  expect(texts(use!.tag)).toEqual(["case", "↗ 盖章确认"]);
+  expect(texts(dangling!.tag)).toEqual(["↗ 引用已失效"]);
+  use!.tag = [{ text: "edited by hand", style: { fill: "#000000" } }];
+  expect(fromSimpleTree(vendor, map)).toEqual(map);
+});

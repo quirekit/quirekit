@@ -362,9 +362,7 @@ export abstract class MountedPaginatedEditorView<
   }
 
   /** @inheritdoc */
-  protected resolveMountedPositionScrollRect(
-    position: number
-  ): MountedViewScrollRect | null {
+  protected resolveMountedPositionScrollRect(position: number): MountedViewScrollRect | null {
     return this.mountedRuntime.geometry.resolvePositionScrollRect(position);
   }
 
@@ -380,11 +378,14 @@ export abstract class MountedPaginatedEditorView<
    *
    * @param request - Reason, transactions, and optional transient IME facts.
    */
-  protected requestPaginatedRender(
-    request: MountedPaginatedRuntimeRequest
-  ): void {
+  protected requestPaginatedRender(request: MountedPaginatedRuntimeRequest): void {
     this.mountedRuntime.updates.request(request);
   }
+
+  /** @returns Whether the first render waits for {@link releaseInitialRender}. */
+  get initialRenderPending(): boolean { return this.mountedRuntime.updates.isSuspended(); }
+  /** Runs a first render deferred by `deferInitialRender` once; later calls and destroyed views do nothing. */
+  releaseInitialRender(): void { this.mountedRuntime.updates.resume({ reason: "initial" }); }
 
   /** Releases the shared runtime before backend presentation resources. */
   protected destroyMountedView(): void {

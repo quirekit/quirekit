@@ -17,6 +17,8 @@ export interface ResolveQuireTextblockFlowSlotsOptions {
   readonly sourceCapabilities: readonly QuireInlineSourceCapabilitySidecar[];
   /** Paragraph-local inline extent. */
   readonly width: number;
+  /** Whether the containing grid supplied this content width before resolving row height. */
+  readonly inTableCell?: boolean | undefined;
   /** Nominal visual row height used by the text primitive. */
   readonly lineHeight: number;
 }

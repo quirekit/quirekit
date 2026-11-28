@@ -14,24 +14,14 @@ export function createMoveBands(
   height: number,
   options: QuireDrawingSelectedObjectViewOptions
 ): readonly QuireViewNode[] {
+  // A picture has no editable inner Story, so its whole frame moves it, unless text over it must stay clickable.
+  if (options.drawing?.kind === "picture" && options.storyId === undefined && options.behindText !== true) {
+    return [createMoveBand("body", 0, 0, width, height, options)];
+  }
   return [
     createMoveBand("north", 0, 0, width, moveBandSize, options),
-    createMoveBand(
-      "east",
-      Math.max(0, width - moveBandSize),
-      0,
-      moveBandSize,
-      height,
-      options
-    ),
-    createMoveBand(
-      "south",
-      0,
-      Math.max(0, height - moveBandSize),
-      width,
-      moveBandSize,
-      options
-    ),
+    createMoveBand("east", Math.max(0, width - moveBandSize), 0, moveBandSize, height, options),
+    createMoveBand("south", 0, Math.max(0, height - moveBandSize), width, moveBandSize, options),
     createMoveBand("west", 0, 0, moveBandSize, height, options)
   ];
 }

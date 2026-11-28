@@ -1,0 +1,11 @@
+export { cloneValue, mergeOptions } from "./authoring/options";
+export { field, hook } from "./authoring/fields";
+export { resolveOptions } from "./authoring/resolve";
+export type { DefinitionLayer, PartialOptions } from "./authoring/types";
+export { describeCommand, getCommandDescription } from "./commands/description";
+export type { CommandDescriptor, CommandFactory, CommandRisk } from "./commands/types";
+export { defaultLinkDisplayTextMaximumLength, defaultLinkHrefMaximumLength, isAllowedLinkHref, normalizeLinkDisplayText, normalizeLinkHref } from "./link/href";
+export { defaultHorizontalRuleStyle, horizontalRulePresets, normalizeHorizontalRuleStyle } from "./horizontal-rule";
+export type { HorizontalRuleAlignment, HorizontalRulePreset, HorizontalRuleStyle, HorizontalRuleStyleInput, HorizontalRuleVariant } from "./horizontal-rule";
+export { compareTextSortValues, orderTextSortItems, readTextSortValue } from "./sort";
+export type { TextSortKeyType, TextSortOrder, TextSortValue } from "./sort";

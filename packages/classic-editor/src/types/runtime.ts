@@ -69,6 +69,12 @@ export interface ClassicEditorInstance {
    * @returns Pages in order, or null before the current document is laid out.
    */
   readPageLayout?(document: PMNode): readonly ClassicEditorPageLayout[] | null;
+  /**
+   * Reads page-dependent text, such as page numbers, that the latest rendered layout accepted.
+   * @param document - Document the layout must belong to; a layout of an older document is not returned.
+   * @returns Text by canonical source position, or null before the current document is laid out.
+   */
+  readPaginationText?(document: PMNode): ReadonlyMap<number, string> | null;
   /** Mounted explicit external font library, or undefined while unmounted. */
   readonly fontLibrary: ClassicEditorFontLibrary | undefined;
   /** Instance-scoped media registration, identity, and resolution authorities. */

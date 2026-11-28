@@ -1,6 +1,7 @@
 import { createChainableState, type CommandSpec, type CommandProps } from "@quirekit/core";
 import {
   collectSelectedWordParagraphs,
+  normalizeWordParagraphFormatting,
   resolveWordParagraphFormatting
 } from "@quirekit/classic-paragraph-model";
 import { resolveWordParagraphStyleRegistry } from "../model";
@@ -59,11 +60,11 @@ function applyStyle(
     ) continue;
     context.tr.setNodeMarkup(target.position, undefined, {
       ...target.node.attrs,
-      wordParagraph: {
+      wordParagraph: normalizeWordParagraphFormatting({
         ...formatting,
         styleId: options.styleId,
         outlineLevel: null
-      }
+      })
     });
     changed = true;
   }

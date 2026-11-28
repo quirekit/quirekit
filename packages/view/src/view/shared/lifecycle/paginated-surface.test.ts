@@ -326,6 +326,39 @@ describe("createMountedPaginatedSurfaceLifecycle", () => {
     expect(host.childElementCount).toBe(0);
   });
 
+  it("keeps loading indicators on the papers next to the viewport and moves them with the scroll notification", () => {
+    const source = createFakeScrollSource({ x: 0, y: 0, width: 80, height: 80 });
+    const host = document.createElement("div");
+    const lifecycle = createMountedPaginatedSurfaceLifecycle({
+      scrollSource: source.scrollSource, host, ownerDocument: document,
+      adapter: createFakeAdapter(), readBufferPages: () => 0, readGeometryEpoch: () => 0,
+      shouldRequestDocumentRefresh: () => false, requestDocumentRefresh: vi.fn(),
+      realizeViewport: vi.fn()
+    });
+    /** @returns Indices of the papers that would show a loading indicator when unpainted. */
+    const near = (): number[] => [...host.querySelectorAll<HTMLElement>("[data-qk-page-placeholder]")]
+      .filter((paper) => paper.dataset.qkPageNear === "true").map((paper) => Number(paper.dataset.qkPagePlaceholder));
+
+    lifecycle.replacePages({ pages: Array.from({ length: 40 }, (_, index) => page(index)) });
+    expect(host.querySelectorAll("[data-qk-page-placeholder]")).toHaveLength(40);
+    expect(near()).toEqual([0, 1, 2]);
+
+    // The notification marks the papers at once; the surfaces follow after a paint opportunity.
+    source.moveTo({ x: 0, y: 2000, width: 80, height: 80 });
+    expect(lifecycle.getFrames()[0]?.pageIndex).toBe(0);
+    expect(near()).toEqual([18, 19, 20, 21, 22]);
+    vi.runAllTimers();
+    expect(lifecycle.getFrames()[0]?.pageIndex).toBe(20);
+    expect(near()).toEqual([18, 19, 20, 21, 22]);
+
+    // Papers that leave the document and return are marked again; the viewport lies past the shorter document.
+    lifecycle.replacePages({ pages: Array.from({ length: 20 }, (_, index) => page(index)) });
+    expect(near()).toEqual([]);
+    lifecycle.replacePages({ pages: Array.from({ length: 40 }, (_, index) => page(index)) });
+    expect(near()).toEqual([18, 19, 20, 21, 22]);
+    lifecycle.destroy();
+  });
+
   it("coalesces native scrolls after a paint opportunity and keeps only the latest viewport", () => {
     const source = createFakeScrollSource({ x: 0, y: 0, width: 80, height: 80 });
     const realizeViewport = vi.fn();

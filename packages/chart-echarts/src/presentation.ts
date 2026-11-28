@@ -1,8 +1,10 @@
 import type { ChartSpec } from "@quirekit/chart";
 import type { EChartsCoreOption } from "echarts/core";
 
+type ChartVisualFrame = Pick<ChartSpec, "presentation" | "extent" | "style">;
+
 /** @param spec - Validated visual tuple. @param fontFamily - Host typography. @returns Static title and non-overlapping legend. */
-export function compileChartPresentation(spec: ChartSpec, fontFamily: string): EChartsCoreOption {
+export function compileChartPresentation(spec: ChartVisualFrame, fontFamily: string): EChartsCoreOption {
   const { title, legend } = spec.presentation;
   const vertical = legend === "left" || legend === "right";
   const placement = legend === "top" ? { top: title ? 40 : 12, left: "center" }
@@ -19,7 +21,7 @@ export function compileChartPresentation(spec: ChartSpec, fontFamily: string): E
 }
 
 /** @param spec - Validated local extent and visual tuple. @returns Plot insets in the object's CSS pixel space. */
-export function chartPlotInsets(spec: ChartSpec) {
+export function chartPlotInsets(spec: ChartVisualFrame) {
   const legend = spec.presentation.legend, side = Math.min(160, spec.extent.width * 0.3);
   const [left, right] = fitInsets(legend === "left" ? side + 12 : 52, legend === "right" ? side + 12 : 24, spec.extent.width);
   const [top, bottom] = fitInsets((spec.presentation.title ? 52 : 24) + (legend === "top" ? 32 : 0), legend === "bottom" ? 68 : 24, spec.extent.height);

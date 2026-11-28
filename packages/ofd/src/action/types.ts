@@ -1,5 +1,14 @@
 import type { OFDDestination } from "../document/types";
+import type { OFDPathCommand } from "../model/types";
 import type { OFDAttachment } from "../resources";
+
+/** One closed subpath of an action's explicit activation region. */
+export interface OFDActionArea {
+  /** Initial drawing point in the action owner's local millimetres. */
+  readonly start: readonly [x: number, y: number];
+  /** Drawing operations following the initial point. */
+  readonly commands: readonly OFDPathCommand[];
+}
 
 /** Navigates to a coordinate or view on another page in the same document. */
 export interface OFDGotoAction {
@@ -24,9 +33,7 @@ export interface OFDGotoBookmarkAction {
  * `DO` event. It deliberately excludes URI, attachment, and media targets
  * from the minimal standalone writer profile.
  */
-export type OFDDocumentOpenAction =
-  | OFDGotoAction
-  | OFDGotoBookmarkAction;
+export type OFDDocumentOpenAction = OFDGotoAction | OFDGotoBookmarkAction;
 
 /** Opens an external or relative URI. */
 export interface OFDURIAction {
@@ -49,8 +56,12 @@ export interface OFDGotoAttachmentAction {
 }
 
 /** One standard OFD action target supported by the standalone writer. */
-export type OFDAction =
+export type OFDAction = (
   | OFDGotoAction
   | OFDGotoBookmarkAction
   | OFDURIAction
-  | OFDGotoAttachmentAction;
+  | OFDGotoAttachmentAction
+) & {
+  /** Explicit activation area for a click, defaulting to the owning graphic's boundary when omitted. */
+  readonly region?: readonly OFDActionArea[];
+};

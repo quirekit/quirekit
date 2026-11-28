@@ -16,6 +16,10 @@ export const classicEditorDocumentServiceSuccessEvent =
 export const classicEditorDocumentServiceErrorEvent =
   "quirekit:document-service-error";
 
+/** User-visible effect of a reported compatibility decision. */
+export type ClassicEditorDocumentServiceImpact =
+  | "none" | "appearance" | "feature" | "media" | "content" | "review";
+
 /** One normalized non-fatal parser or package warning. */
 export interface ClassicEditorDocumentServiceWarning {
   /** Stable machine-readable warning code. */
@@ -24,6 +28,8 @@ export interface ClassicEditorDocumentServiceWarning {
   readonly message: string;
   /** Optional package, XML, or structural location. */
   readonly path?: string | undefined;
+  /** Effect determined by the format service, when known. */
+  readonly impact?: ClassicEditorDocumentServiceImpact | undefined;
 }
 
 /** One normalized structural conversion diagnostic. */
@@ -40,12 +46,16 @@ export interface ClassicEditorDocumentServiceDiagnostic {
   readonly disposition?: "preserved" | "approximated" | "rejected" | undefined;
   /** Editor position of the affected content when the service resolved one. */
   readonly position?: number | undefined;
+  /** Effect determined by the format service, when known. */
+  readonly impact?: ClassicEditorDocumentServiceImpact | undefined;
 }
 
 /** Observable start detail emitted from the Classic Editor product root. */
 export interface ClassicEditorDocumentServiceStartDetail {
   /** Contribution that initiated the operation. */
   readonly contribution: ClassicEditorDocumentServiceMenuContribution;
+  /** Selected source name, when the operation starts from a file picker. */
+  readonly fileName?: string | undefined;
 }
 
 /** Generic conversion report emitted by an installed document codec. */

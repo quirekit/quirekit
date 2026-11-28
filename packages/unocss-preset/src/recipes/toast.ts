@@ -57,6 +57,8 @@ export const toastShortcuts = [
 
 /** Toast 位置状态机、进入退出与状态图标使用的静态 CSS。 */
 export const toastStaticCss = [
+  // Centered placements pin both inline edges, so the fixed-width viewport centers through its margins.
+  ".qk-toast__group[data-placement='top'],.qk-toast__group[data-placement='bottom']{margin-inline:auto}",
   ".qk-toast{height:var(--height,auto);opacity:var(--opacity);translate:var(--x) var(--y);scale:calc(1 - var(--scale,0));z-index:var(--z-index);will-change:translate,scale,opacity,height;transition:translate var(--qk-motion-duration-overlay) var(--qk-motion-easing-enter),scale var(--qk-motion-duration-overlay) var(--qk-motion-easing-enter),opacity var(--qk-motion-duration-feedback) var(--qk-motion-easing-standard),height var(--qk-motion-duration-overlay) var(--qk-motion-easing-standard)}",
   ".qk-toast--info{--qk-toast-status-color:var(--qk-color-info-solid);--qk-toast-icon-color:var(--qk-color-info-text);--qk-toast-icon-surface:var(--qk-color-info-hover-surface)}",
   ".qk-toast--success{--qk-toast-status-color:var(--qk-color-success-solid);--qk-toast-icon-color:var(--qk-color-success-text);--qk-toast-icon-surface:var(--qk-color-success-hover-surface)}",

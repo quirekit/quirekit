@@ -4,6 +4,9 @@ import { htmlSandboxShortcuts, htmlSandboxStaticCss } from "../recipes/html-sand
 import { hierarchyPickerStaticCss } from '../recipes/hierarchy-picker';
 import { codeBlockStaticCss } from '../recipes/code-block';
 import { descriptionsStaticCss } from '../recipes/descriptions';
+import { blockHandleStaticCss } from '../recipes/block-handle';
+import { taskPanelStaticCss } from '../recipes/task-panel';
+import { actionDirectoryStaticCss } from '../recipes/action-directory';
 import { structuredViewerStaticCss } from '../recipes/structured-viewers';
 import { terminalOutputStaticCss } from '../recipes/terminal-output';
 import { proseStaticCss } from '../recipes/prose';
@@ -133,6 +136,7 @@ import {
   textareaShortcuts,
   tooltipShortcuts,
   toolbarShortcuts,
+  editBarShortcuts,
   toastShortcuts,
   toastStaticCss,
   treeViewShortcuts,
@@ -271,6 +275,7 @@ export function presetQuireKit(
       ...textareaShortcuts,
       ...tooltipShortcuts,
       ...toolbarShortcuts,
+      ...editBarShortcuts,
       ...toastShortcuts,
       ...treeViewShortcuts
     ],
@@ -282,7 +287,7 @@ export function presetQuireKit(
     preflights: [
       {
         layer: "qk-recipes",
-        getCSS: () => mediaPlayerStaticCss + typographySemanticCss + codeBlockStaticCss + proseStaticCss + descriptionsStaticCss + hierarchyPickerStaticCss + timelineStaticCss + controlGroupStaticCss + transferStaticCss + chatStaticCss + commentStaticCss + sourceStaticCss + shimmerStaticCss + fileUploadStaticCss + attachmentStaticCss + fileIconStaticCss + horizontalStripStaticCss + structuredViewerStaticCss + terminalOutputStaticCss + selectionHandlesStaticCss + htmlSandboxStaticCss
+        getCSS: () => mediaPlayerStaticCss + typographySemanticCss + codeBlockStaticCss + proseStaticCss + descriptionsStaticCss + blockHandleStaticCss + taskPanelStaticCss + actionDirectoryStaticCss + hierarchyPickerStaticCss + timelineStaticCss + controlGroupStaticCss + transferStaticCss + chatStaticCss + commentStaticCss + sourceStaticCss + shimmerStaticCss + fileUploadStaticCss + attachmentStaticCss + fileIconStaticCss + horizontalStripStaticCss + structuredViewerStaticCss + terminalOutputStaticCss + selectionHandlesStaticCss + htmlSandboxStaticCss
       },
       {
         layer: "qk-recipes",

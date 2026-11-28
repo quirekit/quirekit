@@ -23,6 +23,13 @@ describe("named containers with literal titles", () => {
       expect(grammar.parse(source).toString()).not.toContain("CustomContainer");
     }
   });
+  it("accepts a container name written right after the colons", () => {
+    const source = ":::warning 注意\n正文\n:::";
+    const node = grammar.parse(source).topNode.firstChild!;
+    expect(node.name).toBe("CustomContainer");
+    expect(source.slice(node.getChild("ContainerName")!.from, node.getChild("ContainerName")!.to)).toBe("warning");
+    expect(grammar.parse(":::unknown\nbody\n:::").toString()).not.toContain("CustomContainer");
+  });
   it("uses a longer outer fence when the code sample contains literal container delimiters", () => {
     const source = ":::: details 示例\n```text\n:::\n```\n\n后续正文\n::::";
     const node = grammar.parse(source).topNode.firstChild!;

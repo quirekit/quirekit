@@ -17,7 +17,7 @@ export function containerSyntax(types: readonly string[]): MarkdownConfig {
     /** @param context - Canonical block parser. @param line - Candidate opening. @returns A native composite, or ordinary source. */
     parse(context, line) {
       if (line.indent - line.baseIndent >= 4) return false;
-      const match = /^(:{3,})[ \t]+([a-z][a-z0-9-]*)(?:[ \t]+(.*?))?[ \t]*$/u.exec(line.text.slice(line.pos));
+      const match = /^(:{3,})[ \t]*([a-z][a-z0-9-]*)(?:[ \t]+(.*?))?[ \t]*$/u.exec(line.text.slice(line.pos));
       if (!match || !accepted.has(match[2]!)) return false;
       const from = context.lineStart + line.pos, nameFrom = from + match[0].indexOf(match[2]!);
       context.startComposite("CustomContainer", line.pos, match[1]!.length);
@@ -31,7 +31,7 @@ export function containerSyntax(types: readonly string[]): MarkdownConfig {
     },
     /** @param _context - Canonical parser. @param line - Potential opener. @returns Whether an explicit registered opener interrupts a paragraph. */
     endLeaf(_context, line) {
-      const match = /^:{3,}[ \t]+([a-z][a-z0-9-]*)(?:[ \t]+.*?)?[ \t]*$/u.exec(line.text.slice(line.pos));
+      const match = /^:{3,}[ \t]*([a-z][a-z0-9-]*)(?:[ \t]+.*?)?[ \t]*$/u.exec(line.text.slice(line.pos));
       return line.indent - line.baseIndent < 4 && !!match && accepted.has(match[1]!);
     },
   }] };

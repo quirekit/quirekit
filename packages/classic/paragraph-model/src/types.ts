@@ -63,6 +63,46 @@ export type WordParagraphAlignment =
 /** Explicit base direction retained by a Word paragraph. */
 export type WordParagraphDirection = "ltr" | "rtl";
 
+/**
+ * Word paragraph text frame (ISO/IEC 29500-1 §17.3.1.11): the paragraph leaves the text flow and is positioned, with
+ * text wrapping around it. Every field is optional as in CT_FramePr; lengths are twips.
+ */
+export interface WordParagraphFrame {
+  /** Drop cap kind: a drop cap inside the text or in the margin. */
+  readonly dropCap?: "none" | "drop" | "margin" | undefined;
+  /** Lines a drop cap spans. */
+  readonly lines?: number | undefined;
+  /** Frame width; absent or zero sizes the frame to its content. */
+  readonly w?: number | undefined;
+  /** Frame height, applied by `hRule`. */
+  readonly h?: number | undefined;
+  /** Height rule: auto, at least `h`, or exactly `h`. */
+  readonly hRule?: "auto" | "atLeast" | "exact" | undefined;
+  /** Horizontal offset from the horizontal anchor; ignored when `xAlign` is set. */
+  readonly x?: number | undefined;
+  /** Horizontal alignment relative to the horizontal anchor. */
+  readonly xAlign?: "left" | "center" | "right" | "inside" | "outside" | undefined;
+  /** Vertical offset from the vertical anchor; ignored when `yAlign` is set. */
+  readonly y?: number | undefined;
+  /** Vertical alignment relative to the vertical anchor. */
+  readonly yAlign?: "inline" | "top" | "center" | "bottom" | "inside" | "outside" | undefined;
+  /** What the horizontal position is measured from. */
+  readonly hAnchor?: "text" | "margin" | "page" | undefined;
+  /** What the vertical position is measured from. */
+  readonly vAnchor?: "text" | "margin" | "page" | undefined;
+  /** How surrounding text wraps around the frame. */
+  readonly wrap?: "auto" | "notBeside" | "around" | "tight" | "through" | "none" | undefined;
+  /** Horizontal distance between the frame and wrapping text. */
+  readonly hSpace?: number | undefined;
+  /** Vertical distance between the frame and wrapping text. */
+  readonly vSpace?: number | undefined;
+  /** Whether the frame's anchor is locked. */
+  readonly anchorLock?: boolean | undefined;
+}
+
+/** Vertical alignment of characters of different heights on one line (ISO/IEC 29500-1 §17.3.1.39). */
+export type WordParagraphTextAlignment = "top" | "center" | "baseline" | "bottom" | "auto";
+
 /** Typed paragraph line spacing with OOXML-compatible units. */
 export interface WordParagraphLineSpacing {
   /**
@@ -93,6 +133,11 @@ export interface WordParagraphSpacing {
   readonly afterAutoSpacing: boolean | null;
   /** Explicit line spacing, or null when inherited. */
   readonly line: WordParagraphLineSpacing | null;
+  /**
+   * Whether before/after spacing is ignored next to a paragraph of the same style
+   * (`w:contextualSpacing`), with explicit false distinct from inherited null or absent.
+   */
+  readonly contextual?: boolean | null | undefined;
 }
 
 /** Pagination constraints retained by one Word paragraph. */
@@ -225,6 +270,10 @@ export interface WordParagraphFormatting {
   readonly alignment: WordParagraphAlignment | null;
   /** Explicit paragraph direction, or null when inherited. */
   readonly direction: WordParagraphDirection | null;
+  /** Vertical character alignment on each line, or null or absent when inherited. */
+  readonly textAlignment?: WordParagraphTextAlignment | null | undefined;
+  /** Text frame the paragraph sits in, or null or absent when inherited; inherited as a whole. */
+  readonly frame?: WordParagraphFrame | null | undefined;
   /** Logical start/end and signed first-line indentation. */
   readonly indentation: WordParagraphIndentation;
   /** Explicit custom tab stops, or null when inherited/default tabs apply. */
@@ -257,6 +306,10 @@ export interface WordParagraphFormattingPatch {
   readonly alignment?: WordParagraphAlignment | null | undefined;
   /** Explicit base-direction update. */
   readonly direction?: WordParagraphDirection | null | undefined;
+  /** Vertical character alignment update, or null to restore inheritance. */
+  readonly textAlignment?: WordParagraphTextAlignment | null | undefined;
+  /** Complete text frame update, or null to restore inheritance. */
+  readonly frame?: WordParagraphFrame | null | undefined;
   /** Complete logical indentation update. */
   readonly indentation?: WordParagraphIndentation | undefined;
   /** Complete explicit tab-stop update. */

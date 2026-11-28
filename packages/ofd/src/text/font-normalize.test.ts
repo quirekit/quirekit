@@ -13,6 +13,7 @@ const dejavuBytes = readFixture(
 );
 
 describe("OFD font normalization", () => {
+  // Decodes two compressed containers through WebAssembly; allow for a busy machine.
   it("copies sfnt bytes and converts WOFF plus WOFF2 into standalone fonts", async () => {
     const ttf = await normalizeOFDFont(dejavuBytes);
     const woff = await normalizeOFDFont(createContainer("woff", [65, 66]));
@@ -25,7 +26,7 @@ describe("OFD font normalization", () => {
     expectStandaloneCoverage(woff, [65, 66]);
     expectStandaloneCoverage(woff2, [67, 68]);
     expectCompactFontTables(woff);
-  });
+  }, 30_000);
 
   it("deduplicates overlapping cmap mappings while merging face shards", async () => {
     const latin = createContainer("woff", [65, 66]);

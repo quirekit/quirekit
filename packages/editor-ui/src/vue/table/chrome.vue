@@ -15,7 +15,7 @@ const emit = defineEmits<{
  insert: [request: EditorUITableInsertionRequest]; resize: [request: EditorUITableResizeRequest]; move: [request: EditorUITableMoveRequest];
 }>();
 const moveController = createEditorUITableMoveController();
-const pointerResizeId = useTableResizeHover(() => props.hitFragment, () => props.interactionRoot ?? props.teleportTarget);
+const pointerResizeId = useTableResizeHover(() => props.hitFragment, () => props.interactionRoot ?? props.teleportTarget, () => props.documentRoot);
 const { activeAxis, activeBoundaryIndex, activeColumn, activeRow, activateRailNeighbor, moveRovingHandle } = useEditorUITableRailNeighborhood(
  () => props.fragment, () => props.rowIndex, () => props.columnIndex, () => props.teleportTarget);
 let suppressNextBarClick = false;
@@ -53,7 +53,8 @@ function startMove(
   axis: "row" | "column"
 ): void {
   const source = props.moveSource(axis);
-  if (source !== null) {
+  const index = axis === "row" ? activeRow.value?.rowIndex : activeColumn.value?.columnIndex;
+  if (event.button === 0 && !event.shiftKey && source !== null && index !== undefined && index >= source.from && index <= source.to) {
     moveController.start(event, source, props.fragment);
   }
 }
@@ -113,12 +114,13 @@ onBeforeUnmount(() => moveController.cancel());
         <slot name="corner" :selected="selected('table')" :activate="(event: MouseEvent) => activateBar(event, 'table')">
           <button class="qk-editor-table__corner" type="button" data-table-bar="table"
             :class="{ 'is-selected': selected('table') }" :aria-label="locale === 'zh-CN' ? '选择整个表格' : 'Select table'"
-            @pointerdown.prevent @click.stop="activateBar($event, 'table')">⋮</button>
+            :aria-pressed="selected('table')" @pointerdown.prevent @click.stop="activateBar($event, 'table')" />
         </slot>
       </span>
 
       <div
         class="qk-editor-table__column-rail"
+        :class="{ 'is-yielding': columnRailYields }"
         :style="{
           left: `${fragment.tableRect.left}px`,
           top: `${fragment.tableRect.top - 13}px`,
@@ -261,7 +263,7 @@ onBeforeUnmount(() => moveController.cancel());
 
       <TableBoundaries :teleport-target="teleportTarget"
         :fragment="fragment"
-        :sizing="sizing" :identity="identity"
+        :sizing="sizing" :identity="identity" :constrain-resize="constrainResize"
         :pointer-resize-id="pointerResizeId"
         :locale="locale"
         :owner-document="ownerDocument" :theme-root="themeRoot"

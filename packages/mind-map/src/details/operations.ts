@@ -1,6 +1,6 @@
 import { readMindMapDocument } from "../model/document";
 import type { MindMapDocument, MindMapNode } from "../model/types";
-import { readMindMapDetails, readMindMapDetailsPatch } from "./validation";
+import { mindMapTreesDetailsVersion, readMindMapDetails, readMindMapDetailsPatch } from "./validation";
 import type { MindMapDetailsPatch } from "./types";
 
 /** @param document - Canonical source. @param ids - Explicit targets. @param patch - Field edits, or null to clear.
@@ -22,5 +22,6 @@ export function setMindMapTopicDetails(document: MindMapDocument, ids: readonly 
   }
   const root = visit(source.root), floatingTopics = (source.floatingTopics ?? []).map(topic => ({ ...topic, root: visit(topic.root) }));
   if (missing.size) throw new TypeError("details: target topic no longer exists");
-  return changed ? readMindMapDocument({ ...source, version: Math.max(5, source.version), root, floatingTopics, annotations: source.annotations ?? [] }) : document;
+  const version = Math.max(mindMapTreesDetailsVersion([root, ...floatingTopics.map(topic => topic.root)]), source.version) as MindMapDocument["version"];
+  return changed ? readMindMapDocument({ ...source, version, root, floatingTopics, annotations: source.annotations ?? [] }) : document;
 }

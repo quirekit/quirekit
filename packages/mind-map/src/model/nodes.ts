@@ -1,11 +1,11 @@
 import type { MindMapNode } from "./types";
 import { readRecord, readText } from "./validation";
-import { readMindMapDetails } from "../details/validation";
+import { mindMapDetailsVersion, readMindMapDetails } from "../details/validation";
 import { mindMapImagePixels } from "../details/image";
 import { readMindMapStyle } from "../formatting/validation";
 
 /** @param styled - Whether the enclosing schema admits explicit formatting. @param detailed - Whether node content is admitted. @returns A strict node reader sharing tree budgets. */
-export function createMindMapNodeReader(styled = false, detailed = false) {
+export function createMindMapNodeReader(styled = false, detailed = false, semantic = false) {
   const ids = new Set<string>();
   const seen = new WeakSet<object>();
   let totalText = 0, detailsSize = 0, pixels = 0;
@@ -38,7 +38,9 @@ export function createMindMapNodeReader(styled = false, detailed = false) {
       throw new TypeError("node.children: expected bounded ordered array");
     }
     const details = node.details === undefined ? undefined : readMindMapDetails(node.details);
-    detailsSize += (details?.note?.length ?? 0) + (details?.image?.dataUrl.length ?? 0);
+    if (details && !semantic && mindMapDetailsVersion(details) === 7) throw new TypeError("details: kind, props and ref require document version 7");
+    if (details?.ref === node.id) throw new TypeError("details.ref: a topic cannot refer to itself");
+    detailsSize += (details?.note?.length ?? 0) + (details?.image?.dataUrl.length ?? 0) + Object.entries(details?.props ?? {}).reduce((size, [key, value]) => size + key.length + value.length, 0);
     if (details?.image) pixels += mindMapImagePixels(details.image.dataUrl);
     if (detailsSize > 2e6 || pixels > 16e6) throw new RangeError("details: document content budget exceeded");
     // Reconstruct only after checking keys: new schema fields can never disappear

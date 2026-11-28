@@ -24,6 +24,9 @@ export const menuRecipeCatalog = Object.freeze([
   "qk-menu__group",
   "qk-menu__group-label",
   "qk-menu__group-label--inset",
+  "qk-menu__group-label--slotted",
+  "qk-menu__group-leading",
+  "qk-menu__group-text",
   "qk-menu__separator",
   "qk-menu__submenu-trigger"
 ]);
@@ -106,6 +109,22 @@ export const menuShortcuts = [
     [{
       "padding-inline-start": `calc(${menuVariableReferences.geometry.itemPaddingInline} + ${menuVariableReferences.geometry.iconSize} + ${menuVariableReferences.geometry.itemGap})`
     }],
+    { layer: "qk-recipes" }
+  ],
+  // A label with a mark or status lays out like a row; the text truncates before the status does.
+  [
+    "qk-menu__group-label--slotted",
+    [{ display: "flex", "align-items": "center", gap: menuVariableReferences.geometry.itemGap }],
+    { layer: "qk-recipes" }
+  ],
+  [
+    "qk-menu__group-leading",
+    "inline-flex size-qk-menu-icon shrink-0 items-center justify-center [&_svg]:size-full",
+    { layer: "qk-recipes" }
+  ],
+  [
+    "qk-menu__group-text",
+    "min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap",
     { layer: "qk-recipes" }
   ],
   [

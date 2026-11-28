@@ -52,7 +52,7 @@ function createMdInputTrigger(name: string, sequence: string, before: RegExp | n
           read: view => current() ? view.coordsAtPos(pos) : null,
           write: rect => {
             if (rect && current())
-              open({ editor, range: { from: start, to: end }, x: rect.left, y: rect.bottom });
+              open({ editor, range: { from: start, to: end }, x: rect.left, y: rect.bottom, height: rect.bottom - rect.top });
           },
         });
       });

@@ -6,10 +6,10 @@ const props = defineProps<{
   /** Current configured entry and its document-command adapter. */
   scope: QuireKitToolbarRendererScope;
 }>();
-const { disclosureLabel, labels, palette, actionState, recentColors, editableColor, resetActive, previewColor, commitColor, resetColor, applyCurrentColor } = props.scope.context as ClassicColorToolbarController;
+const { disclosureLabel, pickerProps, actionState, recentColors, editableColor, resetActive, previewColor, commitColor, resetColor, applyCurrentColor } = props.scope.context as ClassicColorToolbarController;
 </script>
 <template>
  <EditorUIColorButton :scope="scope" :disclosure-label="disclosureLabel" :color="editableColor" :reset-active="resetActive"
-  :recent-colors="recentColors" :picker-props="{ ...labels, ...palette }" :action-state="actionState"
+  :recent-colors="recentColors" :picker-props="pickerProps" :action-state="actionState"
   @action="applyCurrentColor" @preview="previewColor" @commit="commitColor" @reset="resetColor" />
 </template>

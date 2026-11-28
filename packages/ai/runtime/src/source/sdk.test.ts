@@ -1,5 +1,9 @@
+import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
 import type { QuireDocumentEvent, QuireDocumentPreview } from "../document-sdk/types";
+import type { QuireDocumentTool } from "../document-tools";
+import { createQuireAiSkillLibrary } from "../skills/library";
+import { createQuireAiMemorySkillStore } from "../skills/stores/memory";
 import { createFakeSourceDocument, type FakeSourceDocument } from "./fixture.test-support";
 import { createQuireAiSourceDocumentSdk, type QuireAiSourceDocumentSdkOptions } from "./sdk";
 
@@ -26,6 +30,16 @@ function setup(document: FakeSourceDocument, options: Partial<QuireAiSourceDocum
 }
 
 describe("source document view", () => {
+  it("keeps an unquoted Markdown selection available on demand after the cursor moves", async () => {
+    const document = createFakeSourceDocument(sample);
+    document.select(sample.indexOf("核心"), sample.indexOf("核心") + 4);
+    const { sdk, run } = setup(document);
+    const request = sdk.captureRequest({ selection: "on-demand" });
+    expect(sdk.describeRequest(request.id)?.split("<selection>")[1]).not.toContain("核心指标");
+    document.select(0, 0);
+    expect(await run("document_read", { selection: {} }, request.id)).toBe('"核心指标"');
+    sdk.destroy();
+  });
   it("lists blocks with ids, nesting and the request context", async () => {
     const document = createFakeSourceDocument(sample);
     document.select(sample.indexOf("核心"), sample.indexOf("核心") + 4);
@@ -94,6 +108,69 @@ describe("source document edit", () => {
     expect(result).toContain("Operation 1 (replace): b3 is a list item");
     expect(result).toContain("Operation 2 (replace_text): \"不存在\" is not in b2");
     expect(document.text()).toContain("结尾部分。");
+  });
+
+  it("resolves every operation of a call against the blocks the model read", async () => {
+    const document = createFakeSourceDocument(sample);
+    const { run } = setup(document);
+    await run("document_read", {});
+    const replaced = await run("document_edit", { operations: [
+      { op: "replace", block: "b2", text: "新的段落。" },
+      { op: "insert", after: "b2", blocks: ["补充一段。"] },
+      { op: "append", block: "b2", text: "追加。" }
+    ] });
+    expect(replaced).toContain("Applied 3 operation(s).");
+    expect(document.text()).toContain("新的段落。追加。\n\n补充一段。\n\n- 牛奶");
+    const many = await run("document_edit", { operations: [
+      { op: "replace_all", find: "结尾段落。", replace: "收尾。" },
+      { op: "replace_all", find: "牛奶", replace: "酸奶" },
+      { op: "replace_all", find: "收尾", replace: "结语" }
+    ] });
+    expect(many).toContain("Applied 3 operation(s).");
+    expect(document.text()).toContain("- 酸奶");
+    expect(document.text()).toContain("结语。");
+    const ending = /\[(b\d+)\] 结语/u.exec(await run("document_read", {}))![1]!;
+    const chained = await run("document_edit", { operations: [
+      { op: "replace_all", find: "结语", replace: "第3段" },
+      { op: "replace_all", find: "第3段", replace: "第三部分" },
+      { op: "replace_text", block: ending, find: "。", replace: "！" }
+    ] });
+    expect(chained).toContain("Applied 3 operation(s).");
+    expect(document.text()).toContain("第三部分！");
+  });
+
+  it("replaces a range of blocks with through", async () => {
+    const document = createFakeSourceDocument(sample);
+    const { run } = setup(document);
+    await run("document_read", {});
+    expect(await run("document_edit", { operations: [{ op: "replace", block: "b3", through: "b5", text: "- 苹果\n- 香蕉" }] })).toContain("Applied 1 operation(s).");
+    expect(document.text()).toBe(["# 年度总结", "", "本季度的**核心指标**全部达成。", "", "- 苹果", "- 香蕉", "", "结尾段落。"].join("\n"));
+    await run("document_read", {});
+    expect(await run("document_edit", { operations: [{ op: "replace", block: "b6", through: "b2", text: "x" }] })).toMatch(/b2 comes before b6/u);
+  });
+
+  it("names the blocks others changed since the model last saw the document", async () => {
+    const document = createFakeSourceDocument(sample);
+    const { run } = setup(document);
+    expect(await run("document_read", {})).not.toContain("Changed by others");
+    const at = document.text().indexOf("结尾");
+    document.edit([{ from: at, to: at, insert: "新的" }]);
+    const tail = document.text().length;
+    document.edit([{ from: tail, to: tail, insert: "\n\n别人加的段落。" }]);
+    const read = await run("document_read", {});
+    expect(read).toMatch(/^Changed by others since you last saw the document: edited b6; added b7\./u);
+    expect(read).toContain("[b6] 新的结尾段落。");
+    expect(await run("document_read", {})).not.toContain("Changed by others");
+    const edited = await run("document_edit", { operations: [{ op: "replace_text", block: "b2", find: "本季度", replace: "今年" }] });
+    expect(edited).not.toContain("Changed by others");
+  });
+
+  it("adds a table row by appending a line to the table block", async () => {
+    const document = createFakeSourceDocument("| 名称 | 说明 |\n| --- | --- |\n| a | 一 |");
+    const { run } = setup(document);
+    await run("document_read", {});
+    expect(await run("document_edit", { operations: [{ op: "append", block: "b1", text: "\n| b | x \\|\\| y |" }] })).toContain("Applied 1 operation(s).");
+    expect(document.text()).toBe("| 名称 | 说明 |\n| --- | --- |\n| a | 一 |\n| b | x \\|\\| y |");
   });
 
   it("writes operations while the call is generated", async () => {
@@ -166,5 +243,46 @@ describe("source document review", () => {
     const { sdk, run } = setup(document);
     await run("document_read", {});
     expect(sdk.presentReply("已修改 b2 和 b4。", "zh")).toBe("已修改 第 2 段 和 “- 全脂”。");
+  });
+});
+
+/** @param name - Tool name. @returns Host tool answering with its input. */
+function hostTool(name: string): QuireDocumentTool {
+  return {
+    name, label: "Workspace", description: "Reads the host workspace.", effect: "read",
+    parameters: Type.Object({ what: Type.String() }, { additionalProperties: false }),
+    /** @param input - Validated arguments. @returns The requested part. */
+    async execute(input) {
+      const what = (input as { readonly what: string }).what;
+      return { value: what, summary: `workspace:${what}` };
+    }
+  };
+}
+
+describe("source document host tools and skills", () => {
+  it("serves host tools after the core tools, also on a read-only document", async () => {
+    const document = createFakeSourceDocument(sample);
+    const { sdk, run } = setup(document, { tools: [hostTool("workspace_read")] });
+    expect(sdk.tools().map(tool => tool.name)).toEqual(["document_read", "document_edit", "document_help", "workspace_read"]);
+    expect(await run("workspace_read", { what: "today" })).toBe("workspace:today");
+    document.setReadOnly(true);
+    expect(sdk.tools().map(tool => tool.name)).toEqual(["document_read", "document_help", "workspace_read"]);
+  });
+
+  it("serves skill_read only while a skill is enabled", async () => {
+    const record = { id: "cards", name: "图文卡片", description: "把长文拆成卡片。", category: "写作", version: "1",
+      files: [{ path: "SKILL.md", mediaType: "text/markdown", content: "---\nname: cards\n---\n每张卡片只讲一件事。" }] };
+    const library = createQuireAiSkillLibrary({ sources: [{ id: "builtin", label: "内置", store: createQuireAiMemorySkillStore([record]) }] });
+    expect(setup(createFakeSourceDocument(sample), { skills: library }).sdk.tools().map(tool => tool.name)).not.toContain("skill_read");
+    expect(await library.refresh()).toEqual([]);
+    const { sdk, run } = setup(createFakeSourceDocument(sample), { skills: library });
+    expect(sdk.tools().map(tool => tool.name)).toEqual(["document_read", "document_edit", "document_help", "skill_read"]);
+    expect(await run("skill_read", { id: "cards" })).toContain("每张卡片只讲一件事。");
+  });
+
+  it("rejects a host tool that takes the name of another tool", () => {
+    const document = createFakeSourceDocument(sample);
+    expect(() => setup(document, { tools: [hostTool("document_edit")] })).toThrow('Host tool "document_edit" repeats the name of another tool.');
+    expect(() => setup(document, { tools: [hostTool("workspace_read"), hostTool("workspace_read")] })).toThrow('Host tool "workspace_read" repeats the name of another tool.');
   });
 });

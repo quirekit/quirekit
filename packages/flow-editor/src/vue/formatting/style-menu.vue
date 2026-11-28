@@ -15,11 +15,14 @@ const props = defineProps<{
   scope: QuireKitToolbarRendererScope;
 }>();
 const context = computed(() => props.scope.context as FlowFormattingContext);
-const groups = computed(() => {
+// Path, line style, width and the common arrow stay at the top; endpoint details, relation presets and crossings go under "更多设置".
+const PRIMARY = ["path", "dash", "width", "arrows"];
+const allGroups = computed(() => {
   const style = context.value.state.selectedStyle;
-  const line = flowStyleGroups("line", style), arrows = flowStyleGroups("arrows", style);
-  return [...line.filter(group => group.value !== "crossing"), ...arrows, ...line.filter(group => group.value === "crossing")];
+  return [...flowStyleGroups("line", style), ...flowStyleGroups("arrows", style)];
 });
+const groups = computed(() => PRIMARY.flatMap(value => allGroups.value.filter(group => group.value === value)));
+const advancedGroups = computed(() => allGroups.value.filter(group => !PRIMARY.includes(group.value)));
 const edgeItems = computed(() => localizeFlowEntries(flowEdgeEditItems(), locale.value));
 /** @param group - Current selection projection. @returns A truthful preview or undefined for mixed/custom settings. */
 function currentOption(group: FlowStyleGroup): FlowStyleOption | undefined { return group.options.find(option => option.value === group.selected); }
@@ -50,7 +53,7 @@ watch([() => context.value.editor, selection, () => props.scope.disabled], () =>
     </template>
     <QuireMenuSubmenu v-for="group in groups" :key="group.value" width="280px" @select="select">
       <template #trigger>
-        <span class="qk-flow-line-menu__group"><span>{{ group.value === 'crossing' ? t('交叉处理') : t(group.label) }}</span>
+        <span class="qk-flow-line-menu__group"><span>{{ group.value === 'arrows' ? t('箭头') : t(group.label) }}</span>
           <StylePreview v-if="currentOption(group)" :option="currentOption(group)!" />
           <span v-else class="qk-flow-line-menu__mixed" aria-hidden="true">—</span>
         </span>
@@ -63,7 +66,20 @@ watch([() => context.value.editor, selection, () => props.scope.disabled], () =>
       </QuireMenuRadioGroup>
     </QuireMenuSubmenu>
     <QuireMenuSeparator />
-    <QuireMenuItems :items="edgeItems" @select="select" />
+    <QuireMenuSubmenu width="240px" @select="select">
+      <template #trigger>{{ t('更多设置') }}</template>
+      <QuireMenuSubmenu v-for="group in advancedGroups" :key="group.value" width="280px" @select="select">
+        <template #trigger>{{ group.value === 'crossing' ? t('交叉处理') : t(group.label) }}</template>
+        <QuireMenuRadioGroup :model-value="group.selected" :label="t(group.label)">
+          <QuireMenuRadioItem v-for="option in group.options" :key="option.value" :value="option.value" :disabled="scope.disabled" close-on-select>
+            {{ t(option.label) }}
+            <template #trailing><StylePreview :option="option" /></template>
+          </QuireMenuRadioItem>
+        </QuireMenuRadioGroup>
+      </QuireMenuSubmenu>
+      <QuireMenuSeparator />
+      <QuireMenuItems :items="edgeItems" @select="select" />
+    </QuireMenuSubmenu>
   </QuireMenu>
 </template>
 

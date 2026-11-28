@@ -7,7 +7,7 @@ import type {
   QuireTableLayoutSnapshot,
   QuireTableRowFragment
 } from "../../../table";
-import type { QuireSourceFlowClip } from "../source-flow";
+import type { QuireSourceFlowClip } from "@quirekit/layout/pagination";
 import type { QuirePageBodyProjection } from "../types";
 import { projectQuireTableBodyCellsToPage } from "./cells";
 import { projectQuireTableBodyHitTargetsToPage } from "./hit-targets";

@@ -8,6 +8,7 @@ export class PageStackPlaceholders {
   private readonly layer: HTMLElement;
   private readonly papers = new Map<number, HTMLElement>();
   private readonly ready = new Set<number>();
+  private near = new Set<number>();
 
   /**
    * Mounts the persistent inert paper layer beneath backend surfaces.
@@ -47,7 +48,29 @@ export class PageStackPlaceholders {
       paper.remove();
       this.papers.delete(pageIndex);
       this.ready.delete(pageIndex);
+      this.near.delete(pageIndex);
     }
+  }
+
+  /**
+   * Limits loading indicators to the papers in or next to the viewport.
+   *
+   * A document keeps one paper per page. An indicator on every unpainted paper
+   * would animate and own layers for the whole document on every frame.
+   * @param pageIndices - Pages the user sees or can reach with the next scroll step.
+   */
+  markNear(pageIndices: readonly number[]): void {
+    const next = new Set<number>();
+    for (const pageIndex of pageIndices) {
+      if (this.papers.has(pageIndex)) next.add(pageIndex);
+    }
+    for (const pageIndex of this.near) {
+      if (!next.has(pageIndex)) delete this.papers.get(pageIndex)?.dataset.qkPageNear;
+    }
+    for (const pageIndex of next) {
+      if (!this.near.has(pageIndex)) this.papers.get(pageIndex)!.dataset.qkPageNear = "true";
+    }
+    this.near = next;
   }
 
   /**
@@ -84,5 +107,6 @@ export class PageStackPlaceholders {
     this.layer.remove();
     this.papers.clear();
     this.ready.clear();
+    this.near.clear();
   }
 }

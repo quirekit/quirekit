@@ -8,6 +8,7 @@ import type {
   WordTableWidth
 } from "../../types";
 import { resolveWordTableStyleAppearance } from "../resolve/appearance";
+import { wordTableShadingPaintFill } from "../../layout/shading";
 import { resolveWordTableEdgeBorder } from "../resolve/edges";
 import type { WordTableCellEdge } from "../resolve/regions";
 import type { WordTableStyleRegistry } from "../types";
@@ -100,8 +101,10 @@ export function resolveWordTableCellHtmlStyles(
       declarations.push(`border-${edge}: ${toCssBorder(border)}`);
     }
     const shading = (cellNode.attrs.shading ?? null) as WordTableShading | null;
-    const background = toCssColor(shading?.fill ?? cellNode.attrs.backgroundColor ?? null)
-      ?? toCssColor(cellAppearance.shading?.fill ?? null);
+    const directFill = shading && (wordTableShadingPaintFill(shading) ?? shading.fill);
+    const styleShading = cellAppearance.shading;
+    const styleFill = styleShading && (wordTableShadingPaintFill(styleShading) ?? styleShading.fill);
+    const background = toCssColor(directFill ?? cellNode.attrs.backgroundColor ?? null) ?? toCssColor(styleFill);
     declarations.push(`background-color: ${background ?? "transparent"}`);
     const margins = { ...tableMargins, ...cellAppearance.cellMargins, ...compactMargins(cellNode.attrs.cellMargins) };
     declarations.push(`padding: ${edges.map(edge => toCssLength(margins[edge])).join(" ")}`);

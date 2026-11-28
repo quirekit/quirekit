@@ -1,3 +1,4 @@
+import { toQuireDocumentRect } from "@quirekit/layout/writing-mode";
 import type { QuireLayoutRegionRef } from "@quirekit/layout/identity";
 import type { QuireLayoutNode } from "../../layout";
 import { resolveQuireTextFragmentRunRect } from "@quirekit/layout/text";
@@ -26,13 +27,16 @@ export function collectVerticalCaretCandidates(
     const storyRegion = resolveNavigationStoryRegion(node.layoutOwner?.region, inheritedStory);
     const queryOwner = createQuireLayoutNodeQueryProductOwner(node);
     candidates.push(
-      ...(node.subLayoutQueryProducts?.caretStops.map((stop) => ({
-        storyRegion: resolveNavigationStoryRegion(stop.queryOwner?.region, storyRegion),
-        position: stop.position,
-        rect: stop.rect,
-        lineBaseline: stop.lineBaseline ?? readRectCenterY(stop.rect),
-        ...(stop.queryOwner === undefined ? {} : { queryOwner: stop.queryOwner })
-      })) ?? [])
+      ...(node.subLayoutQueryProducts?.caretStops.map((stop) => {
+        // A vertical column steps character by character, so each caret is its own line there.
+        const rect = toQuireDocumentRect(stop, stop.rect);
+        return {
+          storyRegion: resolveNavigationStoryRegion(stop.queryOwner?.region, storyRegion),
+          position: stop.position, rect, writingModeFrame: stop.writingModeFrame,
+          lineBaseline: stop.writingModeFrame === undefined ? stop.lineBaseline ?? readRectCenterY(rect) : readRectCenterY(rect),
+          ...(stop.queryOwner === undefined ? {} : { queryOwner: stop.queryOwner })
+        };
+      }) ?? [])
     );
 
     for (const fragment of node.textFragments ?? []) {

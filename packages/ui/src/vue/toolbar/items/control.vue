@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
-import { toolbarLabelsKey } from "../context";
+import { toolbarLabelsKey, toolbarSheetKey } from "../context";
 import type { QuireKitToolbarEntry, QuireKitToolbarExecuteEvent, QuireKitToolbarOpenChangeEvent } from "../../../components/toolbar/types";
 import type { QuireKitToolbarRendererScope, QuireKitToolbarRenderers } from "./types";
 import QuireIcon from "../../icon/icon.vue";
@@ -13,6 +13,7 @@ import QuireToolbarSelector from "../toolbar-selector.vue";
 import QuireToolbarDisclosure from "../toolbar-disclosure.vue";
 import QuireToolbarSplitButton from "../toolbar-split-button.vue";
 import PopupBody from "./popup-body.vue";
+import ToolbarSheet from "./sheet.vue";
 import { useToolbarEntry } from "./use-entry";
 import { quireKitEditorIconData } from "../../../components/icon/catalog";
 const props = defineProps<{
@@ -44,6 +45,7 @@ const { unavailable, expanded, setExpanded, dispatch, scope } = useToolbarEntry(
 );
 const hasIcon = computed(() => !!(props.item.icon || props.item.iconData));
 const showLabels = inject(toolbarLabelsKey);
+const sheet = inject(toolbarSheetKey, computed(() => false));
 const common = computed(() => ({
   ...props.item.attributes, label: props.item.label, disabled: unavailable.value,
   ...(props.item.tooltip === undefined ? {} : { tooltip: props.item.tooltip }),
@@ -62,6 +64,12 @@ const menuProps = computed(() => {
     <component v-if="item.renderer && renderers[item.renderer]" :is="renderers[item.renderer]" :scope="scope" />
     <slot v-else name="item" v-bind="scope" />
   </template>
+  <!-- A bottom-sheet toolbar keeps the same trigger but opens second-level content from the bottom. -->
+  <ToolbarSheet v-else-if="sheet && (item.kind === 'menu' || item.kind === 'selector' || item.kind === 'disclosure' && (item.contentRenderer || $slots.content))"
+    :scope="scope" :renderers="renderers" :common="common" :text="text" @update:expanded="setExpanded"
+    @select="(value, event) => dispatch('menu', item.payload, value, undefined, event)">
+    <template v-if="$slots.content" #content="body"><slot name="content" v-bind="body" /></template>
+  </ToolbarSheet>
   <QuireMenu v-else-if="item.kind === 'menu'" v-bind="menuProps" :open="expanded" @update:open="setExpanded($event === true)"
     :aria-label="item.label" :items="item.items ?? []" @select="dispatch('menu', item.payload, $event)">
     <template #trigger>

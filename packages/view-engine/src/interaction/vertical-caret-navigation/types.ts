@@ -1,10 +1,10 @@
 import type { QuireLayoutRegionRef } from "@quirekit/layout/identity";
 import type { QuireLayoutQueryProductOwner } from "@quirekit/layout/products";
 import type { QuireDocumentPosition, QuireRect } from "@quirekit/renderer";
+import type { QuireWritingModeProduct } from "@quirekit/layout/writing-mode";
 
-
-/** Retained caret candidate used by visual-line keyboard navigation. */
-export interface QuireVerticalCaretCandidate {
+/** Retained caret candidate used by visual-line keyboard navigation; vertical-flow carets carry their frame. */
+export interface QuireVerticalCaretCandidate extends QuireWritingModeProduct {
   /** Document position represented by the candidate. */
   readonly position: QuireDocumentPosition;
   /** Caret rectangle in document coordinates. */

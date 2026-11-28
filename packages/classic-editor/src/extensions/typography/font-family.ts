@@ -1,4 +1,5 @@
 import { createClassicCompactToolbar } from "../toolbar/compact";
+import { classicEditorSelectionFontFamilySpan } from "../toolbar/selection-spans";
 import type { ClassicEditorSelectionPopupWidgetContribution } from "../../types";
 import { createClassicFontFamilyToolbar } from "./toolbar/font-family/factory";
 import { FontFamily } from "@quirekit/extension-text-style";
@@ -19,7 +20,7 @@ export const ClassicEditorFontFamily = FontFamily.extend({
   /** @returns Existing font-family controls for a settled text selection. */
   addSelectionPopupItems() {
     return [{ kind: "selection-popup-item", id: "selection.font-family", label: getBuiltinClassicEditorText("fontFamily"), order: 110,
-      toolbar: state => createClassicCompactToolbar(state, createClassicFontFamilyToolbar, ["family"])
+      toolbar: state => createClassicCompactToolbar(state, createClassicFontFamilyToolbar, ["family"], classicEditorSelectionFontFamilySpan)
     }] satisfies readonly ClassicEditorSelectionPopupWidgetContribution[];
   },
 

@@ -60,6 +60,14 @@ test("a mixed distribution retains independent MIT grants", (context) => {
   assert.deepEqual(validateLicenses(root, policy, entries), []);
 });
 
+test("library packages must carry the policy authorship", (context) => {
+  const { root, policy, entries } = fixture(context);
+  policy.authorship = { author: { name: "Author" }, contributors: [{ name: "Company" }] };
+  assert.match(validateLicenses(root, policy, entries).join("\n"), /@test\/base: author and contributors must match/);
+  for (const entry of entries) Object.assign(entry.manifest, policy.authorship);
+  assert.deepEqual(validateLicenses(root, policy, entries), []);
+});
+
 test("AGPL packages cannot depend on commercial packages outside the baseline", (context) => {
   const { policy, entries } = fixture(context);
   entries[1].manifest.dependencies = { "@test/pro": "workspace:*" };

@@ -3,6 +3,7 @@ import type { QuireDisplayCommand, QuireDocumentRange } from "@quirekit/renderer
 import type { QuireTextFragment } from "@quirekit/layout/text";
 import { parseQuireFontPixelSize } from "@quirekit/layout/shaping";
 import { resolveFragmentSegment } from "./fragment/segment";
+import { resolveTextUnderlineGeometry } from "@quirekit/renderer/text-decoration";
 
 /**
  * Compiles native underline styles into backend-neutral line/path commands.
@@ -30,16 +31,14 @@ export function appendNativeUnderline(commands: QuireDisplayCommand[], id: strin
     }
     return;
   }
-  const base = Math.max(1, (parseQuireFontPixelSize(fragment.font) ?? 16) / 18);
-  const weight = /heavy|thick/iu.test(style) ? base * 2 : base;
+  // Geometry is shared with other document renderers; CSS pixels keep a one-pixel minimum line.
+  const geometry = resolveTextUnderlineGeometry(style, parseQuireFontPixelSize(fragment.font) ?? 16, 1)!;
+  const weight = geometry.width, dash = geometry.dash, wave = geometry.wave;
   const x = fragment.rect.x + localX;
-  const y = fragment.baseline + Math.max(2, weight * 2);
+  const y = fragment.baseline + geometry.offset;
   const strokeStyle = fragment.underline?.color ?? color;
-  const double = style === "double" || style === "wavyDouble";
-  const wave = /wav/iu.test(style);
-  const dash = underlineDash(style, base);
-  for (let index = 0; index < (double ? 2 : 1); index++) {
-    const lineY = y + index * base * (wave ? 4 : 3);
+  for (let index = 0; index < geometry.lines; index++) {
+    const lineY = y + index * geometry.gap;
     const identity = `${id}:underline-${index}`;
     if (!wave) {
       commands.push({ id: identity, kind: "line", layer: "content", range,
@@ -48,16 +47,6 @@ export function appendNativeUnderline(commands: QuireDisplayCommand[], id: strin
       continue;
     }
     commands.push(createWavyTextDecorationCommand(identity, range, x, x + width, lineY,
-      { kind: "underline", color: strokeStyle, width: weight }, base * 1.5, base * 4, weight / 2));
+      { kind: "underline", color: strokeStyle, width: weight }, wave.amplitude, wave.step, weight / 2));
   }
-}
-
-/** @param style - Standard pattern. @param unit - Normal line width. @returns Dash pattern or a solid stroke. */
-function underlineDash(style: string, unit: number): readonly number[] | undefined {
-  const pattern = /dotted/iu.test(style) ? [1, 2]
-    : /dotdot|dotdotheavy/iu.test(style) ? [6, 2, 1, 2, 1, 2]
-    : /dotdash|dashdot/iu.test(style) ? [6, 2, 1, 2]
-    : /long/iu.test(style) ? [10, 3]
-    : /dash/iu.test(style) ? [5, 3] : undefined;
-  return pattern?.map(value => value * unit);
 }

@@ -50,6 +50,7 @@ export * from "./core/textbox/types.js";
 export * from "./core/watermark/types.js";
 export * from "./ooxml/element.js";
 export * from "./ooxml/schema.js";
+export * from "./ooxml/measure.js";
 export * from "./round-trip/budget.js";
 export * from "./round-trip/metadata.js";
 export * from "./round-trip/types.js";

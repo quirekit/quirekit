@@ -28,7 +28,7 @@ export function createWordDrawingPresentationSignature(
     appearance.stroke.color ?? "",
     appearance.stroke.width,
     appearance.stroke.opacity,
-    appearance.stroke.dash,
+    appearance.stroke.dash, ...[appearance.stroke.headEnd, appearance.stroke.tailEnd].map(end => end === undefined ? "" : `${end.type}/${end.width}/${end.length}`),
     textBody?.insets.top ?? "",
     textBody?.insets.right ?? "",
     textBody?.insets.bottom ?? "",

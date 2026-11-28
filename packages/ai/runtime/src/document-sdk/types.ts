@@ -19,6 +19,30 @@ export interface QuireDocumentRequest {
   readonly documentRevision: string;
 }
 
+/** A bounded preview of the current selection, in the owning editor's coordinates. */
+export interface QuireDocumentSelectionReference {
+  /** Start of the selection. */
+  readonly from: number;
+  /** Exclusive end of the selection. */
+  readonly to: number;
+  /** Plain text for the composer. An empty excerpt represents selected non-text content. */
+  readonly excerpt: string;
+}
+
+/** Read-only selection feed for a visible document assistant. */
+export interface QuireDocumentSelectionSource {
+  /** @returns Current nonempty selection, or null at a caret. */
+  read(): QuireDocumentSelectionReference | null;
+  /** @param listener - Called when the selection preview changes. @returns Detaches the observer. */
+  subscribe(listener: () => void): () => void;
+}
+
+/** Controls whether the captured selection is included in the initial model context. */
+export interface QuireDocumentCaptureOptions {
+  /** On demand keeps the request target available to an explicit selection read. Defaults to attached. */
+  readonly selection?: "attached" | "on-demand";
+}
+
 /** Engine-neutral tool invocation, suitable for JSON transport. */
 export interface QuireDocumentInvocation {
   /** Name discovered from this request's mounted tools. */
@@ -223,8 +247,10 @@ export interface QuireDocumentSdk {
   readonly documentId: string;
   /** Discovers mounted tools. @param requestId - Optional captured request. @returns JSON tool descriptors. */
   tools(requestId?: string): readonly QuireDocumentToolDescriptor[];
-  /** Captures the target before model work. @returns Serializable request identity. */
-  captureRequest(): QuireDocumentRequest;
+  /** Optional live excerpt for a composer. Observing this never captures an AI request. */
+  readonly selectionReference?: QuireDocumentSelectionSource | undefined;
+  /** Captures the target before model work. @param options - Initial context policy. @returns Serializable request identity. */
+  captureRequest(options?: QuireDocumentCaptureOptions): QuireDocumentRequest;
   /** Releases settled request resources. @param requestId - Captured request identity. */
   releaseRequest(requestId: string): void;
   /** Invokes a deduplicated semantic tool. @param request - JSON invocation. @param options - Local cancellation. @returns JSON domain result. */

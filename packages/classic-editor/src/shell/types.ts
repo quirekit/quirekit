@@ -29,6 +29,15 @@ export interface ClassicEditorShellModel {
    * @returns Whether the point lies on visible paper; absent before staging exists.
    */
   containsPagePoint?: (clientX: number, clientY: number) => boolean;
+  /** Whether the page area waits for its first layout and shows a placeholder page instead. */
+  documentLoading?: boolean;
+  /** Whether the stage has not yet centered the paper of a freshly mounted shell; the placeholder page covers it. */
+  stagePending?: boolean;
+  /**
+   * Shows the placeholder page, then switches the render backend once it has painted.
+   * @param backend - Backend to switch to.
+   */
+  switchBackend?: (backend: ClassicEditorViewBackend) => void;
 }
 
 /** Options for standalone UI roots outside a themed Classic Editor instance. */
@@ -92,6 +101,8 @@ export interface ClassicEditorShellElements extends ClassicEditorShellRegions {
    * @param context - Latest mounted product context.
    */
   update(context: ClassicEditorRenderContext): void;
+  /** @param loading - Whether the page area waits for its first layout. */
+  setDocumentLoading(loading: boolean): void;
   /** Unmounts the private Vue application and interactive contributions. */
   destroy(): void;
 }

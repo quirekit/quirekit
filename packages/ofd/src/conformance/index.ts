@@ -1,0 +1,12 @@
+export { knownDeviationOf, knownDeviations, type KnownDeviation } from "./known-deviations";
+export { inspectOFDConformance } from "./package/inspect";
+export { formatConformanceReport } from "./report/format";
+export { compileStandardArchiveSchemas, compileStandardSchemas, checkStandardSchemaFiles, type StandardSchemaSet } from "./schema/set";
+export { standardSchemaFileNames } from "./schema/manifest";
+export { parseXmlTree } from "./xml/tree";
+export { attributeValue, childElements, directText } from "./xml/query";
+export type { XmlElement } from "./xml/types";
+export { directoryOf, resolveLocation } from "./rules/context";
+export type { ConformanceIssue, ConformancePartReport, ConformanceReport, ConformanceSource } from "./types";
+export { inspectXmlPartConformance } from "./package/part";
+export { describeConformanceIssues, unexpectedConformanceIssues } from "./unexpected";

@@ -74,11 +74,13 @@ export function useComboboxModel(
     sameWidth: props.contentWidth === undefined
   }));
 
+  // Resolve the accepted value after Vue has applied the owner's complete props update.
+  // A normalized resource ID may arrive alongside its first collection entry.
   watch(() => props.modelValue, (value) => {
     if (value === undefined) return;
     internalValue.value = value ?? undefined;
     if (props.inputValue === undefined) internalInputValue.value = props.items.find(item => item.value === value)?.label ?? value ?? "";
-  }, { flush: "sync" });
+  });
 
   watch(() => props.inputValue, (value) => {
     if (value !== undefined) internalInputValue.value = value;

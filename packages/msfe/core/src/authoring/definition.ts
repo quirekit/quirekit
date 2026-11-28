@@ -1,6 +1,6 @@
 import type { DefinitionLayer } from "./types";
 import { field } from "./fields";
-import { cloneValue, mergeOptions } from "./options";
+import { cloneValue, resolveOptions } from "@quirekit/extension-authoring";
 import { bindDefinition } from "./binding";
 import type { AuthoringExtension, ExtensionConfig, PartialOptions } from "./types";
 import type { MsfeEditor } from "../editor/types";
@@ -28,16 +28,7 @@ export class Extendable<Options extends object, Storage, Kind extends AuthoringE
 
   /** @returns Independently resolved defaults and recursive configure patches. */
   get options(): Options {
-    const context = { name: this.name, type: this.type };
-    /** @param layer - One inheritance/configuration level. @returns Defaults with patches applied in order. */
-    function resolve(layer?: DefinitionLayer): unknown {
-      if (!layer) return {};
-      const method = layer.config.addOptions;
-      const defaults = method === undefined ? resolve(layer.parent)
-        : (method as (...args: never[]) => unknown).call({ ...context, parent: layer.parent ? () => resolve(layer.parent) : undefined });
-      return mergeOptions(defaults, layer.options);
-    }
-    return resolve(this.layer) as Options;
+    return resolveOptions(this.layer, { name: this.name, type: this.type }) as Options;
   }
 
   /** @param options - Deep plain-record patch; arrays replace. @returns A fresh definition of the same family. */

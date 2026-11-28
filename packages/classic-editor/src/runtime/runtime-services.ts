@@ -47,6 +47,7 @@ import { ClassicEditorHostResourceTaskRuntime } from "./resource-task";
 import { createClassicEditorReadOnlySnapshot } from "./snapshot/create";
 import type { Node as PMNode } from "@quirekit/pm";
 import { ClassicDocumentImportController } from "./document-import/controller";
+import { preloadClassicDocumentFonts } from "./document-fonts";
 
 /** Shared state, contribution contexts, behaviors, and services for the lifecycle runtime. */
 export abstract class ClassicEditorRuntimeServices implements ClassicEditorInstance {
@@ -112,6 +113,13 @@ export abstract class ClassicEditorRuntimeServices implements ClassicEditorInsta
     this.documentImports = new ClassicDocumentImportController({
       readContext: () => this.renderContext(),
       readRevision: () => this.documentRevisionValue,
+      prepareDocument: async (document, signal) => {
+        await preloadClassicDocumentFonts(document, this.shellValue?.root.ownerDocument.fonts, undefined, signal);
+        // Measure the incoming document with the faces just loaded; the old document is
+        // about to be replaced, so it is not laid out again, and the late `loadingdone`
+        // for these faces finds nothing new.
+        this.editorValue?.view.refreshFontMetrics?.({ onlyIfFontSetChanged: true, relayout: false });
+      },
     });
     let hiddenTextVisible = this.uiValue.state.hiddenTextVisible;
     this.uiValue.subscribe((state) => {

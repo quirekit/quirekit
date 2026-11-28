@@ -30,7 +30,8 @@ describe("Editor UI anchor geometry", () => {
       coordinateSpace: "document",
       snapshotVersion: 7,
       position: 2,
-      referenceRect: { x: 20, y: 20, width: 1, height: 24 }
+      // The caret takes its height from the font size (1.1875 em), not from the line box.
+      referenceRect: { x: 20, y: 23, width: 1, height: 19 }
     });
 
     expect(resolveEditorUIAnchorGeometry({

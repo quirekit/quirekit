@@ -3,6 +3,7 @@ import { createQuireView, type QuireView } from "../../facade";
 import {
   createQuireBrowserImageResourceDecoder,
   createQuireMountedImageResourceManager,
+  resolveQuireUnavailableImageCopy,
   type MountedViewUpdateRevision,
   type QuireMountedImageResourceManager
 } from "../../shared";
@@ -110,6 +111,7 @@ export function createCanvasMountedResourceRuntime(
       : { resolver: runtime.mediaResolver }),
     decoder: runtime.imageDecoder
       ?? createQuireBrowserImageResourceDecoder(options.ownerDocument),
+    unavailableImageCopy: runtime.unavailableImageCopy ?? resolveQuireUnavailableImageCopy(options.ownerDocument),
     onStateChange: options.lifecycle.onImageStateChange,
     rasterScale: resolveCanvasDevicePixelRatio(runtime.devicePixelRatio, runtime.getDevicePixelRatio)
   });

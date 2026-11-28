@@ -3,7 +3,8 @@ import DOMPurify from "dompurify";
 /** @param svg - Engine output, still untrusted. @param owner - Host DOM parser. @returns Sanitized SVG with bounded natural dimensions. */
 export function sanitizeTextDiagram(svg: string, owner: Document): { svg: string; width: number; height: number } {
   if (svg.length > 4_000_000) throw new RangeError("diagram-svg-budget");
-  const clean = DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true },
+  // A per-window instance: the default export is unusable when the module loads before a DOM exists, as in headless hosts.
+  const clean = DOMPurify(owner.defaultView!).sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true },
     FORBID_TAGS: ["foreignObject", "a", "image", "animate", "animateTransform", "set"], FORBID_ATTR: ["href", "xlink:href"] });
   for (const match of clean.matchAll(/url\(([^)]*)\)/giu)) {
     if (!match[1]!.trim().replace(/^["']|["']$/gu, "").startsWith("#")) throw new Error("diagram-external-resource");

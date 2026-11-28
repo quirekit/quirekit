@@ -1,4 +1,5 @@
 import type { Node as PMNode } from "@quirekit/pm";
+import type { QuireWritingMode } from "@quirekit/layout/writing-mode";
 import type { WordTableAlignment, WordTableBorder, WordTableBorderName, WordTableBorders, WordTableCellMargins, WordTableGridColumn, WordTableLayout, WordTableRowHeight, WordTableShading, WordTableVerticalAlignment, WordTableWidth } from "../types";
 
 const tableBorderResolutionOrder: readonly WordTableBorderName[] = [
@@ -264,6 +265,27 @@ export function readQuireTableSourceCellVerticalAlign(
     verticalAlign === "bottom"
     ? verticalAlign
     : null;
+}
+
+/**
+ * Projects a cell's Word text direction onto a neutral writing mode.
+ *
+ * `tbRlV` keeps East Asian characters upright; `tbRl` and `btLr` turn the whole
+ * text. Strict names are accepted. `tbLrV` and `lrTbV` stay preserved on the
+ * node but lay out horizontally.
+ *
+ * @param cellNode - Source Word table cell node.
+ * @returns Vertical writing mode, or undefined for horizontal text.
+ */
+export function readQuireTableSourceCellWritingMode(
+  cellNode: PMNode
+): QuireWritingMode | undefined {
+  switch (cellNode.attrs.textDirection) {
+    case "tbRlV": case "rlV": return "vertical-rl";
+    case "tbRl": case "rl": return "sideways-rl";
+    case "btLr": case "lr": return "sideways-lr";
+    default: return undefined;
+  }
 }
 
 /**

@@ -73,6 +73,17 @@ describe("explicit table row heights", () => {
     expect(layoutQuireTableGeometry(input(heights, 80, true)).sizing!.rowHeights).toEqual(expected);
   });
 
+  // Word measurement: a minimum height adds the largest declared top and bottom margins, an exact height
+  // only the largest bottom margin; undeclared margins add nothing.
+  it("adds declared cell margins outside Word row heights", () => {
+    const authored = input([{ rule: "at-least", value: 60 }, { rule: "exact", value: 60 }, { rule: "at-least", value: 60 }]);
+    const margins = { top: { value: 14, unit: "px" as const }, right: null, bottom: { value: 12, unit: "px" as const }, left: null };
+    const word = { ...authored, source: { ...authored.source, rowHeightExcludesCellMargins: true,
+      semanticCells: authored.source.semanticCells.map((cell, index) => index < 2 ? { ...cell, cellMargins: margins } : cell) } };
+    expect(layoutQuireTableGeometry(authored).sizing!.rowHeights).toEqual([61, 60, 62]);
+    expect(layoutQuireTableGeometry(word).sizing!.rowHeights).toEqual([87, 72, 62]);
+  });
+
   it("keeps an empty content clip inside a row shorter than its insets", () => {
     const geometry = layoutQuireTableGeometry(input([{ rule: "exact", value: 3 }]));
     const cell = geometry.cells[0]!;

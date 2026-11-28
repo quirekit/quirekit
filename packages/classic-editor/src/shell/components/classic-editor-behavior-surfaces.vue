@@ -46,6 +46,9 @@ const root = toRef(props, "root");
 const model = toRef(props, "model");
 const { select, text } = useClassicEditorShellContributions(model);
 const contextTrigger = ref<ClassicEditorContextMenuTrigger | null>(null);
+// Read as values, so a replaced context alone does not rerender the closed menu.
+const locale = computed(() => props.model.context?.locale);
+const menuContentProps = computed(() => ({ lang: locale.value }));
 const contextItems = computed(() => resolveItems(
   select("context-menu-item"),
   contextTrigger.value
@@ -269,9 +272,9 @@ async function restoreBehaviorSurfaceFocus(
 
 <template>
   <QuireMenu :open="contextTrigger !== null && contextOptions.length > 0"
-    v-bind="contextAnchorProps" :lang="model.context?.locale" width="auto" :min-width="200" :max-width="360"
+    v-bind="contextAnchorProps" :lang="locale" width="auto" :min-width="200" :max-width="360"
     :portal-target="root?.ownerDocument.body ?? 'body'" @update:open="!$event && (contextTrigger = null)">
-    <QuireMenuItems :items="contextOptions" :content-props="{ lang: model.context?.locale }" @select="executeContext">
+    <QuireMenuItems :items="contextOptions" :content-props="menuContentProps" @select="executeContext">
       <template #leading="{ item }"><SvgIcon v-if="contextItems.find(entry => entry.id === item.value)?.icon" :name="contextItems.find(entry => entry.id === item.value)!.icon!" /></template>
     </QuireMenuItems>
   </QuireMenu>

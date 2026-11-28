@@ -1,4 +1,5 @@
 import { createTextScaleCommand } from "../text-scale";
+import { createTextPositionCommand } from "../text-scale/command";
 import { resolveTextStyleCanvasStyle } from "./canvas-style";
 import { declareQuireLayoutDependency } from "@quirekit/core";
 import {
@@ -78,6 +79,7 @@ export const TextStyle = Mark.create<TextStyleOptions>({
       letterSpacing: { default: null },
       characterGrid: { default: null },
       textScale: { default: null },
+      position: { default: null },
       bold: { default: null },
       italic: { default: null },
       allCaps: { default: null },
@@ -124,6 +126,8 @@ export const TextStyle = Mark.create<TextStyleOptions>({
       removeEmptyTextStyle: removeEmptyTextStyleCommand(this.name),
       setTextScale: createTextScaleCommand(),
       unsetTextScale: createTextScaleCommand(true),
+      setTextPosition: createTextPositionCommand(),
+      unsetTextPosition: createTextPositionCommand(true),
       setAllCaps: setCaseStyleCommand("allCaps", "smallCaps"),
       unsetAllCaps: unsetTextStyleAttributeCommand("allCaps"),
       setSmallCaps: setCaseStyleCommand("smallCaps", "allCaps"),
@@ -186,6 +190,17 @@ type TextStyleCommandMethods<ReturnType> = {
    * @returns Command result.
    */
   unsetTextScale: () => ReturnType;
+  /**
+   * Raises (positive) or lowers (negative) text without changing its size, as Word's Font › Position does.
+   * @param points - Offset in points, in whole half-points within ±1584; 0 overrides an inherited offset.
+   * @returns Command result.
+   */
+  setTextPosition: (points: number) => ReturnType;
+  /**
+   * Restores the inherited vertical position.
+   * @returns Command result.
+   */
+  unsetTextPosition: () => ReturnType;
   setLetterSpacing: (letterSpacing: string | number) => ReturnType;
   unsetLetterSpacing: () => ReturnType;
   setLanguage: (language: string) => ReturnType;

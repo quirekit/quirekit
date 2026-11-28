@@ -29,6 +29,8 @@ export {
   ClassicEditorUndoRedo,
   getClassicSearchSession
 } from "./extensions";
+export { resolveClassicEffectiveFontFamily, resolveClassicEffectiveFontSize } from "./extensions/typography/effective-format";
+export type { ClassicEffectiveFormatState } from "./extensions/typography/effective-format";
 export type {
   ClassicEditorClipboardOperation,
   ClassicEditorClipboardOptions,
@@ -46,6 +48,7 @@ export {
   classicEditorDocumentServiceErrorEvent,
   type ClassicEditorDocumentServiceDiagnostic,
   type ClassicEditorDocumentServiceErrorDetail,
+  type ClassicEditorDocumentServiceImpact,
   type ClassicEditorDocumentServiceReportDetail,
   type ClassicEditorDocumentServiceStartDetail,
   type ClassicEditorDocumentServiceSuccessDetail,

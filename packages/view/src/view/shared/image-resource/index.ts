@@ -1,6 +1,7 @@
 export { createQuireBrowserImageResourceDecoder } from "./browser-decoder";
 export { resolveQuireImageSourceRect } from "./crop";
 export { createQuireMountedImageResourceManager } from "./manager";
+export { readQuireUnavailableImageCopy, resolveQuireUnavailableImageCopy } from "./copy";
 export type {
   QuireDecodedImageResource,
   QuireImageDecodeRequest,
@@ -8,5 +9,6 @@ export type {
   QuireMountedImageResourceManager,
   QuireMountedImageResourceManagerOptions,
   QuireMountedImageResourceState,
-  QuireMountedImageResourceStatus
+  QuireMountedImageResourceStatus,
+  QuireUnavailableImageCopy
 } from "./types";

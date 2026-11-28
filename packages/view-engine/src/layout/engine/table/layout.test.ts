@@ -263,6 +263,31 @@ describe("Quire single-page table layout", () => {
       ]);
   });
 
+  it("reuses a cell's placement products while its measured content and geometry are unchanged", () => {
+    const measured = new Map<string, ReturnType<QuireTableViewLayoutInput["measureContent"]>>();
+    const measureContent: QuireTableViewLayoutInput["measureContent"] = (cell) => {
+      let content = measured.get(cell.id);
+      if (content === undefined) {
+        content = { height: 24, children: [{ id: `${cell.id}:paragraph`, range: { from: 3, to: 12 }, minHeight: 24, textFragments: [createLocalTextFragment()] }] };
+        measured.set(cell.id, content);
+      }
+      return content;
+    };
+    const first = layoutQuireSinglePageTable({ ...createInput(), measureContent });
+    const second = layoutQuireSinglePageTable({ ...createInput(), measureContent });
+    const fresh = layoutQuireSinglePageTable({
+      ...createInput(),
+      measureContent: (cell, rect) => {
+        const content = measureContent(cell, rect);
+        return { height: content.height, children: [...content.children] };
+      }
+    });
+
+    second.children.forEach((child, index) => expect(child).toBe(first.children[index]));
+    expect(fresh.children[0]).not.toBe(first.children[0]);
+    expect(second).toEqual(fresh);
+  });
+
   it("uses Word row heights and cell margins for row and content geometry", () => {
     const cellMargins = {
       top: { value: 5, unit: "px" },

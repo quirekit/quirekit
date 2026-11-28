@@ -45,6 +45,15 @@ describe("explicit paragraph tabs", () => {
     expect(layout.clusters.find((cluster) => cluster.offset === 19)).toMatchObject({ line: 1, advance: 180 });
   });
 
+  it("keeps a page number on its line when an end stop sits exactly on the line end", () => {
+    const end = 553.7333333333333;
+    const layout = layoutQuireText({ ...options("abcdefgh\t1"), maxWidth: end,
+      measureText: (value) => ({ width: value === "1" ? 10.7 : value.length * 7.3, height: 16 }),
+      tabs: { stops: [{ position: end, alignment: "end", leader: "." }] } });
+    expect(layout.lines).toHaveLength(1);
+    expect(layout.clusters.at(-1)?.x).toBeCloseTo(end - 10.7, 6);
+  });
+
   it("keeps logical stops fixed when indentation and flow slots move the line origin", () => {
     const input = options("a\t12");
     const layout = layoutQuireText({ ...input, maxWidth: 160,

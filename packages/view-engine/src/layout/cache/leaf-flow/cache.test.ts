@@ -40,7 +40,7 @@ describe("exact ordinary leaf flow cache", () => {
     cache.set(source, key, placed);
     expect(cache.get(source, key)).toBe(placed);
     expect(cache.get(source, key)?.inlineContentWidth).toBe(204);
-    expect(cache.snapshot()).toEqual({ hits: 2, relocations: 0, misses: 0, stores: 1, bypasses: 0 });
+    expect(cache.snapshot()).toEqual({ hits: 2, relocations: 0, misses: 0, stores: 1, bypasses: 0, spanChildren: 0, boxesPlaced: 0, boxArrays: 0 });
   });
   it("returns the complete original box without evaluating local shape or signatures", () => {
     const cache = createQuireLeafFlowCache();
@@ -61,7 +61,7 @@ describe("exact ordinary leaf flow cache", () => {
       .toBe(metadata);
     expect(placed.pagination).toEqual({ keepWithNext: true, widows: 2 });
     expect(readShape).not.toHaveBeenCalled();
-    expect(cache.snapshot()).toEqual({ hits: 1, relocations: 0, misses: 1, stores: 1, bypasses: 0 });
+    expect(cache.snapshot()).toEqual({ hits: 1, relocations: 0, misses: 1, stores: 1, bypasses: 0, spanChildren: 0, boxesPlaced: 0, boxArrays: 0 });
   });
 
   it.each([
@@ -111,7 +111,7 @@ describe("exact ordinary leaf flow cache", () => {
     const source = input({ [field]: arrayField ? [{}] : {} });
     cache.set(source, key, box());
     expect(cache.get(source, key)).toBeUndefined();
-    expect(cache.snapshot()).toEqual({ hits: 0, relocations: 0, misses: 0, stores: 0, bypasses: 1 });
+    expect(cache.snapshot()).toEqual({ hits: 0, relocations: 0, misses: 0, stores: 0, bypasses: 1, spanChildren: 0, boxesPlaced: 0, boxArrays: 0 });
   });
 
   it("admits source anchors and inline sidecars but not anchored or failed sidecars", () => {

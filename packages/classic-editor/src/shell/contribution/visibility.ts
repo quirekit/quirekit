@@ -11,6 +11,36 @@ const visibilityKey = Symbol("contribution-visibility");
 const visibleListKey = Symbol("visible-contribution-list");
 const visibleKindKey = Symbol("visible-contribution-kind");
 
+/** Last visible lists of one registry directory, by contribution kind or the whole-directory key. */
+const retainedLists = new WeakMap<readonly ClassicEditorContribution[], Map<unknown, readonly ClassicEditorContribution[]>>();
+
+/**
+ * Returns the previous list when a new presentation epoch selects the same contributions.
+ *
+ * Surfaces take these lists as component inputs; an equal list under a new
+ * identity would rerender every one of them on each accepted editor state.
+ *
+ * @param contributions - Immutable registry directory owning the retained lists.
+ * @param key - Contribution kind, or the whole-directory key.
+ * @param next - Freshly filtered frozen list.
+ * @returns The previous list when it holds the same items in the same order, otherwise the new one.
+ */
+function retainVisibleList<Item extends ClassicEditorContribution>(
+  contributions: readonly ClassicEditorContribution[],
+  key: unknown,
+  next: readonly Item[]
+): readonly Item[] {
+  let lists = retainedLists.get(contributions);
+  if (lists === undefined) {
+    lists = new Map();
+    retainedLists.set(contributions, lists);
+  }
+  const previous = lists.get(key) as readonly Item[] | undefined;
+  if (previous !== undefined && previous.length === next.length && previous.every((item, index) => item === next[index])) return previous;
+  lists.set(key, next);
+  return next;
+}
+
 /**
  * Reports whether one contribution applies to the mounted product assembly.
  *
@@ -71,16 +101,16 @@ function readContributionVisibility(
  *
  * @param contributions - Static feature-filtered registry contributions.
  * @param context - Latest mounted product context.
- * @returns Readonly visible contributions shared within a known presentation epoch.
+ * @returns Readonly visible contributions; the same array while the visible set is unchanged.
  */
 export function filterVisibleClassicEditorContributions(
   contributions: readonly ClassicEditorContribution[],
   context: ClassicEditorRenderContext
 ): readonly ClassicEditorContribution[] {
   return readClassicEditorPresentationValue(context, [visibleListKey, contributions],
-    () => Object.freeze(contributions.filter((contribution) =>
+    () => retainVisibleList(contributions, visibleListKey, Object.freeze(contributions.filter((contribution) =>
       isClassicEditorContributionVisible(contribution, context)
-    )));
+    ))));
 }
 
 /**
@@ -88,7 +118,7 @@ export function filterVisibleClassicEditorContributions(
  * @param contributions - Immutable registry directory.
  * @param context - Current presentation epoch.
  * @param kind - Contribution family consumed by this surface.
- * @returns Readonly visible family in declaration order.
+ * @returns Readonly visible family in declaration order; the same array while the family is unchanged.
  */
 export function selectVisibleClassicEditorContributions<Kind extends ClassicEditorContribution["kind"]>(
   contributions: readonly ClassicEditorContribution[],
@@ -96,6 +126,6 @@ export function selectVisibleClassicEditorContributions<Kind extends ClassicEdit
   kind: Kind
 ): readonly Extract<ClassicEditorContribution, { readonly kind: Kind }>[] {
   return readClassicEditorPresentationValue(context, [visibleKindKey, contributions, kind],
-    () => Object.freeze(selectContributions(contributions, kind).filter(contribution =>
-      isClassicEditorContributionVisible(contribution, context))));
+    () => retainVisibleList(contributions, kind, Object.freeze(selectContributions(contributions, kind).filter(contribution =>
+      isClassicEditorContributionVisible(contribution, context)))));
 }

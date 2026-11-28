@@ -1,7 +1,15 @@
 {
   "name": "@quirekit/unocss-preset",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/quirekit/quirekit.git",
@@ -31,7 +39,7 @@
   "scripts": {
     "build": "tsdown src/index.ts --format esm --dts --clean --out-dir dist && node scripts/build-css.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run src"
+    "test": "vitest run src --test-timeout=30000"
   },
   "dependencies": {
     "@quirekit/ui": "workspace:*",

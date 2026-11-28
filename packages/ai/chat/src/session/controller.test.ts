@@ -4,6 +4,33 @@ import { createAiChatController } from "./controller";
 import { createChatFixture } from "./fixture.test-support";
 
 describe("retained first-party conversation", () => {
+  it("keeps a dismissed quote with one conversation and releases its editor subscription", async () => {
+    const fixture = createChatFixture();
+    const range = { from: 2, to: 5, excerpt: "one" };
+    const detach = vi.fn();
+    const subscribe = vi.fn(() => detach);
+    const controller = createAiChatController({ ...fixture.options,
+      document: { ...fixture.document, selectionReference: { read: () => range, subscribe } }
+    });
+    const quote = controller.selectionReference!;
+    const visible = vi.fn();
+    const unsubscribe = quote.subscribe(visible);
+    expect(quote.read()).toEqual(range);
+    quote.dismiss();
+    quote.dismiss();
+    expect(visible).toHaveBeenCalledTimes(1);
+    unsubscribe();
+    expect(detach).toHaveBeenCalledOnce();
+    quote.subscribe(visible);
+    expect(quote.read()).toBeNull();
+    await controller.reset();
+    expect(quote.read()).toEqual(range);
+    expect(visible).toHaveBeenCalledTimes(2);
+    await controller.destroy();
+    expect(detach).toHaveBeenCalledTimes(2);
+    expect(quote.read()).toBeNull();
+  });
+
   it("captures before async work, survives view unsubscribe and freezes active policy", async () => {
     let request!: AiChatResponderRequest;
     let complete!: (value: { content: string }) => void;

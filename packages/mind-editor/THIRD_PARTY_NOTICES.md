@@ -11,7 +11,7 @@ A license below applies to its identified material, not to all QuireKit code.
 
 ## QuireKit 原创部分 / Original work
 
-Copyright (c) 2026 Wang Yishuai (王一帅) and QuireKit contributors
+Copyright (c) 2026 Wang Yishuai (王一帅), 上海轻书远行信息科技有限公司 and QuireKit contributors
 
 QuireKit 原创部分按包分为两层：MIT 开源包，以及 QuireKit 商业组件。每个包的许可以其
 包内 `LICENSE.md` 为准。以下第三方材料继续遵循其原有许可，不受上述任何一层影响。

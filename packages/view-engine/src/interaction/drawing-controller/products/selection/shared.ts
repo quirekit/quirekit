@@ -1,11 +1,13 @@
 import type { QuireViewEventBindingMap } from "@quirekit/renderer";
 import type { QuireDrawingResizeHandle } from "../../types";
 import type { QuireDrawingManipulationEventPayload, QuireDrawingSelectedObjectViewOptions } from "../types";
-export const selectionColor = "#2563eb";
+/** Default colors: selection (hosts project their theme color over it), handle and button fill, button ring, rotate icon. */
+export const selectionColor = "#505bff", controlFillColor = "#ffffff", buttonStrokeColor = "#dde2ea", buttonIconColor = "#485161";
 export const handleSize = 8;
 export const handleHitSize = 16;
-export const handleStrokeWidth = 2;
-export const rotationHandleDistance = 18;
+export const handleStrokeWidth = 1.5;
+/** Outline width, and the rotate button's diameter and gap above the frame's top edge. */
+export const outlineWidth = 1, rotationButtonSize = 20, rotationButtonGap = 10;
 export const moveBandSize = 8;
 
 /** Radius used to center compact resize handles on the accepted frame. */
@@ -16,8 +18,23 @@ export const selectionHandleHitRadius = handleHitSize / 2;
 export const quireDrawingSelectionHandleVisualRadius =
   selectionHandleRadius + handleStrokeWidth / 2;
 
+/** How far the rotate button reaches above an upright frame; chrome opening above a selected drawing keeps clear of it. */
+export const quireDrawingRotationButtonReach = rotationButtonGap + rotationButtonSize;
+/** Radius of the rotate button, which bounds how far it reaches past its centre. */
+export const quireDrawingRotationButtonRadius = rotationButtonSize / 2;
+
 /** Radius used to retain the complete pointer target around compact handles. */
 export const quireDrawingSelectionHandleHitRadius = selectionHandleHitRadius;
+
+/**
+ * Places the rotate button: centred over the top edge, clear of the frame. A frame narrower than four handles has
+ * no room to tell the button from them, so it shows none.
+ * @param width - Accepted drawing width.
+ * @returns Button centre in drawing-local coordinates before the drawing's rotation, or undefined when none shows.
+ */
+export function resolveQuireDrawingRotationButtonCenter(width: number): { readonly x: number; readonly y: number } | undefined {
+  return width < handleSize * 4 ? undefined : { x: width / 2, y: -(rotationButtonGap + rotationButtonSize / 2) };
+}
 
 /** Stable mounted action shared by Canvas and SVG drawing controls. */
 export const quireDrawingManipulationHandlerId = "quire.wordDrawing.manipulate";

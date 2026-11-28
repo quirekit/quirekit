@@ -4,6 +4,7 @@ export {
 export {
   createQuireSubLayoutProjection
 } from "./projection";
+export { mayQuireSubLayoutQueryProductsReach } from "./lazy-products";
 export {
   getQuireSubLayoutQueryOwnerKey,
   getQuireSubLayoutTextOccurrenceKey

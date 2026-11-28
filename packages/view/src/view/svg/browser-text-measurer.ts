@@ -1,20 +1,25 @@
 import { defaultQuireTextMeasurer, type QuireTextMeasurer } from "@quirekit/layout/text";
-import { parseQuireFontPixelSize, tryCreateQuireBrowserTextMeasurer } from "@quirekit/renderer";
+import { parseQuireFontPixelSize, QuireBrowserTextMetricsCache, tryCreateQuireBrowserTextMeasurer } from "@quirekit/renderer";
 import {
   createBrowserFontMeasurementRevision
 } from "../shared/text-measurement";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
-/** Default number of browser text width reads retained by the SVG measurer. */
-const DEFAULT_SVG_BROWSER_TEXT_WIDTH_CACHE_SIZE = 2_048;
+/** Text made only of U+FFFC, which stands for inline objects that draw themselves. */
+const objectPlaceholders = /^\uFFFC+$/u;
+
+/** Default number of browser text width reads retained, matching the Canvas metrics cache. */
+const DEFAULT_SVG_BROWSER_TEXT_WIDTH_CACHE_SIZE = 32_768;
 
 /** Browser-backed text measurer owned by an SVG mounted view. */
 export interface SvgBrowserTextMeasurer extends QuireTextMeasurer {
   /** Explicitly clears measurements after already-loaded faces are registered. */
-  invalidate(): void;
+  /** @param relayout - Whether to schedule a relayout; defaults to true. */
+  invalidate(relayout?: boolean): void;
   /** Clears measurements only when the loaded font faces changed since the last clear. */
-  invalidateIfFontSetChanged(): void;
+  /** @param relayout - Whether to schedule a relayout; defaults to true. */
+  invalidateIfFontSetChanged(relayout?: boolean): void;
   /** Removes the hidden SVG probe surface from the document. */
   destroy(): void;
 }
@@ -50,15 +55,15 @@ export function createSvgBrowserTextMeasurer(
     ownerDocument: options.ownerDocument
   });
   const probe = createSvgBrowserTextProbe(options.ownerDocument);
-  const widthCache = new Map<string, number>();
-  const widthCacheSize = options.widthCacheSize
-    ?? DEFAULT_SVG_BROWSER_TEXT_WIDTH_CACHE_SIZE;
+  // Every layout pass reads each run again; a cache smaller than the document turns those reads into DOM work.
+  const widthCache = new QuireBrowserTextMetricsCache<number>(options.widthCacheSize
+    ?? DEFAULT_SVG_BROWSER_TEXT_WIDTH_CACHE_SIZE);
   const fontRevision = createBrowserFontMeasurementRevision(
     options.ownerDocument,
-    () => {
+    (relayout) => {
       widthCache.clear();
       verticalMetricsReader?.clear();
-      options.onFontSetChange?.();
+      if (relayout) options.onFontSetChange?.();
     }
   );
 
@@ -67,32 +72,25 @@ export function createSvgBrowserTextMeasurer(
       return (fallbackMeasurer.version ?? 0) + fontRevision.version;
     },
     measureText(text, font) {
+      fontRevision.noteMeasuredFont(font);
       const fallbackMetrics = verticalMetricsReader?.measureText(text, font)
         ?? fallbackMeasurer.measureText(text, font);
-      const cacheKey = createSvgBrowserTextWidthCacheKey(text, font);
-      const cachedWidth = readSvgBrowserTextWidthCache(widthCache, cacheKey);
-      const measuredWidth = cachedWidth
-        ?? measureSvgBrowserTextWidth(probe.text, text, font);
-
-      if (measuredWidth !== null && cachedWidth === undefined) {
-        writeSvgBrowserTextWidthCache(
-          widthCache,
-          cacheKey,
-          measuredWidth,
-          widthCacheSize
-        );
-      }
+      // Object placeholders paint no glyph; a DOM read would only start a face download and a relayout.
+      if (objectPlaceholders.test(text)) return fallbackMetrics;
+      const cachedWidth = widthCache.get(font, text);
+      const measuredWidth = cachedWidth ?? measureSvgBrowserTextWidth(probe.text, text, font);
+      if (measuredWidth !== null && cachedWidth === undefined) widthCache.set(font, text, measuredWidth);
 
       return {
         ...fallbackMetrics,
         width: measuredWidth ?? fallbackMetrics.width
       };
     },
-    invalidate() {
-      fontRevision.invalidate();
+    invalidate(relayout) {
+      fontRevision.invalidate(relayout);
     },
-    invalidateIfFontSetChanged() {
-      fontRevision.invalidateIfChanged();
+    invalidateIfFontSetChanged(relayout) {
+      fontRevision.invalidateIfChanged(relayout);
     },
     destroy() {
       fontRevision.destroy();
@@ -103,75 +101,6 @@ export function createSvgBrowserTextMeasurer(
   };
 
   return measurer;
-}
-
-/**
- * Creates the cache key for one SVG browser text width read.
- *
- * @param text - Text content being measured.
- * @param font - CSS font shorthand used for measurement.
- * @returns Stable text/font cache key.
- */
-function createSvgBrowserTextWidthCacheKey(text: string, font: string): string {
-  return `${font}\u0000${text}`;
-}
-
-/**
- * Reads a cached SVG browser text width and promotes it to most-recently used.
- *
- * @param cache - Width cache keyed by text and font.
- * @param key - Cache key to read.
- * @returns Cached width, or undefined on a miss.
- */
-function readSvgBrowserTextWidthCache(
-  cache: Map<string, number>,
-  key: string
-): number | undefined {
-  const width = cache.get(key);
-
-  if (width === undefined) {
-    return undefined;
-  }
-
-  cache.delete(key);
-  cache.set(key, width);
-
-  return width;
-}
-
-/**
- * Stores an SVG browser text width and evicts oldest entries beyond the limit.
- *
- * @param cache - Width cache keyed by text and font.
- * @param key - Cache key to write.
- * @param width - Browser-measured text width.
- * @param maxEntries - Maximum entries to retain.
- */
-function writeSvgBrowserTextWidthCache(
-  cache: Map<string, number>,
-  key: string,
-  width: number,
-  maxEntries: number
-): void {
-  if (maxEntries <= 0) {
-    return;
-  }
-
-  if (cache.has(key)) {
-    cache.delete(key);
-  }
-
-  cache.set(key, width);
-
-  while (cache.size > maxEntries) {
-    const oldest = cache.keys().next().value;
-
-    if (oldest === undefined) {
-      break;
-    }
-
-    cache.delete(oldest);
-  }
 }
 
 /** Hidden SVG probe surface used for text measurement. */

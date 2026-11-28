@@ -41,6 +41,15 @@ function fixture(sequence: "@" | "[[" | "/") {
   return { editor, view, request, open, onError, coordinates, measure, dismiss: slash.dismiss };
 }
 
+describe.each(["@", "[["] as const)("%s picker geometry", sequence => {
+  it("reports the caret line's left edge, bottom edge and height", () => {
+    const { open, coordinates, measure } = fixture(sequence);
+    coordinates.mockReturnValue({ left: 40, right: 40, top: 100, bottom: 124 });
+    measure();
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ x: 40, y: 124, height: 24 }));
+  });
+});
+
 describe.each(["@", "[[", "/"] as const)("deferred %s menu geometry", sequence => {
   it.each(["delete", "undo", "clear"])("retires positions before measuring after %s", action => {
     const { editor, view, open, onError, coordinates, measure } = fixture(sequence);

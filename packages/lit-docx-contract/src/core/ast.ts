@@ -117,11 +117,53 @@ export interface LitSectionColumnDefinition {
   space?: number
 }
 
+/** One page border side, `w:pgBorders/w:top|left|bottom|right` (ISO/IEC 29500-1 §17.6.10). */
+export interface LitSectionPageBorder {
+  /** Border style, `ST_Border`, including art borders. */
+  val: string
+  /** RGB color or `auto`. */
+  color?: string
+  /** Theme color. */
+  themeColor?: string
+  /** Theme tint. */
+  themeTint?: string
+  /** Theme shade. */
+  themeShade?: string
+  /** Width in eighths of a point; in points for art borders. */
+  sz?: number
+  /** Distance in points from the page edge or the text, by `offsetFrom`. */
+  space?: number
+  /** Whether the border has a shadow. */
+  shadow?: boolean
+  /** Whether the border appears raised. */
+  frame?: boolean
+}
+
+/** Section page borders, `w:pgBorders` (ISO/IEC 29500-1 §17.6.10). */
+export interface LitSectionPageBordersAttrs {
+  /** Pages showing the borders: `allPages`, `firstPage` or `notFirstPage`. */
+  display?: string
+  /** Edge the border distances are measured from: `page` or `text`. */
+  offsetFrom?: string
+  /** Whether the borders paint in front of or behind the text: `front` or `back`. */
+  zOrder?: string
+  /** Top border. */
+  top?: LitSectionPageBorder
+  /** Left border. */
+  left?: LitSectionPageBorder
+  /** Bottom border. */
+  bottom?: LitSectionPageBorder
+  /** Right border. */
+  right?: LitSectionPageBorder
+}
+
 /** LitAST 分节属性，对应已建模的 `w:sectPr` 子集。 */
 export interface LitSectionAttrs extends LitSectionPageSizeAttrs {
   /** Empty paragraph-like source carrier for this paragraph-owned boundary; preserved outside normal body flow. */
   boundaryParagraph?: LitNode
-  /** JSON-safe self-contained w:pgBorders envelope; preserved through editing, without native rendering or image/corner relationships. */
+  /** Page borders. */
+  pageBorders?: LitSectionPageBordersAttrs
+  /** Legacy JSON-safe `w:pgBorders` envelope of documents saved before page borders were typed; read on export only. */
   _pgBordersRaw?: XmlElement
   /** 可选的稳定分节标识，由消费方维护。 */
   id?: string

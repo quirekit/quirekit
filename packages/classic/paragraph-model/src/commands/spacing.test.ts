@@ -6,8 +6,24 @@ import type {
   SetWordParagraphLineSpacingOptions,
   SetWordParagraphSpacingOptions
 } from "./types";
+import { resolveWordParagraphFormatting } from "../model";
 
 describe("Word paragraph spacing commands", () => {
+  it("switches contextual spacing alone and returns it to the style with null", () => {
+    const editor = createEditor();
+    expect(editor.commands.setTextSelection({ from: 1, to: 8 })).toBe(true);
+    expect(editor.commands.setWordParagraphSpacingSide({ side: "after", unit: "dxa", value: 240 })).toBe(true);
+    expect(editor.commands.setWordParagraphContextualSpacing({ contextual: false })).toBe(true);
+    const spacing = () => resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph).spacing;
+    expect(spacing()).toMatchObject({ after: { unit: "dxa", value: 240 }, contextual: false });
+    // Repeating the current value is not a change.
+    expect(editor.commands.setWordParagraphContextualSpacing({ contextual: false })).toBe(false);
+    expect(editor.commands.setWordParagraphContextualSpacing({ contextual: null })).toBe(true);
+    expect(spacing()).not.toHaveProperty("contextual");
+    expect(spacing()).toMatchObject({ after: { unit: "dxa", value: 240 } });
+    expect(editor.commands.setWordParagraphContextualSpacing({ contextual: "on" } as never)).toBe(false);
+  });
+
   it("applies complete spacing to every selected paragraph", () => {
     const editor = createEditor();
     expect(editor.commands.setTextSelection({ from: 1, to: 8 })).toBe(true);
@@ -23,7 +39,7 @@ describe("Word paragraph spacing commands", () => {
       }
     })).toBe(true);
 
-    expect(editor.state.doc.child(0).attrs.wordParagraph.spacing).toEqual({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph).spacing).toEqual({
       before: { unit: "dxa", value: 120 },
       beforeLines: null,
       beforeAutoSpacing: null,
@@ -32,7 +48,7 @@ describe("Word paragraph spacing commands", () => {
       afterAutoSpacing: null,
       line: { rule: "auto", value: 360 }
     });
-    expect(editor.state.doc.child(1).attrs.wordParagraph.spacing).toEqual({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(1).attrs.wordParagraph).spacing).toEqual({
       before: { unit: "dxa", value: 120 },
       beforeLines: null,
       beforeAutoSpacing: null,
@@ -61,7 +77,7 @@ describe("Word paragraph spacing commands", () => {
       line: { rule: "exact", value: 360 }
     })).toBe(true);
 
-    expect(editor.state.doc.child(0).attrs.wordParagraph.spacing).toEqual({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph).spacing).toEqual({
       before: { unit: "dxa", value: 100 },
       beforeLines: null,
       beforeAutoSpacing: null,
@@ -71,7 +87,7 @@ describe("Word paragraph spacing commands", () => {
       line: { rule: "exact", value: 360 }
     });
     expect(editor.commands.setWordParagraphLineSpacing({ line: null })).toBe(true);
-    expect(editor.state.doc.child(0).attrs.wordParagraph.spacing.line).toBeNull();
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph).spacing.line).toBeNull();
   });
 
   it("rejects ambiguous CSS and invalid OOXML values", () => {

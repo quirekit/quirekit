@@ -6,6 +6,7 @@ import { modeConfiguration, themeConfiguration } from "../presentation/configura
 import type { MsfeEditorOptions } from "../editor/types";
 import { captureScrollAnchor, restoreScrollAnchor, scrollAnchorEffects } from "./scroll";
 import { prepareCompositionSelection } from "./composition";
+import { deferredMarkWrap } from "../commands/formatting/deferred";
 import { sourceInputOwners } from "../input/proxy/focus";
 
 /** Owns reconfiguration and composition deferral for one mounted view. */
@@ -64,7 +65,9 @@ export class Presentation {
   release(view: EditorView): void {
     if (this.disposed || !view.state.field(compositionField) || view.composing || view.compositionStarted || sourceInputOwners.get(view)?.active) return;
     if (this.timer) { clearTimeout(this.timer); this.timer = undefined; }
-    view.dispatch({ effects: compositionEffect.of(false) });
+    // Text composed into a held format gets its markers only now, so the composition itself is never rewritten.
+    const wrap = deferredMarkWrap(view.state);
+    view.dispatch(wrap ? { ...wrap, effects: [compositionEffect.of(false), ...[wrap.effects ?? []].flat()] } : { effects: compositionEffect.of(false) });
     const pending = this.pending;
     this.pending = undefined;
     if (pending) this.setMode(view, pending);

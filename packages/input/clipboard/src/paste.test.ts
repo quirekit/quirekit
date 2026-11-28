@@ -1,8 +1,8 @@
-import { createEditor, Extension } from "@quirekit/core";
+import { createEditor, Extension, type QuireClipboardResourcePasteContext } from "@quirekit/core";
 import { Plugin, Slice, TextSelection, type Transaction } from "@quirekit/pm";
 import { StarterKit } from "@quirekit/starter-kit";
 import { describe, expect, it, vi } from "vitest";
-import { canvasInternalClipboardMime, pasteQuireClipboardSlice, serializeQuireClipboardSlice } from "./index";
+import { canvasInternalClipboardMime, pasteQuireClipboardData, pasteQuireClipboardSlice, serializeQuireClipboardSlice } from "./index";
 
 const content = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "keep" }] }] };
 
@@ -15,6 +15,18 @@ class RejectPasteSelection extends TextSelection {
 }
 
 describe("atomic clipboard rejection", () => {
+  it("prepares external rich HTML with its metadata in the same domain transaction", () => {
+    const prepare = vi.fn(({ slice, html }: QuireClipboardResourcePasteContext) => html ? { slice, apply: (tr: Transaction) => tr.setMeta("html-owner", true) } : null);
+    const editor = createEditor({ extensions: [StarterKit], content, editorProps: { quireClipboardResourcePaste: prepare } });
+    const event = { type: "paste", clipboardData: { getData: (mime: string) => mime === "text/html" ? "<ul><li>item</li></ul>" : "" } } as ClipboardEvent;
+    const dispatch = vi.spyOn(editor, "dispatchTransaction");
+    pasteQuireClipboardSlice(editor, editor.state.doc.slice(1, 5), event, editor.view,
+      { html: "<ul><li>item</li></ul>" });
+    expect(prepare).toHaveBeenCalledWith(expect.objectContaining({ html: "<ul><li>item</li></ul>", resources: [] }));
+    expect(dispatch).toHaveBeenCalledOnce();
+    expect(dispatch.mock.calls[0]![0].getMeta("html-owner")).toBe(true);
+    editor.destroy();
+  });
   it("reports a filtered transaction without publishing success", () => {
     const result = vi.fn();
     const blocker = Extension.create({ name: "blocker", addProseMirrorPlugins: () => [new Plugin({ filterTransaction: tr => !tr.docChanged })] });
@@ -40,12 +52,38 @@ describe("atomic clipboard rejection", () => {
     editor.on("clipboardPasteResult", result);
     const event = { type: "paste", clipboardData: { getData: (mime: string) => mime === canvasInternalClipboardMime ? payload.internal : "" } } as ClipboardEvent;
     const dispatch = vi.spyOn(editor, "dispatchTransaction");
-    pasteQuireClipboardSlice(editor, slice, event);
+    pasteQuireClipboardData(editor, event, { requireResourcePlacement: true });
     expect(order).toEqual(["domain", "resource"]);
     expect(dispatch).toHaveBeenCalledOnce();
     expect(result).toHaveBeenCalledWith(expect.objectContaining({ status: "applied", reason: null }));
     editor.destroy();
   });
+
+  it("does not replace the selection without both resources and an explicit placement owner", () => {
+    const apply = vi.fn();
+    const handlePaste = vi.fn();
+    const editor = createEditor({ extensions: [StarterKit], content, editorProps: {
+      quireClipboardResources: () => [{ namespace: "test", version: 1, key: "one", data: {} }],
+      quireClipboardResourcePaste: ({ slice, resources }) => resources.length ? { slice, apply } : null,
+      handlePaste
+    } });
+    const slice = editor.state.doc.slice(1, 5);
+    const payload = serializeQuireClipboardSlice({ editor, slice });
+    const before = editor.state.pm;
+    for (const data of [
+      { mime: "text/plain", value: "unrelated text" },
+      { mime: canvasInternalClipboardMime, value: payload.internal }
+    ]) {
+      pasteQuireClipboardData(editor, { type: "paste", clipboardData: {
+        getData: (mime: string) => mime === data.mime ? data.value : ""
+      } } as ClipboardEvent, { requireResourcePlacement: true });
+    }
+    expect(editor.state.pm).toBe(before);
+    expect(apply).not.toHaveBeenCalled();
+    expect(handlePaste).not.toHaveBeenCalled();
+    editor.destroy();
+  });
+
   it.each([false, true])("does not dispatch rejected paste or apply resource metadata (resources=%s)", resources => {
     const apply = vi.fn();
     const editor = createEditor({ extensions: [StarterKit], content, editorProps: {

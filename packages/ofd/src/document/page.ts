@@ -4,10 +4,7 @@ import { OFDPageContent } from "./page-content";
 import { OFDPageResources } from "./page-resources";
 import type { OFDPageSnapshot } from "./state";
 import type { OFDTemplatePage } from "./template-page";
-import type {
-  OFDPageOptions,
-  OFDTemplateReferenceOptions
-} from "./types";
+import type { OFDPageOptions, OFDTemplateReferenceOptions } from "./types";
 
 /** One fixed-layout physical page owned by an `OFDDocument`. */
 export class OFDPage extends OFDPageContent {
@@ -57,10 +54,7 @@ export class OFDPage extends OFDPageContent {
    * @param options - Optional page-specific presentation order.
    * @returns This page for fluent authoring.
    */
-  addTemplate(
-    template: OFDTemplatePage,
-    options: OFDTemplateReferenceOptions = {}
-  ): this {
+  addTemplate(template: OFDTemplatePage, options: OFDTemplateReferenceOptions = {}): this {
     if (template.documentIdentity !== this.documentIdentity) {
       throw new TypeError("OFD templates cannot be shared across documents.");
     }
@@ -78,10 +72,7 @@ export class OFDPage extends OFDPageContent {
    * @returns New page-local annotation.
    */
   addAnnotation(options: OFDAnnotationOptions): OFDAnnotation {
-    const annotation = new OFDAnnotation(
-      this.documentIdentity,
-      freezeAnnotationOptions(options)
-    );
+    const annotation = new OFDAnnotation(this.documentIdentity, freezeAnnotationOptions(options));
     this.annotations.push(annotation);
     return annotation;
   }
@@ -109,14 +100,14 @@ export class OFDPage extends OFDPageContent {
       pageIdentity: this.pageIdentity,
       options: this.options,
       layers: this.snapshotLayers(),
-      templates: Object.freeze(this.templates.map((reference) => ({
-        templateIdentity: reference.template.templateIdentity,
-        documentIdentity: reference.template.documentIdentity,
-        options: reference.options
-      }))),
-      annotations: Object.freeze(this.annotations.map((annotation) =>
-        annotation.toSnapshot()
-      )),
+      templates: Object.freeze(
+        this.templates.map(reference => ({
+          templateIdentity: reference.template.templateIdentity,
+          documentIdentity: reference.template.documentIdentity,
+          options: reference.options
+        }))
+      ),
+      annotations: Object.freeze(this.annotations.map(annotation => annotation.toSnapshot())),
       actions: Object.freeze([...this.actions]),
       pageImages: this.pageResources.toSnapshot()
     };
@@ -129,14 +120,10 @@ export class OFDPage extends OFDPageContent {
  * @param options - Caller-provided annotation options.
  * @returns Immutable annotation options.
  */
-function freezeAnnotationOptions(
-  options: OFDAnnotationOptions
-): Readonly<OFDAnnotationOptions> {
+function freezeAnnotationOptions(options: OFDAnnotationOptions): Readonly<OFDAnnotationOptions> {
   return Object.freeze({
     ...options,
     boundary: Object.freeze({ ...options.boundary }),
-    ...(options.parameters
-      ? { parameters: Object.freeze({ ...options.parameters }) }
-      : {})
+    ...(options.parameters ? { parameters: Object.freeze({ ...options.parameters }) } : {})
   });
 }

@@ -3,6 +3,9 @@ import type { QuireTableLayoutInput, QuireTableSourceCell } from "../../types";
 import { resolveQuireTableBorderAllowance } from "./allowance";
 import { resolveQuireTableColumnLineAllowance } from "./columns";
 
+/** Whether each immutable source separates its cell borders; every cell and row asks. */
+const separatedBorders = new WeakMap<QuireTableLayoutInput["source"], boolean>();
+
 /**
  * Resolves the horizontal-line space above and below a cell's content. A collapsed table gives each cell the line
  * above its first row and, in the last row, the table's bottom edge; separated borders keep a fixed reserve.
@@ -42,8 +45,12 @@ export function resolveQuireTableRowLineAllowance(
  * @returns Whether the table or any row sets cell spacing, which separates every cell's borders.
  */
 export function usesQuireTableSeparatedBorders(source: QuireTableLayoutInput["source"]): boolean {
-  return resolveQuireTableCellSpacing(source.cellSpacing) > 0
+  const retained = separatedBorders.get(source);
+  if (retained !== undefined) return retained;
+  const separated = resolveQuireTableCellSpacing(source.cellSpacing) > 0
     || source.rows.some(row => resolveQuireTableCellSpacing(row.cellSpacing) > 0);
+  separatedBorders.set(source, separated);
+  return separated;
 }
 
 /**

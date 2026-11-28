@@ -24,6 +24,10 @@ export function exportXmindTopic(root: MindMapNode, context: XmindExportContext,
   if (details?.note !== undefined) output.notes = { plain: { content: details.note } };
   if (details?.link !== undefined) output.href = details.link;
   if (details?.marker !== undefined) output.markers = [{ markerId: details.marker }];
+  // XMind has no typed properties or topic references: the type becomes a label, the rest is reported.
+  if (details?.kind !== undefined) output.labels = [details.kind];
+  if (details?.props !== undefined) reportXmind(context.report, "unsupported-field", `${path}.details.props`, "XMind topics do not carry typed properties.");
+  if (details?.ref !== undefined) reportXmind(context.report, "unsupported-field", `${path}.details.ref`, "XMind topics do not carry references to other topics.");
   if (details?.image) {
     const image = details.image; let name = context.images.get(image.dataUrl);
     if (!name) { name = `resources/image-${context.images.size + 1}.png`; context.images.set(image.dataUrl, name); context.resources.set(name, pngBytes(image.dataUrl)); }

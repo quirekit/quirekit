@@ -24,7 +24,7 @@ export function collectDrawingTextCandidates(
   const candidates: QuireWordDrawingTextCandidate[] = [];
   const objectIds = new Set<string>();
 
-  visitQuireMatchingDescendants(state.doc, readAnchorPredicate(anchorNodeType), (node) => {
+  visitQuireMatchingDescendants(state.doc, readAnchorPredicate(anchorNodeType), (node, position) => {
     if (node.type.name !== anchorNodeType) {
       return true;
     }
@@ -32,7 +32,7 @@ export function collectDrawingTextCandidates(
     const textBody = attrs?.drawing.textBody;
     if (
       attrs === undefined
-      || attrs.storyId === null
+      || (attrs.storyId === null && attrs.textFlow === undefined)
       || textBody == null
       || objectIds.has(attrs.objectId)
     ) {
@@ -40,15 +40,23 @@ export function collectDrawingTextCandidates(
     }
 
     const textInsets = resolveQuireWordShapeTextInsets(attrs.drawing);
+    const placement = attrs.placement;
+    const textFrameGrowth = placement.layoutMode === "anchored" && placement.constrainToRegion
+      && placement.constraintOwnerKind !== "table-cell" ? undefined : attrs.textFrameGrowth;
     objectIds.add(attrs.objectId);
     candidates.push({
       objectId: attrs.objectId,
       drawingId: attrs.drawing.drawingId,
       storyId: attrs.storyId,
+      ...(attrs.textFlow === undefined ? {} : { textFlow: attrs.textFlow }),
+      position,
+      extent: attrs.drawing.extent,
+      ...(textFrameGrowth === undefined ? {} : { textFrameGrowth }),
       insets: textInsets,
       rotation: attrs.drawing.transform.rotation,
-      fitFrame: textBody.autofit === "fit-frame",
+      fitFrame: textBody.autofit === "fit-frame", verticalAlignment: textBody.verticalAlignment,
       opacity: textBody.opacity ?? 1,
+      ...(textBody.defaultColor === undefined ? {} : { defaultColor: textBody.defaultColor }),
       flipHorizontal: attrs.drawing.transform.flipHorizontal,
       flipVertical: attrs.drawing.transform.flipVertical,
       width: Math.max(1, attrs.drawing.extent.width

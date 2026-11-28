@@ -1,5 +1,21 @@
 # @quirekit/msfe-core
 
+## 0.1.0
+
+### Patch Changes
+
+- Bold or strikethrough toggled with no selection on an empty line no longer turns the line into a divider or code fence: where an empty `****` or `~~~~` would form block syntax, the format waits for the first typed text and writes its markers around it, including text entered through an input method.
+
+  在空行上不选文字直接加粗或加删除线时，这一行不再变成分割线或代码块：如果空的 `****`、`~~~~` 会构成块语法，格式会先暂存，等第一段文字输入（包括输入法输入）后再连同标记一起写入。
+
+- The block handle stays in place while an input method is composing instead of disappearing until the text is committed; drags and menus wait for the composition to end. The handle also keeps its own size and corner radius, so a host theme with larger control heights or rounder surfaces no longer turns it into a pill.
+
+  输入法组合期间块手柄保持显示，不再等到上屏才重新出现；拖动和菜单在组合结束后恢复。手柄的尺寸和圆角改为固定值，宿主主题调大控件高度或圆角时不再变成胶囊形。
+
+- Add reusable OFD extensions with `Extension.create()`, configuration, inheritance, instance-local lifecycle state, described commands and atomic command chains. Share engine-neutral configuration and command-description contracts with Classic and MSFE while preserving existing APIs and source-preserving OFD transactions. Command descriptions prepare OFD for AI integration without exposing model tools yet.
+
+  OFD 新增 `Extension.create()`、配置继承、实例独立生命周期状态、自描述命令和原子命令链。与 Classic、MSFE 复用无引擎依赖的配置及命令描述合同，同时保留旧接口与原件保留事务。命令描述为 OFD AI 接入提供基础，本轮尚未开放模型工具。
+
 ## 0.0.3
 
 ## 0.0.2

@@ -14,6 +14,7 @@ import {
   type WordNamedParagraphStyle
 } from "../model";
 import { readWordParagraphStyleSelectionContext } from "../selection";
+import { resolveWordParagraphFormatting } from "@quirekit/classic-paragraph-model";
 
 describe("Word paragraph style commands", () => {
   it("synchronizes imported absolute sizes when a legacy caller changes the scale", () => {
@@ -36,12 +37,12 @@ describe("Word paragraph style commands", () => {
     expect(editor.commands.applyWordParagraphStyle({
       styleId: "Heading2"
     })).toBe(true);
-    expect(editor.state.doc.child(0).attrs.wordParagraph).toMatchObject({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph)).toMatchObject({
       styleId: "Heading2",
       outlineLevel: null,
       alignment: "center"
     });
-    expect(editor.state.doc.child(1).attrs.wordParagraph).toMatchObject({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(1).attrs.wordParagraph)).toMatchObject({
       styleId: "Heading2",
       outlineLevel: null
     });

@@ -41,10 +41,11 @@ export function resolveMountedBodyPageEdgeHit(
     return null;
   }
 
-  const projection = resolveMountedBodyPageEdgeProjectionContext(
-    { pages, point },
-    resolveForcedBodyPageEdge(options.hitTestResult, pages, point)
-  );
+  // A drag over a picture behind the text keeps selecting text there, as in Word.
+  const behindPage = options.hitTestResult.kind !== "miss" && options.hitTestResult.layer?.plane === "drawing-behind-content"
+    ? pages.find((page) => containsMountedBodyPageVerticalPoint(page.bodyRect, point.y)) : undefined;
+  const projection = behindPage !== undefined ? { page: behindPage, point }
+    : resolveMountedBodyPageEdgeProjectionContext({ pages, point }, resolveForcedBodyPageEdge(options.hitTestResult, pages, point));
   if (projection === null) {
     return null;
   }

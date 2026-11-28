@@ -1,4 +1,5 @@
 import type { QuireRect } from "@quirekit/renderer";
+import type { QuireBorderBoxEdge, QuireBorderBoxStroke } from "../../block-flow/border-box";
 
 /** Optional body rectangles selected by physical page position. */
 export interface QuirePageBodyRectVariants {
@@ -36,6 +37,8 @@ export interface QuirePageGeometry {
   readonly bodyRect: QuireRect;
   /** Optional page-position body rectangles expressed in first-page coordinates. */
   readonly bodyRectVariants?: QuirePageBodyRectVariants | undefined;
+  /** Original section margins before header or footer occupancy changed the body variants. */
+  readonly marginRectVariants?: QuirePageBodyRectVariants | undefined;
   /** Vertical gap inserted between resolved page rectangles. */
   readonly pageGap?: number;
   /** Optional multi-column body layout; absent means one column equal to the body. */
@@ -52,6 +55,34 @@ export interface QuirePageGeometry {
   readonly firstPageBodyBottom?: number | undefined;
   /** Whether the columns of the last page are balanced to equal heights. */
   readonly balanceLastPageColumns?: boolean | undefined;
+  /** Borders drawn around the pages. */
+  readonly borders?: QuirePageBorders | undefined;
+}
+
+/** Borders a section draws around its pages, in CSS pixels. */
+export interface QuirePageBorders {
+  /** Edge the border distances are measured from: the sheet edge, or the page margins. */
+  readonly offsetFrom: "page" | "text";
+  /** Whether the borders paint over or under the text. */
+  readonly zOrder: "front" | "back";
+  /** Pages of the section showing the borders. */
+  readonly display: "allPages" | "firstPage" | "notFirstPage";
+  /** Top border. */
+  readonly top?: QuireBorderBoxEdge | undefined;
+  /** Right border. */
+  readonly right?: QuireBorderBoxEdge | undefined;
+  /** Bottom border. */
+  readonly bottom?: QuireBorderBoxEdge | undefined;
+  /** Left border. */
+  readonly left?: QuireBorderBoxEdge | undefined;
+}
+
+/** Page borders resolved for one page. */
+export interface QuirePagePaintedBorders {
+  /** Whether the strokes paint over or under the text. */
+  readonly zOrder: "front" | "back";
+  /** Strokes in document layout coordinates. */
+  readonly strokes: readonly QuireBorderBoxStroke[];
 }
 
 /** Page and body rectangles resolved for one concrete page index. */
@@ -60,8 +91,12 @@ export interface QuireResolvedPageGeometry {
   readonly pageRect: QuireRect;
   /** Body rectangle for a concrete page in document layout coordinates. */
   readonly bodyRect: QuireRect;
+  /** Physical margin rectangle when band occupancy narrows the flow rectangle. */
+  readonly marginRect?: QuireRect | undefined;
   /** Column rectangles in document layout coordinates, present only for multi-column pages. */
   readonly columnRects?: readonly QuireRect[] | undefined;
+  /** Page borders shown on this page. */
+  readonly borders?: QuirePagePaintedBorders | undefined;
 }
 
 

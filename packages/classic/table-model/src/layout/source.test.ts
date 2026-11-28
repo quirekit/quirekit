@@ -96,6 +96,7 @@ describe("Quire table Word source adapter", () => {
     const rows = [row([cell("甲"), cell("乙")])];
     expect(createSource(table(rows)).contentSizedRows).toBe(true);
     expect(createSource(table(rows, { preservation: { source: "lit-docx" } })).contentSizedRows).toBe(true);
+    expect(createSource(table(rows)).rowHeightExcludesCellMargins).toBe(true);
   });
   it("normalizes floating table anchors, positioning, clearance, and overlap", () => {
     const tableNode = table([
@@ -575,6 +576,16 @@ describe("Quire table Word source adapter", () => {
 
     expect(source.semanticCells[0]?.verticalAlign).toBe("bottom");
     expect(source.semanticCells[1]?.verticalAlign).toBeNull();
+  });
+
+  it.each([
+    ["tbRlV", "vertical-rl"], ["rlV", "vertical-rl"], ["tbRl", "sideways-rl"], ["rl", "sideways-rl"],
+    ["btLr", "sideways-lr"], ["lr", "sideways-lr"], ["tbLrV", undefined], ["lrTbV", undefined], ["lrTb", undefined]
+  ])("projects Word text direction %s onto writing mode %s", (textDirection, writingMode) => {
+    const source = createSource(table([row([cell("A1", { textDirection }), cell("A2")])]));
+
+    expect(source.semanticCells[0]?.writingMode).toBe(writingMode);
+    expect(source.semanticCells[1]).not.toHaveProperty("writingMode");
   });
 
   it("preserves cell-level Word no-wrap metadata", () => {

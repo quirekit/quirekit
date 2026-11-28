@@ -395,7 +395,7 @@ export interface ParseOptions {
   chartSourceLimits?: ChartSourceLimits
   /** Numbering reconstruction: nested `list` / `listItem` nodes (default) or Word-style flat numbered paragraphs. */
   numberingMode?: NumberingParseMode
-  /** Malformed complex-field tokens are kept with a warning (`best-effort`, default) or reject the current story (`strict`). */
+  /** Malformed or unsupported complex-field ranges retain readable results with a warning (`best-effort`, default) or reject the current story (`strict`). */
   malformedFieldMode?: 'best-effort' | 'strict'
 }
 

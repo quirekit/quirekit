@@ -1,33 +1,12 @@
-import type { QuireMeasuredContainer } from "../container";
-import {
-  isQuirePaginationItemAnchorAligned,
-  rebaseQuirePaginationCheckpoint,
-  type QuirePaginationCheckpointReusePlan,
-  type QuirePaginationCheckpointStore,
-  type QuirePaginationCheckpointStoreReadOptions,
-  type QuirePaginationCheckpointStoreWriteOptions,
-  type QuirePaginationPageRecord
+import type {
+  QuirePaginationCheckpointReusePlan,
+  QuirePaginationCheckpointStore,
+  QuirePaginationCheckpointStoreReadOptions,
+  QuirePaginationCheckpointStoreWriteOptions,
+  QuirePaginationPageRecord
 } from "../checkpoint";
-
-/** Observable counters for one retained pagination checkpoint store. */
-export interface QuirePaginationCheckpointStoreCounters {
-  /** Number of successful unchanged-prefix reads. */
-  readonly prefixHits: number;
-  /** Number of reads without a reusable unchanged prefix. */
-  readonly prefixMisses: number;
-  /** Number of retained prefix pages reused. */
-  readonly prefixPagesReused: number;
-  /** Number of passes that converged with a previous downstream checkpoint. */
-  readonly convergenceHits: number;
-  /** Number of incremental passes that did not converge before completion. */
-  readonly convergenceMisses: number;
-  /** Number of retained suffix pages reused after convergence. */
-  readonly suffixPagesReused: number;
-  /** Number of pages actually recomputed by the page driver. */
-  readonly pagesRecomputed: number;
-  /** Number of complete checkpoint streams committed. */
-  readonly stores: number;
-}
+import { collectQuirePaginationPrefixRecords } from "./checkpoint-prefix";
+import type { QuirePaginationCheckpointStoreCounters } from "./types";
 
 /** Stored checkpoint stream for one geometry and pagination-policy key. */
 interface QuirePaginationCheckpointStoreEntry {
@@ -67,6 +46,12 @@ implements QuirePaginationCheckpointStore {
   /** Total suffix pages reused. */
   private suffixPagesReused = 0;
 
+  /** Total boundaries whose retained suffix was verified. */
+  private convergenceAttempts = 0;
+
+  /** Total retained page records read while verifying suffixes. */
+  private suffixPagesChecked = 0;
+
   /** Total pages recomputed by the page driver. */
   private pagesRecomputed = 0;
 
@@ -90,28 +75,7 @@ implements QuirePaginationCheckpointStore {
       return null;
     }
 
-    const prefix: QuirePaginationPageRecord[] = [];
-    for (let index = 0; index < this.entry.records.length; index += 1) {
-      const record = this.entry.records[index]!;
-      if (record.fragment.range.to > options.dirtyRange.from) {
-        break;
-      }
-      if (!isQuirePaginationPrefixPageAligned(record, options.container)) {
-        break;
-      }
-      if (record.end === null) {
-        break;
-      }
-      const rebasedEnd = rebaseQuirePaginationCheckpoint(
-        record.end,
-        options.container,
-        (record.endItem?.index ?? record.start.nextItem.index) + 1
-      );
-      if (rebasedEnd === undefined) {
-        break;
-      }
-      prefix.push({ ...record, end: rebasedEnd });
-    }
+    const prefix = collectQuirePaginationPrefixRecords(this.entry.records, options);
 
     const resume = prefix[prefix.length - 1]?.end ?? undefined;
     if (prefix.length === 0 || resume === undefined || resume === null) {
@@ -142,6 +106,8 @@ implements QuirePaginationCheckpointStore {
     };
     this.stores += 1;
     this.pagesRecomputed += options.recomputedPages;
+    this.convergenceAttempts += options.convergenceWork?.attempts ?? 0;
+    this.suffixPagesChecked += options.convergenceWork?.checked ?? 0;
     if (options.suffixPagesReused > 0) {
       this.convergenceHits += 1;
       this.suffixPagesReused += options.suffixPagesReused;
@@ -155,7 +121,7 @@ implements QuirePaginationCheckpointStore {
   /**
    * Returns observable checkpoint-store counters.
    *
-   * @returns Current prefix, convergence, suffix, and store counters.
+   * @returns Current prefix, convergence, verification, suffix, and store counters.
    */
   snapshot(): QuirePaginationCheckpointStoreCounters {
     return {
@@ -165,6 +131,8 @@ implements QuirePaginationCheckpointStore {
       convergenceHits: this.convergenceHits,
       convergenceMisses: this.convergenceMisses,
       suffixPagesReused: this.suffixPagesReused,
+      convergenceAttempts: this.convergenceAttempts,
+      suffixPagesChecked: this.suffixPagesChecked,
       pagesRecomputed: this.pagesRecomputed,
       stores: this.stores
     };
@@ -183,6 +151,8 @@ implements QuirePaginationCheckpointStore {
     this.convergenceHits = 0;
     this.convergenceMisses = 0;
     this.suffixPagesReused = 0;
+    this.convergenceAttempts = 0;
+    this.suffixPagesChecked = 0;
     this.pagesRecomputed = 0;
     this.stores = 0;
   }
@@ -195,20 +165,4 @@ implements QuirePaginationCheckpointStore {
  */
 export function createQuirePaginationCheckpointStore(): QuireRetainedPaginationCheckpointStore {
   return new QuireRetainedPaginationCheckpointStore();
-}
-
-/**
- * Checks whether all measured-item anchors in one retained page still align.
- *
- * @param record - Retained page record.
- * @param container - Current measured container.
- * @returns Whether the page boundary and final accepted item still align.
- */
-function isQuirePaginationPrefixPageAligned(
-  record: QuirePaginationPageRecord,
-  container: QuireMeasuredContainer
-): boolean {
-  return isQuirePaginationItemAnchorAligned(record.start.nextItem, container) &&
-    (record.endItem === undefined ||
-      isQuirePaginationItemAnchorAligned(record.endItem, container));
 }

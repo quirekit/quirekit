@@ -9,7 +9,7 @@ import type {
 } from "@classic/localization";
 import type {
   ClassicEditorDocumentServiceFeedback,
-  ClassicEditorDocumentServiceFeedbackTone
+  ClassicEditorDocumentServiceIssue
 } from "./types";
 
 /** Product localization resolver used by feedback model builders. */
@@ -18,186 +18,140 @@ export type ClassicEditorFeedbackMessageResolver = (
   parameters?: BuiltinClassicEditorMessageParameters
 ) => string;
 
-const localizedDiagnosticMessageKeys: Readonly<
-  Partial<Record<string, BuiltinClassicEditorMessageKey>>
-> = Object.freeze({
-  "last-rendered-page-break-preserved":
-    "documentDiagnosticLastRenderedPageBreakPreserved",
-  "word-inline-content-control-preserved":
-    "documentDiagnosticInlineContentControlPreserved",
-  "codec-failed": "documentDiagnosticCodecFailed",
-  "export-node-text-fallback": "documentDiagnosticExportTextFallback",
-  "export-node-dropped": "documentDiagnosticExportDropped",
-  "schema-invalid-block": "documentDiagnosticSchemaInvalidBlock",
-  "contribution-skipped": "documentDiagnosticContributionSkipped",
-  "table-revision-store-fallback": "documentDiagnosticTableRevisionFallback",
-  "picture-dropped": "documentDiagnosticPictureDropped",
-  "section-missing-defaulted": "documentDiagnosticSectionMissingDefaulted",
-  "section-trailing-content-adopted": "documentDiagnosticSectionTrailingContentAdopted"
-});
+const impactMessages = {
+  content: ["documentResultContent", "documentResultContentDetail"],
+  media: ["documentResultMedia", "documentResultMediaDetail"],
+  review: ["documentResultReview", "documentResultReviewDetail"],
+  feature: ["documentResultFeature", "documentResultFeatureDetail"],
+  appearance: ["documentResultAppearance", "documentResultAppearanceDetail"]
+} as const satisfies Record<ClassicEditorDocumentServiceIssue["impact"], readonly BuiltinClassicEditorMessageKey[]>;
 
 /**
- * Keeps informational conversion details under an ordinary success outcome.
+ * Projects the completed operation, grouping actual effects independently from
+ * the number of technical records.
  *
- * @param detail - Generic codec report.
+ * @param detail - Report from the format service.
  * @param message - Product localization resolver.
- * @returns Severity-based feedback with all diagnostic rows retained.
+ * @param downloaded - Whether the browser has dispatched the download.
+ * @returns Localized outcome with complete technical evidence.
  */
 export function createDocumentServiceReportFeedback(
   detail: ClassicEditorDocumentServiceReportDetail,
-  message: ClassicEditorFeedbackMessageResolver
+  message: ClassicEditorFeedbackMessageResolver,
+  downloaded = false
 ): ClassicEditorDocumentServiceFeedback {
-  const issueCount = detail.warnings.length + detail.diagnostics.filter(
-    (diagnostic) => diagnostic.severity !== "info"
-  ).length;
-  const lossCount = detail.diagnostics.filter(isContentLoss).length;
-  const count = lossCount > 0 ? lossCount : issueCount;
-  const title = message(
-    lossCount > 0
-      ? `document${detail.operation === "export" ? "Export" : "Import"}ContentLoss`
-      : resolveReportTitleKey(detail, issueCount),
-    { count }
-  );
+  const effects = new Map<ClassicEditorDocumentServiceIssue["impact"], number | undefined>();
+  const records: readonly ClassicEditorDocumentServiceDiagnostic[] = [...detail.warnings, ...detail.diagnostics];
+  const items = records.map(record => {
+    const impact = record.impact ?? inferImpact(record);
+    if (impact !== "none" && effects.get(impact) === undefined) {
+      effects.set(impact, record.position);
+    }
+    const { code, message, path, severity, disposition } = record;
+    return { code, message, path, severity, disposition };
+  });
+
+  const issues: ClassicEditorDocumentServiceIssue[] = [];
+  for (const impact of Object.keys(impactMessages) as ClassicEditorDocumentServiceIssue["impact"][]) {
+    if (!effects.has(impact)) continue;
+    const [title, description] = impactMessages[impact];
+    issues.push({ impact, title: message(title), description: message(description), position: effects.get(impact) });
+  }
+  const main = issues[0];
+  if (main === undefined) {
+    return {
+      ...createDocumentServiceSuccessFeedback(detail.operation, detail.serviceId, detail.fileName, message, downloaded),
+      items
+    };
+  }
+  const serious = main.impact === "content" || main.impact === "media" || main.impact === "review";
   return {
     operation: detail.operation,
     serviceId: detail.serviceId,
-    tone: resolveReportTone(detail.diagnostics, detail.warnings.length),
-    title,
+    tone: serious ? "warning" : "info",
+    title: main.title,
     summary: detail.fileName,
-    items: [
-      ...detail.warnings.map((warning) => ({
-        code: warning.code,
-        message: warning.message,
-        ...(warning.path === undefined ? {} : { path: warning.path })
-      })),
-      ...detail.diagnostics.map((diagnostic) => ({
-        code: diagnostic.code,
-        message: resolveDiagnosticMessage(diagnostic, message),
-        ...(diagnostic.path === undefined ? {} : { path: diagnostic.path }),
-        ...(diagnostic.severity === undefined
-          ? {}
-          : { severity: diagnostic.severity }),
-        ...(diagnostic.disposition === undefined
-          ? {}
-          : { disposition: diagnostic.disposition }),
-        ...(diagnostic.position === undefined
-          ? {}
-          : { position: diagnostic.position })
-      }))
-    ]
+    items,
+    issues
   };
 }
 
-/**
- * Reads whether a diagnostic means content was not kept as authored.
- *
- * @param diagnostic - Structured codec diagnostic.
- * @returns Whether it is an error-severity approximation or rejection.
- */
-function isContentLoss(diagnostic: ClassicEditorDocumentServiceDiagnostic): boolean {
-  return diagnostic.severity === "error"
-    && (diagnostic.disposition === "approximated"
-      || diagnostic.disposition === "rejected");
+/** @param record - Generic parser or bridge record. @returns A conservative default when its producer supplied no impact. */
+function inferImpact(record: ClassicEditorDocumentServiceDiagnostic): ClassicEditorDocumentServiceIssue["impact"] | "none" {
+  if (record.severity === "info") return "none";
+  if (record.disposition === "rejected" || record.severity === "error" && record.disposition === "approximated") return "content";
+  return "review";
 }
 
 /**
- * Names actual issues; routine informational records use the success title.
- *
- * @param detail - Generic codec report.
- * @param issueCount - Count of parser warnings and non-informational diagnostics.
- * @returns Built-in message key for the operation outcome.
- */
-function resolveReportTitleKey(
-  detail: ClassicEditorDocumentServiceReportDetail,
-  issueCount: number
-): BuiltinClassicEditorMessageKey {
-  const operation = detail.operation === "export" ? "Export" : "Import";
-  if (issueCount > 0) {
-    return `document${operation}CompatibilityIssues`;
-  }
-  return `document${operation}Completed`;
-}
-
-/**
- * Resolves product-owned copy for known diagnostics and preserves unknown fallbacks.
- *
- * Stable diagnostic codes remain visible and copyable, while the active product
- * locale owns the human-readable explanation for diagnostics it understands.
- *
- * @param diagnostic - Structured codec diagnostic.
+ * Builds the same quiet receipt for a clean report and a format with no report.
+ * @param operation - Completed operation.
+ * @param serviceId - Registered format service.
+ * @param fileName - Opened or downloaded artifact.
  * @param message - Product localization resolver.
- * @returns Localized explanation or the source diagnostic fallback.
+ * @param downloaded - Whether the browser has dispatched the download.
+ * @returns Brief result for the status area.
  */
-function resolveDiagnosticMessage(
-  diagnostic: ClassicEditorDocumentServiceDiagnostic,
-  message: ClassicEditorFeedbackMessageResolver
-): string {
-  const key = localizedDiagnosticMessageKeys[diagnostic.code];
-  return key === undefined ? diagnostic.message : message(key);
+export function createDocumentServiceSuccessFeedback(
+  operation: "import" | "export",
+  serviceId: string,
+  fileName: string,
+  message: ClassicEditorFeedbackMessageResolver,
+  downloaded = false
+): ClassicEditorDocumentServiceFeedback {
+  const title = operation === "import" ? "documentImportCompleted"
+    : downloaded ? "documentDownloadRequested" : "documentExportCompleted";
+  return {
+    operation,
+    serviceId,
+    tone: "success",
+    title: message(title),
+    summary: fileName,
+    issues: [],
+    items: []
+  };
 }
 
+const unreadableFileCodes = new Set([
+  "invalid-zip-container", "invalid-main-document-part", "unsupported-compound-file-container",
+  "unsupported-container", "invalid-cfb", "not-word-document", "invalid-fib"
+]);
+
 /**
- * Builds one persistent failure state without hiding an import's file identity.
+ * Translates a failed operation into an explanation and a recovery action.
  *
- * @param detail - Generic document-service failure detail.
+ * @param detail - Failure from the file operation.
  * @param message - Product localization resolver.
- * @param fallbackSummary - Localized format label used before file selection.
- * @returns Structured shell feedback for the failed operation.
+ * @param fallbackSummary - Format label before a concrete file was selected.
+ * @returns Persistent localizable failure with technical evidence for support.
  */
 export function createDocumentServiceErrorFeedback(
   detail: ClassicEditorDocumentServiceErrorDetail,
   message: ClassicEditorFeedbackMessageResolver,
   fallbackSummary: string
 ): ClassicEditorDocumentServiceFeedback {
+  const { operation, service } = detail.contribution;
+  const code = resolveDocumentServiceErrorCode(detail.error);
+  const description = operation === "export" ? "documentExportTryAgain"
+    : unreadableFileCodes.has(code) ? "documentImportUnreadable"
+    : code === "encrypted-document" || code === "unsupported-encryption" || code === "invalid-encryption"
+      ? "documentImportProtected"
+      : "documentImportTryAgain";
   return {
-    operation: detail.contribution.operation,
-    serviceId: detail.contribution.service,
+    operation,
+    serviceId: service,
     tone: "error",
-    title: message(
-      detail.contribution.operation === "export"
-        ? "documentExportFailed"
-        : "documentImportFailed"
-    ),
+    title: message(operation === "export" ? "documentExportFailed" : "documentOpenFailed"),
     summary: detail.fileName ?? fallbackSummary,
-    items: [{
-      code: resolveDocumentServiceErrorCode(detail.error),
-      message: detail.error.message || String(detail.error)
-    }]
+    description: message(description),
+    items: [{ code, message: detail.error.message || String(detail.error) }],
+    issues: [],
+    recovery: detail.contribution
   };
 }
 
-/**
- * Resolves report tone from authoritative warning and diagnostic severity.
- *
- * @param diagnostics - Structural conversion diagnostics.
- * @param warningCount - Parser warning count.
- * @returns Highest product-visible importance.
- */
-function resolveReportTone(
-  diagnostics: readonly ClassicEditorDocumentServiceDiagnostic[],
-  warningCount: number
-): ClassicEditorDocumentServiceFeedbackTone {
-  if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
-    return "error";
-  }
-  if (
-    warningCount > 0
-    || diagnostics.some((diagnostic) => diagnostic.severity !== "info")
-  ) {
-    return "warning";
-  }
-  return "success";
-}
-
-/**
- * Preserves a typed service error code before falling back to the JS class name.
- *
- * @param error - Normalized operation error supplied by the service boundary.
- * @returns Stable machine-readable code for visible and copied diagnostics.
- */
+/** @param error - Normalized service failure. @returns Its stable technical identity. */
 function resolveDocumentServiceErrorCode(error: Error): string {
   const code = (error as Error & { readonly code?: unknown }).code;
-  return typeof code === "string" && code.trim() !== ""
-    ? code
-    : error.name || "Error";
+  return typeof code === "string" && code.trim() !== "" ? code : error.name || "Error";
 }

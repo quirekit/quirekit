@@ -2,7 +2,8 @@ import {
   defaultQuireTableBorderStyle,
   defaultQuireTableBorderWidth
 } from "./style";
-import { resolveVisibleQuireTableCellEdgeBounds } from "./edge-bounds";
+import { createQuireTableCellEdgeBoundsResolver } from "./edge-bounds";
+import type { QuireTableCellEdgeBoundsResolver } from "./types";
 import type {
   QuireTableBorder,
   QuireTableBorderCandidate,
@@ -154,9 +155,11 @@ function createMergedC1QuireTableBorderCandidates(
   snapshot: QuireTableGeometrySnapshot,
   border: QuireTableBorder
 ): readonly QuireTableBorderCandidate[] {
+  const edgeBounds = createQuireTableCellEdgeBoundsResolver(snapshot);
+
   return snapshot.cells.flatMap((cell) =>
     cellEdges.map((edge) =>
-      createMergedC1CellBorderCandidate(snapshot, cell, edge, border)
+      createMergedC1CellBorderCandidate(snapshot, edgeBounds, cell, edge, border)
     )
   );
 }
@@ -165,6 +168,7 @@ function createMergedC1QuireTableBorderCandidates(
  * Creates one fallback candidate for a semantic cell edge.
  *
  * @param snapshot - Table snapshot that owns the cell.
+ * @param edgeBounds - Outside-edge bounds prepared for the snapshot.
  * @param cell - Cell fragment whose edge should paint.
  * @param edge - Physical edge represented by the candidate.
  * @param border - Synthetic fallback border style.
@@ -172,11 +176,12 @@ function createMergedC1QuireTableBorderCandidates(
  */
 function createMergedC1CellBorderCandidate(
   snapshot: QuireTableGeometrySnapshot,
+  edgeBounds: QuireTableCellEdgeBoundsResolver,
   cell: QuireTableCellGeometry,
   edge: QuireTableBorderCandidate["edge"],
   border: QuireTableBorder
 ): QuireTableBorderCandidate {
-  const isOutside = isCellEdgeOnTableOutside(snapshot, cell, edge);
+  const isOutside = isCellEdgeOnTableOutside(edgeBounds, cell, edge);
 
   return {
     id: `${snapshot.geometryId}:border-${edge}:${cell.id}`,
@@ -192,17 +197,17 @@ function createMergedC1CellBorderCandidate(
 /**
  * Checks whether a cell edge sits on the visible table outside edge.
  *
- * @param snapshot - Table snapshot containing page-local table geometry.
+ * @param edgeBounds - Outside-edge bounds prepared for the snapshot.
  * @param cell - Cell fragment whose edge is inspected.
  * @param edge - Physical edge represented by the candidate.
  * @returns True when the edge belongs to the visible outside border.
  */
 function isCellEdgeOnTableOutside(
-  snapshot: QuireTableGeometrySnapshot,
+  edgeBounds: QuireTableCellEdgeBoundsResolver,
   cell: QuireTableCellGeometry,
   edge: QuireTableBorderCandidate["edge"]
 ): boolean {
-  const visibleBounds = resolveVisibleQuireTableCellEdgeBounds(snapshot, cell);
+  const visibleBounds = edgeBounds(cell);
 
   switch (edge) {
     case "top":

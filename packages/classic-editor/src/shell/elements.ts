@@ -1,3 +1,4 @@
+import { createClassicEditorBackendSwitch } from "./backend-switch";
 import { createClassicMobileShell } from "./mobile/layout";
 import { nextTick, shallowReactive } from "vue";
 import type {
@@ -57,6 +58,7 @@ export function createClassicEditorShell(
     { theme: () => model.theme, locale: () => model.context?.locale ?? model.locale }
   );
   app.mount(mountHost);
+  model.switchBackend = createClassicEditorBackendSwitch(model, callback => requestAnimationFrame(callback));
 
   const root = requireElement(mountHost, ".qk-classic-editor");
   const elements = {
@@ -91,7 +93,9 @@ export function createClassicEditorShell(
 
   let rulerId: string | undefined;
   let rulerController: ClassicEditorRulerController | undefined;
-  const stage = createClassicEditorStageController(elements, onFitZoom);
+  // Until the first staged frame the paper sits uncentered at full width; the placeholder covers that frame.
+  model.stagePending = true;
+  const stage = createClassicEditorStageController(elements, onFitZoom, () => { model.stagePending = false; });
   model.containsPagePoint = stage.containsPagePoint;
   const mobile = createClassicMobileShell({ elements, model, stage });
 
@@ -124,6 +128,9 @@ export function createClassicEditorShell(
   return {
     ...elements,
     updateDocumentLayout: stage.setDocumentLayout,
+    setDocumentLoading(loading) {
+      model.documentLoading = loading;
+    },
     update(context) {
       model.context = context;
       model.locale = context.locale;

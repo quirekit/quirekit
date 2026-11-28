@@ -68,7 +68,9 @@ describe("Classic Editor preset interoperability", () => {
         .toEqual({
           outlineStrokeStyle: theme.color.action.primary,
           handleFillStyle: theme.color.surface.page,
-          handleStrokeStyle: theme.color.action.primary
+          handleStrokeStyle: theme.color.action.primary,
+          buttonStrokeStyle: theme.color.border.default,
+          buttonIconStrokeStyle: theme.color.icon.secondary
         });
       expect(extension?.options.runtime.viewportPadding).toEqual({
         left: 0,
@@ -96,7 +98,9 @@ describe("Classic Editor preset interoperability", () => {
     expect(canvas?.options.runtime.surfaceConfig.objectSelection).toEqual({
       outlineStrokeStyle: theme.color.action.primary,
       handleFillStyle: "#112233",
-      handleStrokeStyle: theme.color.action.primary
+      handleStrokeStyle: theme.color.action.primary,
+      buttonStrokeStyle: theme.color.border.default,
+      buttonIconStrokeStyle: theme.color.icon.secondary
     });
   });
 

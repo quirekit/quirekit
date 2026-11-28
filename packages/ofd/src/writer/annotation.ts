@@ -1,15 +1,7 @@
-import {
-  ofdXmlElement,
-  renderOFDXmlDocument,
-  type OFDXmlElement
-} from "../xml";
+import { ofdXmlElement, renderOFDXmlDocument, type OFDXmlElement } from "../xml";
 import { formatOFDBox } from "./format";
 import { compileOFDPageBlockChild } from "./page-block";
-import type {
-  OFDAssignedAnnotation,
-  OFDAssignedDocument,
-  OFDAssignedPage
-} from "./types";
+import type { OFDAssignedAnnotation, OFDAssignedDocument, OFDAssignedPage } from "./types";
 
 /**
  * Compiles the document-wide page-annotation index.
@@ -18,13 +10,21 @@ import type {
  * @returns Complete `Annotations.xml` content.
  */
 export function createOFDAnnotationsXml(document: OFDAssignedDocument): string {
-  return renderOFDXmlDocument(ofdXmlElement("ofd:Annotations", {
-    "xmlns:ofd": "http://www.ofdspec.org/2016"
-  }, document.pages
-    .filter((page) => page.annotations.length > 0)
-    .map((page) => ofdXmlElement("ofd:Page", { PageID: page.id }, [
-      ofdXmlElement("ofd:FileLoc", {}, [page.annotationDocumentLocation!])
-    ]))));
+  return renderOFDXmlDocument(
+    ofdXmlElement(
+      "ofd:Annotations",
+      {
+        "xmlns:ofd": "http://www.ofdspec.org/2016"
+      },
+      document.pages
+        .filter(page => page.annotations.length > 0)
+        .map(page =>
+          ofdXmlElement("ofd:Page", { PageID: page.id }, [
+            ofdXmlElement("ofd:FileLoc", {}, [page.annotationDocumentLocation!])
+          ])
+        )
+    )
+  );
 }
 
 /**
@@ -38,9 +38,15 @@ export function createOFDPageAnnotationsXml(
   page: OFDAssignedPage,
   document: OFDAssignedDocument
 ): string {
-  return renderOFDXmlDocument(ofdXmlElement("ofd:PageAnnot", {
-    "xmlns:ofd": "http://www.ofdspec.org/2016"
-  }, page.annotations.map((annotation) => compileOFDAnnotation(annotation, document))));
+  return renderOFDXmlDocument(
+    ofdXmlElement(
+      "ofd:PageAnnot",
+      {
+        "xmlns:ofd": "http://www.ofdspec.org/2016"
+      },
+      page.annotations.map(annotation => compileOFDAnnotation(annotation, document))
+    )
+  );
 }
 
 /**
@@ -56,30 +62,42 @@ function compileOFDAnnotation(
 ): OFDXmlElement {
   const { options, appearance } = annotation.source;
   const parameterEntries = Object.entries(options.parameters ?? {});
-  return ofdXmlElement("ofd:Annot", {
-    ID: annotation.id,
-    Type: options.type,
-    Creator: options.creator,
-    LastModDate: options.lastModDate,
-    Subtype: options.subtype,
-    Visible: options.visible,
-    Print: options.print,
-    NoZoom: options.noZoom,
-    NoRotate: options.noRotate,
-    ReadOnly: options.readOnly
-  }, [
-    ...optionalText("ofd:Remark", options.remark),
-    ...(parameterEntries.length > 0
-      ? [ofdXmlElement("ofd:Parameters", {}, parameterEntries.map(([name, value]) =>
-          ofdXmlElement("ofd:Parameter", { Name: name }, [value])
-        ))]
-      : []),
-    ofdXmlElement("ofd:Appearance", {
-      Boundary: formatOFDBox(appearance.boundary)
-    }, annotation.appearance.map((child) =>
-      compileOFDPageBlockChild(child, document)
-    ))
-  ]);
+  return ofdXmlElement(
+    "ofd:Annot",
+    {
+      ID: annotation.id,
+      Type: options.type,
+      Creator: options.creator,
+      LastModDate: options.lastModDate,
+      Subtype: options.subtype,
+      Visible: options.visible,
+      Print: options.print,
+      NoZoom: options.noZoom,
+      NoRotate: options.noRotate,
+      ReadOnly: options.readOnly
+    },
+    [
+      ...optionalText("ofd:Remark", options.remark),
+      ...(parameterEntries.length > 0
+        ? [
+            ofdXmlElement(
+              "ofd:Parameters",
+              {},
+              parameterEntries.map(([name, value]) =>
+                ofdXmlElement("ofd:Parameter", { Name: name }, [value])
+              )
+            )
+          ]
+        : []),
+      ofdXmlElement(
+        "ofd:Appearance",
+        {
+          Boundary: formatOFDBox(appearance.boundary)
+        },
+        annotation.appearance.map(child => compileOFDPageBlockChild(child, document))
+      )
+    ]
+  );
 }
 
 /**

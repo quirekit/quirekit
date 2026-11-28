@@ -57,10 +57,22 @@ export interface QuireMountedImageResourceState {
   readonly error?: unknown;
 }
 
+/** Localized captions of the unavailable-image placeholder, one per known reason. */
+export interface QuireUnavailableImageCopy {
+  /** The image content is absent, such as a missing package part or an asset the host cannot resolve. */
+  readonly missing: string;
+  /** The content is not of an image type. */
+  readonly unsupported: string;
+  /** The content is empty or cannot be decoded. */
+  readonly unreadable: string;
+}
+
 /** Inputs used to create a mounted image resource manager. */
 export interface QuireMountedImageResourceManagerOptions {
   /** Explicit host resolver; omission keeps every portable key unresolved. */
   readonly resolver?: QuireMediaAssetResolver | undefined;
+  /** Captions for images that cannot be displayed; without them the placeholder has no caption. */
+  readonly unavailableImageCopy?: QuireUnavailableImageCopy | undefined;
   /** Browser-local decoder used after portable bytes resolve. */
   readonly decoder: QuireImageResourceDecoder;
   /**

@@ -138,7 +138,7 @@ export type CollabRulesFactory<Options extends object = object, Storage extends 
 
 declare module "@quirekit/core" {
   interface QuireExtensionConfig<Options extends object = object, Storage extends object = object> {
-    /** Declares this feature's collaboration rules, which `@quirekit/classic-collab` assembles for the server. */
+    /** Declares this feature's collaboration rules, which `@quirekit/collab-rules` assembles for the server. */
     readonly addCollabRules?: CollabRulesFactory<Options, Storage>;
   }
 

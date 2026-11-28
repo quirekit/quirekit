@@ -23,10 +23,21 @@ export const messageStaticCss = `
 .qk-chat-message[data-align="end"] .qk-chat-message__footer,
 .qk-chat-message[data-align="end"] .qk-chat-message__status { justify-content: flex-end; }
 .qk-chat-message[data-variant="soft"] .qk-chat-message__content[data-mode="slot"],
-.qk-chat-message[data-variant="soft"] .qk-chat-part[data-kind="text"] > .qk-chat-part__content { padding: var(--qk-space-surface-compact) var(--qk-space-surface); border-radius: var(--qk-radius-group); background: var(--qk-color-surface-subtle); }
+.qk-chat-message[data-variant="soft"] .qk-chat-part[data-kind="text"] > .qk-chat-part__content { padding: .625rem var(--qk-space-surface); border-radius: var(--qk-radius-dialog); background: var(--qk-color-surface-subtle); }
 .qk-chat-message__content > :is(.qk-chat-part[data-kind="reasoning"], .qk-chat-part[data-kind="tool"]) + :is(.qk-chat-part[data-kind="reasoning"], .qk-chat-part[data-kind="tool"]) { margin-block-start: calc(var(--qk-space-inline-tight) - var(--qk-space-surface-compact)); }
 .qk-chat-message:focus-visible { background: var(--qk-color-surface-hover); }
+.qk-chat-message__status:is([data-state="pending"], [data-state="streaming"])::before {
+  content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--qk-color-text-accent);
+}
 @media (hover: hover) and (pointer: fine) {
+  .qk-chat-message__body[data-side-copy] {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--qk-space-inline); align-items: center;
+    grid-template-areas: "heading heading" "copy content" "status status";
+  }
+  .qk-chat-message__body[data-side-copy] > .qk-chat-message__header { grid-area: heading; }
+  .qk-chat-message__body[data-side-copy] > .qk-chat-message__content { grid-area: content; }
+  .qk-chat-message__body[data-side-copy] > .qk-chat-message__footer { grid-area: copy; margin-block-start: 0; }
+  .qk-chat-message__body[data-side-copy] > .qk-chat-message__status { grid-area: status; }
   .qk-chat-message__footer[data-reveal]:not(:hover):not(:focus-within) { opacity: 0; }
   .qk-chat-message:is(:hover,:focus-within) .qk-chat-message__footer[data-reveal],
   .qk-chat-message__footer[data-reveal]:has([aria-expanded="true"]) { opacity: 1; }

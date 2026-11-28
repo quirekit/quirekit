@@ -3,7 +3,6 @@
   height: var(--qk-classic-visual-height, 100%);
   translate: 0 var(--qk-classic-visual-top, 0);
   grid-template-rows: 48px minmax(0, 1fr) auto;
-  --qk-classic-mobile-bar-height: calc(52px + env(safe-area-inset-bottom, 0px));
 }
 .qk-classic-editor[data-layout="compact"] .qk-classic-editor__header { position: static; }
 .qk-classic-editor[data-layout="compact"] .qk-classic-editor__task-navigation {
@@ -38,7 +37,10 @@
 }
 .qk-classic-editor[data-layout="compact"][data-left-sidebar][data-right-sidebar][data-right-sidebar-scroll-owner] .qk-classic-editor__document-region { grid-template-columns: 0 minmax(0, 1fr) 0; }
 .qk-classic-editor[data-layout="compact"] .qk-classic-editor__document-scroll-content { grid-template-columns: var(--qk-classic-stage-width, 100%) 0; }
+/* Span every column: an absolute grid child's containing block is its grid area,
+   and compact layout collapses the side columns to zero. */
 .qk-classic-editor[data-layout="compact"] .qk-classic-editor__sidebar {
+  grid-column: 1 / -1;
   position: absolute;
   inset-block: 0;
   z-index: 20;
@@ -57,26 +59,13 @@
   border: 0;
   border-radius: 0;
 }
-.qk-classic-editor__mobile-navigation {
+.qk-classic-editor__mobile-history { display: flex; flex: none; margin-inline-start: auto; }
+/* The edit bar owns its surface, border and safe area; the host only stacks above the document. */
+.qk-classic-editor__mobile-edit-bar {
   position: relative;
   z-index: 12;
   min-width: 0;
-  min-height: var(--qk-classic-mobile-bar-height);
-  padding: 4px var(--qk-space-inline);
-  padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
-  background: var(--qk-color-surface-raised);
-  border-top: 1px solid var(--qk-color-border-subtle);
 }
-.qk-classic-editor[data-layout="compact"] .qk-classic-editor__ribbon {
-  position: absolute;
-  inset-inline: 0;
-  bottom: var(--qk-classic-mobile-bar-height);
-  z-index: 11;
-  max-height: min(40%, 240px);
-  overflow: auto;
-  border-top: 1px solid var(--qk-color-border-subtle);
-}
-.qk-classic-editor[data-layout="compact"][data-mobile-tools="closed"] .qk-classic-editor__ribbon { display: none; }
 .qk-classic-editor__touch-selection {
   position: absolute;
   inset: 0;
@@ -84,7 +73,8 @@
   overflow: clip;
   pointer-events: none;
 }
-.qk-classic-editor[data-layout="compact"] .qk-classic-editor__center { position: relative; }
+/* Own stacking context: document overlays stay beneath an open panel and its dismiss layer. */
+.qk-classic-editor[data-layout="compact"] .qk-classic-editor__center { position: relative; isolation: isolate; }
 /* Keep the View's input geometry and blink owner. Only its compact appearance
    overrides inline paint; inverse reading zoom keeps the bar at 2 client px. */
 .qk-classic-editor[data-layout="compact"] .qk-canvas-editor__caret,

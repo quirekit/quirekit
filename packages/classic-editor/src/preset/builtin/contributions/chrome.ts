@@ -30,6 +30,7 @@ readonly ClassicEditorContribution[] = Object.freeze([
     id: builtinClassicEditorPanelIds.outline,
     side: "left",
     label: copy("outline"),
+    icon: "documentOutline",
     order: 10,
     render: renderBuiltinOutline
   },

@@ -59,4 +59,18 @@ export interface GateClassicEditorFirstPaintOptions {
   readonly onGeometryUpdate: ((listener: () => void) => () => void) | undefined;
   /** Maximum hidden time in milliseconds. */
   readonly timeoutMs?: number | undefined;
+  /** Reports when the page area starts and stops waiting, so the host can show a loading state. */
+  readonly onPendingChange?: ((pending: boolean) => void) | undefined;
+}
+
+/** What a document needs from the host font set before its first layout. */
+export interface ClassicDocumentFontNeeds {
+  /** Requested family names, in first-seen order. */
+  readonly families: readonly string[];
+  /** Distinct characters of the document text. */
+  readonly characters: string;
+  /** Distinct characters of the text runs whose own formatting names a family, keyed by that family. */
+  readonly runCharacters: ReadonlyMap<string, string>;
+  /** Whether any formatting requests bold text. */
+  readonly bold: boolean;
 }

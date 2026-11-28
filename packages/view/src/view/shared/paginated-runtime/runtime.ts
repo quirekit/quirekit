@@ -47,6 +47,16 @@ export function createMountedPaginatedRuntime(
       requireRuntimeResource(renderFlow, "render flow").renderUpdate(update);
     }
   });
+  /**
+   * Reads the committed result for geometry queries. A query that arrives while the first render
+   * is still deferred gets it rendered now, so no caller observes a missing layout.
+   *
+   * @returns Committed render result.
+   */
+  const readCommittedRenderResult = (): QuireViewRenderResult | undefined => {
+    if (currentRenderResult === undefined) updates.resume({ reason: "initial" });
+    return currentRenderResult;
+  };
   const interaction = createMountedViewInteractionLifecycle({
     ...options.interaction.lifecycle,
     getInteractionSnapshot: () => currentRenderResult?.interactionSnapshot,
@@ -68,7 +78,7 @@ export function createMountedPaginatedRuntime(
   });
   const geometry = createMountedPaginatedGeometryFacade({
     ...options.geometry,
-    readRenderResult: () => currentRenderResult,
+    readRenderResult: readCommittedRenderResult,
     readSelectionContext: () => interaction.getSelectionGeometryContext()
   });
 

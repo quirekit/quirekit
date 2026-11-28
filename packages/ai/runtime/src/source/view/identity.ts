@@ -47,7 +47,10 @@ export function createQuireAiSourceIdentity(document: QuireAiSourceDocument): Qu
       // Mapped survivors, keyed by their current start; the first claim of a start wins.
       const survivors = new Map<number, string>();
       for (const [id, entry] of entries) {
-        const from = mapQuireAiSourcePosThrough(pending, entry.from, 1);
+        // Past text inserted at its start, so a block inserted before it does not take its id;
+        // before that text when typing at its start left no block boundary there.
+        let from = mapQuireAiSourcePosThrough(pending, entry.from, 1);
+        if (!starts.has(from)) from = mapQuireAiSourcePosThrough(pending, entry.from, -1);
         const to = mapQuireAiSourcePosThrough(pending, entry.to, -1);
         const block = starts.get(from);
         if (block === undefined || block.kind !== entry.kind || to <= from || to > block.end || survivors.has(from)) continue;

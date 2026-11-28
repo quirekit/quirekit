@@ -4,13 +4,13 @@ import {
   readQuireTextFragmentFlowOrderMetadata,
   type QuireTextFragmentFlowOrderMetadata
 } from "@quirekit/layout/text";
-import { doesQuireTextFragmentStartInFlowBand } from "@quirekit/layout/pagination";
-import { findQuirePageBodyProjectionForTextFragment } from "./page";
 import {
+  doesQuireTextFragmentStartInFlowBand,
   createQuireProjectionSourceFlowClip,
   hasQuireMeasuredSourceFlowClip,
   type QuireSourceFlowClip
-} from "./source-flow";
+} from "@quirekit/layout/pagination";
+import { findQuirePageBodyProjectionForTextFragment } from "./page";
 import { translateQuireTextFragment } from "./translate";
 import type { QuirePageBodyProjection } from "./types";
 import { findFirstTextFragmentAtOrAfterFlowTop } from "./split-box/text-leaf/geometry";

@@ -1,5 +1,6 @@
 export { ClassicEditorFixedLayoutFrameError } from "./error";
 export { buildClassicEditorFixedLayoutFrame } from "./frame";
+export { createClassicEditorParagraphPaginationReader, createClassicEditorParagraphFormattingReader } from "./pagination";
 export {
   defaultClassicEditorFixedLayoutPageGeometry,
   resolveClassicEditorFixedLayoutGeometry
@@ -7,10 +8,16 @@ export {
 export {
   tryCreateClassicEditorDetachedCanvasTextMeasurer
 } from "./measurement";
+export { readClassicEditorStylesheetFontFaces } from "./stylesheet-fonts";
 export type {
   BuildClassicEditorFixedLayoutFrameOptions,
   ClassicEditorFixedLayoutFrame,
   ClassicEditorFixedLayoutFrameErrorCode,
   ClassicEditorFixedLayoutFramePage,
-  ClassicEditorFixedLayoutGeometry
+  ClassicEditorFixedLayoutGeometry,
+  ClassicEditorParagraphFormatting,
+  ClassicEditorStylesheetFontFace,
+  ClassicStylesheetFontFetch,
+  ClassicStylesheetFontOwner,
+  ClassicStylesheetRule
 } from "./types";

@@ -404,6 +404,8 @@ function createFakeDevtools(): FakeDevtools {
           convergenceHits: 1,
           convergenceMisses: 1,
           suffixPagesReused: 4,
+          convergenceAttempts: 0,
+          suffixPagesChecked: 0,
           pagesRecomputed: 3,
           stores: 3
         },
@@ -490,6 +492,8 @@ function createFakeDevtools(): FakeDevtools {
           convergenceHits: 1,
           convergenceMisses: 1,
           suffixPagesReused: 4,
+          convergenceAttempts: 0,
+          suffixPagesChecked: 0,
           pagesRecomputed: 3,
           stores: 3
         },

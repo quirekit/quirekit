@@ -144,9 +144,7 @@ function selectTheme(value: string | undefined): void {
 function selectBackend(value: string | undefined): void {
   if (value !== "canvas" && value !== "svg") return;
   backendOverlay.close();
-  if (value !== (props.model.context?.backend ?? props.model.backend)) {
-    props.model.context?.instance.update({ view: { backend: value } });
-  }
+  if (value !== (props.model.context?.backend ?? props.model.backend)) props.model.switchBackend?.(value);
 }
 
 /**

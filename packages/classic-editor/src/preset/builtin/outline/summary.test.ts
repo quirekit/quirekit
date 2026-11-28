@@ -52,6 +52,27 @@ it("classifies only the edited path of a long document", () => {
   expect(collector.readSummarizedNodes() - before).toBe(2);
 });
 
+it("resolves the outline level of the edited block only", () => {
+  const blocks = Array.from({ length: 300 }, (_, index) => index % 10 === 0 ? heading(`H${index}`, 1) : paragraph(`p${index}`));
+  const { editor, context } = createFixture(blocks);
+  const collector = createClassicEditorOutlineHeadingCollector();
+  collector.collect(context, "Untitled");
+  const before = collector.readClassifiedNodes();
+
+  let position = 0;
+  editor.state.doc.forEach((_node, offset, index) => { if (index === 155) position = offset + 2; });
+  editor.commands.setTextSelection(position);
+  editor.commands.insertContent("typed ");
+  expect(collector.collect(context, "Untitled")).toEqual(collectClassicEditorOutlineEntries(context, "Untitled"));
+  // The edited paragraph and its replaced text node; its 299 siblings keep their levels.
+  expect(collector.readClassifiedNodes() - before).toBe(2);
+
+  editor.commands.setTextSelection(position);
+  editor.commands.splitBlock();
+  expect(collector.collect(context, "Untitled")).toEqual(collectClassicEditorOutlineEntries(context, "Untitled"));
+  expect(collector.readClassifiedNodes() - before).toBeLessThanOrEqual(6);
+});
+
 it("reclassifies an unchanged document when a declared style version changes", () => {
   let version = 0;
   let level: number | undefined;

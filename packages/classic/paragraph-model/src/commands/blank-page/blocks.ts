@@ -1,5 +1,5 @@
 import { Fragment, type Node as ProseMirrorNode, type NodeType } from "@quirekit/pm";
-import { resolveWordParagraphFormatting } from "../../model";
+import { normalizeWordParagraphFormatting, resolveWordParagraphFormatting } from "../../model";
 
 /** Ordered replacement blocks plus the continuation selection target. */
 export interface BlankPageReplacement {
@@ -55,7 +55,7 @@ export function createEmptyPageBoundary(
   const inheritedAttrs = type === source.type ? source.attrs : {};
   return type.createAndFill({
     ...inheritedAttrs,
-    wordParagraph: createPageBoundaryFormatting(null)
+    wordParagraph: normalizeWordParagraphFormatting(createPageBoundaryFormatting(null))
   });
 }
 
@@ -90,7 +90,7 @@ function createPageBoundaryNode(
   return source.type.createAndFill(
     {
       ...source.attrs,
-      wordParagraph: createPageBoundaryFormatting(source.attrs.wordParagraph)
+      wordParagraph: normalizeWordParagraphFormatting(createPageBoundaryFormatting(source.attrs.wordParagraph))
     },
     content,
     source.marks

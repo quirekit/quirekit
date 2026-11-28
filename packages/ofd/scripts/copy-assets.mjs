@@ -1,12 +1,6 @@
-import {
-  copyFileSync,
-  mkdirSync
-} from "node:fs";
+import { copyFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import {
-  dirname,
-  resolve
-} from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -17,7 +11,4 @@ const noticesPath = resolve(wasmPath, "../../THIRD_PARTY_NOTICES");
 
 mkdirSync(outputRoot, { recursive: true });
 copyFileSync(wasmPath, resolve(outputRoot, "hb-subset.wasm"));
-copyFileSync(
-  noticesPath,
-  resolve(outputRoot, "HARFBUZZ-THIRD-PARTY-NOTICES.txt")
-);
+copyFileSync(noticesPath, resolve(outputRoot, "HARFBUZZ-THIRD-PARTY-NOTICES.txt"));

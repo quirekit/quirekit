@@ -3,9 +3,30 @@ import { describe, expect, it } from "vitest";
 import type {
   QuireLayoutNode
 } from "../../layout";
+import { createQuireSubLayoutQueryProductsWithLazyCarets } from "../../layout/engine/sub-layout/lazy-products";
 import { resolveQuireSubLayoutInputAnchor } from "./input-anchor";
 
 describe("resolveQuireSubLayoutInputAnchor", () => {
+  it("leaves the caret products of cells outside the position unbuilt", () => {
+    const built: string[] = [];
+    const cell = (id: string, from: number, to: number): QuireLayoutNode => ({
+      id, kind: "block", range: { from, to }, rect: { x: 0, y: 0, width: 100, height: 24 },
+      subLayoutQueryProducts: createQuireSubLayoutQueryProductsWithLazyCarets({ selectionRects: [], hitTargets: [] }, () => {
+        built.push(id);
+        return {
+          caretStops: [],
+          inputAnchors: [{ position: { pos: from + 1, bias: 1 }, rect: { x: 0, y: 0, width: 1, height: 24 }, role: "caret" }]
+        };
+      }, { from, to }),
+      children: []
+    });
+
+    const anchor = resolveQuireSubLayoutInputAnchor([cell("first", 1, 8), cell("second", 10, 18)], 11, "caret");
+
+    expect(anchor?.position.pos).toBe(11);
+    expect(built).toEqual(["second"]);
+  });
+
   it("prefers leading input affinity for duplicate wrapped caret positions", () => {
     const nodes: readonly QuireLayoutNode[] = [
       {

@@ -5,12 +5,15 @@ import type { ContainerOptions, ContainerStorage } from "./types";
 import { readContainer } from "./query";
 import { containerState } from "./state";
 import { containerLayers, projectContainer } from "./projection";
+import { containerAiCapabilities } from "../ai/facts";
 
 /** Named block containers with native editable bodies and the existing Callout design vocabulary. */
 export const CustomContainer = Node.create<ContainerOptions, ContainerStorage>({ name: "customContainer", priority: 110,
   /** @returns Common documentation roles; hosts can register more literal names. */
   addOptions: () => ({ types: ["info", "note", "tip", "important", "warning", "danger", "caution", "details"], detailsOpen: false,
     toggleLabel: (expanded, title) => `${expanded ? "Collapse" : "Expand"}: ${title}` }),
+  /** @returns The registered containers listed in the AI block catalog. */
+  addAiCapabilities() { return containerAiCapabilities(this.options.types); },
   /** @returns Per-installation view state; it is reset on document replacement. */
   addStorage() { return { disclosure: containerState(this.options.detailsOpen) }; },
   /** @returns Canonical state dependency without document mutations or text-history effects. */

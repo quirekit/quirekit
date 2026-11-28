@@ -19,7 +19,13 @@ const fragment: QuireTextFragment = {
 };
 
 describe("buildQuireTextCaretAnchorRect", () => {
-  it("uses the current run's height on a mixed-size line", () => {
+  it("sizes the caret from the font size, not a line extent widened by a document rule", () => {
+    const widened = { ...fragment, font: "20px serif", runAscent: 21, runDescent: 9 };
+    expect(buildQuireTextCaretAnchorRect(widened, widened.caretStops[1]!, { x: 0, y: 0, width: 100, height: 100 }, 1))
+      .toEqual({ x: 50, y: 27.25, width: 1, height: 23.75 });
+  });
+
+  it("uses the current run's font size on a mixed-size line", () => {
     expect(buildQuireTextCaretAnchorRect(
       fragment,
       fragment.caretStops[1]!,
@@ -27,9 +33,9 @@ describe("buildQuireTextCaretAnchorRect", () => {
       1
     )).toEqual({
       x: 50,
-      y: 34,
+      y: 46 - 12.1875,
       width: 1,
-      height: 16
+      height: 15.4375
     });
   });
 });

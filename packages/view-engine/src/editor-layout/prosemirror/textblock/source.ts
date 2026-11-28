@@ -1,21 +1,13 @@
-import type {
-  QuireDocumentFontTheme,
-  QuireDocumentFontTable,
-  QuireMarkCanvasStyleResolver,
-  QuireNodeCanvasTextStyleResolver
-} from "@quirekit/core";
+import type { QuireMarkCanvasStyleResolver, QuireNodeCanvasTextStyleResolver } from "@quirekit/core";
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
 import type {
   QuireInlineSourceAnchor,
   QuireInlineTextRun
 } from "@quirekit/layout/inline";
 import type { QuireTextMeasurer } from "@quirekit/layout/text";
-import type { QuireCharacterGrid, QuireTextLineMetricContribution } from "@quirekit/renderer";
+import type { QuireTextLineMetricContribution } from "@quirekit/renderer";
 import type { QuireBlockPaginationPolicy } from "@quirekit/layout/block-flow";
-import type {
-  QuireInlineSourceCapabilityRegistry,
-  QuireInlineSourceCapabilitySidecar
-} from "../../../layout/engine/inline/source-capability";
+import type { QuireInlineSourceCapabilitySidecar } from "../../../layout/engine/inline/source-capability";
 import {
   applyQuireNodeTextMetrics,
   resolveQuireDocumentFontRole
@@ -23,13 +15,7 @@ import {
 import type { QuireNodeTextMetrics } from "../font";
 import { collectQuireProseMirrorInlineSources } from "../inline";
 import { resolveQuireDocumentFontSet } from "../document-font-theme";
-import type {
-  QuireLineGrid,
-  QuireParagraphAlignment,
-  QuireParagraphFormatting,
-  QuireParagraphModelProfile,
-  QuireParagraphStyleContext
-} from "../../../document-profile/types";
+import type { QuireParagraphAlignment, QuireParagraphFormatting } from "../../../document-profile/types";
 import { quireNeutralDocumentProfile } from "../../../document-profile/defaults";
 import {
   resolveQuireLineGridMetrics,
@@ -43,9 +29,14 @@ import type { QuireHiddenTextViewMode } from "../../types";
 import type { QuireParagraphDecoration } from "../../../layout/engine/block-types";
 import { resolveQuireParagraphDecoration } from "./decoration";
 import { resolveQuireNumberingMarkerInheritanceTypography } from "./paragraph-mark-typography";
+import type { QuireProseMirrorBlockInputOptions } from "../types";
 
 /** Inputs needed to resolve one textblock before geometry shaping. */
-export interface ResolveQuireTextblockShapingSourceOptions {
+export interface ResolveQuireTextblockShapingSourceOptions extends Pick<QuireProseMirrorBlockInputOptions,
+  "font" | "documentFontTheme" | "documentFontTable" | "lineHeight" | "textBaselineOffset" | "containerTextColor"
+  | "sourceCapabilityRegistry" | "lineGrid" | "characterGrid" | "paragraphModel" | "paragraphStyleContext"
+  | "insideTableCell" | "tableCellStyleLayer"
+> {
   /** ProseMirror textblock whose source runs should be resolved. */
   readonly node: ProseMirrorNode;
   /** Absolute document position at the start of textblock content. */
@@ -54,16 +45,6 @@ export interface ResolveQuireTextblockShapingSourceOptions {
   readonly contentEnd: number;
   /** Stable id of the textblock that owns the inline sources. */
   readonly sourceId: string;
-  /** Base CSS font inherited by the textblock. */
-  readonly font: string;
-  /** Optional canonical theme used for document font-slot itemization. */
-  readonly documentFontTheme?: QuireDocumentFontTheme | undefined;
-  /** Optional document alternate-name table used by script-slot itemization. */
-  readonly documentFontTable?: QuireDocumentFontTable | undefined;
-  /** Base visual line height inherited by the textblock. */
-  readonly lineHeight: number;
-  /** Base baseline offset inherited by the textblock. */
-  readonly textBaselineOffset: number;
   /** Optional text measurer used when section document grids are active. */
   readonly textMeasurer?: QuireTextMeasurer | undefined;
   /** Optional per-node text-style resolver. */
@@ -72,20 +53,6 @@ export interface ResolveQuireTextblockShapingSourceOptions {
   readonly resolveMarkQuireStyle?: QuireMarkCanvasStyleResolver | undefined;
   /** Hidden-text presentation policy inherited from the owning view. */
   readonly hiddenTextViewMode?: QuireHiddenTextViewMode | undefined;
-  /** Internal exact-node-type registry that compiles clone-safe source capabilities. */
-  readonly sourceCapabilityRegistry?: QuireInlineSourceCapabilityRegistry | undefined;
-  /** Active section line-grid authority for body paragraphs. */
-  readonly lineGrid?: QuireLineGrid | null | undefined;
-  /** Independent character allocation inherited through containers, including cells. */
-  readonly characterGrid?: QuireCharacterGrid | null | undefined;
-  /** Paragraph semantics; the neutral model applies when omitted. */
-  readonly paragraphModel?: QuireParagraphModelProfile | undefined;
-  /** Document-wide paragraph style authority resolved by the paragraph model. */
-  readonly paragraphStyleContext?: QuireParagraphStyleContext | undefined;
-  /** Whether the textblock belongs to a Word table cell. */
-  readonly insideWordTableCell?: boolean | undefined;
-  /** Table-style layer token of the containing cell, when any. */
-  readonly wordTableCellStyleLayer?: unknown;
 }
 
 /** Pre-resolved textblock source that no longer needs extension callbacks. */
@@ -138,13 +105,16 @@ export function resolveQuireTextblockShapingSource(
   const model = options.paragraphModel ?? quireNeutralDocumentProfile.paragraphModel;
   const styleContext = options.paragraphStyleContext
     ?? quireNeutralDocumentProfile.paragraphModel.styleContext(options.node);
-  const nodeStyle = model.nodeTextStyle(
+  const paragraphStyle = model.nodeTextStyle(
     options.resolveNodeQuireTextStyle?.(options.node) ?? null,
     options.node,
     styleContext,
-    options.wordTableCellStyleLayer
+    options.tableCellStyleLayer
   );
-  const paragraphFormatting = model.resolveParagraph(options.node, styleContext, options.wordTableCellStyleLayer);
+  const nodeStyle = paragraphStyle?.color === undefined && options.containerTextColor !== undefined
+    ? { ...paragraphStyle, color: options.containerTextColor }
+    : paragraphStyle;
+  const paragraphFormatting = model.resolveParagraph(options.node, styleContext, options.tableCellStyleLayer, options.insideTableCell);
   const markerInheritance = resolveQuireNumberingMarkerInheritanceTypography(
     options,
     nodeStyle,
@@ -191,7 +161,7 @@ export function resolveQuireTextblockShapingSource(
   const gridParticipation = resolveQuireLineGridParticipation(
     paragraphFormatting,
     options.lineGrid,
-    options.insideWordTableCell
+    options.insideTableCell
   );
   const paragraphMarkMetricSample = resolveQuireParagraphMarkMetricSample(
     paragraphFormatting.markTypography?.fontFamily
@@ -203,7 +173,8 @@ export function resolveQuireTextblockShapingSource(
       inlineSources.textRuns,
       markerInheritance.font,
       options.textMeasurer,
-      paragraphMarkMetricSample
+      paragraphMarkMetricSample,
+      paragraphFormatting.fontLineExtents
     );
   const hasVisibleRun = inlineSources.textRuns.some(
     (run) => run.hiddenText !== "collapsed"
@@ -216,7 +187,8 @@ export function resolveQuireTextblockShapingSource(
         [],
         markerInheritance.font,
         options.textMeasurer,
-        paragraphMarkMetricSample
+        paragraphMarkMetricSample,
+        paragraphFormatting.fontLineExtents
       );
   const paragraphLineMetrics = model.lineMetrics(
     paragraphFormatting,
@@ -253,6 +225,7 @@ export function resolveQuireTextblockShapingSource(
         ...(naturalGlyphMetrics === null
           ? {}
           : { naturalGlyphMetrics }),
+        fontLineExtents: paragraphFormatting.fontLineExtents,
         participation: gridParticipation
       });
   const legacyDirection: unknown = options.node.attrs.dir;

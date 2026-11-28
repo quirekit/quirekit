@@ -1,14 +1,7 @@
 import type { EditorState } from "@quirekit/pm";
+import type { TextCaseMode } from "@quirekit/renderer/text-case";
 
-/** Character rewrite offered by the Word "Change Case" menu. */
-export type TextCaseMode =
-  | "sentence"
-  | "lower"
-  | "upper"
-  | "capitalize"
-  | "toggle"
-  | "halfwidth"
-  | "fullwidth";
+export type { TextCaseMode, TextCaseUnit } from "@quirekit/renderer/text-case";
 
 /**
  * Host rule deciding whether the text in one range may be rewritten.
@@ -32,16 +25,6 @@ export interface TextCaseStorage {
   lastCycleDocument: unknown;
   /** Mode applied by the latest cycle step. */
   lastCycleMode: TextCaseMode | null;
-}
-
-/** One character of a textblock with its rewrite eligibility. */
-export interface TextCaseUnit {
-  /** Source character (one code point). */
-  readonly char: string;
-  /** Document position of the character, or -1 for a word separator. */
-  readonly pos: number;
-  /** Whether the character is selected and may be rewritten. */
-  readonly target: boolean;
 }
 
 /** Change-case command methods. */

@@ -2,6 +2,7 @@ import { QuireMediaAssetValidationError } from "./errors";
 import { createQuireAssetMediaReference } from "./references";
 import type {
   QuireMediaAssetInput,
+  QuireMediaAssetKind,
   QuireMediaIntrinsicSize,
   QuireResolvedMediaAsset
 } from "./types";
@@ -11,7 +12,7 @@ export interface NormalizedQuireMediaAsset {
   /** Stable host-defined asset identifier. */
   readonly assetId: string;
   /** Validated media family. */
-  readonly kind: "image";
+  readonly kind: QuireMediaAssetKind;
   /** Validated MIME media type. */
   readonly mimeType: string;
   /** Repository-owned portable bytes. */
@@ -32,13 +33,19 @@ export function normalizeQuireMediaAssetInput(
   input: QuireMediaAssetInput
 ): NormalizedQuireMediaAsset {
   const reference = createQuireAssetMediaReference(input.assetId);
-  if (input.kind !== "image") {
+  if (input.kind !== "image" && input.kind !== "file") {
     throw new QuireMediaAssetValidationError(
       "invalid-kind",
       `Unsupported media asset kind: ${String(input.kind)}.`
     );
   }
-  assertImageMimeType(input.mimeType);
+  assertMimeType(input.mimeType, input.kind);
+  if (input.kind === "file" && input.intrinsicSize !== undefined) {
+    throw new QuireMediaAssetValidationError(
+      "invalid-intrinsic-size",
+      "Opaque file assets do not carry raster dimensions."
+    );
+  }
   const bytes = copyPortableBytes(input.bytes);
   if (bytes.byteLength === 0) {
     throw new QuireMediaAssetValidationError(
@@ -99,21 +106,22 @@ function copyPortableBytes(bytes: ArrayBuffer | Uint8Array): Uint8Array {
 }
 
 /**
- * Requires the first admitted media family and a syntactically valid MIME type.
+ * Requires a syntactically valid MIME type; images must also be `image/*`.
  *
  * @param mimeType - Candidate media type.
+ * @param kind - Media family the type must match.
  */
-function assertImageMimeType(mimeType: string): void {
+function assertMimeType(mimeType: string, kind: QuireMediaAssetKind): void {
   const mimePattern =
     /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/i;
   if (
     mimeType.trim() !== mimeType ||
     !mimePattern.test(mimeType) ||
-    !mimeType.toLowerCase().startsWith("image/")
+    (kind === "image" && !mimeType.toLowerCase().startsWith("image/"))
   ) {
     throw new QuireMediaAssetValidationError(
       "invalid-mime-type",
-      `Expected a syntactically valid image MIME type, received "${mimeType}".`
+      `Expected a syntactically valid ${kind} MIME type, received "${mimeType}".`
     );
   }
 }

@@ -1,4 +1,5 @@
 import { resolveQuireTableCellLineAllowance, resolveQuireTableRowLineAllowance } from "../border/occupancy/lines";
+import { digestQuireLayoutSignature } from "../../block-flow/signature";
 import type {
   QuireTableCellContentLayout,
   QuireTableGridTrack,
@@ -19,7 +20,7 @@ import type {
  * @param rowCells - Non-spanning semantic cells that start in the row.
  * @param measuredCells - Current measured cell content products.
  * @param tracks - Physical tracks selected for this row.
- * @returns Stable structural signature for retained row-height reuse.
+ * @returns Digest of the stable structural signature, for retained row-height reuse.
  */
 export function createQuireTableBaseRowHeightSignature(
   input: QuireTableLayoutInput,
@@ -28,7 +29,8 @@ export function createQuireTableBaseRowHeightSignature(
   measuredCells: ReadonlyMap<string, QuireTableCellContentLayout>,
   tracks: readonly QuireTableGridTrack[]
 ): string {
-  return JSON.stringify({
+  // Every retained row keeps its key; the JSON repeats cell borders and margins, so only its digest is kept.
+  return digestQuireLayoutSignature(JSON.stringify({
     row: {
       rowIndex: row.rowIndex,
       height: row.height,
@@ -43,6 +45,7 @@ export function createQuireTableBaseRowHeightSignature(
     },
     defaultCellMargins: input.source.defaultCellMargins,
     contentSizedRows: input.source.contentSizedRows === true,
+    rowHeightExcludesCellMargins: input.source.rowHeightExcludesCellMargins === true,
     tracks: tracks.map((track) => [track.columnIndex, track.x, track.width]),
     cells: rowCells.map((cell) => ({
       id: cell.id,
@@ -52,5 +55,5 @@ export function createQuireTableBaseRowHeightSignature(
       styleBorders: cell.styleBorders ?? null,
       measuredHeight: measuredCells.get(cell.id)?.height ?? 0
     }))
-  });
+  }));
 }

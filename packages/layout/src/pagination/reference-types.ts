@@ -11,6 +11,8 @@ export interface QuirePaginationReferenceFacts {
 
 /** Complete physical pagination facts for one text occurrence, independent of document semantics. */
 export interface QuirePaginationOccurrenceFacts {
+  /** Zero-based physical sheet index, including across sections that restart display numbering. */
+  readonly physicalPageIndex?: number | undefined;
   /** Canonical body ranges on this physical sheet, excluding auxiliary stories. */
   readonly bodyRanges?: readonly QuireDocumentRange[];
   /** Source/target physical relation for referenced occurrences. */

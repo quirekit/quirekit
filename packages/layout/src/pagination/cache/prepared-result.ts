@@ -1,6 +1,4 @@
-import type {
-  QuireMeasuredContainer
-} from "../container";
+import { readQuireMeasuredItemList, type QuireMeasuredContainer } from "../container";
 import type { QuirePageFragment } from "../types";
 import type { QuirePaginationCheckpointStore } from "../checkpoint";
 
@@ -41,7 +39,7 @@ export function writeQuirePreparedPaginationResult(
   preparedPaginationResults.set(store, {
     containerSignature: serializeMeasuredContainer(container),
     range: container.range,
-    itemCount: container.items.length,
+    itemCount: readQuireMeasuredItemList(container).length,
     geometryKey,
     fragments
   });
@@ -66,7 +64,7 @@ export function readQuirePreparedPaginationResult(
   if (
     entry === undefined
     || entry.geometryKey !== geometryKey
-    || entry.itemCount !== container.items.length
+    || entry.itemCount !== readQuireMeasuredItemList(container).length
     || entry.range.from !== container.range.from
     || entry.range.to !== container.range.to
     || entry.containerSignature !== serializeMeasuredContainer(container)

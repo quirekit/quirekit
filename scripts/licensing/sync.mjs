@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { packageLicense, packageNotices, validateBoundaries, validateLicenseTemplates, validatePreservedLicenses } from "./policy.mjs";
+import { authorshipLines, carriesAuthorship, packageLicense, packageNotices, validateBoundaries, validateLicenseTemplates, validatePreservedLicenses } from "./policy.mjs";
 import { readPolicy, readWorkspace } from "./workspace.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
@@ -23,6 +23,12 @@ for (const entry of entries) {
       ? source.replace(/("license"\s*:\s*)"[^"\n]*"/u, `$1${JSON.stringify(expected.metadata)}`)
       : source.replace(/^(\s*"version"\s*:\s*"[^"\n]+",)$/mu,
         `$1\n  "license": ${JSON.stringify(expected.metadata)},`);
+  }
+  if (carriesAuthorship(policy, entry)) {
+    // Authorship sits right after the license line; stale lines are replaced in place.
+    const lines = authorshipLines(policy);
+    source = source.replace(/^\s*"(?:author|contributors)"\s*:.*\n/gmu, "")
+      .replace(/^(\s*)("license"\s*:\s*"[^"\n]*",)$/mu, `$1$2\n$1${lines.author}\n$1${lines.contributors}`);
   }
   if (Array.isArray(entry.manifest.files)) {
     const additions = [expected.file, policy.noticeFile]

@@ -63,6 +63,7 @@ import type { Messages as StepsMessages } from "./components/steps";
 import type { Messages as TimelineMessages } from "./components/timeline";
 import type { Messages as TagMessages } from "./components/tag";
 import type { Messages as ToolbarMessages } from "./components/toolbar";
+import type { Messages as EditBarMessages } from "./components/edit-bar";
 import type { Messages as SplitterMessages } from "./components/splitter";
 import type { Messages as StatisticMessages } from "./components/statistic";
 import type { Messages as ProgressMessages } from "./components/progress";
@@ -204,6 +205,8 @@ export interface QuireKitMessages {
   readonly tag: TagMessages;
   /** Toolbar. */
   readonly toolbar: ToolbarMessages;
+  /** EditBar. */
+  readonly editBar: EditBarMessages;
   /** Splitter. */
   readonly splitter: SplitterMessages;
   /** Statistic. */

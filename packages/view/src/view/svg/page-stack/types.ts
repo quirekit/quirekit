@@ -42,6 +42,11 @@ export interface CreateSvgPageStackPresentationOptions {
   readonly commitRenderResult: (renderResult: QuireViewRenderResult) => void;
   /** Requests a document render when retained clip coverage is insufficient. */
   readonly requestDocumentRefresh: () => void;
+  /**
+   * Receives the mounted pages, visible and prepared, whenever they change; images decode for them only.
+   * @param pageIndices - Mounted pages of the committed snapshot.
+   */
+  readonly onMountedPagesChange?: ((pageIndices: readonly number[]) => void) | undefined;
 }
 
 /** Options for a full SVG frame paint and browser-measure pass. */

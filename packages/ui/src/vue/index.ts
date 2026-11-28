@@ -39,6 +39,7 @@ export * from "./tabs";
 export * from "./textarea";
 export * from "./tooltip";
 export * from "./toolbar";
+export * from "./edit-bar";
 export * from "./tree-view";
 export * from "./toast";
 export * from "./editable";

@@ -8,8 +8,13 @@
 // `workspace:*` peer dependencies as exact versions, so changesets turns any minor change into a
 // major bump of every peer dependent, and the fixed group then carries the whole set to 1.0.0.
 // Before 1.0, write changesets as `patch`.
+//
+// `--bump patch|minor|major` chooses the level of the shared version explicitly (see bump.mjs); with it the
+// plan may cross 1.0, since that is then the requested result.
 
 import { execFileSync } from "node:child_process";
+import { readWorkspace } from "../licensing/workspace.mjs";
+import { nextVersion, readBumpLevel, retargetReleases, sharedOldVersion } from "./bump.mjs";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -32,6 +37,7 @@ function readPlan() {
   }
 }
 
+const level = readBumpLevel(process.argv.slice(2));
 const read = readPlan();
 const plan = { ...read, releases: read.releases.filter(({ type }) => type !== "none") };
 if (plan.changesets.length === 0) {
@@ -47,12 +53,12 @@ for (const { id, summary } of plan.changesets) {
 }
 const crossing = plan.releases.filter(({ oldVersion, newVersion }) =>
   oldVersion.startsWith("0.") && !newVersion.startsWith("0."));
-if (crossing.length > 0 && process.env.RELEASE_ALLOW_MAJOR !== "1") {
+if (crossing.length > 0 && level === undefined && process.env.RELEASE_ALLOW_MAJOR !== "1") {
   const trigger = plan.changesets.filter(({ id }) => crossing.some(({ name }) =>
     plan.releases.find((release) => release.name === name)?.changesets?.includes(id)));
   problems.push(`The plan moves ${crossing.length} packages from ${crossing[0].oldVersion} to ${crossing[0].newVersion}. ` +
     `Before 1.0 write changesets as \`patch\`${trigger.length ? ` (check ${trigger.map(({ id }) => `.changeset/${id}.md`).join(", ")})` : ""}, ` +
-    "or set RELEASE_ALLOW_MAJOR=1 for an intended 1.0.");
+    "or choose the level with `--bump patch|minor|major`.");
 }
 if (problems.length > 0) {
   process.stderr.write(`${problems.join("\n")}\n`);
@@ -60,6 +66,13 @@ if (problems.length > 0) {
 }
 
 execFileSync(process.execPath, [changeset, "version"], { cwd: root, stdio: "inherit" });
+if (level !== undefined) {
+  const shared = sharedOldVersion(plan.releases);
+  const target = nextVersion(shared, level);
+  const directories = new Map(readWorkspace(root).map(({ directory, manifest }) => [manifest.name, join(root, directory)]));
+  retargetReleases(plan.releases, directories, target);
+  for (const release of plan.releases) if (release.oldVersion === shared) release.newVersion = target;
+}
 const versions = [...new Set(plan.releases.map(({ newVersion }) => newVersion))];
 process.stdout.write([
   `Versioned ${plan.releases.length} packages to ${versions.join(", ")}.`,

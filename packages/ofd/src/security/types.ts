@@ -2,10 +2,7 @@
 export type OFDDigestAlgorithm = "SHA-256" | "SM3";
 
 /** Signature algorithms exposed to optional OFD signing providers. */
-export type OFDSignatureAlgorithm =
-  | "RSA-PKCS1-v1_5-SHA256"
-  | "ECDSA-SHA256"
-  | "SM2-SM3";
+export type OFDSignatureAlgorithm = "RSA-PKCS1-v1_5-SHA256" | "ECDSA-SHA256" | "SM2-SM3";
 
 /** Request passed to a caller-owned digest provider. */
 export interface OFDDigestRequest {

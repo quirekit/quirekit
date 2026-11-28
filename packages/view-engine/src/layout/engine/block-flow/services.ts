@@ -1,4 +1,8 @@
-import type { QuireBlockFlowBox, QuireBlockFlowServices } from "@quirekit/layout/block-flow";
+import {
+  layoutQuireBlockFlowInput,
+  type QuireBlockFlowBox,
+  type QuireBlockFlowServices
+} from "@quirekit/layout/block-flow";
 import type {
   QuireLayoutCapabilitySet,
   QuireLayoutExportFallback,
@@ -14,6 +18,8 @@ import {
   type QuireLayoutProviderExecutionLifecycle
 } from "../../providers";
 import { translateQuireRetainedRegionProducts } from "../pagination/projection/translate";
+import { readQuireBlockInputSpans } from "../../spans";
+import { layoutQuireWideContainer } from "../wide-flow";
 
 /**
  * Creates the directional View services consumed by neutral block flow.
@@ -30,15 +36,37 @@ export function createQuireViewBlockFlowServices(
     "dirtyRange" | "leafFlowCache" | "providerExecutionLifecycle">,
   layoutContainer: (request: QuireBlockContainerLayoutOptions) => QuireLayoutContainer
 ): QuireBlockFlowServices<QuireBlockLayoutInput, QuireLayoutBox> {
-  return {
+  const services: QuireBlockFlowServices<QuireBlockLayoutInput, QuireLayoutBox> = {
     cache: options.leafFlowCache,
     dirtyRange: options.dirtyRange,
     resolveChildren: (input) => input.children,
-    isSpecialized: (input) => input.layoutProvider !== undefined,
+    // A container whose children are held as spans is laid out by the Engine,
+    // which keeps the boxes of unchanged child ranges without visiting them.
+    isSpecialized: (input) => input.layoutProvider !== undefined || readQuireBlockInputSpans(input) !== undefined,
     layoutSpecialized: (request) => {
       const sourceInput = request.input.layoutProvider;
       if (sourceInput === undefined) {
-        return undefined;
+        if (readQuireBlockInputSpans(request.input) === undefined) return undefined;
+        return layoutQuireWideContainer({
+          input: request.input,
+          x: request.x,
+          y: request.y,
+          width: request.width,
+          blockHeight: request.blockHeight,
+          blockGap: request.blockGap,
+          fragmentBlockSize: request.fragmentBlockSize,
+          store: options.leafFlowCache?.wideFlows,
+          layoutChild: (child, y) => layoutQuireBlockFlowInput({
+            input: child,
+            x: request.x,
+            y,
+            width: request.width,
+            blockHeight: request.blockHeight,
+            blockGap: request.blockGap,
+            fragmentBlockSize: request.fragmentBlockSize,
+            ...services
+          })
+        });
       }
 
       const executionLifecycle = options.providerExecutionLifecycle
@@ -50,6 +78,7 @@ export function createQuireViewBlockFlowServices(
         constraints: {
           origin: { x: request.x, y: request.y },
           inlineSize: request.width,
+          fitInlineSize: sourceInput.fitInlineSize,
           blockSize: request.fragmentBlockSize === undefined
             ? { kind: "unbounded" }
             : { kind: "bounded", size: request.fragmentBlockSize },
@@ -85,6 +114,7 @@ export function createQuireViewBlockFlowServices(
         : { flowExclusionGaps: input.flowExclusionGaps })
     })
   };
+  return services;
 }
 
 /**

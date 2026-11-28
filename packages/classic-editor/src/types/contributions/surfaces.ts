@@ -118,6 +118,8 @@ export interface ClassicEditorSidebarPanelContribution extends ClassicEditorCont
   readonly side: "left" | "right";
   /** Visible panel title. */
   readonly label: ClassicEditorText;
+  /** Icon catalog name shown by the reveal control while this side is collapsed. */
+  readonly icon?: string | undefined;
   /**
    * Vertical-scroll authority for a right-side panel.
    *

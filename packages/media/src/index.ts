@@ -30,3 +30,5 @@ export type {
   QuireResolvedMediaAsset
 } from "./asset";
 export * from "./transport";
+export * from "./image";
+export * from "./package";

@@ -6,6 +6,7 @@ export const splitterRecipeCatalog = Object.freeze([
   "qk-splitter",
   "qk-splitter--horizontal",
   "qk-splitter--vertical",
+  "qk-splitter--borderless",
   "qk-splitter__panel",
   "qk-splitter__panel-label",
   "qk-splitter__handle",
@@ -30,6 +31,7 @@ export const splitterShortcuts = [
   ],
   ["qk-splitter--horizontal", "flex-row", { layer: "qk-recipes" }],
   ["qk-splitter--vertical", "flex-col", { layer: "qk-recipes" }],
+  ["qk-splitter--borderless", "rounded-none border-0", { layer: "qk-recipes" }],
   [
     "qk-splitter__panel",
     "relative min-h-0 min-w-0 overflow-auto bg-qk-surface-page [outline:none] focus-visible:bg-qk-surface-hover",

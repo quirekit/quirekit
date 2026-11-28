@@ -4,6 +4,7 @@ import {
   collectQuireMetricSamplesByFont,
   QUIRE_LATIN_VERTICAL_METRIC_SAMPLE
 } from "@quirekit/layout/text";
+import type { QuireFontLineExtentsResolver } from "@quirekit/layout/inline";
 
 const paragraphMarkEastAsianMetricSample = "字";
 
@@ -31,13 +32,15 @@ export interface QuireNaturalRunGlyphMetrics {
  * @param fallbackFont - Effective paragraph-mark font used by an empty paragraph.
  * @param textMeasurer - Active text measurement backend.
  * @param fallbackText - Paragraph-mark sample used when no visible run owns text.
+ * @param fontLineExtents - Optional document rule replacing a measured face box.
  * @returns Positive natural glyph extent with ascent and descent.
  */
 export function resolveQuireNaturalRunGlyphMetrics(
   runs: readonly QuireInlineTextRun[],
   fallbackFont: string,
   textMeasurer: QuireTextMeasurer,
-  fallbackText = QUIRE_LATIN_VERTICAL_METRIC_SAMPLE
+  fallbackText = QUIRE_LATIN_VERTICAL_METRIC_SAMPLE,
+  fontLineExtents?: QuireFontLineExtentsResolver
 ): QuireNaturalRunGlyphMetrics {
   const visibleRuns = runs.filter((run) => run.hiddenText !== "collapsed");
   const samplesByFont = collectQuireMetricSamplesByFont(
@@ -54,11 +57,15 @@ export function resolveQuireNaturalRunGlyphMetrics(
     fontSize = Math.max(fontSize, parseFontSizePx(font) ?? 0);
     for (const sample of samples) {
       const measured = textMeasurer.measureText(sample, font);
-      ascent = Math.max(ascent, sanitizeMetric(measured.ascent));
-      descent = Math.max(descent, sanitizeMetric(measured.descent));
+      const face = { ascent: sanitizeMetric(measured.ascent), descent: sanitizeMetric(measured.descent) };
+      // A document rule replaces the face box and the browser's normal line
+      // height together; the replacement extents are the whole single line.
+      const replaced = face.ascent + face.descent > 0 ? fontLineExtents?.(font, face) ?? null : null;
+      ascent = Math.max(ascent, replaced?.ascent ?? face.ascent);
+      descent = Math.max(descent, replaced?.descent ?? face.descent);
       normalLineHeight = Math.max(
         normalLineHeight,
-        sanitizeMetric(measured.lineHeight)
+        replaced === null ? sanitizeMetric(measured.lineHeight) : replaced.ascent + replaced.descent
       );
     }
   }

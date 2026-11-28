@@ -104,7 +104,8 @@ export function resolveQuireTextblockIndentationGeometry(
   const indentation = model.resolveIndentation(
     options.indentation ?? model.nodeIndentation(node),
     options.characterPitch ?? quireDefaultCharacterPitch,
-    options.characterGrid
+    options.characterGrid,
+    bodyWidth
   );
   const rtl = baseDirection === "rtl";
   const rawLeft = rtl ? indentation.end : indentation.start;

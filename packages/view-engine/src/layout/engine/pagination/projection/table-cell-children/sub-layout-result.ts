@@ -6,7 +6,7 @@ import {
 } from "../../../table/sub-layout";
 import type { QuireSubLayoutProjection } from "../../../sub-layout";
 import type { QuireLayoutBox } from "../../../types";
-import type { QuireSourceFlowClip } from "../source-flow";
+import type { QuireSourceFlowClip } from "@quirekit/layout/pagination";
 import { projectQuireSubLayoutProjectionVisualInstance } from "../sub-layout-visual-instance";
 import { retainQuireTableCellDescendantProducts } from "./retained-products";
 

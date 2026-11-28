@@ -1,14 +1,5 @@
-import {
-  create,
-  type Font,
-  type FontCollection,
-  type Glyph,
-  type PathCommand
-} from "fontkit";
-import {
-  detectSfntType,
-  validateSfntTableDirectory
-} from "./sfnt";
+import { create, type Font, type FontCollection, type Glyph, type PathCommand } from "fontkit";
+import { detectSfntType, validateSfntTableDirectory } from "./sfnt";
 import type { OFDSfntType } from "./types";
 
 /**
@@ -18,22 +9,26 @@ import type { OFDSfntType } from "./types";
  * @param subsetData - Candidate subset bytes.
  * @param sourceType - Source outline flavor.
  * @param codePoints - Required Unicode scalar values.
+ * @param glyphIds - Glyphs addressed by ID that a numbering-preserving subset must keep unchanged.
  */
 export function validateSubset(
   sourceData: Uint8Array,
   subsetData: Uint8Array,
   sourceType: OFDSfntType,
-  codePoints: readonly number[]
+  codePoints: readonly number[],
+  glyphIds: readonly number[] = []
 ): void {
   if (detectSfntType(subsetData) !== sourceType) {
     throw new TypeError(
       `The OFD font subset did not preserve the source ${sourceType.toUpperCase()} flavor.`
     );
   }
+
   validateSfntTableDirectory(subsetData);
 
   const source = parseStandaloneFont(sourceData, "source");
   const subset = parseStandaloneFont(subsetData, "subset");
+
   if (source.unitsPerEm !== subset.unitsPerEm) {
     throw new TypeError("The OFD font subset changed the units-per-em scale.");
   }
@@ -43,17 +38,22 @@ export function validateSubset(
   for (const codePoint of codePoints) {
     const sourceGlyph = source.glyphForCodePoint(codePoint);
     const subsetGlyph = subset.glyphForCodePoint(codePoint);
+
     if (!isAddressableGlyph(sourceGlyph)) {
-      throw new TypeError(
-        `The OFD source font does not map ${formatCodePoint(codePoint)}.`
-      );
+      throw new TypeError(`The OFD source font does not map ${formatCodePoint(codePoint)}.`);
     }
     if (!isAddressableGlyph(subsetGlyph)) {
-      throw new TypeError(
-        `The OFD font subset does not map ${formatCodePoint(codePoint)}.`
-      );
+      throw new TypeError(`The OFD font subset does not map ${formatCodePoint(codePoint)}.`);
     }
+
     validateGlyphFidelity(sourceGlyph, subsetGlyph, codePoint);
+  }
+  // Content that addresses glyphs by ID must find the same outline under the same ID.
+  for (const id of glyphIds) {
+    if (id >= source.numGlyphs || id >= subset.numGlyphs) {
+      throw new TypeError(`The OFD font subset does not keep glyph ${id}.`);
+    }
+    validateGlyphFidelity(source.getGlyph(id), subset.getGlyph(id), id);
   }
 }
 
@@ -64,11 +64,9 @@ export function validateSubset(
  * @param label - Stable diagnostic role.
  * @returns Independently parsed physical face.
  */
-function parseStandaloneFont(
-  data: Uint8Array,
-  label: "source" | "subset"
-): Font {
+function parseStandaloneFont(data: Uint8Array, label: "source" | "subset"): Font {
   let parsed: Font | FontCollection;
+
   try {
     parsed = create(data as unknown as Parameters<typeof create>[0]);
   } catch (error) {
@@ -77,9 +75,7 @@ function parseStandaloneFont(
     });
   }
   if (isFontCollection(parsed)) {
-    throw new TypeError(
-      `The OFD font ${label} unexpectedly contains a collection.`
-    );
+    throw new TypeError(`The OFD font ${label} unexpectedly contains a collection.`);
   }
   return parsed;
 }
@@ -90,9 +86,7 @@ function parseStandaloneFont(
  * @param glyph - Parser glyph result, which may be absent for malformed faces.
  * @returns Whether the glyph is safe to address.
  */
-function isAddressableGlyph(
-  glyph: Glyph | null | undefined
-): glyph is Glyph {
+function isAddressableGlyph(glyph: Glyph | null | undefined): glyph is Glyph {
   return glyph !== null && glyph !== undefined && glyph.id !== 0;
 }
 
@@ -103,11 +97,7 @@ function isAddressableGlyph(
  * @param subset - Renumbered final glyph.
  * @param codePoint - Demanded Unicode scalar.
  */
-function validateGlyphFidelity(
-  source: Glyph,
-  subset: Glyph,
-  codePoint: number
-): void {
+function validateGlyphFidelity(source: Glyph, subset: Glyph, codePoint: number): void {
   if (source.advanceWidth !== subset.advanceWidth) {
     throw createFidelityError(codePoint, "advance");
   }
@@ -138,11 +128,9 @@ function validatePathCommands(
     const sourceCommand = source[index]!;
     const subsetCommand = subset[index]!;
     if (
-      sourceCommand.command !== subsetCommand.command
-      || sourceCommand.args.length !== subsetCommand.args.length
-      || sourceCommand.args.some(
-        (value, argumentIndex) => value !== subsetCommand.args[argumentIndex]
-      )
+      sourceCommand.command !== subsetCommand.command ||
+      sourceCommand.args.length !== subsetCommand.args.length ||
+      sourceCommand.args.some((value, argumentIndex) => value !== subsetCommand.args[argumentIndex])
     ) {
       throw createFidelityError(codePoint, "outline path");
     }
@@ -156,13 +144,8 @@ function validatePathCommands(
  * @param field - Mismatched visible evidence.
  * @returns Typed validation failure.
  */
-function createFidelityError(
-  codePoint: number,
-  field: string
-): TypeError {
-  return new TypeError(
-    `The OFD font subset changed ${formatCodePoint(codePoint)} ${field}.`
-  );
+function createFidelityError(codePoint: number, field: string): TypeError {
+  return new TypeError(`The OFD font subset changed ${formatCodePoint(codePoint)} ${field}.`);
 }
 
 /**
@@ -171,9 +154,7 @@ function createFidelityError(
  * @param value - Parsed font or collection.
  * @returns Whether the parser returned a collection.
  */
-function isFontCollection(
-  value: Font | FontCollection
-): value is FontCollection {
+function isFontCollection(value: Font | FontCollection): value is FontCollection {
   return "fonts" in value;
 }
 

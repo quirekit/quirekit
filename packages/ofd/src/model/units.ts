@@ -5,7 +5,7 @@
  * @returns Equivalent millimetres.
  */
 export function ofdMillimetresFromPoints(points: number): number {
-  return points * 25.4 / 72;
+  return (points * 25.4) / 72;
 }
 
 /**
@@ -35,5 +35,5 @@ export function ofdMillimetresFromCentimetres(centimetres: number): number {
  * @returns Equivalent typographic points.
  */
 export function ofdPointsFromMillimetres(millimetres: number): number {
-  return millimetres * 72 / 25.4;
+  return (millimetres * 72) / 25.4;
 }

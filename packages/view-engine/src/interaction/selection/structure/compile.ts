@@ -1,3 +1,5 @@
+import { createQuireSubtreePredicate, visitQuireMatchingDescendants } from "@quirekit/core";
+import type { Node as ProseMirrorNode } from "@quirekit/pm";
 import type {
   QuireSelectionStructureIntervalIndex,
   QuireSelectionStructureIntervalIndexOptions,
@@ -12,6 +14,9 @@ import {
   compileSelectionAdapters,
   readSelectionAdapterRegistry
 } from "./registry";
+
+/** Subtree tests for nodes owned by an adapter, per Core registry. */
+const ownerPredicates = new WeakMap<object, (node: ProseMirrorNode) => boolean>();
 
 /**
  * Compiles installed adapters and document nodes into one source interval index.
@@ -32,7 +37,12 @@ export function createQuireSelectionStructureIntervalIndex(
 
   // Compile source identity from the canonical PM document so pagination and
   // viewport clipping cannot duplicate or omit semantic owners.
-  options.doc.descendants((node, position) => {
+  let containsOwner = ownerPredicates.get(registry);
+  if (containsOwner === undefined) {
+    containsOwner = createQuireSubtreePredicate(node => adaptersByNodeType.has(node.type.name));
+    ownerPredicates.set(registry, containsOwner);
+  }
+  visitQuireMatchingDescendants(options.doc, containsOwner, (node, position) => {
     const adapterEntry = adaptersByNodeType.get(node.type.name);
     if (adapterEntry === undefined) return true;
 

@@ -44,6 +44,7 @@ describe("text style extensions", () => {
                     letterSpacing: null,
                     characterGrid: null,
                     textScale: null,
+                    position: null,
                     bold: null,
                     italic: null,
                     allCaps: null,

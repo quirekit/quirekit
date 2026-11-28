@@ -127,11 +127,13 @@ describe("mounted interaction target projection", () => {
 
   it("keeps an object hit only while its node selection exists", () => {
     const { schema } = createEditor({ extensions: [StarterKit] }).state;
-    const doc = schema.nodes.doc!.create(null, schema.nodes.paragraph!.create(null, schema.text("abc")));
-    const object = createObjectTarget();
+    const paragraph = schema.nodes.paragraph!.create(null, schema.text("abc"));
+    const doc = schema.nodes.doc!.create(null, [paragraph, paragraph]);
+    const object = { ...createObjectTarget(), source: { sourceId: "first", range: { from: 0, to: paragraph.nodeSize } } };
     const control = createContentControlTarget();
 
     expect(readLiveMountedInteractionTarget(object, NodeSelection.create(doc, 0))).toBe(object);
+    expect(readLiveMountedInteractionTarget(object, NodeSelection.create(doc, paragraph.nodeSize))).toBeNull();
     // Arrow keys moved the caret off the object: typing must edit text again.
     expect(readLiveMountedInteractionTarget(object, TextSelection.create(doc, 3))).toBeNull();
     expect(readLiveMountedInteractionTarget(control, TextSelection.create(doc, 3))).toBe(control);

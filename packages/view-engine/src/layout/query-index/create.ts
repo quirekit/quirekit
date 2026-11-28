@@ -7,6 +7,7 @@ import type {
   QuireLayoutNode,
   QuireLayoutPage
 } from "../types";
+import { findQuirePageCandidateEnd, findQuirePageCandidateStart } from "../geometry/page-rect-order";
 
 /** Options used to create a retained layout interaction query index. */
 export interface CreateQuireLayoutInteractionQueryIndexOptions {
@@ -126,14 +127,22 @@ function createQuireLayoutInteractionQueryBuckets(
   viewportRect: QuireRect | undefined
 ): readonly QuireLayoutInteractionQueryIndexBucket[] {
   if (pages.length > 0) {
-    return pages.map((page) => ({
+    // Entries are assigned in entry order to the pages reaching their vertical
+    // extent, so each bucket lists its entries in the order a page-by-page
+    // filter would, without testing every entry against every page.
+    const entryIndexes: (number[] | undefined)[] = new Array(pages.length);
+    for (let entryIndex = 0; entryIndex < entries.length; entryIndex += 1) {
+      const rect = entries[entryIndex]!.rect;
+      const end = findQuirePageCandidateEnd(pages, rect);
+      for (let index = findQuirePageCandidateStart(pages, rect); index < end; index += 1) {
+        if (doQuireRectsIntersect(rect, pages[index]!.pageRect)) (entryIndexes[index] ??= []).push(entryIndex);
+      }
+    }
+    return pages.map((page, index) => ({
       bucketId: `page:${page.pageIndex}`,
       pageIndex: page.pageIndex,
       rect: page.pageRect,
-      entryIndexes: createQuireLayoutInteractionQueryBucketEntryIndexes(
-        entries,
-        page.pageRect
-      )
+      entryIndexes: entryIndexes[index] ?? []
     }));
   }
 

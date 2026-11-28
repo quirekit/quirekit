@@ -1,5 +1,49 @@
 # @quirekit/md-editor
 
+## 0.1.0
+
+### Patch Changes
+
+- The Markdown document assistant now knows the editor's blocks beyond plain Markdown: callouts, collapsible blocks, highlight blocks, definition lists, formulas and footnotes are listed with their syntax, and agents use them where the content calls for them. Flowcharts and mind maps can be written by headless agents without a renderer; editors draw a missing preview when they show the figure.
+
+  Markdown 文档助手现在了解编辑器在普通 Markdown 之外的块：提示框、折叠块、高亮块、定义列表、公式和脚注都附带写法说明，Agent 会按内容选用。没有渲染器的无头 Agent 也能写入流程图和思维导图，编辑器显示时会现场画出缺少的预览图。
+
+- The block handle stays in place while an input method is composing instead of disappearing until the text is committed; drags and menus wait for the composition to end. The handle also keeps its own size and corner radius, so a host theme with larger control heights or rounder surfaces no longer turns it into a pill.
+
+  输入法组合期间块手柄保持显示，不再等到上屏才重新出现；拖动和菜单在组合结束后恢复。手柄的尺寸和圆角改为固定值，宿主主题调大控件高度或圆角时不再变成胶囊形。
+
+- Hosts can take over editing of images they recognise through the new `imageEdit` option, for example to open an embedded mind map in its own editor instead of the image dialog.
+
+  宿主可以通过新增的 `imageEdit` 选项接管它能识别的图片的编辑，例如把嵌入的思维导图交给导图编辑器打开，而不是打开图片对话框。
+
+- Show only the editor's selection ring on images and diagrams: focus returning to an object, such as from a closing dialog, selects it again, and objects no longer draw the browser's focus or pressed outline.
+
+  图片与图表只显示编辑器自己的选中框：焦点回到对象上（例如关闭弹窗后）会重新选中它，对象不再显示浏览器自带的焦点与按下描边。
+
+- The insert button on empty lines keeps the same fixed size and corner radius as the block handle, so a host theme with larger control heights or rounder surfaces no longer turns it into a circle or shifts it off the line's center. Both rail buttons sit 4px further left, leaving a gap before the active block's background. `quireBlockHandleRadius` is exported for rail buttons that sit next to the handle.
+
+  空行的插入按钮改用和块手柄相同的固定尺寸与圆角，宿主主题调大控件高度或圆角时不再变成圆形，也不再偏离行中心。块手柄和插入按钮整体左移 4px，不再贴着当前块的背景。新增导出 `quireBlockHandleRadius`，供手柄旁的边栏按钮使用。
+
+- The contact picker opened by typing `@` and the document picker opened by typing `[[` no longer appear at the top-left corner for one frame before jumping to the caret. Like the slash menu, they now live in the layer that scrolls with the document: they open in place on the first frame and stay attached to their line while scrolling.
+
+  输入 `@` 打开的联系人面板和输入 `[[` 打开的文档搜索面板，不再先出现在左上角、下一帧才跳到光标处。它们和斜杠菜单一样放进随文档滚动的层：第一帧就在最终位置，滚动时贴着所在的行。
+
+- The slash menu no longer appears at the top-left corner for one frame before jumping to the caret. It now lives in the layer that scrolls with the document: it opens in place on the first frame, stays attached to its line while scrolling, flips above the line when there is no room below, and scrolls its list when the visible height is short.
+
+  斜杠菜单不再先出现在左上角、下一帧才跳到光标处。菜单改放在随文档滚动的层里：第一帧就在最终位置，滚动时贴着所在的行，下方空间不够时翻到上方，可见高度不足时列表在内部滚动。
+
+- Links to paths with Chinese or other non-ASCII characters show the address as written on the link card and in the link dialog instead of its percent-encoded form, and applying the dialog without changing the address leaves the source as it was.
+
+  链接到含中文等非 ASCII 字符的路径时，链接卡片和链接对话框按原文显示地址，不再显示百分号编码；在对话框中未改地址直接应用时，源码保持原样。
+
+- `@quirekit/ui` no longer exports `./styles.css`: component styles come from `@quirekit/unocss-preset`, either as the precompiled `@quirekit/unocss-preset/quirekit.css` or through `presetQuireKit()`, and the export pointed at a file the build no longer produces. The MD Editor setup examples import `quirekit.css` instead.
+
+  `@quirekit/ui` 不再导出 `./styles.css`：组件样式由 `@quirekit/unocss-preset` 提供，可以引入预编译的 `@quirekit/unocss-preset/quirekit.css`，也可以使用 `presetQuireKit()`；原来的导出指向一个构建已不再生成的文件。MD Editor 的接入示例改为引入 `quirekit.css`。
+
+- Classic and Block editors now share the Markdown editor's block handle: one chip with a colored block-type mark and a muted grip. Classic shows its insert button only on empty paragraphs; other blocks insert through the handle menu. Dragging a block now shows the grabbing cursor everywhere. New `QuireBlockHandle` component.
+
+  Classic 与 Block 编辑器的块拖拽手柄统一为 Markdown 编辑器的样式：一个按钮内显示带颜色的块类型标记和弱化的拖拽点。Classic 的插入按钮只在空段落显示，其他块通过手柄菜单插入。拖动块时光标始终显示为抓取状态。新增 `QuireBlockHandle` 组件。
+
 ## 0.0.3
 
 ### Patch Changes

@@ -12,14 +12,12 @@ export interface CollectScopeExclusionsOptions {
   readonly scopeIds: readonly number[];
   /** Current sibling block offsets parallel to source inputs. */
   readonly blockOffsets: readonly number[];
-  /** Optional page/body fragment extent. */
-  readonly fragmentBlockSize?: number | undefined;
 }
 
 /**
  * Collects every placed exclusion before any sibling is reflowed.
  *
- * @param options - Source ownership, scope ids, offsets, and fragment bound.
+ * @param options - Source ownership, scope ids, and offsets.
  * @returns Complete exclusion registry keyed by independent flow-scope id.
  */
 export function collectScopeExclusions(
@@ -32,16 +30,15 @@ export function collectScopeExclusions(
     const scopeId = options.scopeIds[index];
     if (input === undefined || scopeId === undefined) continue;
 
+    // The unpaginated flow knows no page edges; only a page band supplied by
+    // pagination feedback bounds an exclusion to its page.
     const exclusions = createOwnedActiveExclusions(
       input.localFlowExclusions ?? [],
-      options.blockOffsets[index] ?? 0,
-      options.fragmentBlockSize
+      options.blockOffsets[index] ?? 0
     );
     if (exclusions.length === 0) continue;
 
-    const existing = registry.get(scopeId) ?? [];
-    existing.push(...exclusions);
-    registry.set(scopeId, existing);
+    registry.set(scopeId, [...(registry.get(scopeId) ?? []), ...exclusions]);
   }
 
   return registry;

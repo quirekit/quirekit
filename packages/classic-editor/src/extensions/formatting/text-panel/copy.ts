@@ -15,6 +15,8 @@ const textPanelCopy = {
   hidden: ["隐藏文字", "Hidden text"], hiddenDescription: ["在“视图”中开启“显示隐藏文字”可查看和取消隐藏。", "Use View → Show hidden text to reveal and unhide it."],
   scale: ["字符缩放", "Character scale"], restoreScale: ["恢复继承", "Restore inherited scale"],
   scaleDescription: ["100% 为正常宽度，只改变字宽。", "100% is normal width; only glyph width changes."],
+  position: ["位置", "Position"], restorePosition: ["恢复继承", "Restore inherited position"],
+  positionDescription: ["正值提升、负值降低文字，字号不变。", "Positive values raise and negative values lower the text without resizing it."],
   spacing: ["字符间距", "Character spacing"], unit: ["单位", "Unit"]
 } as const satisfies Record<TextPanelMessage, readonly [string, string]>;
 /** @param locale - Product locale. @param key - Message identity. @returns Localized text. */

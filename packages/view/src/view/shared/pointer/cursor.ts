@@ -7,7 +7,8 @@ import type { ResolveMountedPointerCursorOptions } from "./types";
  * Resolves the CSS cursor for a mounted editor surface from the region under a point.
  *
  * A target-declared cursor wins, then object ownership takes precedence over its
- * accompanying caret position. Editable text uses the I-beam.
+ * accompanying caret position. Editable text uses the I-beam; so does an object
+ * whose owner declares the `text` role, which the caller reports as content.
  *
  * @param options - Target cursor, content-hit, and editability inputs.
  * @returns CSS cursor value, where an empty string falls back to the default cursor.
@@ -15,19 +16,9 @@ import type { ResolveMountedPointerCursorOptions } from "./types";
 export function resolveMountedPointerCursor(
   options: ResolveMountedPointerCursorOptions
 ): string {
-  if (options.targetCursor !== undefined) {
-    return options.targetCursor;
-  }
-
-  if (options.overObject === true) {
-    return options.editable ? "move" : "default";
-  }
-
-  if (options.editable && options.overContent) {
-    return "text";
-  }
-
-  return "";
+  if (options.targetCursor !== undefined) return options.targetCursor;
+  if (options.overObject === true) return options.editable ? "move" : "default";
+  return options.editable && options.overContent ? "text" : "";
 }
 
 /**
@@ -52,9 +43,10 @@ export function resolveMountedPointerCursorAtPoint(
         surfaceBounds
       }))?.target.cursor
     : undefined;
+  const hit = pointerHit.interactionTarget?.interactionHit;
   return resolveMountedPointerCursor({
     ...(targetCursor === undefined ? {} : { targetCursor }),
-    overObject: pointerHit.interactionTarget?.domain === "object",
+    overObject: pointerHit.interactionTarget?.domain === "object" && !(hit?.kind === "object" && hit.role === "text"),
     overContent: pointerHit.hitTestResult.kind === "position",
     editable: options.mountedView.editable
   });

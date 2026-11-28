@@ -542,6 +542,14 @@ function diffRenderCacheCounters(
         previous?.paginationCheckpoint.suffixPagesReused,
         current.paginationCheckpoint.suffixPagesReused
       ),
+      convergenceAttempts: diffCounter(
+        previous?.paginationCheckpoint.convergenceAttempts,
+        current.paginationCheckpoint.convergenceAttempts
+      ),
+      suffixPagesChecked: diffCounter(
+        previous?.paginationCheckpoint.suffixPagesChecked,
+        current.paginationCheckpoint.suffixPagesChecked
+      ),
       pagesRecomputed: diffCounter(
         previous?.paginationCheckpoint.pagesRecomputed,
         current.paginationCheckpoint.pagesRecomputed

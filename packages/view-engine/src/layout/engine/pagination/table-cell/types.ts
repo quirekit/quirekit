@@ -1,7 +1,7 @@
 import type { QuireTextFragment } from "@quirekit/layout/text";
 import type {
   QuireTableCellSliceIdentity,
-  QuireTableCellSubLayoutProjectionMap
+  QuireTableCellSourceTextReader
 } from "../../table/sub-layout";
 import type {
   QuireTableCellFragment,
@@ -42,6 +42,6 @@ export interface QuireTableCellRowSubLayoutProjectionInput {
   readonly row: QuireTableRowFragment;
   /** Table cells that may visually cover the row. */
   readonly cells: readonly QuireTableCellFragment[];
-  /** Table-cell sub-layout projections keyed by source cell id. */
-  readonly subLayoutProjectionByCellId: QuireTableCellSubLayoutProjectionMap;
+  /** Source-flow text fragments of a cell by source cell id; undefined for a cell without a child flow. */
+  readonly readCellText: QuireTableCellSourceTextReader;
 }

@@ -4,6 +4,7 @@
 @import "./shell/components/insert/styles.css";
 @import "./shell/mobile/styles.css";
 @import "./shell/components/object-workspace/styles.css";
+@import "./shell/document-service-feedback/styles.css";
 @import "./extensions/typography/highlighter-cursor.css";
 
 /* Page area stays hidden until its first frame uses settled document fonts. */
@@ -622,52 +623,6 @@
 
 
 
-.qk-classic-editor__horizontal-rule-gallery { width: 252px; max-width: 100%; }
-.qk-classic-editor__horizontal-rule-label { flex: 0 0 7.5em; white-space: nowrap; }
-.qk-classic-editor__horizontal-rule-preview {
-  position: relative;
-  display: block;
-  flex: 1;
-  min-width: 0;
-  height: 12px;
-  color: var(--qk-color-text-secondary);
-}
-.qk-classic-editor__horizontal-rule-preview::before,
-.qk-classic-editor__horizontal-rule-preview::after {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  left: 0;
-  box-sizing: border-box;
-  border-top: var(--qk-horizontal-rule-thickness) solid currentColor;
-  content: "";
-  transform: translateY(-50%);
-}
-.qk-classic-editor__horizontal-rule-preview[data-variant="double"]::before {
-  top: 34%;
-  border-top-width: 1px;
-}
-.qk-classic-editor__horizontal-rule-preview[data-variant="double"]::after {
-  top: 66%;
-  border-top-width: 1px;
-}
-.qk-classic-editor__horizontal-rule-preview[data-variant="dotted"]::before {
-  border-top-style: dotted;
-}
-.qk-classic-editor__horizontal-rule-preview[data-variant="dashed"]::before {
-  border-top-style: dashed;
-}
-.qk-classic-editor__horizontal-rule-preview:not([data-variant="double"])::after {
-  display: none;
-}
-.qk-classic-editor__horizontal-rule-preview[data-variant="shaded"]::before {
-  height: var(--qk-horizontal-rule-thickness);
-  border: 0;
-  background: currentColor;
-  box-shadow:
-    inset 0 1px rgb(255 255 255 / 55%),
-    inset 0 -1px rgb(0 0 0 / 35%);
-}
 
 
 
@@ -1024,7 +979,35 @@
 .qk-classic-editor__sidebar { position: relative; z-index: 3; min-width: 0; min-height: 0; overflow: auto; background: var(--qk-color-surface-raised); }
 .qk-classic-editor__sidebar--left { grid-column: 1; border-right: 1px solid var(--qk-color-border-subtle); }
 .qk-classic-editor__sidebar--right { grid-column: 3; border-left: 1px solid var(--qk-color-border-subtle); }
-.qk-classic-editor__center { display: grid; min-width: 0; min-height: 0; grid-column: 2; grid-template-rows: auto minmax(0, 1fr); }
+.qk-classic-editor__center { position: relative; display: grid; min-width: 0; min-height: 0; grid-column: 2; grid-template-rows: auto minmax(0, 1fr); }
+
+/* Placeholder page over the workspace while the page area waits for its first layout; the ruler row stays above it. */
+.qk-classic-editor__document-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  padding: 16px 24px 0;
+  overflow: hidden;
+  background: var(--qk-color-surface-workspace);
+  /* Presentation only: clicks and hit tests reach the workspace underneath. */
+  pointer-events: none;
+}
+.qk-classic-editor__center[data-ruler="visible"] > .qk-classic-editor__document-loading { inset-block-start: 32px; }
+.qk-classic-editor__document-loading-page {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 12px;
+  inline-size: min(calc(794px * var(--qk-classic-loading-zoom, 1)), 100%);
+  aspect-ratio: 210 / 297;
+  padding: calc(96px * var(--qk-classic-loading-zoom, 1)) calc(120px * var(--qk-classic-loading-zoom, 1));
+  background: var(--qk-color-surface-page);
+  border: 1px solid var(--qk-color-border-subtle);
+  box-shadow: var(--qk-elevation-raised);
+}
+.qk-classic-editor__document-loading-gap { block-size: 8px; }
 .qk-classic-editor__workspace-header {
   position: relative;
   z-index: 4;
@@ -1034,7 +1017,7 @@
   background: var(--qk-color-surface-workspace);
 }
 .qk-classic-editor__center[data-ruler="hidden"]
-  .qk-classic-editor__workspace-header:not(:has(.qk-classic-editor__workspace-toolbar > *)) {
+  .qk-classic-editor__workspace-header:not(:has(.qk-classic-editor__workspace-toolbar > *, .qk-classic-editor__sidebar-reveal > *)) {
   display: none;
 }
 .qk-classic-editor__workspace-toolbar {
@@ -1069,8 +1052,23 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  /* Canvas geometry and explicit reveal requests own this scroll position. */
+  overflow-anchor: none;
   background: var(--qk-color-surface-workspace);
 }
+
+/* Mirrors the workspace toolbar at the start edge of the ruler row. */
+.qk-classic-editor__sidebar-reveal {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding-inline: 12px;
+  background: var(--qk-color-surface-workspace);
+}
+.qk-classic-editor__sidebar-reveal:empty { display: none; }
 
 .qk-classic-editor__document-scroll-content {
   position: relative;
@@ -1120,8 +1118,9 @@
   pointer-events: none;
 }
 
-/* Inside the document overlay host, hover affordances such as the block rail
-   stay below anchored contextual surfaces (selection, object and block menus). */
+/* Above page content and below mounted drawing controls and anchored menus. */
+.qk-classic-editor__document-scroll-content > [data-block-rail] { z-index: 4; }
+
 .qk-classic-editor__document-overlays > [data-qk-classic-overlay] {
   z-index: 30;
 }
@@ -1212,344 +1211,6 @@
 .qk-classic-editor__status-item:last-child {
   flex: 0 0 auto;
   margin-left: auto;
-}
-
-.qk-classic-editor__product-notice {
-  position: fixed;
-  z-index: 10000;
-  top: 70px;
-  left: 50%;
-  display: flex;
-  min-height: 42px;
-  align-items: center;
-  gap: 10px;
-  padding: 0 18px;
-  color: var(--qk-color-text-primary);
-  background: var(--qk-color-surface-raised);
-  border: 1px solid var(--qk-color-border-focus);
-  border-radius: 10px;
-  box-shadow: var(--qk-elevation-overlay);
-  font-size: 14px;
-  pointer-events: none;
-  transform: translateX(-50%);
-}
-
-.qk-classic-editor__product-notice > span:first-child {
-  display: grid;
-  width: 20px;
-  height: 20px;
-  place-items: center;
-  color: var(--qk-color-text-on-accent);
-  background: var(--qk-color-action-primary);
-  border-radius: 50%;
-  font-size: 13px;
-  font-weight: 700;
-  font-style: normal;
-}
-
-.qk-classic-editor__document-service-feedback {
-  position: fixed;
-  z-index: 10001;
-  top: 72px;
-  right: 20px;
-  box-sizing: border-box;
-  display: grid;
-  width: min(440px, calc(100vw - 40px));
-  max-width: calc(100vw - 40px);
-  max-height: calc(100dvh - 92px);
-  grid-template-columns: 22px minmax(0, 1fr) 28px;
-  align-items: start;
-  gap: 10px;
-  padding: 14px;
-  overflow: hidden;
-  color: var(--qk-color-text-primary);
-  background: var(--qk-color-surface-overlay);
-  border: 1px solid var(--qk-color-border-subtle);
-  border-radius: 12px;
-  box-shadow: var(--qk-elevation-overlay);
-  font-size: 13px;
-}
-
-.qk-classic-editor__document-service-feedback[data-tone="success"] {
-  border-color: var(--qk-color-success-border);
-}
-
-.qk-classic-editor__document-service-feedback[data-tone="warning"] {
-  border-color: var(--qk-color-warning-border);
-}
-
-.qk-classic-editor__document-service-feedback[data-tone="error"] {
-  border-color: var(--qk-color-danger-border);
-}
-
-.qk-classic-editor__document-service-feedback-mark {
-  position: relative;
-  display: grid;
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
-  place-items: center;
-  color: var(--qk-color-text-on-accent);
-  background: var(--qk-color-action-primary);
-  border-radius: 50%;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.qk-classic-editor__document-service-feedback-mark::after {
-  content: "i";
-}
-
-.qk-classic-editor__document-service-feedback[data-tone="success"]
-  .qk-classic-editor__document-service-feedback-mark {
-  background: var(--qk-color-success-solid);
-}
-
-.qk-classic-editor__document-service-feedback[data-tone="success"]
-  .qk-classic-editor__document-service-feedback-mark::after {
-  width: 8px;
-  height: 4px;
-  border-bottom: 2px solid currentcolor;
-  border-left: 2px solid currentcolor;
-  content: "";
-  transform: translateY(-1px) rotate(-45deg);
-}
-
-.qk-classic-editor__document-service-feedback[data-tone="warning"]
-  .qk-classic-editor__document-service-feedback-mark {
-  background: var(--qk-color-warning-solid);
-}
-
-.qk-classic-editor__document-service-feedback[data-tone="error"]
-  .qk-classic-editor__document-service-feedback-mark {
-  background: var(--qk-color-danger-solid);
-}
-
-.qk-classic-editor__document-service-feedback[data-tone="warning"]
-  .qk-classic-editor__document-service-feedback-mark::after,
-.qk-classic-editor__document-service-feedback[data-tone="error"]
-  .qk-classic-editor__document-service-feedback-mark::after {
-  content: "!";
-}
-
-.qk-classic-editor__document-service-feedback[data-tone="progress"]
-  .qk-classic-editor__document-service-feedback-mark {
-  background: transparent;
-  border: 2px solid var(--qk-color-border-subtle);
-  border-top-color: var(--qk-color-action-primary);
-  animation: qk-document-service-spin 800ms linear infinite;
-}
-
-.qk-classic-editor__document-service-feedback[data-tone="progress"]
-  .qk-classic-editor__document-service-feedback-mark::after {
-  content: "";
-}
-
-.qk-classic-editor__document-service-feedback-content {
-  display: grid;
-  min-width: 0;
-  max-width: 100%;
-  max-height: 100%;
-  overflow: hidden;
-  gap: 4px;
-  line-height: 1.45;
-}
-
-.qk-classic-editor__document-service-feedback-summary {
-  overflow: hidden;
-  color: var(--qk-color-text-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.qk-classic-editor__document-service-feedback-details {
-  position: relative;
-  min-width: 0;
-  max-width: 100%;
-  margin-top: 5px;
-  overflow: hidden;
-  color: var(--qk-color-text-secondary);
-}
-
-.qk-classic-editor__document-service-feedback-details summary {
-  width: fit-content;
-  min-height: 26px;
-  padding-right: 150px;
-  cursor: pointer;
-  font-weight: 600;
-  line-height: 26px;
-}
-
-.qk-classic-editor__document-service-feedback-copy-actions {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.qk-classic-editor__document-service-feedback-copy-actions button {
-  min-height: 26px;
-  padding: 3px 8px;
-  color: var(--qk-color-text-secondary);
-  background: var(--qk-color-surface-raised);
-  border: 1px solid var(--qk-color-border-subtle);
-  border-radius: 6px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
-  transition:
-    color 120ms ease,
-    background-color 120ms ease,
-    border-color 120ms ease;
-}
-
-.qk-classic-editor__document-service-feedback-copy-actions button:hover {
-  color: var(--qk-color-action-text);
-  background: var(--qk-color-action-soft);
-  border-color: var(--qk-color-border-strong);
-}
-
-.qk-classic-editor__document-service-feedback-copy-actions button:focus-visible {
-  outline: none;
-  background-color: var(--qk-color-surface-hover);
-}
-
-.qk-classic-editor__document-service-feedback-copy-actions
-  button[data-state="copied"] {
-  color: var(--qk-color-success-foreground);
-  background: var(--qk-color-success-surface);
-  border-color: var(--qk-color-success-border);
-}
-
-.qk-classic-editor__document-service-feedback-copy-actions
-  button[data-state="failed"] {
-  color: var(--qk-color-danger-foreground);
-  background: var(--qk-color-danger-surface);
-  border-color: var(--qk-color-danger-border);
-}
-
-.qk-classic-editor__document-service-feedback-details ul {
-  display: grid;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  max-height: min(220px, 40dvh);
-  gap: 8px;
-  margin: 8px 0 0;
-  padding: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  list-style: none;
-}
-
-.qk-classic-editor__document-service-feedback-details li {
-  box-sizing: border-box;
-  min-width: 0;
-  max-width: 100%;
-  padding: 8px 10px;
-  overflow: hidden;
-  background: var(--qk-color-surface-subtle);
-  border-radius: 7px;
-}
-
-.qk-classic-editor__document-service-feedback-details li > div {
-  display: flex;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.qk-classic-editor__document-service-feedback-details code {
-  flex: none;
-  color: var(--qk-color-text-primary);
-  font-size: 11px;
-}
-
-.qk-classic-editor__document-service-feedback-details li span {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  color: var(--qk-color-text-secondary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 10px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.qk-classic-editor__document-service-feedback-details li button[data-action="locate"] {
-  flex: none;
-  margin-left: auto;
-  padding: 1px 6px;
-  color: var(--qk-color-action-text);
-  background: transparent;
-  border: 1px solid var(--qk-color-border-subtle);
-  border-radius: 5px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-.qk-classic-editor__document-service-feedback-details li button[data-action="locate"]:hover {
-  background: var(--qk-color-action-soft);
-  border-color: var(--qk-color-border-strong);
-}
-
-.qk-classic-editor__document-service-feedback-details li button[data-action="locate"]:focus-visible {
-  outline: none;
-  background-color: var(--qk-color-surface-hover);
-}
-
-.qk-classic-editor__document-service-feedback-details p {
-  margin: 3px 0 0;
-  overflow-wrap: anywhere;
-}
-
-.qk-classic-editor__document-service-feedback-close {
-  position: relative;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  color: var(--qk-color-text-secondary);
-  background: transparent;
-  border: 0;
-  border-radius: 7px;
-  cursor: pointer;
-}
-
-.qk-classic-editor__document-service-feedback-close:hover {
-  color: var(--qk-color-text-primary);
-  background: var(--qk-color-surface-subtle);
-}
-
-.qk-classic-editor__document-service-feedback-close span::before,
-.qk-classic-editor__document-service-feedback-close span::after {
-  position: absolute;
-  top: 13px;
-  left: 7px;
-  width: 14px;
-  height: 1.5px;
-  background: currentcolor;
-  border-radius: 1px;
-  content: "";
-}
-
-.qk-classic-editor__document-service-feedback-close span::before {
-  transform: rotate(45deg);
-}
-
-.qk-classic-editor__document-service-feedback-close span::after {
-  transform: rotate(-45deg);
-}
-
-@keyframes qk-document-service-spin {
-  to { transform: rotate(360deg); }
 }
 
 /* Product CSS contract for both real View backends. */

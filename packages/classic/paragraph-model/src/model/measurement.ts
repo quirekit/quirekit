@@ -1,4 +1,5 @@
-import type {
+import { resolveWordParagraphFrame } from "./frame";
+import type { WordParagraphTextAlignment,
   ResolvedWordParagraphIndentation,
   WordParagraphCharacterMeasurement,
   WordParagraphDxaMeasurement,
@@ -122,6 +123,8 @@ export function resolveWordParagraphFormatting(
   const direction = value.direction === "ltr" || value.direction === "rtl"
     ? value.direction
     : null;
+  const textAlignment = isWordParagraphTextAlignment(value.textAlignment) ? value.textAlignment : null;
+  const frame = resolveWordParagraphFrame(value.frame);
   const indentation = resolveRetainedIndentation(value.indentation);
   const tabs = Array.isArray(value.tabs)
     ? value.tabs.filter(isTabStop)
@@ -152,6 +155,8 @@ export function resolveWordParagraphFormatting(
     outlineLevel,
     alignment,
     direction,
+    ...(textAlignment === null ? {} : { textAlignment }),
+    ...(frame === null ? {} : { frame }),
     indentation,
     tabs,
     spacing,
@@ -258,7 +263,8 @@ function resolveRetainedSpacing(
     afterAutoSpacing: typeof value.afterAutoSpacing === "boolean"
       ? value.afterAutoSpacing
       : null,
-    line: isLineSpacing(value.line) ? value.line : null
+    line: isLineSpacing(value.line) ? value.line : null,
+    ...(typeof value.contextual === "boolean" ? { contextual: value.contextual } : {})
   };
 }
 
@@ -352,4 +358,14 @@ function resolveNullableBooleanRecord<T extends object>(
  */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+const textAlignments = new Set(["top", "center", "baseline", "bottom", "auto"]);
+
+/**
+ * @param value - Candidate value.
+ * @returns Whether it is an ST_TextAlignment value.
+ */
+export function isWordParagraphTextAlignment(value: unknown): value is WordParagraphTextAlignment {
+  return typeof value === "string" && textAlignments.has(value);
 }

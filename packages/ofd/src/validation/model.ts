@@ -17,19 +17,25 @@ import { validateOFDRegisteredPaintResources } from "../resources/validation";
  * @param snapshot - Frozen document snapshot.
  * @returns Complete validation issues.
  */
-export function validateOFDDocument(
-  snapshot: OFDDocumentSnapshot
-): readonly OFDValidationIssue[] {
+export function validateOFDDocument(snapshot: OFDDocumentSnapshot): readonly OFDValidationIssue[] {
   const issues: OFDValidationIssue[] = [];
+
   if (snapshot.pages.length === 0) {
     issues.push({
       code: "document-empty",
       message: "An OFD document must contain at least one page."
     });
   }
+
   validateOFDMetadataDates(snapshot, issues);
-  for (const page of snapshot.pages) validateOFDPage(page, snapshot, issues);
-  for (const template of snapshot.templates) validateOFDTemplatePage(template, issues);
+
+  for (const page of snapshot.pages) {
+    validateOFDPage(page, snapshot, issues);
+  }
+  for (const template of snapshot.templates) {
+    validateOFDTemplatePage(template, issues);
+  }
+
   validateOFDNavigation(snapshot, issues);
   validateOFDActions(snapshot, issues);
   validateOFDResources(snapshot, issues);

@@ -17,7 +17,7 @@ const props = defineProps<{
   /** Retained product context. */
   context: ClassicEditorRenderContext;
 }>();
-const { context, editor, disabled, message, value, size, scale, setScale, run, setSize, setColor, setHighlight, setUnderlineColor, setUnderline, setEmphasis, effects, setEffect, hidden, setHidden, characterGrid, canSetCharacterGrid, setCharacterGrid } = useTextPanel(() => props.context);
+const { context, editor, disabled, message, value, size, scale, setScale, position, setPosition, run, setSize, setColor, setHighlight, setUnderlineColor, setUnderline, setEmphasis, effects, setEffect, hidden, setHidden, characterGrid, canSetCharacterGrid, setCharacterGrid } = useTextPanel(() => props.context);
 const formats = [
   { key: 'bold', icon: 'bold', command: () => editor.commands.toggleBold() },
   { key: 'italic', icon: 'italic', command: () => editor.commands.toggleItalic() },
@@ -107,6 +107,12 @@ function setSpacing(input: string): void { if (input.trim() && Number.isFinite(N
             @update:model-value="$event !== null && setScale($event)" />
         </QuireField>
         <QuireButton v-if="typeof editor.commands.unsetTextScale === 'function'" size="sm" variant="ghost" :disabled="disabled" @click="setScale(null)">{{ message('restoreScale') }}</QuireButton>
+        <QuireField v-if="typeof editor.commands.setTextPosition === 'function'" v-slot="{ controlProps }" width="100%" :label="message('position')" :description="message('positionDescription')" :disabled="disabled" :mixed="position === null" :mixed-text="message('mixed')">
+          <QuireInputNumberUnit v-bind="controlProps" :label="message('position')" :unit-label="message('unit')"
+            :model-value="position" unit="pt" :units="[{ value: 'pt', label: context.locale === 'zh-CN' ? '磅' : 'pt' }]" :min="-1584" :max="1584" :precision="1" :step="0.5"
+            @update:model-value="$event !== null && setPosition(Math.round($event * 2) / 2)" />
+        </QuireField>
+        <QuireButton v-if="typeof editor.commands.unsetTextPosition === 'function'" size="sm" variant="ghost" :disabled="disabled" @click="setPosition(null)">{{ message('restorePosition') }}</QuireButton>
         <QuireField v-slot="{ controlProps }" width="100%" :label="message('spacing')" :disabled="disabled" :mixed="spacing === null" :mixed-text="message('mixed')"><QuireInputNumberUnit v-bind="controlProps" :label="message('spacing')" :unit-label="message('unit')"
           :model-value="spacing" unit="pt" :units="[{ value: 'pt', label: context.locale === 'zh-CN' ? '磅' : 'pt' }]" :step="0.1"
           @update:model-value="$event !== null && setSpacing(String($event))" /></QuireField>

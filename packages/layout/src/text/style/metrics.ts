@@ -12,6 +12,7 @@ export function resolveQuireTextMetricStyle(
 ): QuireResolvedTextMetricStyle {
   let spacing: number | undefined;
   let shift: number | undefined;
+  let offset: number | undefined;
   let scale: number | undefined;
   let characterGrid: boolean | undefined;
 
@@ -28,6 +29,8 @@ export function resolveQuireTextMetricStyle(
     if (typeof delta.baselineShiftEm === "number" && Number.isFinite(delta.baselineShiftEm)) {
       shift = delta.baselineShiftEm;
     }
+    const absolute = readCssLength(delta.baselineOffset);
+    if (absolute !== undefined) offset = absolute;
     if (delta.horizontalScale !== undefined && Number.isFinite(delta.horizontalScale) && delta.horizontalScale > 0) {
       scale = delta.horizontalScale;
     }
@@ -36,18 +39,30 @@ export function resolveQuireTextMetricStyle(
     ...(characterGrid === undefined ? {} : { characterGrid }),
     ...(spacing === undefined ? {} : { letterSpacing: roundQuireCssPixelSize(spacing) }),
     ...(shift === undefined ? {} : { baselineShiftEm: shift }),
+    ...(offset === undefined ? {} : { baselineOffset: roundQuireCssPixelSize(offset) }),
     ...(scale === undefined ? {} : { horizontalScale: scale })
   };
 }
 
 /**
- * Converts an already resolved em displacement using the actual run font.
+ * @param value - Candidate signed CSS length in pt or px.
+ * @returns Length in CSS pixels, or undefined when unreadable.
+ */
+function readCssLength(value: string | undefined): number | undefined {
+  if (typeof value !== "string") return undefined;
+  const match = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(pt|px)$/u.exec(value.trim());
+  return match && Number.isFinite(Number(match[1])) ? Number(match[1]) * (match[2] === "pt" ? 96 / 72 : 1) : undefined;
+}
+
+/**
+ * Converts an already resolved em displacement using the actual run font, plus any absolute offset.
  * @param shift - Resolved em displacement, or undefined when no value was declared.
  * @param font - Final CSS font shorthand after script-specific font selection.
+ * @param offset - Resolved absolute offset in CSS pixels, if any.
  * @returns Signed CSS-pixel displacement, or undefined for no shift or an unknown font size.
  */
-export function resolveQuireTextBaselineShift(shift: number | undefined, font: string): number | undefined {
-  if (shift === undefined || shift === 0) return undefined;
-  const size = parseQuireFontPixelSize(font);
-  return size === null ? undefined : size * shift;
+export function resolveQuireTextBaselineShift(shift: number | undefined, font: string, offset?: number): number | undefined {
+  const size = shift === undefined || shift === 0 ? null : parseQuireFontPixelSize(font);
+  const relative = size === null ? undefined : size * shift!;
+  return offset === undefined || offset === 0 ? relative : (relative ?? 0) + offset;
 }

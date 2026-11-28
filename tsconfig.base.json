@@ -19,6 +19,24 @@
     "ignoreDeprecations": "6.0",
     "baseUrl": ".",
     "paths": {
+      "@quirekit/extension-authoring": [
+        "packages/extension-authoring/src/index.ts"
+      ],
+      "@quirekit/ofd/preservation": [
+        "packages/ofd/src/preservation/index.ts"
+      ],
+      "@quirekit/ofd/conformance": [
+        "packages/ofd/src/conformance/index.ts"
+      ],
+      "@quirekit/ofd/scene": [
+        "packages/ofd/src/scene/index.ts"
+      ],
+      "@quirekit/ofd/security": [
+        "packages/ofd/src/security/index.ts"
+      ],
+      "@quirekit/ofd/medical": [
+        "packages/ofd/src/medical/index.ts"
+      ],
       "@quirekit/data-view-editor": [
         "packages/data-view-editor/src/index.ts"
       ],
@@ -124,6 +142,18 @@
       "@quirekit/md-editor-comments": [
         "packages/md-editor/comments/src/index.ts"
       ],
+      "@quirekit/collab-service": [
+        "packages/collab-service/src/index.ts"
+      ],
+      "@quirekit/collab-service/node": [
+        "packages/collab-service/src/node/index.ts"
+      ],
+      "@quirekit/collab-service/testing": [
+        "packages/collab-service/src/testing/index.ts"
+      ],
+      "@quirekit/collaboration-presence": [
+        "packages/collaboration-presence/src/index.ts"
+      ],
       "@quirekit/chart": [
         "packages/chart/src/index.ts"
       ],
@@ -147,6 +177,15 @@
       ],
       "@quirekit/drawing-geometry": [
         "packages/drawing-geometry/src/index.ts"
+      ],
+      "@quirekit/seal": [
+        "packages/seal/src/index.ts"
+      ],
+      "@quirekit/seal/browser": [
+        "packages/seal/src/browser.ts"
+      ],
+      "@quirekit/field-formula": [
+        "packages/field-formula/src/index.ts"
       ],
       "@classic/*": [
         "packages/classic-editor/src/*"
@@ -256,6 +295,18 @@
       "@quirekit/collab-contract": [
         "packages/collab-contract/src/index.ts"
       ],
+      "@quirekit/collab-rules": [
+        "packages/collab-rules/src/index.ts"
+      ],
+      "@quirekit/collab-linear": [
+        "packages/collab-linear/src/index.ts"
+      ],
+      "@quirekit/collab-linear/node": [
+        "packages/collab-linear/src/node/index.ts"
+      ],
+      "@quirekit/collab-linear/testing": [
+        "packages/collab-linear/src/testing/index.ts"
+      ],
       "@quirekit/core/layout-provider": [
         "packages/core/editor/src/layout-provider/index.ts"
       ],
@@ -276,6 +327,36 @@
       ],
       "@quirekit/editor-ui": [
         "packages/editor-ui/src/index.ts"
+      ],
+      "@quirekit/editor-ui/vue/formatting": [
+        "packages/editor-ui/src/vue/formatting/index.ts"
+      ],
+      "@quirekit/editor-ui/vue/search": [
+        "packages/editor-ui/src/vue/search/index.ts"
+      ],
+      "@quirekit/editor-ui/vue/block-rail": [
+        "packages/editor-ui/src/vue/block-rail/index.ts"
+      ],
+      "@quirekit/editor-ui/ruler": [
+        "packages/editor-ui/src/ruler/index.ts"
+      ],
+      "@quirekit/editor-ui/formatting": [
+        "packages/editor-ui/src/formatting/index.ts"
+      ],
+      "@quirekit/editor-ui/vue/object": [
+        "packages/editor-ui/src/vue/object/index.ts"
+      ],
+      "@quirekit/editor-ui/vue/floating-panel": [
+        "packages/editor-ui/src/vue/floating-panel/index.ts"
+      ],
+      "@quirekit/editor-ui/vue/context-card": [
+        "packages/editor-ui/src/vue/context-card/index.ts"
+      ],
+      "@quirekit/editor-ui/vue/shapes": [
+        "packages/editor-ui/src/vue/shapes/index.ts"
+      ],
+      "@quirekit/editor-ui/vue/seal": [
+        "packages/editor-ui/src/vue/seal/index.ts"
       ],
       "@quirekit/editor-ui/vue": [
         "packages/editor-ui/src/vue/index.ts"
@@ -361,6 +442,9 @@
       "@quirekit/html/server": [
         "packages/core/html/src/server/index.ts"
       ],
+      "@quirekit/pointer": [
+        "packages/input/pointer/src/index.ts"
+      ],
       "@quirekit/ime": [
         "packages/input/ime/src/index.ts"
       ],
@@ -385,29 +469,23 @@
       "@quirekit/layout/products": [
         "packages/layout/src/products/index.ts"
       ],
+      "@quirekit/layout/shaping/fontkit-outline": [
+        "packages/layout/src/shaping/fontkit-outline/index.ts"
+      ],
       "@quirekit/layout/shaping": [
         "packages/layout/src/shaping/index.ts"
       ],
       "@quirekit/layout/table": [
         "packages/layout/src/table/index.ts"
       ],
+      "@quirekit/layout/writing-mode": [
+        "packages/layout/src/writing-mode/index.ts"
+      ],
+      "@quirekit/layout/text/words": [
+        "packages/layout/src/text/words.ts"
+      ],
       "@quirekit/layout/text": [
         "packages/layout/src/text/index.ts"
-      ],
-      "@quirekit/lit-doc": [
-        "packages/lit-doc/src/index.ts"
-      ],
-      "@quirekit/lit-doc/browser": [
-        "packages/lit-doc/src/browser/index.ts"
-      ],
-      "@quirekit/lit-doc/conversion": [
-        "packages/lit-doc/src/conversion/index.ts"
-      ],
-      "@quirekit/lit-doc/conversion/browser": [
-        "packages/lit-doc/src/browser/conversion/index.ts"
-      ],
-      "@quirekit/lit-doc/conversion/worker-runtime": [
-        "packages/lit-doc/src/worker/conversion/index.ts"
       ],
       "@quirekit/lit-docx-contract": [
         "packages/lit-docx-contract/dist/index.d.mts"
@@ -474,6 +552,18 @@
       ],
       "@quirekit/renderer": [
         "packages/renderer/src/index.ts"
+      ],
+      "@quirekit/renderer/text-fonts": [
+        "packages/renderer/src/text-fonts/index.ts"
+      ],
+      "@quirekit/renderer/text-case": [
+        "packages/renderer/src/text-case/index.ts"
+      ],
+      "@quirekit/renderer/text-decoration": [
+        "packages/renderer/src/text-decoration/index.ts"
+      ],
+      "@quirekit/renderer/text-counters": [
+        "packages/renderer/src/text-counters/index.ts"
       ],
       "@quirekit/starter-kit": [
         "packages/core/starter-kit/src/index.ts"

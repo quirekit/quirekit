@@ -5,6 +5,7 @@ import type { QuireLeafFlowCache } from "./types";
 import { readQuireInputRelocationSource } from "../block/relocation/provenance";
 import { shiftCanvasLeafBlockLayoutBox } from "../block/layout-shift";
 import { areQuireInlineCapabilities } from "../block/relocation/admission";
+import { createQuireWideFlowStore } from "../../engine/wide-flow";
 
 /** Input fields whose immutable meaning is understood by this exact adapter. */
 const knownInputFields = new Set<PropertyKey>([
@@ -41,6 +42,7 @@ export function createQuireLeafFlowCache(): QuireLeafFlowCache {
     readonly box: QuireLayoutBox;
   }>();
   const admissions = new WeakMap<QuireBlockLayoutInput, boolean>();
+  const wideFlows = createQuireWideFlowStore();
   let hits = 0;
   let relocations = 0;
   let misses = 0;
@@ -104,13 +106,17 @@ export function createQuireLeafFlowCache(): QuireLeafFlowCache {
       placedByOrigin.set(readQuireInputRelocationSource(input) ?? input, { key: { ...key }, box });
       stores += 1;
     },
+    wideFlows,
     /**
      * Reads cumulative diagnostics without changing placement ownership.
      *
      * @returns Exact placement hits, misses, stores, and rejected lookups.
      */
     snapshot() {
-      return { hits, relocations, misses, stores, bypasses };
+      return {
+        hits, relocations, misses, stores, bypasses,
+        spanChildren: wideFlows.work.reused, boxesPlaced: wideFlows.work.placed, boxArrays: wideFlows.work.arrays
+      };
     }
   };
 

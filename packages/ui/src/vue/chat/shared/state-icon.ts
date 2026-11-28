@@ -5,7 +5,8 @@
 export function stateIcon(state: string): string {
   if (state === 'running' || state === 'streaming') return 'loaderCircle';
   if (state === 'error' || state === 'failed') return 'circleX';
-  if (state === 'stopped' || state === 'cancelled') return 'square';
+  if (state === 'stopped' || state === 'cancelled') return 'stop';
+  if (state === 'interrupted') return 'circleHelp';
   if (state === 'complete' || state === 'succeeded') return 'check';
   return 'clock';
 }

@@ -45,7 +45,7 @@ export interface SourceBlockControls {
 
 /** Framework-neutral observers; UI remains in the consumer's component/provider tree. */
 export interface SourceBlockControlsOptions {
-  /** @param controls - Current snapshot, or null after exit/read-only/composition/unmount. */
+  /** @param controls - Current snapshot, or null after exit/read-only/unmount; it stays published but inert during composition. */
   readonly change: (controls: SourceBlockControls | null) => void;
   /** @param controls - Exact block pinned by a click or keyboard request. */
   readonly openMenu: (controls: SourceBlockControls) => void;

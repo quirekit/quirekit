@@ -162,6 +162,8 @@ export interface DocxPackagePartPlan {
 export interface DocxPackageSourcePlan {
   /** Deferred source dependencies, resolved against final emitted XML before identity allocation. */
   readonly preservedXmlResources?: unknown;
+  /** Verified original semantic digests indexed by the generated content-control identity. */
+  readonly importedRoundTripFingerprints?: Readonly<Record<string, string>> | undefined;
   /** Semantic resources awaiting concrete package paths. */
   readonly resources: readonly DocxResourcePlan[];
   /** Semantic relationships awaiting part-local ids. */

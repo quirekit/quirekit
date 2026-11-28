@@ -8,6 +8,7 @@ export interface MindEditorProps {
   /** Explicit host-owned local draft identity; omitted disables storage and page listeners. */ readonly recovery?: MindEditorRecoveryOptions | undefined;
   /** Initial immutable document; replace its identity to open another document. */ readonly document: MindMapDocument;
   /** Host-controlled document title beside the product name; defaults to the live main-root text. */ readonly title?: string | undefined;
+  /** Whether to show the product and title header; embedding hosts that show their own title pass false. Defaults to true. */ readonly header?: boolean | undefined;
   /** Whether authoring commands are unavailable. */ readonly readOnly?: boolean | undefined;
   /** Theme shared by controls, nodes and the viewport. */ readonly theme?: QuireKitTheme | undefined;
 }

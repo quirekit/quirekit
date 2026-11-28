@@ -16,11 +16,13 @@ export function createQuirePaginationGeometryKey(
     `body-variants:${serializeQuirePaginationBodyRectVariants(
       options.pageGeometry.bodyRectVariants
     )}`,
+    ...(options.pageGeometry.marginRectVariants ? [`margins:${serializeQuirePaginationBodyRectVariants(options.pageGeometry.marginRectVariants)}`] : []),
     `gap:${options.pageGeometry.pageGap}`,
     `columns:${serializeQuirePaginationColumns(options.pageGeometry.columns)}`,
     `first-top:${options.pageGeometry.firstPageBodyTop ?? ""}`,
     `first-bottom:${options.pageGeometry.firstPageBodyBottom ?? ""}`,
     `balance:${options.pageGeometry.balanceLastPageColumns === true ? 1 : 0}`,
+    `borders:${JSON.stringify(options.pageGeometry.borders ?? null)}`,
     `widows:${options.widows ?? ""}`,
     `orphans:${options.orphans ?? ""}`,
     `clips:${serializeQuirePaginationClipRects(options.projectionClipRects)}`

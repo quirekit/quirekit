@@ -15,6 +15,38 @@ interface TestUpdateRequest extends MountedViewScheduledUpdateRequest<TestUpdate
 }
 
 describe("mounted scheduled-update lifecycle", () => {
+  it("drops requests and flushes while suspended, then renders the resume request once", () => {
+    const frame = createFrameHarness();
+    const execute = vi.fn();
+    const completeDeferredPostUpdate = vi.fn();
+    const lifecycle = createMountedViewScheduledUpdateLifecycle<TestUpdateRequest>({
+      readFocused: () => true,
+      invalidatesLayout: () => true,
+      execute,
+      completeDeferredPostUpdate,
+      requestFrame: frame.request,
+      cancelFrame: frame.cancel
+    });
+    lifecycle.suspend();
+    lifecycle.request({ label: "selection", reason: "selection" });
+    lifecycle.request({ label: "typing", reason: "transaction" });
+    expect(lifecycle.flush()).toBe(false);
+    expect(lifecycle.getCounters()).toMatchObject({ scheduledFrames: 0, pendingFrame: false });
+    expect(execute).not.toHaveBeenCalled();
+
+    expect(lifecycle.resume({ label: "first", reason: "initial" })).toBe(true);
+    expect(execute).toHaveBeenCalledOnce();
+    expect(execute.mock.calls[0]![0]).toMatchObject({ label: "first", reason: "initial", scheduleMode: "sync" });
+    expect(completeDeferredPostUpdate).toHaveBeenCalledOnce();
+    expect(lifecycle.resume({ label: "again", reason: "initial" })).toBe(false);
+    expect(execute).toHaveBeenCalledOnce();
+
+    lifecycle.suspend();
+    lifecycle.destroy();
+    lifecycle.resume({ label: "destroyed", reason: "initial" });
+    expect(execute).toHaveBeenCalledOnce();
+  });
+
   it.each([false, true])("coalesces image pixels without a layout epoch when focused=%s", (focused) => {
     const frame = createFrameHarness();
     const execute = vi.fn();

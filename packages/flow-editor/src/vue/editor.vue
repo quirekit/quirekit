@@ -41,11 +41,11 @@ import { v4 as uuidv4 } from "uuid";
 
 const { t, locale, failure } = useFlowMessages();
 
-const props = defineProps<FlowEditorProps>();
+const props = withDefaults(defineProps<FlowEditorProps>(), { header: true });
 const emit = defineEmits<FlowEditorEmits>();
 const fallbackTheme = createTheme(), theme = computed(() => props.theme ?? fallbackTheme);
 const container = ref<HTMLElement>();
-const { editor, state, loading, dirty, error, report, contextPoint, contentVersion, imageEditId } = useFlowEditorSession(props, container, theme,
+const { editor, state, loading, error, report, contextPoint, contentVersion, imageEditId } = useFlowEditorSession(props, container, theme,
   value => emit("ready", value), value => emit("change", value), value => emit("error", value));
 const { open: playbackOpen, visible: playbackVisible, state: runState, trace: playbackTrace, edit: editPlayback, snapshot: snapshotPlayback, play: playPlayback, close: closePlayback } = useFlowPlaybackSession(editor, props, report, value => emit("playback", value));
 const { request: exportRequest, open: openExport } = useFlowExportDialog(editor, contentVersion);
@@ -89,9 +89,9 @@ function applyTemplate(id: FlowchartTemplateId): void {
   } catch (reason) { report(reason); }
 }
 const available = computed(() => !!editor.value && !loading.value && !busy.value);
-const objectOpen = ref(false), objectTab = ref("geometry");
+const objectOpen = ref(false), objectTab = ref("shape");
 /** @param event - Controlled popup state from the shared Toolbar. */
-function toolbarOpen(event: QuireKitToolbarOpenChangeEvent): void { if (event.item.value === "object") { objectOpen.value = event.expanded; if (!event.expanded) objectTab.value = "geometry"; } }
+function toolbarOpen(event: QuireKitToolbarOpenChangeEvent): void { if (event.item.value === "object") { objectOpen.value = event.expanded; if (!event.expanded) objectTab.value = "shape"; } }
 const formatRenderers = { object: ObjectPanel, color: ColorControl, style: StyleMenu, typography: TextPanel, alignment: AlignmentPanel };
 const formatContext = computed(() => ({ editor: editor.value, state, contentVersion: contentVersion.value }));
 const items = computed(() => localizeFlowEntries(flowEditorToolbar(state, available.value), locale.value).map(item => item.value === "object" ? { ...item, expanded: objectOpen.value, meta: objectTab.value } : item));
@@ -103,7 +103,6 @@ watch(() => state.presenting, value => {
 });
 watch(editor, () => { searchOpen.value = false; overviewOpen.value = false; });
 const viewItems = computed(() => localizeFlowEntries(flowViewportToolbar(state, available.value), locale.value).map(item => item.value === "view-search" ? { ...item, pressed: searchOpen.value } : item.value === "view-overview" ? { ...item, pressed: overviewOpen.value } : item));
-const status = computed(() => loading.value ? "正在打开…" : state.composing ? "正在输入…" : state.presenting ? "演示模式" : state.readOnly ? "只读" : dirty.value ? "已修改" : "就绪");
 const background = computed(() => {
   const step = 24 * state.scale * 2 ** Math.ceil(Math.log2(1 / state.scale));
   return { backgroundSize: `${step}px ${step}px`, backgroundPosition: `${state.x}px ${state.y}px` };
@@ -114,7 +113,8 @@ function current() { if (!editor.value) throw new Error("流程图尚未就绪")
 function guardNativeEscape(event: KeyboardEvent): void { if (event.isComposing || event.keyCode === 229) event.preventDefault(); }
 /** @param shape - Chosen palette entry. */
 function add(shape: FlowchartShape): void {
-  try { current().addNode(shape); error.value = ""; current().focus(); } catch (reason) { report(reason); }
+  // The new shape opens its caption at once, so typing names it instead of keeping the placeholder.
+  try { current().addNode(shape); error.value = ""; current().focus(); current().execute("edit-text"); } catch (reason) { report(reason); }
 }
 /** @param shape - Palette source. @param event - Pointer press passed to the shared graph owner. */
 function drag(shape: FlowchartShape, event: PointerEvent): void {
@@ -194,13 +194,12 @@ defineExpose(handle);
   <QuireThemeProvider :theme="theme">
     <QuireIconProvider :registry="quireIconRegistry">
       <section class="qk-flow-editor" :lang="locale" :aria-label="title ?? t('流程图')" :aria-busy="loading">
-        <header class="qk-flow-editor__header">
+        <header v-if="header !== false" class="qk-flow-editor__header">
           <div class="qk-flow-editor__identity"><QuireIcon name="workflow" :size="20" /><h1>{{ title ?? t('流程图') }}</h1></div>
-          <div class="qk-flow-editor__actions"><span class="qk-flow-editor__status" role="status">{{ t(status) }}</span><slot name="actions" /></div>
+          <div class="qk-flow-editor__actions"><slot name="actions" /></div>
         </header>
         <div v-if="mode !== 'presentation' && !(state.presenting && playbackTrace.presentation === 'motion')" class="qk-flow-editor__toolbar">
           <QuireToolbar :label="t('流程图工具栏')" :items="items" :renderers="formatRenderers" :context="formatContext" variant="elevated" align="start" preserve-focus overflow="scroll" class="qk-flow-editor__format-toolbar" @execute="execute" @open-change="toolbarOpen" />
-          <ShortcutsHelp :disabled="state.composing" />
         </div>
         <div class="qk-flow-editor__workspace">
           <FlowPalette v-if="!playbackVisible && mode !== 'presentation'" :disabled="!available || state.readOnly || state.composing || state.presenting" @insert="add" @drag="drag" />
@@ -214,8 +213,11 @@ defineExpose(handle);
           <PlaybackPanel v-if="playbackVisible && editor" :editor="editor" :state="runState" :trace="playbackTrace" :editor-state="state" :presentation-only="mode === 'presentation'" @close="closePlayback" @start="playPlayback()" @edit="editPlayback" @snapshot="snapshotPlayback" @error="report" />
         </div>
         <footer class="qk-flow-editor__footer">
-          <span class="qk-flow-editor__hint" role="status">{{ t(state.presenting ? "空格播放 / 暂停 · → 下一步 · ← 上一步 · Escape 退出演示" : state.paintingFormat ? "格式刷：点击同类型目标应用格式 · Escape 取消" : "空白拖动框选 · 中键 / 滚轮平移 · 方向键微调（Shift ×10） · 右键更多操作") }}</span>
-          <QuireToolbar :label="t('画布视图')" :items="viewItems" preserve-focus align="start" @execute="execute" />
+          <span class="qk-flow-editor__hint" role="status">{{ state.presenting ? t("空格播放 / 暂停 · → 下一步 · ← 上一步 · Escape 退出演示") : state.paintingFormat ? t("格式刷：点击同类型目标应用格式 · Escape 取消") : "" }}</span>
+          <div class="qk-flow-editor__view">
+            <QuireToolbar :label="t('画布视图')" :items="viewItems" preserve-focus align="start" @execute="execute" />
+            <ShortcutsHelp v-if="mode !== 'presentation'" :disabled="state.composing" />
+          </div>
         </footer>
       </section>
       <ContextMenu v-if="contextPoint && editor" :key="`${contextPoint.x}:${contextPoint.y}`" :point="contextPoint" :editor="editor" :state="state" @close="contextPoint = undefined" @execute="execute({ value: $event })" />

@@ -3,8 +3,8 @@
 English | [简体中文](./API.zh-CN.md)
 
 This document describes the public API exported from `@quirekit/renderer`.
-Import from the package root unless a later release explicitly documents stable
-subpath exports.
+Import painting and component APIs from the package root. Backend-independent text spacing
+is available through the public `@quirekit/renderer/text-spacing` subpath.
 
 ```ts
 import {
@@ -55,7 +55,21 @@ have no leader; each Tab retains one source position. Absence keeps ordinary lay
 or `undefined` when Canvas 2D is unavailable. Hosts own explicit fallback/error policy and font-loading
 invalidation. The reader uses no global document or mounted View. `measureText(text, font)` returns
 CSS-pixel width, available font-box ascent/descent and script-aware normal line height, never current-string
-ink height. Call `clear()` after font changes or at teardown; each cache defaults to 2048 entries.
+ink height. Call `clear()` after font changes or at teardown; the cache defaults to 32768 entries.
+
+`QuireBrowserTextMetricsCache<V>` is the generational cache that reader uses, keyed by font shorthand and text:
+`get(font, text)`, `set(font, text, value)`, `clear()`; its constructor takes the maximum entry count. Hosts with
+their own measurement, such as the SVG view, can reuse it.
+
+`readQuireNormalLineHeightSamples(text)` returns the sample glyphs, one per script, that measuring `text` probes
+for normal line height. Hosts that preload web fonts before layout add them to the characters they load, so
+layout starts no further font downloads.
+
+`resolveQuireSyntheticBold(font, { ownerDocument?, pixelRatio })` tells whether a bold shorthand's family lacks a
+bold face (bold keeps every advance and adds less ink than a designed bold). If so it returns the regular-weight
+shorthand and an outline `lineWidth`; otherwise `undefined`. `resolveQuireSyntheticBoldLineWidth(size)` gives
+Word's synthesized-bold outline (in CSS pixels, 0.16 plus 1/50 of the size). Canvas and SVG painting and SVG
+serialization synthesize bold with them.
 
 The optional `trailingSpacing` on text/glyph-run commands is layout-only advance included in `rect.width`,
 not authored tracking or glyph scaling. Native-text fitting subtracts it from occupied width; next-run origins,
@@ -186,7 +200,7 @@ mounted SVG runtime.
 | `serializeSvgDisplayListToSvg(options)` | Converts a display list to an SVG string. | `options.displayList` is required. Optional overlays and viewport values shape the generated groups and viewbox. |
 | `syncSvgDisplayListToSvg(options)` | Replaces a live SVG host with content, overlay, and DOM-overlay groups. | Use for mounted browser views. The host element is updated to match the current display list. |
 | `createSvgSvgDrawSurface(options)` | Creates a `QuireDrawSurface` that appends SVG elements. | Useful if a custom serializer wants to reuse the standard command dispatcher. |
-| `SvgSerializeOptions` | Display list plus optional overlays and viewport. | Passed to SVG serialization. |
+| `SvgSerializeOptions` | Display list plus optional overlays, viewport and `syntheticBold`. | Passed to SVG serialization. With `syntheticBold` (probe document and pixel ratio), bold text without a bold face is synthesized as Word does. |
 | `SvgSyncOptions` | SVG host plus display list, overlays, and viewport. | Passed to live DOM sync. |
 | `SvgDrawSurfaceOptions` | SVG parent plus optional `defs`. | Passed to SVG draw-surface creation. |
 
@@ -372,3 +386,29 @@ import {
 
 Avoid private source paths such as `@quirekit/renderer/src/svg/sync`. The root
 export is the public compatibility boundary.
+
+## Post-wrap text spacing
+
+```ts
+import { expandTextSlotAdvances } from "@quirekit/renderer/text-spacing";
+const advances = [10, 10, 10, 10];
+const changed = expandTextSlotAdvances(
+  ["甲", "乙", "丙", "丁"].map(text => ({ text })), advances, 100, "distribute"
+); // advances = [30, 30, 30, 10]
+```
+
+Graphemes and advances must correspond one-to-one. Pass a mutable layout copy of advances, never the shaping cache itself.
+The optional fifth argument `(left, right) => boolean` protects required ligature interiors and retains the caller's complete grapheme type.
+The returned readonly Map associates cluster indices with added advance for positioned painting spans. Callers decide indentation, wrapping, and line-ending policy first; all distances share one unscaled coordinate system.
+Supported opportunities are ordinary word spaces and CJK boundaries for justification, and safe non-cursive grapheme boundaries for distribution. Tab, RTL, and replacement rows retain natural advances.
+`canDistributeGrapheme` also gates single-grapheme centering. The allocator does not change authored letter spacing, glyph scale, or source offsets.
+
+## Unicode font slots
+
+Import `classifyTextFontSlot(character)` from `@quirekit/renderer/text-fonts` to obtain `latin`, `eastAsia` or `complexScript`. Ordinary spaces are Latin; full-width forms and CJK punctuation are East Asian. `isTextFontContinuation(character)` identifies combining marks, variation selectors and joiners that retain the preceding slot. Neither function loads fonts or replaces document-specific classification policy.
+
+Import `convertTextCaseUnits(units, mode)` from `@quirekit/renderer/text-case` to rewrite one text block for `sentence`, `lower`, `upper`, `capitalize`, `toggle`, `halfwidth` or `fullwidth`. Each unit carries one code point, an owner-defined position (-1 marks a word separator) and whether it is selected; word and sentence starts use the whole block as context and only selected units change. `mapTextWidth(character, mode)` maps one character between half-width and full-width forms.
+
+Import `resolveTextUnderlineGeometry(style, fontSize, minimumUnit)` from `@quirekit/renderer/text-decoration` to obtain an underline's `unit`, `width`, baseline `offset`, line count, `gap`, optional `dash` and optional `wave` for a standard Word token; `none` returns undefined and `words` uses single-line geometry. `resolveTextWaveCurves(fromX, toX, y, amplitude, step)` returns the alternating quadratic segments following a move to `(fromX, y)`.
+
+Import `formatTextCounter(format, value, options)` from `@quirekit/renderer/text-counters` to render one positive counter in a Word-compatible format such as `decimal`, `lowerLetter`, `upperRoman`, `chineseCounting` or `decimalEnclosedCircleChinese`; `options.language` selects language-aware text and `options.customFormat` supplies a custom expression.

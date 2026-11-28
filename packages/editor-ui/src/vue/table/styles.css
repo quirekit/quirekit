@@ -75,6 +75,27 @@
   width: var(--qk-editor-table-axis-size);
 }
 
+/* A column rail over the text above the table appears only while the pointer is on it or its handle. */
+.qk-editor-table__column-rail.is-yielding {
+  opacity: 0;
+  transition: opacity 100ms ease;
+}
+
+.qk-editor-table__column-rail.is-yielding:hover,
+.qk-editor-table__chrome:has(.qk-editor-table__column-bar:is(:hover, :focus-visible, :active)) .qk-editor-table__column-rail.is-yielding {
+  opacity: 1;
+}
+
+/* While transparent, the rail takes the pointer only along the table's top edge, so the text line it lies over stays
+   clickable; a column handle left from an earlier hover lets clicks through until the pointer is on the rail again. */
+.qk-editor-table__column-rail.is-yielding:not(:hover) {
+  clip-path: inset(40% 0 0 0);
+}
+
+.qk-editor-table__chrome:has(.qk-editor-table__column-rail.is-yielding:not(:hover)) .qk-editor-table__column-bar:not(:hover, :focus-visible, :active) {
+  pointer-events: none;
+}
+
 .qk-editor-table__column-bar {
   z-index: 1;
   height: var(--qk-editor-table-axis-size);
@@ -153,6 +174,7 @@
   outline: 0;
   opacity: 0;
   pointer-events: auto;
+  cursor: pointer;
   scale: .86;
   transition:
     opacity 100ms ease,

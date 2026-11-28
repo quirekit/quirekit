@@ -1,8 +1,5 @@
 import { requireOFDPackageXmlEntry } from "./entries";
-import {
-  requireOFDPackageLocation,
-  requireOFDPackageResourceLocation
-} from "./locations";
+import { requireOFDPackageLocation, requireOFDPackageResourceLocation } from "./locations";
 import type { OFDPackageVerificationIssue } from "./types";
 import {
   getOFDPackageXmlAttribute,
@@ -31,13 +28,22 @@ export function collectOFDFontReferences(
 ): void {
   const entry = requireOFDPackageXmlEntry(path, xmlEntries, issues);
   const resource = entry && requireOFDPackageXmlRoot(entry, "Res", issues);
-  if (!entry || !resource) return;
+
+  if (!entry || !resource) {
+    return;
+  }
+
   const baseLocation = getOFDPackageXmlAttribute(resource, "BaseLoc");
   const fonts = getOFDPackageXmlChild(resource, "Fonts");
+
   for (const font of fonts ? getOFDPackageXmlChildren(fonts, "Font") : []) {
     const id = getOFDPackageXmlAttribute(font, "ID");
-    if (id) fontIds.add(id);
+    if (id) {
+      fontIds.add(id);
+    }
+
     const location = getOFDPackageXmlText(font.FontFile);
+
     if (location) {
       requireOFDPackageResourceLocation(
         entry.path,
@@ -71,13 +77,22 @@ export function collectOFDImageReferences(
 ): void {
   const entry = requireOFDPackageXmlEntry(path, xmlEntries, issues);
   const resource = entry && requireOFDPackageXmlRoot(entry, "Res", issues);
-  if (!entry || !resource) return;
+
+  if (!entry || !resource) {
+    return;
+  }
+
   const baseLocation = getOFDPackageXmlAttribute(resource, "BaseLoc");
   const media = getOFDPackageXmlChild(resource, "MultiMedias");
+
   for (const item of media ? getOFDPackageXmlChildren(media, "MultiMedia") : []) {
     const id = getOFDPackageXmlAttribute(item, "ID");
-    if (id) imageIds.add(id);
+    if (id) {
+      imageIds.add(id);
+    }
+
     const location = getOFDPackageXmlText(item.MediaFile);
+
     if (location) {
       requireOFDPackageResourceLocation(
         entry.path,
@@ -89,12 +104,16 @@ export function collectOFDImageReferences(
       );
     }
   }
+
   const composites = getOFDPackageXmlChild(resource, "CompositeGraphicUnits");
+
   for (const composite of composites
     ? getOFDPackageXmlChildren(composites, "CompositeGraphicUnit")
     : []) {
     const id = getOFDPackageXmlAttribute(composite, "ID");
-    if (id) compositeIds.add(id);
+    if (id) {
+      compositeIds.add(id);
+    }
   }
 }
 
@@ -114,7 +133,10 @@ export function verifyOFDAttachmentReferences(
 ): void {
   const entry = requireOFDPackageXmlEntry(path, xmlEntries, issues);
   const root = entry && requireOFDPackageXmlRoot(entry, "Attachments", issues);
-  if (!entry || !root) return;
+
+  if (!entry || !root) {
+    return;
+  }
   for (const attachment of getOFDPackageXmlChildren(root, "Attachment")) {
     const location = getOFDPackageXmlText(attachment.FileLoc);
     if (!location) {

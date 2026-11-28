@@ -1,4 +1,5 @@
 import type { QuireSubLayoutQueryProducts } from "../../../layout";
+import { toQuireDocumentRect } from "@quirekit/layout/writing-mode";
 import { readQuireSubLayoutCaretTextRectangle } from "../text-geometry";
 import type { QuireLayoutNode } from "../../../layout";
 import type {
@@ -7,6 +8,7 @@ import type {
 } from "../../types";
 import type { QuireSubLayoutCaretStop } from "../types";
 import { iterateQuireSubLayoutQueryProductSets } from "../product-sets";
+import { mayQuireSubLayoutQueryProductsReach } from "../../../layout/engine/sub-layout";
 import { selectQuireSubLayoutCaretStop } from "./context";
 
 /**
@@ -29,6 +31,8 @@ export function buildQuireSubLayoutCaretGeometry(
   const stops: QuireSubLayoutCaretStop[] = [];
   const owners = new Map<QuireSubLayoutCaretStop, QuireSubLayoutQueryProducts>();
   for (const products of iterateQuireSubLayoutQueryProductSets(nodes)) {
+    // Skipping cells that cannot hold the position keeps their caret products unbuilt.
+    if (!mayQuireSubLayoutQueryProductsReach(products, position)) continue;
     for (const candidate of products.caretStops) {
       if (candidate.position.pos !== position) continue;
       stops.push(candidate);
@@ -40,10 +44,8 @@ export function buildQuireSubLayoutCaretGeometry(
   return stop
     ? {
         position: stop.position,
-        rect: {
-          ...clipCaretToAcceptedLine(owners.get(stop)!, stop),
-          width: caretWidth
-        },
+        rect: toQuireDocumentRect(stop, { ...clipCaretToAcceptedLine(owners.get(stop)!, stop), width: caretWidth }),
+        ...(stop.textColor === undefined ? {} : { textColor: stop.textColor }),
         ...(stop.queryOwner === undefined
           ? {}
           : { queryOwner: stop.queryOwner })

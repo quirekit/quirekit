@@ -1,5 +1,42 @@
 import { resolveQuireTableCellInsets } from "../metrics";
 import type { QuireTableSourceCell, QuireTableCellGeometry, QuireTableLayoutInput } from "../types";
+import { resolveQuireWritingModeFrame } from "../../writing-mode/frame";
+import type { QuireVerticalWritingMode } from "../../writing-mode/types";
+
+/** Fractional line widths leave float residue; content within this many CSS pixels still fits. */
+const verticalOverflowTolerance = 0.001;
+
+/**
+ * Lays out a vertical cell's content in its logical frame once row heights are final.
+ *
+ * The line length is the physical content height and the column extent the
+ * physical content width; vertical alignment then works along the column
+ * extent exactly as it does along a horizontal cell's height.
+ *
+ * @param input - Table layout input carrying the content measurer.
+ * @param cell - Vertical source cell.
+ * @param contentRect - Final physical content rectangle.
+ * @param writingMode - Vertical writing mode of the cell.
+ * @returns Logical content layout rectangle, overflow flag and writing mode.
+ */
+export function layoutVerticalCellContent(
+  input: QuireTableLayoutInput,
+  cell: QuireTableSourceCell,
+  contentRect: QuireTableCellGeometry["contentRect"],
+  writingMode: QuireVerticalWritingMode
+): {
+  readonly contentLayoutRect: NonNullable<QuireTableCellGeometry["contentLayoutRect"]>;
+  readonly clipsOverflow: boolean;
+  readonly writingMode: QuireVerticalWritingMode;
+} {
+  const logical = resolveQuireWritingModeFrame(contentRect, writingMode).logical;
+  const measured = input.measureContent(cell, logical);
+  return {
+    contentLayoutRect: alignCellContentRect(cell, logical, measured.height) ?? logical,
+    clipsOverflow: measured.height > logical.height + verticalOverflowTolerance,
+    writingMode
+  };
+}
 
 /**
  * Resolves the content origin for normalized vertical alignment.

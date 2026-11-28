@@ -13,6 +13,8 @@ import type {
 import { appendCanvasTextblockInput, readCanvasTextblockInput } from "./textblock-input";
 import { relocateQuireTextblockInput } from "./relocation/input";
 import { rebaseCanvasBlockFragments } from "./fragment-rebase";
+import { createQuireContainerInputStore, type QuireContainerInputStore } from "./sequence";
+import { hasQuireBlockInputChildren, someQuireUnstableChildInput } from "../../spans";
 import type { QuireTextblockTailLineCheckpoints } from "./checkpoints";
 
 /**
@@ -60,6 +62,12 @@ export interface CanvasBlockShapeCacheCounters {
   readonly topLevelInputMisses: number;
   /** Number of top-level inputs stored for the next collection pass. */
   readonly topLevelInputStores: number;
+  /** Number of child inputs taken from unchanged container spans without a per-child lookup. */
+  readonly containerSpanInputs?: number | undefined;
+  /** Number of spanned child inputs placed at a moved position on demand. */
+  readonly containerInputsPlaced?: number | undefined;
+  /** Number of complete child-input arrays built from container spans. */
+  readonly containerInputArrays?: number | undefined;
   /** Number of long textblock local-shape cache hits. */
   readonly localShapeHits: number;
   /** Number of long textblock local-shape cache misses. */
@@ -179,6 +187,9 @@ export class CanvasBlockShapeCache {
   /** Previous top-level block input list used for exact prefix reuse. */
   private topLevelInputStore: CanvasTopLevelBlockInputListCacheEntry | undefined;
 
+  /** Child inputs of wide nested containers kept for prefix reuse. */
+  readonly containerInputs: QuireContainerInputStore = createQuireContainerInputStore();
+
   /** Maximum retained local-shape entries before dropping the oldest candidate. */
   private readonly maxTextblockTailEntries = 128;
 
@@ -280,6 +291,7 @@ export class CanvasBlockShapeCache {
       this.textblockTailStore = new Map();
       this.textblockTailCandidateCounts = new Map();
       this.topLevelInputStore = undefined;
+      this.containerInputs.clear();
       this.measurer = config.measurer;
       this.signature = signature;
       this.resetCounters();
@@ -746,6 +758,9 @@ export class CanvasBlockShapeCache {
       topLevelInputShiftHits: this.topLevelInputShiftHits,
       topLevelInputMisses: this.topLevelInputMisses,
       topLevelInputStores: this.topLevelInputStores,
+      containerSpanInputs: this.containerInputs.work.reused,
+      containerInputsPlaced: this.containerInputs.work.placed,
+      containerInputArrays: this.containerInputs.work.arrays,
       localShapeHits: this.localShapeHits,
       localShapeMisses: this.localShapeMisses,
       localShapeStores: this.localShapeStores,
@@ -773,6 +788,7 @@ export class CanvasBlockShapeCache {
     this.textblockTailStore = new Map();
     this.textblockTailCandidateCounts = new Map();
     this.topLevelInputStore = undefined;
+    this.containerInputs.clear();
     this.measurer = undefined;
     this.signature = undefined;
     this.resetCounters();
@@ -885,7 +901,7 @@ function isShiftableCanvasTopLevelBlockInput(
   input: QuireBlockLayoutInput
 ): boolean {
   return (
-    input.children === undefined &&
+    !hasQuireBlockInputChildren(input) &&
     input.layoutProvider === undefined &&
     (Object.prototype.hasOwnProperty.call(input, "textFragments") ||
       input.estimated === true)
@@ -905,9 +921,10 @@ function isShiftableCanvasTopLevelBlockInput(
 function hasSnapshotBoundLayoutProduct(
   input: QuireBlockLayoutInput
 ): boolean {
+  // Stable leaves of a spanned container hold neither, so they are not read.
   return hasSnapshotBoundInlineSourceCapability(input)
     || input.layoutProvider !== undefined
-    || (input.children?.some(hasSnapshotBoundLayoutProduct) ?? false);
+    || someQuireUnstableChildInput(input, hasSnapshotBoundLayoutProduct);
 }
 
 /**

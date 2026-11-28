@@ -160,6 +160,8 @@ describe("driveQuireMeasuredContainerPages", () => {
       convergenceHits: 0,
       convergenceMisses: 0,
       suffixPagesReused: 0,
+      convergenceAttempts: 0,
+      suffixPagesChecked: 0,
       pagesRecomputed: 1,
       stores: 1
     });
@@ -434,6 +436,8 @@ describe("driveQuireMeasuredContainerPages", () => {
       convergenceHits: 0,
       convergenceMisses: 0,
       suffixPagesReused: 0,
+      convergenceAttempts: 0,
+      suffixPagesChecked: 0,
       pagesRecomputed: 3,
       stores: 1
     });
@@ -444,7 +448,8 @@ describe("driveQuireMeasuredContainerPages", () => {
       pageGeometry,
       paginationCheckpointStore: cache,
       paginationGeometryKey: "fixture",
-      dirtyRange: { from: 5, to: 6 }
+      // The last item changed. The page before it read only the item ahead of the change.
+      dirtyRange: { from: 6, to: 7 }
     });
 
     expect(second.fragments.map((page) => page.range)).toEqual(
@@ -458,6 +463,8 @@ describe("driveQuireMeasuredContainerPages", () => {
       convergenceHits: 0,
       convergenceMisses: 1,
       suffixPagesReused: 0,
+      convergenceAttempts: 0,
+      suffixPagesChecked: 0,
       pagesRecomputed: 4,
       stores: 2
     });
@@ -498,7 +505,8 @@ describe("driveQuireMeasuredContainerPages", () => {
       pageGeometry,
       paginationCheckpointStore: store,
       paginationGeometryKey: "fixture",
-      dirtyRange: { from: 3, to: 4 }
+      // The second item of the middle page changed: the page ahead keeps, the page behind converges.
+      dirtyRange: { from: 4, to: 5 }
     });
     expect(second.fragments).toEqual(first.fragments);
     expect(sourceFragmentReads).toBe(2);
@@ -509,6 +517,8 @@ describe("driveQuireMeasuredContainerPages", () => {
       convergenceHits: 1,
       convergenceMisses: 0,
       suffixPagesReused: 1,
+      convergenceAttempts: 1,
+      suffixPagesChecked: 1,
       pagesRecomputed: 4,
       stores: 2
     });
@@ -558,10 +568,11 @@ describe("driveQuireMeasuredContainerPages", () => {
       { from: 6, to: 8 }
     ]);
     expect(second.fragments).toEqual(full.fragments);
+    // The first page read the moved item to decide its break, so it is paginated again.
     expect(store.snapshot()).toMatchObject({
-      prefixPagesReused: 1,
+      prefixPagesReused: 0,
       convergenceHits: 1,
-      suffixPagesReused: 1
+      suffixPagesReused: 2
     });
   });
 
@@ -611,8 +622,9 @@ describe("driveQuireMeasuredContainerPages", () => {
 
     expect(result.fragments.map((page) => page.rect.height)).toEqual([20, 25, 20]);
     expect(result.fragments).toEqual(full.fragments);
+    // The first page read the grown row to decide its break, so it is paginated again.
     expect(store.snapshot()).toMatchObject({
-      prefixPagesReused: 1,
+      prefixPagesReused: 0,
       convergenceHits: 1,
       suffixPagesReused: 1
     });
@@ -671,7 +683,7 @@ describe("driveQuireMeasuredContainerPages", () => {
     ]);
     expect(result.fragments).toEqual(full.fragments);
     expect(store.snapshot()).toMatchObject({
-      prefixPagesReused: 1,
+      prefixPagesReused: 0,
       convergenceHits: 0,
       convergenceMisses: 1,
       suffixPagesReused: 0
@@ -683,7 +695,8 @@ describe("driveQuireMeasuredContainerPages", () => {
     const base = container([[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]]);
     const grouped: QuireMeasuredContainer = {
       ...base,
-      items: base.items.map((item) => ({ ...item, group: "paragraph" }))
+      // The edited paragraph ends with the second page; the paragraph behind it can converge.
+      items: base.items.map((item, index) => ({ ...item, group: index < 4 ? "edited" : "following" }))
     };
     const first = driveQuireMeasuredContainerPages({
       container: grouped,

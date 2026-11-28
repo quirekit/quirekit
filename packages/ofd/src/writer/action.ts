@@ -3,6 +3,7 @@ import type { OFDDestination } from "../document/types";
 import type { OFDAction } from "../action";
 import type { OFDAssignedDocument } from "./types";
 import { formatOFDNumber } from "./format";
+import { compileOFDActionRegion } from "../action/region/write";
 
 /** Standard action event selected by the owning OFD structure. */
 export type OFDActionEvent = "DO" | "PO" | "CLICK";
@@ -20,12 +21,19 @@ export function compileOFDActions(
   actions: readonly OFDAction[],
   event: OFDActionEvent
 ): OFDXmlElement | undefined {
-  if (actions.length === 0) return undefined;
-  return ofdXmlElement("ofd:Actions", {}, actions.map((action) =>
-    ofdXmlElement("ofd:Action", { Event: event }, [
-      compileOFDAction(document, action)
-    ])
-  ));
+  if (actions.length === 0) {
+    return undefined;
+  }
+  return ofdXmlElement(
+    "ofd:Actions",
+    {},
+    actions.map(action =>
+      ofdXmlElement("ofd:Action", { Event: event }, [
+        ...(action.region ? [compileOFDActionRegion(action.region)] : []),
+        compileOFDAction(document, action)
+      ])
+    )
+  );
 }
 
 /**
@@ -35,18 +43,21 @@ export function compileOFDActions(
  * @param action - Typed action target.
  * @returns Typed standard action XML element.
  */
-function compileOFDAction(
-  document: OFDAssignedDocument,
-  action: OFDAction
-): OFDXmlElement {
+function compileOFDAction(document: OFDAssignedDocument, action: OFDAction): OFDXmlElement {
   if (action.type === "goto") {
     return ofdXmlElement("ofd:Goto", {}, [
       compileOFDActionDestination(document, action.destination)
     ]);
   }
   if (action.type === "goto-bookmark") {
+    // Some readers refuse a jump that only names a bookmark, so a declared bookmark's destination is written instead.
+    const bookmark = document.source.bookmarks.find(
+      candidate => candidate.name === action.bookmark
+    );
     return ofdXmlElement("ofd:Goto", {}, [
-      ofdXmlElement("ofd:Bookmark", { Name: action.bookmark })
+      bookmark
+        ? compileOFDActionDestination(document, bookmark.destination)
+        : ofdXmlElement("ofd:Bookmark", { Name: action.bookmark })
     ]);
   }
   if (action.type === "uri") {
@@ -55,10 +66,12 @@ function compileOFDAction(
       Base: action.base
     });
   }
-  const attachment = document.attachments.find((candidate) =>
-    candidate.source === action.attachment
-  );
-  if (!attachment) throw new TypeError("Action references an unknown OFD attachment.");
+
+  const attachment = document.attachments.find(candidate => candidate.source === action.attachment);
+
+  if (!attachment) {
+    throw new TypeError("Action references an unknown OFD attachment.");
+  }
   return ofdXmlElement("ofd:GotoA", {
     AttachID: attachment.id,
     NewWindow: action.newWindow
@@ -76,31 +89,30 @@ export function compileOFDActionDestination(
   document: OFDAssignedDocument,
   destination: OFDDestination
 ): OFDXmlElement {
-  const page = document.pages.find((candidate) =>
-    candidate.source.pageIdentity === destination.page.pageIdentity
+  const page = document.pages.find(
+    candidate => candidate.source.pageIdentity === destination.page.pageIdentity
   );
-  if (!page) throw new TypeError("Destination page is not owned by the document.");
+  if (!page) {
+    throw new TypeError("Destination page is not owned by the document.");
+  }
+  // CT_Dest carries its view coordinates as attributes.
   return ofdXmlElement("ofd:Dest", {
     Type: destination.type ?? "XYZ",
-    PageID: page.id
-  }, [
-    ...optionalValue("ofd:Left", destination.left),
-    ...optionalValue("ofd:Right", destination.right),
-    ...optionalValue("ofd:Top", destination.top),
-    ...optionalValue("ofd:Bottom", destination.bottom),
-    ...optionalValue("ofd:Zoom", destination.zoom)
-  ]);
+    PageID: page.id,
+    Left: optionalValue(destination.left),
+    Top: optionalValue(destination.top),
+    Right: optionalValue(destination.right),
+    Bottom: optionalValue(destination.bottom),
+    Zoom: optionalValue(destination.zoom)
+  });
 }
 
 /**
- * Produces an optional single-text destination coordinate element.
+ * Formats an optional destination coordinate.
  *
- * @param name - Qualified element name.
  * @param value - Optional numeric value.
- * @returns Empty or singleton destination coordinate collection.
+ * @returns Attribute text, or undefined to omit the attribute.
  */
-function optionalValue(name: string, value: number | undefined): OFDXmlElement[] {
-  return value === undefined
-    ? []
-    : [ofdXmlElement(name, {}, [formatOFDNumber(value)])];
+function optionalValue(value: number | undefined): string | undefined {
+  return value === undefined ? undefined : formatOFDNumber(value);
 }

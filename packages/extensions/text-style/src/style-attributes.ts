@@ -1,4 +1,5 @@
 import { isTextScale, readTextScale } from "./text-scale/value";
+import { isTextPosition, readTextPosition } from "./text-position/value";
 /** Word-compatible emphasis-mark value space. */
 export type TextStyleEmphasisMark =
   | "none"
@@ -31,6 +32,8 @@ export interface TextStyleAttributes extends Record<string, unknown> {
   readonly letterSpacing?: string | null | undefined;
   /** Width-only scale in integer percent (1–600); null resumes inheritance. */
   readonly textScale?: number | null | undefined;
+  /** Raise (positive) or lowering (negative) in points; null resumes inheritance. */
+  readonly position?: number | null | undefined;
   /** Explicit ordinary bold override; canonical authoring stores false only. */
   readonly bold?: boolean | null | undefined;
   /** Explicit ordinary italic override; canonical authoring stores false only. */
@@ -147,6 +150,8 @@ export function parseTextStyleAttributes(element: HTMLElement): TextStyleAttribu
     characterGrid: parseBooleanDataAttribute(element.getAttribute("data-qk-character-grid")),
     textScale: isTextScale(Number(element.getAttribute("data-qk-text-scale")))
       ? Number(element.getAttribute("data-qk-text-scale")) : null,
+    position: element.hasAttribute("data-qk-text-position") && isTextPosition(Number(element.getAttribute("data-qk-text-position")))
+      ? Number(element.getAttribute("data-qk-text-position")) : null,
     bold: parseFalseDataAttribute(element.getAttribute("data-qk-direct-bold")),
     italic: parseFalseDataAttribute(element.getAttribute("data-qk-direct-italic")),
     allCaps: normalizeStyleValue(element.style.textTransform) === "uppercase"
@@ -205,6 +210,8 @@ export function renderTextStyleAttributes(
   const result: Record<string, unknown> = {};
   const textScale = readTextScale(attributes);
   if (textScale !== undefined) result["data-qk-text-scale"] = String(textScale);
+  const position = readTextPosition(attributes);
+  if (position !== undefined) result["data-qk-text-position"] = String(position);
 
   for (const [attributeName, styleName] of styleAttributeEntries) {
     const value = readStringAttribute(attributes, attributeName);
@@ -297,6 +304,7 @@ export function omitTextStyleSchemaAttributes(
   }
   delete result.rightToLeft;
   delete result.textScale;
+  delete result.position;
   for (const [attributeName] of booleanRunAttributeEntries) {
     delete result[attributeName];
   }

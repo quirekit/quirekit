@@ -1,14 +1,8 @@
 import type { QuireTextFragment } from "./types";
 
-/** Source metadata for a text fragment produced by shifting another fragment. */
-interface QuireTextFragmentSourceMetadata {
-  /** Fragment whose paint-equivalent local geometry produced the shifted fragment. */
-  readonly source: QuireTextFragment;
-}
-
-/** Non-enumerable source metadata keyed by shifted text-fragment identity. */
+/** Fragment whose paint-equivalent local geometry produced each shifted fragment. */
 const textFragmentSourceStore =
-  new WeakMap<QuireTextFragment, QuireTextFragmentSourceMetadata>();
+  new WeakMap<QuireTextFragment, QuireTextFragment>();
 
 /**
  * Attaches a retained source fragment to a shifted text fragment.
@@ -25,7 +19,7 @@ export function attachQuireTextFragmentSource(
     return;
   }
 
-  textFragmentSourceStore.set(fragment, { source });
+  textFragmentSourceStore.set(fragment, source);
 }
 
 /**
@@ -37,5 +31,5 @@ export function attachQuireTextFragmentSource(
 export function readQuireTextFragmentSource(
   fragment: QuireTextFragment
 ): QuireTextFragment | undefined {
-  return textFragmentSourceStore.get(fragment)?.source;
+  return textFragmentSourceStore.get(fragment);
 }

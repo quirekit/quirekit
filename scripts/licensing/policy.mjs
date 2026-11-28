@@ -35,6 +35,31 @@ export function packageLicense(policy, entry) {
 }
 
 /**
+ * Decides whether a workspace carries the first-party authorship metadata: library packages
+ * do when the policy names an author, except those that keep an upstream license of their own.
+ * @param {object} policy - Explicit license policy.
+ * @param {object} entry - Workspace package.
+ * @returns {boolean} Whether the manifest must name the first-party author.
+ */
+export function carriesAuthorship(policy, entry) {
+  return policy.authorship !== undefined && entry.directory.startsWith("packages/")
+    && !Object.keys(policy.preservedLicenses).some((path) => dirname(path) === entry.directory);
+}
+
+/**
+ * Renders the authorship lines exactly as manifests store them.
+ * @param {object} policy - Explicit license policy.
+ * @returns {{ author: string, contributors: string }} Manifest lines without indentation.
+ */
+export function authorshipLines(policy) {
+  const inline = (value) => JSON.stringify(value).replaceAll("{", "{ ").replaceAll("}", " }").replaceAll('":', '": ');
+  return {
+    author: `"author": ${inline(policy.authorship.author)},`,
+    contributors: `"contributors": ${inline(policy.authorship.contributors)},`
+  };
+}
+
+/**
  * Hashes an existing license so synchronization cannot overwrite upstream text.
  * @param {string} path - License path.
  * @returns {string} SHA-256 of the exact original bytes.
@@ -181,6 +206,11 @@ export function validateLicenses(root, policy, entries) {
     const label = entry.manifest.name;
     if (entry.manifest.license !== expected.metadata) {
       errors.push(`${label}: license must be ${expected.metadata}`);
+    }
+    if (carriesAuthorship(policy, entry)
+      && (JSON.stringify(entry.manifest.author) !== JSON.stringify(policy.authorship.author)
+        || JSON.stringify(entry.manifest.contributors) !== JSON.stringify(policy.authorship.contributors))) {
+      errors.push(`${label}: author and contributors must match the policy authorship`);
     }
     if (policy.tiers[expected.tier].requirePrivate && entry.manifest.private !== true) {
       errors.push(`${label}: ${expected.tier} packages must set "private": true`);

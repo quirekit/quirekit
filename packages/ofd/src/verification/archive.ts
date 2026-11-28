@@ -1,9 +1,6 @@
 import { unzipSync } from "fflate";
 import { isSafeOFDPackagePath } from "./path";
-import type {
-  OFDPackageVerificationIssue,
-  OFDPackageVerificationLimits
-} from "./types";
+import type { OFDPackageVerificationIssue, OFDPackageVerificationLimits } from "./types";
 
 /**
  * Unpacks one untrusted OFD archive after applying portable package limits.
@@ -18,25 +15,27 @@ export function unpackOFDPackage(
   limits: OFDPackageVerificationLimits | undefined,
   issues: OFDPackageVerificationIssue[]
 ): ReadonlyMap<string, Uint8Array> {
-  if (limits?.maxArchiveBytes !== undefined
-    && bytes.byteLength > limits.maxArchiveBytes) {
+  if (limits?.maxArchiveBytes !== undefined && bytes.byteLength > limits.maxArchiveBytes) {
     issues.push({
       code: "archive-limit-exceeded",
       message: `OFD archive exceeds the ${limits.maxArchiveBytes}-byte input limit.`
     });
     return new Map();
   }
+
   let unpacked: Record<string, Uint8Array>;
   let observedEntries = 0;
   let observedUnpackedBytes = 0;
   let entryLimitReported = false;
   let totalSizeLimitReported = false;
   const rejectedPaths = new Set<string>();
+
   try {
     unpacked = unzipSync(bytes, {
       filter(entry) {
         observedEntries += 1;
         observedUnpackedBytes += entry.originalSize;
+
         if (!isSafeOFDPackagePath(entry.name)) {
           issues.push({
             code: "archive-path-unsafe",
@@ -46,8 +45,7 @@ export function unpackOFDPackage(
           rejectedPaths.add(entry.name);
           return false;
         }
-        if (limits?.maxEntries !== undefined
-          && observedEntries > limits.maxEntries) {
+        if (limits?.maxEntries !== undefined && observedEntries > limits.maxEntries) {
           if (!entryLimitReported) {
             issues.push({
               code: "archive-limit-exceeded",
@@ -58,8 +56,7 @@ export function unpackOFDPackage(
           rejectedPaths.add(entry.name);
           return false;
         }
-        if (limits?.maxEntryBytes !== undefined
-          && entry.originalSize > limits.maxEntryBytes) {
+        if (limits?.maxEntryBytes !== undefined && entry.originalSize > limits.maxEntryBytes) {
           issues.push({
             code: "archive-limit-exceeded",
             message: `OFD archive entry "${entry.name}" exceeds the ${limits.maxEntryBytes}-byte limit.`,
@@ -68,8 +65,10 @@ export function unpackOFDPackage(
           rejectedPaths.add(entry.name);
           return false;
         }
-        if (limits?.maxTotalEntryBytes !== undefined
-          && observedUnpackedBytes > limits.maxTotalEntryBytes) {
+        if (
+          limits?.maxTotalEntryBytes !== undefined &&
+          observedUnpackedBytes > limits.maxTotalEntryBytes
+        ) {
           if (!totalSizeLimitReported) {
             issues.push({
               code: "archive-limit-exceeded",
@@ -90,10 +89,14 @@ export function unpackOFDPackage(
     });
     return new Map();
   }
+
   const paths = Object.keys(unpacked).sort(compareOFDPackagePaths);
   const entries = new Map<string, Uint8Array>();
+
   for (const path of paths) {
-    if (rejectedPaths.has(path)) continue;
+    if (rejectedPaths.has(path)) {
+      continue;
+    }
     if (!isSafeOFDPackagePath(path)) {
       issues.push({
         code: "archive-path-unsafe",
@@ -102,8 +105,13 @@ export function unpackOFDPackage(
       });
       continue;
     }
+
     const data = unpacked[path];
-    if (!data) continue;
+
+    if (!data) {
+      continue;
+    }
+
     entries.set(path, data);
   }
   return entries;

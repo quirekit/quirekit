@@ -27,11 +27,12 @@ const input = ref<QuireKitChatComposerInputInstance>();
 const fileDragging = ref(false);
 const footerId = `qk-composer-footer-${useId()}`;
 const minRows = computed(() => props.rows ?? (props.layout === 'inline' ? 1 : 2));
+const inputSubmitMode = computed(() => props.busy || props.submitDisabled ? 'button' : props.submitMode);
 const canSubmit = computed(() => !props.disabled && !props.readOnly && !props.busy && !props.submitDisabled
   && (props.modelValue.trim().length > 0 || props.hasContent));
 const context = computed<QuireKitChatComposerContext>(() => ({
   value: props.modelValue, label: label.value, busy: props.busy, disabled: props.disabled,
-  readOnly: props.readOnly, canSubmit: canSubmit.value, updateValue, submit, stop
+  readOnly: props.readOnly, submitMode: inputSubmitMode.value, canSubmit: canSubmit.value, updateValue, submit, stop
 }));
 
 /** Notify the controlled draft owner.
@@ -49,6 +50,17 @@ function submit(): void {
 /** Request cancellation while preserving the editable draft. */
 function stop(): void {
   if (props.busy && !props.disabled) emit('stop');
+}
+
+/** Cancel from the default draft field while leaving IME, menus and custom input adapters their own Escape.
+ * @param event - Native field key event.
+ */
+function onInputEscape(event: KeyboardEvent): void {
+  if (!props.busy || props.disabled || event.defaultPrevented || event.isComposing || event.keyCode === 229
+    || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  event.stopPropagation();
+  stop();
 }
 
 /** Forward default-input focus without querying a child component's DOM.
@@ -136,8 +148,8 @@ watch([() => props.disabled, () => props.readOnly, () => props.addTransferFiles]
         <div class="qk-chat-composer__input">
           <slot name="input" v-bind="context">
             <ComposerInput ref="input" :model-value="modelValue" :label="label" :placeholder="placeholder ?? text.composer.placeholder" :size="size" variant="embedded"
-              :aria-describedby="$slots.footer ? footerId : undefined" :submit-mode="submitMode" :disabled="disabled" :read-only="readOnly"
-              :rows="minRows" :max-rows="maxRows" @update:model-value="updateValue" @submit="submit" />
+              :aria-describedby="$slots.footer ? footerId : undefined" :submit-mode="inputSubmitMode" :disabled="disabled" :read-only="readOnly"
+              :rows="minRows" :max-rows="maxRows" @update:model-value="updateValue" @submit="submit" @keydown.esc="onInputEscape" />
           </slot>
         </div>
       </div>

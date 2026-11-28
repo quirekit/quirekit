@@ -9,6 +9,7 @@ import {
   type QuireJSONContent
 } from "@quirekit/core";
 import type { QuireLayoutSnapshot } from "@quirekit/view-engine";
+import { readQuireUnavailableImageCopy } from "@quirekit/view";
 import {
   applyClassicEditorLocale,
   applyClassicEditorTheme,
@@ -39,6 +40,8 @@ export interface MountClassicEditorResourcesOptions {
   readonly getInvisibleCharactersVisible?: (() => boolean) | undefined;
   /** Current instance preference, overriding backend defaults during remount. */
   readonly hiddenTextViewMode?: QuireHiddenTextViewMode | undefined;
+  /** Leaves the first layout to `view.releaseInitialRender()`. */
+  readonly deferInitialRender?: boolean | undefined;
   /** Stable Core update listener. */
   readonly onEditorUpdate: () => void;
   /** Stable selection listener that may share the same dispatch's document projection. */
@@ -84,6 +87,7 @@ export function mountClassicEditorResources(
       canvasRuntime: {
         ...options.resolved.canvasRuntime,
         hiddenTextViewMode: options.hiddenTextViewMode ?? options.resolved.canvasRuntime.hiddenTextViewMode,
+        deferInitialRender: options.deferInitialRender === true,
         surfaceConfig: {
           ...options.resolved.canvasRuntime.surfaceConfig,
           invisibleCharacters: {
@@ -99,11 +103,13 @@ export function mountClassicEditorResources(
           options.onLayout?.(event.renderResult.layoutSnapshot);
           options.resolved.canvasRuntime.onRender?.(event);
         },
-        mediaResolver: options.resolved.media.resolver
+        mediaResolver: options.resolved.media.resolver,
+        unavailableImageCopy: readQuireUnavailableImageCopy(options.resolved.locale)
       },
       svgRuntime: {
         ...options.resolved.svgRuntime,
         hiddenTextViewMode: options.hiddenTextViewMode ?? options.resolved.svgRuntime.hiddenTextViewMode,
+        deferInitialRender: options.deferInitialRender === true,
         surfaceConfig: {
           ...options.resolved.svgRuntime.surfaceConfig,
           invisibleCharacters: {
@@ -119,7 +125,8 @@ export function mountClassicEditorResources(
           options.onLayout?.(event.renderResult.layoutSnapshot);
           options.resolved.svgRuntime.onRender?.(event);
         },
-        mediaResolver: options.resolved.media.resolver
+        mediaResolver: options.resolved.media.resolver,
+        unavailableImageCopy: readQuireUnavailableImageCopy(options.resolved.locale)
       }
     });
     const editor = new Editor({

@@ -31,17 +31,9 @@ export function buildCaretGeometry(
   caretWidth: number,
   selectionContext?: QuireSelectionGeometryContext | undefined
 ): QuireCaretGeometry | null {
-  const contextualSubLayoutCaret = !hasSpecificSelectionGeometryContext(
-    selectionContext
-  )
+  const contextualSubLayoutCaret = !hasSpecificSelectionGeometryContext(selectionContext)
     ? null
-    : buildQuireSubLayoutCaretGeometry(
-        nodes,
-        position,
-        caretWidth,
-        1,
-        selectionContext
-      );
+    : buildQuireSubLayoutCaretGeometry(nodes, position, caretWidth, 1, selectionContext);
 
   if (contextualSubLayoutCaret) {
     return contextualSubLayoutCaret;
@@ -67,21 +59,16 @@ export function buildCaretGeometry(
     caretWidth
   });
 
-  if (anchor) {
+  if (anchor && node?.interactionRole !== "paint-only") {
     return clipQuireCaretToTableContent(nodePath, position, {
       position: anchor.position,
       rect: anchor.rect,
+      ...(anchor.textColor === undefined ? {} : { textColor: anchor.textColor }),
       ...(queryOwner === undefined ? {} : { queryOwner })
     });
   }
 
-  const subLayoutCaret = buildQuireSubLayoutCaretGeometry(
-    nodes,
-    position,
-    caretWidth,
-    1,
-    selectionContext
-  );
+  const subLayoutCaret = buildQuireSubLayoutCaretGeometry(nodes, position, caretWidth, 1, selectionContext);
 
   if (subLayoutCaret) {
     return subLayoutCaret;

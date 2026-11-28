@@ -40,7 +40,7 @@ function updateOpen(value: boolean | undefined): void {
             <span class="qk-chat-process__title" :title="title" dir="auto">{{ title }}</span>
             <span v-if="summary" class="qk-chat-process__preview" :title="summary" dir="auto">{{ summary }}</span>
             <QuireShimmer v-if="active" class="qk-chat-process__state" :text="status" :title="status" dir="auto" />
-            <span v-else-if="!settled" class="qk-chat-process__state" :title="status" dir="auto">{{ status }}</span>
+            <span v-else-if="!settled || status !== text.status[state]" class="qk-chat-process__state" :title="status" dir="auto">{{ status }}</span>
             <span v-else class="sr-only">{{ status }}</span>
             <span v-if="meta" class="qk-chat-process__meta" :title="meta" dir="auto">{{ meta }}</span>
           </span>

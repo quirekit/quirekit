@@ -18,6 +18,6 @@ export function actionState(state: QuireKitChatProcessState | QuireKitChatQuesti
   if (state === 'running') return 'streaming';
   if (state === 'succeeded' || state === 'approved' || state === 'rejected' || state === 'answered' || state === 'expired') return 'complete';
   if (state === 'failed') return 'error';
-  if (state === 'cancelled') return 'stopped';
+  if (state === 'cancelled' || state === 'interrupted') return 'stopped';
   return state;
 }

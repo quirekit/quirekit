@@ -65,6 +65,12 @@ async function testPaintResourceSerialization(): Promise<void> {
     commands: [{ type: "move", x: 0, y: 0 }],
     drawParam: derived
   });
+  page.drawPath({
+    boundary: { x: 30, y: 1, width: 5, height: 5 },
+    commands: [{ type: "move", x: 0, y: 0 }, { type: "line", x: 5, y: 5 }],
+    fillColor: { value: [1, 2, 3] },
+    strokeColor: { value: [4, 5, 6] }
+  });
   page.drawImage(image, {
     boundary: { x: 20, y: 1, width: 5, height: 5 },
     drawParam: base
@@ -73,6 +79,8 @@ async function testPaintResourceSerialization(): Promise<void> {
   const entries = unzipSync(await document.save({ verify: false }));
   const publicResXml = readEntry(entries, "Doc_0/PublicRes.xml");
   const pageXml = readEntry(entries, "Doc_0/Pages/Page_0/Content.xml");
+  // CT_Path orders StrokeColor before FillColor, while CT_DrawParam keeps FillColor first.
+  expect(pageXml).toMatch(/<ofd:StrokeColor Value="4 5 6"\/>\s*<ofd:FillColor Value="1 2 3"\/>\s*<ofd:AbbreviatedData>/u);
   const colorSpaceIds = collectAttributes(publicResXml, "ofd:ColorSpace", "ID");
   const drawParamIds = collectAttributes(publicResXml, "ofd:DrawParam", "ID");
 

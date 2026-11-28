@@ -64,6 +64,7 @@ import * as steps from "../components/steps";
 import * as timeline from "../components/timeline";
 import * as tag from "../components/tag";
 import * as toolbar from "../components/toolbar";
+import * as editBar from "../components/edit-bar";
 import * as splitter from "../components/splitter";
 import * as statistic from "../components/statistic";
 import * as progress from "../components/progress";
@@ -144,6 +145,7 @@ export const quireKitZhCN: QuireKitLocale = {
     timeline: timeline.zhCN,
     tag: tag.zhCN,
     toolbar: toolbar.zhCN,
+    editBar: editBar.zhCN,
     splitter: splitter.zhCN,
     statistic: statistic.zhCN,
     progress: progress.zhCN,

@@ -11,6 +11,16 @@ import type { QuireDocumentSdk, QuireDocumentSdkOptions } from "../document-sdk"
 import type { QuireAiToolHost } from "../tool-host";
 import type { QuireDocumentTool } from "../document-tools";
 
+/** Context retained from capture until this SDK releases the corresponding request. */
+export interface CapturedRequestContext {
+  /** Document view and selection at the time of capture. */
+  readonly description: string;
+  /** Cancels pending input previews when their request ends. */
+  readonly lifetime: AbortController;
+  /** Reuses a cancellation signal across chunks from the same caller. */
+  readonly signals: WeakMap<AbortSignal, AbortSignal>;
+}
+
 /** Facts compiled from every installed extension. */
 export interface QuireAiRegistry {
   /** Structural roles keyed by node name. */

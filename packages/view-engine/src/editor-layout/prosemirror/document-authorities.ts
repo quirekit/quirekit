@@ -5,6 +5,7 @@ import type {
   QuireParagraphStyleContext
 } from "../../document-profile/types";
 import { quireNeutralDocumentProfile } from "../../document-profile/defaults";
+import type { QuireLayoutProviderChildCollectionRequest } from "../../layout/providers";
 import type { QuireProseMirrorBlockInputOptions } from "./types";
 
 /** Document-wide paragraph authorities shared by every collection over one document. */
@@ -73,30 +74,32 @@ function readDocumentParagraphAuthorities(
  *
  * @param sourceNode - Provider-owning ProseMirror node.
  * @param options - Parent block-input options.
- * @param inlineSize - Provider-requested child inline size.
- * @param childPath - Source path of the child container; table cells end in row and cell index.
+ * @param child - Child path, available inline size, and optional wrapping policy.
  * @returns Nested collection options with exact measurement authority.
  */
 export function resolveNestedBlockInputOptions(
   sourceNode: ProseMirrorNode,
   options: QuireProseMirrorBlockInputOptions,
-  inlineSize: number,
-  childPath: readonly number[]
+  child: Pick<QuireLayoutProviderChildCollectionRequest, "path" | "inlineSize" | "lineBreakMode">
 ): QuireProseMirrorBlockInputOptions {
   const lineGrid = options.resolveContainerLineGrid?.(sourceNode);
   const characterGrid = options.resolveContainerCharacterGrid?.(sourceNode);
-  const resized = { ...options, width: inlineSize,
+  const resized = {
+    ...options,
+    width: child.inlineSize,
+    lineBreakMode: child.lineBreakMode ?? options.lineBreakMode,
     ...(lineGrid === undefined ? {} : { lineGrid }),
-    ...(characterGrid === undefined ? {} : { characterGrid }) };
+    ...(characterGrid === undefined ? {} : { characterGrid })
+  };
   const tableModel = options.tableModel ?? quireNeutralDocumentProfile.tableModel;
   if (sourceNode.type.name === tableModel.tableNodeType) {
-    const layer = tableModel.cellStyleLayer(options.state.doc, sourceNode, childPath);
+    const layer = tableModel.cellStyleLayer(options.state.doc, sourceNode, child.path);
     // A nested table cell must not inherit the outer cell's table-style layer.
-    const { wordTableCellStyleLayer: _outer, ...base } = resized;
+    const { tableCellStyleLayer: _outer, ...base } = resized;
     return {
       ...base,
-      insideWordTableCell: true,
-      ...(layer === undefined ? {} : { wordTableCellStyleLayer: layer })
+      insideTableCell: true,
+      ...(layer === undefined ? {} : { tableCellStyleLayer: layer })
     };
   }
   return resized;

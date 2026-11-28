@@ -5,13 +5,10 @@ import type {
 } from "@quirekit/core";
 import { ref } from "vue";
 import { clampEditorUITableResizeDelta } from "./constraints";
-import type {
-  EditorUITableAxis,
-  EditorUITableResizeController,
-  EditorUITableResizeRequest
-} from "./types";
+import type { EditorUITableAxis, EditorUITableResizeConstraint, EditorUITableResizeController, EditorUITableResizeRequest } from "./types";
 
 type CapturedResizeSession = Readonly<{
+  constrain: EditorUITableResizeConstraint | undefined;
   pointerId: number;
   axis: EditorUITableAxis;
   index: number;
@@ -30,9 +27,7 @@ type CapturedResizeSession = Readonly<{
  * @returns Resize controller with explicit start, update, finish, and cancel phases.
  */
 export function createEditorUITableResizeController(): EditorUITableResizeController {
-  const preview = ref<EditorUITableResizeController["preview"]["value"]>(
-    null
-  );
+  const preview = ref<EditorUITableResizeController["preview"]["value"]>(null);
   let session: CapturedResizeSession | null = null;
 
   /**
@@ -42,12 +37,14 @@ export function createEditorUITableResizeController(): EditorUITableResizeContro
    * @param anchor - Mounted resize anchor.
    * @param fragment - Active page-local fragment.
    * @param sizing - Unscaled source-flow measurements from the same mounted model.
+   * @param constrain - Optional source-model size constraint captured for this gesture.
    */
   function start(
     event: PointerEvent,
     anchor: QuireMountedTableChromeAnchor,
     fragment: QuireMountedTableChromeFragment,
-    sizing: QuireMountedTableChromeModel["sizing"]
+    sizing: QuireMountedTableChromeModel["sizing"],
+    constrain?: EditorUITableResizeConstraint
   ): void {
     const axis = anchor.kind === "resize-row"
       ? "row"
@@ -78,6 +75,7 @@ export function createEditorUITableResizeController(): EditorUITableResizeContro
       ? anchor.rect.top
       : anchor.rect.left;
     session = {
+      constrain,
       pointerId: event.pointerId,
       axis,
       index,
@@ -122,7 +120,7 @@ export function createEditorUITableResizeController(): EditorUITableResizeContro
     update(event);
     const current = preview.value;
     releaseSession();
-    return current === null
+    return current === null || Math.abs(current.delta) < 0.001
       ? null
       : { axis: current.axis, index: current.index, size: current.size };
   }
@@ -150,17 +148,24 @@ export function createEditorUITableResizeController(): EditorUITableResizeContro
     if (session === null) {
       return;
     }
-    const delta = clampEditorUITableResizeDelta(
+    let delta = clampEditorUITableResizeDelta(
       session.axis,
       session.initialSize,
       rawDelta,
       session.scale
     );
+    let size = session.sourceSize + delta / session.scale;
+    if (session.constrain) {
+      const constrained = session.constrain({ axis: session.axis, index: session.index, size });
+      if (!Number.isFinite(constrained) || constrained <= 0) { releaseSession(); return; }
+      size = constrained;
+      delta = (size - session.sourceSize) * session.scale;
+    }
     preview.value = {
       axis: session.axis,
       index: session.index,
       // Apply viewport movement to the complete source row, including page continuations.
-      size: session.sourceSize + delta / session.scale,
+      size,
       delta,
       position: session.boundaryPosition + delta,
       tableRect: session.tableRect

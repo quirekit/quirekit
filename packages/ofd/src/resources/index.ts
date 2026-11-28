@@ -1,8 +1,4 @@
-export {
-  OFDAttachment,
-  OFDFont,
-  OFDImage
-} from "./handles";
+export { OFDAttachment, OFDFont, OFDImage } from "./handles";
 export { OFDColorSpace, OFDDrawParam } from "./paint";
 export type { OFDCompositeGraphicUnit } from "../document/composite-graphic-unit";
 export type {

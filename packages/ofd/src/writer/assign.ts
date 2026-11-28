@@ -17,10 +17,7 @@ import type {
   OFDAssignedPageBlockChild,
   OFDAssignedTemplatePage
 } from "./types";
-import type {
-  OFDLayerSnapshot,
-  OFDPageBlockChildSnapshot
-} from "../document/state";
+import type { OFDLayerSnapshot, OFDPageBlockChildSnapshot } from "../document/state";
 import type { OFDAnnotationSnapshot } from "../annotation/state";
 
 /**
@@ -29,9 +26,7 @@ import type { OFDAnnotationSnapshot } from "../annotation/state";
  * @param source - Frozen document snapshot.
  * @returns Fully assigned document.
  */
-export function assignOFDDocument(
-  source: OFDDocumentSnapshot
-): OFDAssignedDocument {
+export function assignOFDDocument(source: OFDDocumentSnapshot): OFDAssignedDocument {
   const ids = new OFDIdAllocator();
   const fonts: OFDAssignedFont[] = source.fonts.map((font, index) => {
     const extension = font.format === "OpenType" ? "otf" : "ttf";
@@ -57,24 +52,25 @@ export function assignOFDDocument(
       packagePath: `Doc_0/Res/${relativePath}`
     };
   });
-  const colorSpaces: OFDAssignedColorSpace[] = source.colorSpaces.map((source) => ({
+  const colorSpaces: OFDAssignedColorSpace[] = source.colorSpaces.map(source => ({
     source,
     id: ids.allocate()
   }));
-  const drawParams: OFDAssignedDrawParam[] = source.drawParams.map((source) => ({
+  const drawParams: OFDAssignedDrawParam[] = source.drawParams.map(source => ({
     source,
     id: ids.allocate()
   }));
-  const compositeGraphicUnits: OFDAssignedCompositeGraphicUnit[] = source.compositeGraphicUnits
-    .map((source) => ({
+  const compositeGraphicUnits: OFDAssignedCompositeGraphicUnit[] = source.compositeGraphicUnits.map(
+    source => ({
       source,
       id: ids.allocate(),
       contentId: ids.allocate(),
       layers: assignOFDLayers(source.layers, ids)
-    }));
+    })
+  );
   // Allocate reusable templates before ordinary pages so every TemplateID is
   // stable in the document-wide ID domain before page references are emitted.
-  const templates: OFDAssignedTemplatePage[] = source.templates.map((template) => ({
+  const templates: OFDAssignedTemplatePage[] = source.templates.map(template => ({
     source: template,
     id: ids.allocate(),
     documentLocation: `Tpls/Template_${template.templateIndex}/Content.xml`,
@@ -82,7 +78,7 @@ export function assignOFDDocument(
     layers: assignOFDLayers(template.layers, ids)
   }));
   const pageImages: OFDAssignedPageImage[] = [];
-  const pages: OFDAssignedPage[] = source.pages.map((page) => {
+  const pages: OFDAssignedPage[] = source.pages.map(page => {
     const pageId = ids.allocate();
     const annotations = assignOFDAnnotations(page.annotations, ids);
     const localImages = page.pageImages.map((image, index) => {
@@ -119,17 +115,17 @@ export function assignOFDDocument(
         : {})
     };
   });
-  const attachments: OFDAssignedAttachment[] = source.attachments
-    .map((attachment, index) => {
-      const safeName = safeAttachmentName(attachment.options.name, index);
-      const relativePath = `Attachments/${safeName}`;
-      return {
-        source: attachment,
-        id: ids.allocate(),
-        relativePath,
-        packagePath: `Doc_0/${relativePath}`
-      };
-    });
+  const attachments: OFDAssignedAttachment[] = source.attachments.map((attachment, index) => {
+    const safeName = safeAttachmentName(attachment.options.name, index);
+    const relativePath = `Attachments/${safeName}`;
+    return {
+      source: attachment,
+      // Attachment@ID is xs:ID, which must be an NCName rather than a bare number.
+      id: `Attachment${ids.allocate()}`,
+      relativePath,
+      packagePath: `Doc_0/${relativePath}`
+    };
+  });
   return {
     source,
     fonts,
@@ -156,12 +152,10 @@ function assignOFDAnnotations(
   annotations: readonly OFDAnnotationSnapshot[],
   ids: OFDIdAllocator
 ): readonly OFDAssignedAnnotation[] {
-  return annotations.map((source) => ({
+  return annotations.map(source => ({
     source,
     id: ids.allocate(),
-    appearance: source.appearance.children.map((child) =>
-      assignOFDPageBlockChild(child, ids)
-    )
+    appearance: source.appearance.children.map(child => assignOFDPageBlockChild(child, ids))
   }));
 }
 
@@ -176,10 +170,10 @@ function assignOFDLayers(
   layers: readonly OFDLayerSnapshot[],
   ids: OFDIdAllocator
 ): readonly OFDAssignedLayer[] {
-  return layers.map((layer) => ({
+  return layers.map(layer => ({
     source: layer,
     id: ids.allocate(),
-    objects: layer.objects.map((object) => assignOFDPageBlockChild(object, ids))
+    objects: layer.objects.map(object => assignOFDPageBlockChild(object, ids))
   }));
 }
 
@@ -194,7 +188,9 @@ function assignOFDPageBlockChild(
   child: OFDPageBlockChildSnapshot,
   ids: OFDIdAllocator
 ): OFDAssignedPageBlockChild {
-  if (child.type === "page-block") return assignOFDPageBlock(child, ids);
+  if (child.type === "page-block") {
+    return assignOFDPageBlock(child, ids);
+  }
   return assignOFDGraphic(child, ids);
 }
 
@@ -212,7 +208,7 @@ function assignOFDPageBlock(
   return {
     source,
     id: ids.allocate(),
-    children: source.children.map((child) => assignOFDPageBlockChild(child, ids))
+    children: source.children.map(child => assignOFDPageBlockChild(child, ids))
   };
 }
 

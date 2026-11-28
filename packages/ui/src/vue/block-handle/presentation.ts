@@ -2,6 +2,10 @@ import type { QuireBlockTone } from "./types";
 
 /** Fixed handle width, so hosts can reserve its gutter before it mounts. */
 export const quireBlockHandleWidth = 42;
+/** Fixed handle height of one compact row, so hosts can center it on a text line under any theme. */
+export const quireBlockHandleHeight = 24;
+/** Fixed corner radius; the handle and its adjacent rail buttons are document marks that keep their shape when a theme enlarges surface corners. */
+export const quireBlockHandleRadius = 6;
 
 /** Each tone derives from semantic feedback colors, so both schemes stay readable. */
 const colors: Readonly<Record<QuireBlockTone, string>> = {

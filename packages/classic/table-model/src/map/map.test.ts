@@ -92,6 +92,14 @@ function diagnosticCodes(tableNode: PMNode): readonly string[] {
 }
 
 describe("WordTableMap", () => {
+  it("returns one map per immutable table node", () => {
+    const source = table([row([cell(), cell()]), row([cell(), cell()])], { grid: [{ width: null }, { width: null }] });
+    const edited = source.type.create(source.attrs, source.content);
+
+    expect(createWordTableMap(source)).toBe(createWordTableMap(source));
+    expect(createWordTableMap(edited)).not.toBe(createWordTableMap(source));
+  });
+
   it("word-table-map-simple-grid derives cells and slots", () => {
     const map = createWordTableMap(table([
       row([cell(), cell()]),

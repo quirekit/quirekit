@@ -5,7 +5,7 @@ export type {
 } from "./types";
 export type { QuireAiBlockItem } from "./items/types";
 export type {
-  QuireAiAnnotation, QuireAiAnnotationCapability, QuireAiAnnotationMessage, QuireAiSourceAuthoring, QuireAiSourceBlockCapability, QuireAiSourceBlockCheck,
+  QuireAiAnnotation, QuireAiAnnotationCapability, QuireAiAnnotationMessage, QuireAiSourceAuthoring, QuireAiSourceBlockCapability, QuireAiSourceBlockCheck, QuireAiSourceSyntax,
   QuireAiSourceBlockInput, QuireAiSourceBlockKind,
   QuireAiSourceBlockPresentation, QuireAiSourceCapability, QuireAiSourceCommandContext, QuireAiSourceCommandDescriptor,
   QuireAiSourceCommandTarget, QuireAiSourceRange

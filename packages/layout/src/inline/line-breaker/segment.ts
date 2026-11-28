@@ -1,3 +1,4 @@
+import { describeQuireTextSegment } from "@quirekit/renderer";
 import type {
   QuireLineBreakerPolicy,
   QuireLineBreakMetadata,
@@ -18,7 +19,8 @@ export function classifyQuireLineBreakSegment(
 }
 
 /**
- * Describes the baseline line-breaking metadata for one grapheme segment.
+ * Describes the baseline line-breaking metadata for one grapheme segment. The text layout primitive owns the
+ * classification, so inline layout, table intrinsic widths and the renderer agree on which strings stay whole.
  *
  * @param segment - Grapheme segment to classify.
  * @returns Segment role and durable break metadata.
@@ -26,52 +28,7 @@ export function classifyQuireLineBreakSegment(
 export function describeQuireLineBreakSegment(
   segment: string
 ): QuireLineBreakSegmentInfo {
-  if (isQuireHardBreakSegment(segment)) {
-    return {
-      kind: "hardBreak",
-      breakAfter: true,
-      nonBreakingGlue: false
-    };
-  }
-
-  if (segment === "\u00a0") {
-    return {
-      kind: "word",
-      breakAfter: false,
-      nonBreakingGlue: true
-    };
-  }
-
-  if (segment === "-") {
-    return {
-      kind: "word",
-      breakAfter: true,
-      nonBreakingGlue: false
-    };
-  }
-
-  if (segment === "\u00ad") {
-    return {
-      kind: "word",
-      breakAfter: true,
-      nonBreakingGlue: false,
-      breakMarker: "-"
-    };
-  }
-
-  if (/^\s+$/u.test(segment)) {
-    return {
-      kind: "space",
-      breakAfter: true,
-      nonBreakingGlue: false
-    };
-  }
-
-  return {
-    kind: /^[A-Za-z0-9_]$/u.test(segment) ? "word" : "grapheme",
-    breakAfter: false,
-    nonBreakingGlue: false
-  };
+  return describeQuireTextSegment(segment);
 }
 
 /**

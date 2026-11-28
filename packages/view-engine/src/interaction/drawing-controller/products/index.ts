@@ -2,8 +2,11 @@ export {
   createQuireDrawingSelectedObjectView,
   quireDrawingEnterTextHandlerId,
   quireDrawingManipulationHandlerId,
+  quireDrawingRotationButtonRadius,
+  quireDrawingRotationButtonReach,
   quireDrawingSelectionHandleHitRadius,
-  quireDrawingSelectionHandleVisualRadius
+  quireDrawingSelectionHandleVisualRadius,
+  resolveQuireDrawingRotationButtonCenter
 } from "./selection";
 export {
   transformQuireDrawingSelectionProducts

@@ -31,9 +31,8 @@ export const flowShortcutColumns: readonly (readonly FlowShortcutGroup[])[] = [
     ] },
     { title: "文字编辑", items: [
       { label: "编辑图形 / 连线文字", keys: [["F2"]] },
-      { label: "插入换行", keys: [["Enter"]] },
-      { label: "完成文字编辑", keys: [["Ctrl/⌘", "Enter"]] },
-      { label: "取消文字修改", keys: [["Esc"]] },
+      { label: "完成文字编辑", keys: [["Enter"], ["Esc"]] },
+      { label: "插入换行", keys: [["Shift", "Enter"]] },
     ] },
     { title: "查找与缩略图", items: [
       { label: "查找框：定位首个结果", keys: [["Enter"]] },

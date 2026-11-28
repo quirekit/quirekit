@@ -34,6 +34,7 @@ export function verifyOFDPackage(
     entryPaths: Object.freeze([...entries.keys()]),
     issues: Object.freeze([...issues])
   });
+
   if (options.strict && !result.valid) {
     throw new OFDPackageVerificationError(result);
   }

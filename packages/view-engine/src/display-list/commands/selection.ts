@@ -59,7 +59,7 @@ export function appendCaretCommands(
       layer: selectionPaintSurface,
       range: { from: caret.position.pos, to: caret.position.pos },
       rect: caret.rect,
-      fillStyle: styles.caretFillStyle
+      fillStyle: caret.textColor ?? styles.caretFillStyle
     } satisfies QuireCaretCommand);
     index += 1;
   }

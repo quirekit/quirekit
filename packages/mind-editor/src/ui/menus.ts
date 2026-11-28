@@ -35,10 +35,9 @@ export function mindEditorEditItems(state: MindMapEditorState, ready: boolean, t
     { value: "edit-order", label: "", kind: "separator" },
     ...mindEditorHierarchyItems(state, ready, t),
     { value: "edit-properties", label: "", kind: "separator" },
-    { value: "details", label: t("detailsMenu"), icon: "notebook", disabled: unavailable || !state.selectedCount },
     { value: "annotations", label: t("annotationsMenu"), icon: "group", disabled: unavailable },
     { value: "edit-delete", label: "", kind: "separator" },
-    { value: "remove", label: t("remove"), icon: "trash", shortcut: ["Delete"], disabled: disabled || !state.selectedCount || (state.selectedCount === 1 && state.selectedIsRoot) },
+    { value: "remove", label: t("remove"), icon: "trash", tone: "danger", shortcut: ["Delete"], disabled: disabled || !state.selectedCount || (state.selectedCount === 1 && state.selectedIsRoot) },
   ];
 }
 /** @param state - Selection and permission state. @param ready - Mount availability. @param navigationOpen - Visible outline panel. @param t - Scoped workspace translator. @param overviewOpen - Visible navigation overview. @returns Viewing actions separated from layout mutations. */
@@ -51,7 +50,6 @@ export function mindEditorViewItems(state: MindMapEditorState, ready: boolean, n
     { value: "fit-selection", label: t("fitSelection"), icon: "scan", disabled: unavailable || !state.selectedCount },
     { value: "focus-branch", label: t("focusBranch"), icon: "listFilter", disabled: unavailable || state.readOnly || state.selectedCount !== 1,
       reason: state.readOnly ? t("readOnlyReason") : state.selectedCount !== 1 ? t("selectOne") : undefined },
-    { value: "print", label: t("printMap"), icon: "printer", disabled: unavailable },
     { value: "view-branches", label: "", kind: "separator" },
     ...mindEditorBranchItems(state, ready, t),
   ];

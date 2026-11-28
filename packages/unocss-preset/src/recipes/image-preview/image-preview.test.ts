@@ -10,3 +10,12 @@ it('publishes modal bounds, captured gestures and accessible mobile targets', as
   expect(css).toContain('background:var(--qk-preview-mask-color)');
   expect(css).toContain('.qk-image-preview__thumbnail[aria-current=true]');
 });
+
+it('hides the thumbnail scrollbar while allowing horizontal scrolling', async () => {
+  const generator = await createGenerator(defineQuireKitUnoConfig());
+  const { css } = await generator.generate('qk-image-preview__thumbnails', { safelist: false, preflights: false });
+
+  expect(css).toContain('overflow-x:auto');
+  expect(css).toContain('scrollbar-width:none');
+  expect(css).toContain('.qk-image-preview__thumbnails::-webkit-scrollbar{display:none;');
+});

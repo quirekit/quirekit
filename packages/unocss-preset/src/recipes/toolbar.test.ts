@@ -83,6 +83,10 @@ describe("Toolbar recipe", () => {
     expect(result.css).toContain("cursor:not-allowed");
     expect(result.css).toContain("background-color:var(--qk-toolbar-hover-background)");
     expect(result.css).toContain("background-color:var(--qk-toolbar-selected-background)");
+    expect(result.css).toMatch(/@media ?\(hover:hover\)\{\s*\.qk-toolbar__item:hover\{background-color:var\(--qk-toolbar-hover-background\);?\}/u);
+    expect(result.css.replace(/@media ?\(hover:hover\)\{[^@]*?\}\s*\}/u, "")).not.toMatch(/\.qk-toolbar__item:(hover|active)\{/u);
+    expect(result.css).toContain("-webkit-tap-highlight-color:transparent");
+    expect(result.css).toContain("touch-action:manipulation");
     expect(result.css).not.toContain("border-color:var(--qk-toolbar-focus-border)");
     expect(result.css).toContain("width:var(--qk-toolbar-item-height)");
     expect(result.css).toContain("height:var(--qk-toolbar-icon-size)");

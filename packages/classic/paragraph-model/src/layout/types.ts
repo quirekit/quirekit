@@ -42,7 +42,40 @@ export interface WordParagraphModelMarkTypography {
 }
 
 /** Effective Word paragraph formatting projected for a layout engine. */
+/** Neutral frame description of a framed paragraph, in CSS pixels; mirrors the engine's frame contract. */
+export interface WordParagraphModelFrame {
+  /** Adjacent paragraphs with equal keys share one frame. */
+  readonly key: string;
+  /** Horizontal placement in the containing flow: an alignment or an offset, and an optional fixed width. */
+  readonly horizontal: {
+    readonly align?: "start" | "center" | "end" | "before" | undefined;
+    readonly offset?: number | undefined;
+    readonly width?: number | undefined;
+  };
+  /** Distance below the anchoring flow position. */
+  readonly offsetY: number;
+  /** Height rule; absent follows the content. */
+  readonly height?: { readonly value: number; readonly rule: "atLeast" | "exact" } | undefined;
+  /** Whether text may sit beside the frame. */
+  readonly wrap: "around" | "band";
+  /** Distance kept between the frame and wrapping text. */
+  readonly clearance: { readonly inline: number; readonly block: number };
+}
+
 export interface WordParagraphModelFormatting {
+  /** Replaces an East Asian face box with Word's single-line extents in CSS pixels. */
+  readonly fontLineExtents?: ((font: string, measured: WordFontLineExtents) => WordFontLineExtents | null) | undefined;
+  /** Word-resolved policies for fitting whitespace and CJK punctuation. */
+  readonly lineFit?: {
+    /** Whether ordinary trailing spaces stay on the current line. */
+    readonly hangTrailingSpaces?: boolean | undefined;
+    /** Whether full-width punctuation can yield its side bearing. */
+    readonly compressPunctuation?: boolean | undefined;
+    /** Whether a full-width closing mark may extend past the line end. */
+    readonly hangPunctuation?: boolean | undefined;
+    /** Vertical alignment of runs of different heights on a line; absent keeps the shared baseline. */
+    readonly textAlignment?: "top" | "center" | "bottom" | undefined;
+  } | undefined;
   /** Neutral Han boundary spacing, in fractions of the ideographic font's em. */
   readonly autoSpacing?: {
     /** Latin letter boundary ratio. */
@@ -99,6 +132,15 @@ export interface WordParagraphModelFormatting {
   };
   /** Paragraph-mark typography, or null when the paragraph mark carries none. */
   readonly markTypography: WordParagraphModelMarkTypography | null;
+  /** Text frame the paragraph sits in; absent for paragraphs in the text flow. */
+  readonly frame?: WordParagraphModelFrame | undefined;
+  /** Adjacent-paragraph spacing context: same-key neighbours suppress the contextual side's spacing. */
+  readonly spacingContext?: {
+    /** Identity compared with adjacent paragraphs (the effective paragraph style). */
+    readonly key: string;
+    /** Whether this paragraph's spacing toward a same-key neighbour is ignored. */
+    readonly contextual: boolean;
+  } | undefined;
   /** Shading fill and logical borders, or null for a plain paragraph. */
   readonly decoration: {
     /** Symmetric expansion of the text indentation interval in CSS pixels. */
@@ -108,6 +150,10 @@ export interface WordParagraphModelFormatting {
     readonly bottom?: WordParagraphModelBorder | undefined;
     readonly start?: WordParagraphModelBorder | undefined;
     readonly end?: WordParagraphModelBorder | undefined;
+    /** Border drawn between paragraphs of one border group. */
+    readonly between?: WordParagraphModelBorder | undefined;
+    /** Adjacent paragraphs with equal keys form one border group, as in Word. */
+    readonly groupKey?: string | undefined;
   } | null;
 }
 
@@ -120,9 +166,9 @@ export interface WordParagraphModelFormatting {
 export interface WordParagraphModelSemantics {
   /** Reads a paragraph node's direct Word indentation. */
   readonly nodeIndentation: (node: Node) => unknown;
-  /** Resolves Word indentation into CSS pixels for a character pitch in CSS pixels. */
+  /** Resolves Word indentation into CSS pixels for a character pitch in CSS pixels, inside a flow of the given width. */
   readonly resolveIndentation: (indentation: unknown, characterPitch: number,
-    characterGrid?: WordParagraphModelCharacterGrid | null) => WordParagraphModelIndentation;
+    characterGrid?: WordParagraphModelCharacterGrid | null, containerWidth?: number) => WordParagraphModelIndentation;
   /** Reads whether justified lines ending in a soft break stretch. */
   readonly justifySoftBreaks: (doc: Node) => boolean;
   /** Resolves line metrics from the paragraph's line spacing and natural metrics in CSS pixels. */
@@ -131,6 +177,14 @@ export interface WordParagraphModelSemantics {
   /** Resolves space before and after the paragraph in CSS pixels. */
   readonly blockSpacing: (formatting: WordParagraphModelFormatting, lineHeight: number) =>
     { readonly before: number; readonly after: number };
+}
+
+/** Vertical extents of one font around its baseline in CSS pixels. */
+export interface WordFontLineExtents {
+  /** Extent above the baseline. */
+  readonly ascent: number;
+  /** Extent below the baseline. */
+  readonly descent: number;
 }
 
 /** Neutral container allocation used only to resolve relative paragraph geometry. */

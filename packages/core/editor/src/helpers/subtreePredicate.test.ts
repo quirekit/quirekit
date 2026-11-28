@@ -1,5 +1,5 @@
 import { Schema, Transform, type Node as PMNode } from "@quirekit/pm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createQuireSubtreePredicate, visitQuireMatchingDescendants } from "./subtreePredicate";
 
 const schema = new Schema({
@@ -57,6 +57,57 @@ describe("subtree predicate traversal", () => {
     // Only the edited paragraph and text nodes on visited paths are evaluated;
     // the section and its 1000 paragraphs are shared with the previous version.
     expect(seen.length).toBeLessThan(10);
+  });
+
+  it("compares the children of a wide parent with the previous version instead of looking each one up", () => {
+    const contains = createQuireSubtreePredicate((node) => node.type.name === "marker");
+    const doc = document(5000);
+    visit(doc, contains);
+    const edited = new Transform(doc).insert(doc.child(0).nodeSize + 3, schema.text("x")).doc;
+    const lookups = vi.spyOn(WeakMap.prototype, "get");
+    const result = visit(edited, contains);
+    const count = lookups.mock.calls.length;
+    lookups.mockRestore();
+    expect(result.found).toEqual([["m", expect.any(Number), "paragraph"]]);
+    // One edited paragraph among 5000: the others keep the result of the previous section.
+    expect(count).toBeLessThan(40);
+  });
+
+  it("matches a plain traversal after random edits of wide and narrow parents", () => {
+    const contains = createQuireSubtreePredicate((node) => node.type.name === "marker");
+    let seed = 7;
+    /** @param bound - Exclusive upper bound. @returns Deterministic pseudo-random integer. */
+    const random = (bound: number): number => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % bound; };
+    /** @param marked - Whether the paragraph holds a marker. @returns New paragraph. */
+    const paragraph = (marked: boolean): PMNode => schema.node("paragraph", null, marked
+      ? [schema.text("a"), schema.node("marker", { id: `r${seed}` })] : [schema.text("plain")]);
+    let doc = schema.node("doc", null, [
+      schema.node("section", null, Array.from({ length: 150 }, (_, index) => paragraph(index % 37 === 0))),
+      schema.node("section", null, Array.from({ length: 90 }, () => paragraph(false))),
+      schema.node("section", null, [paragraph(true), paragraph(false)])
+    ]);
+    for (let round = 0; round < 300; round += 1) {
+      const sectionIndex = random(doc.childCount);
+      const section = doc.child(sectionIndex);
+      const children: PMNode[] = [];
+      section.forEach((child) => children.push(child));
+      const at = random(children.length);
+      const action = random(5);
+      // Replace, insert, delete, append at an end, or swap a run of children.
+      if (action === 0) children[at] = paragraph(random(4) === 0);
+      else if (action === 1) children.splice(at, 0, paragraph(random(3) === 0), paragraph(false));
+      else if (action === 2 && children.length > 2) children.splice(at, 1 + random(Math.min(3, children.length - 2)));
+      else if (action === 3) (random(2) === 0 ? children.unshift(paragraph(random(2) === 0)) : children.push(paragraph(random(2) === 0)));
+      else children.splice(at, Math.min(5, children.length - at), paragraph(true), paragraph(false), paragraph(true));
+      const sections: PMNode[] = [];
+      doc.forEach((child, _offset, index) => sections.push(index === sectionIndex ? schema.node("section", null, children) : child));
+      doc = schema.node("doc", null, sections);
+      const expected: [string, number, string][] = [];
+      doc.descendants((node, position, parent) => {
+        if (node.type.name === "marker") expected.push([node.attrs.id as string, position, parent?.type.name ?? ""]);
+      });
+      expect(visit(doc, contains).found).toEqual(expected);
+    }
   });
 
   it("stops at a subtree whose visit returns false", () => {

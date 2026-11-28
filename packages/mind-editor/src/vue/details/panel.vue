@@ -12,13 +12,22 @@ const emit = defineEmits<{ /** Closes this content consumer. */ close: []; /** W
 const panel = ref<HTMLElement>();
 let feedbackTarget: HTMLElement | null = null;
 const details = shallowRef<MindMapTopicDetails | null>(null), fileInput = ref<HTMLInputElement>();
-const link = ref(""), note = ref(""), marker = ref("none"), message = ref(""), uploading = ref(false);
+const link = ref(""), note = ref(""), marker = ref("none"), kind = ref(""), reference = ref("none"), props_ = ref(""), message = ref(""), uploading = ref(false);
 const disabled = computed(() => props.state.readOnly || props.state.busy || props.state.composing);
 const single = computed(() => props.state.selectedCount === 1);
 const markers = computed(() => [{ value: "none", label: t("noMarker") }, ...[1, 2, 3].map(value => ({ value: `priority-${value}`, label: t("priority", { value }) }))]);
 const imageSizes = computed(() => [...new Set([128, 192, 256, 384, 512, details.value?.image?.width ?? 256])]
   .filter(width => !details.value?.image || width * details.value.image.height / details.value.image.width <= 512)
   .sort((a, b) => a - b).map(width => ({ value: String(width), label: `${width} px` })));
+// Topics another topic may refer to; a reference to a deleted topic stays selectable so it can be seen and cleared.
+const references = computed(() => {
+  void props.version;
+  const entries = props.editor.getOutline().filter(entry => entry.id !== props.state.selectedId)
+    .map(entry => ({ value: entry.id, label: entry.text || t("emptyTopic") }));
+  const missing = reference.value !== "none" && !entries.some(entry => entry.value === reference.value)
+    ? [{ value: reference.value, label: t("missingRef", { id: reference.value }) }] : [];
+  return [{ value: "none", label: t("noRef") }, ...missing, ...entries];
+});
 let currentId: string | null = null, generation = 0;
 watch([() => props.editor, () => props.version, () => props.draftVersion, () => props.state.selectionVersion, () => props.state.busy, () => props.state.composing], () => {
   if (props.state.busy || props.state.composing) return;
@@ -29,7 +38,23 @@ watch([() => props.editor, () => props.version, () => props.draftVersion, () => 
   link.value = ("link" in patch ? patch.link : details.value?.link) ?? "";
   note.value = ("note" in patch ? patch.note : details.value?.note) ?? "";
   marker.value = ("marker" in patch ? patch.marker : details.value?.marker) ?? "none";
+  kind.value = ("kind" in patch ? patch.kind : details.value?.kind) ?? "";
+  reference.value = ("ref" in patch ? patch.ref : details.value?.ref) ?? "none";
+  props_.value = formatProps(("props" in patch ? patch.props : details.value?.props) ?? undefined);
 }, { immediate: true });
+
+/** @param value - Topic properties. @returns One `key=value` line per property. */
+function formatProps(value: Readonly<Record<string, string>> | undefined): string {
+  return Object.entries(value ?? {}).map(([key, text]) => `${key}=${text}`).join("\n");
+}
+/** @param text - Edited `key=value` lines; blank lines are ignored and a line without `=` is a key with empty text. @returns Properties, or null when empty. */
+function parseProps(text: string): Record<string, string> | null {
+  const entries = text.split("\n").map(line => line.trim()).filter(Boolean).map(line => {
+    const at = line.indexOf("=");
+    return at < 0 ? [line, ""] : [line.slice(0, at).trim(), line.slice(at + 1).trim()];
+  });
+  return entries.length ? Object.fromEntries(entries) : null;
+}
 onBeforeUnmount(() => { generation++; });
 
 // Menu close and panel mount settle before focusing the requested field. A new
@@ -114,6 +139,9 @@ function keydown(event: KeyboardEvent): void {
         <QuireInput data-mind-field="link" v-model="link" :aria-label="t('topicLink')" :placeholder="t('linkPlaceholder')" :read-only="state.readOnly" :disabled="state.busy || state.composing" width="100%" @update:model-value="stage({ link: $event || null })" />
         <QuireButton size="sm" variant="ghost" :disabled="!link || state.composing" @click="openLink">{{ t('openLink') }}</QuireButton>
         <QuireTextarea data-mind-field="note" v-model="note" :aria-label="t('topicNote')" :placeholder="t('addNote')" :rows="5" :maxlength="10000" :read-only="state.readOnly" :disabled="state.busy || state.composing" width="100%" @update:model-value="stage({ note: $event || null })" />
+        <QuireInput data-mind-field="kind" v-model="kind" :aria-label="t('topicKind')" :placeholder="t('kindPlaceholder')" :read-only="state.readOnly" :disabled="state.busy || state.composing" width="100%" @update:model-value="stage({ kind: $event.trim().toLowerCase() || null })" />
+        <QuireSelect data-mind-field="ref" :label="t('topicRef')" :items="references" :model-value="reference" :disabled="disabled" width="100%" @value-change="stage({ ref: !$event || $event === 'none' ? null : $event })" />
+        <QuireTextarea data-mind-field="props" v-model="props_" :aria-label="t('topicProps')" :placeholder="t('propsPlaceholder')" :rows="4" :read-only="state.readOnly" :disabled="state.busy || state.composing" width="100%" @update:model-value="stage({ props: parseProps($event) })" />
       </template>
       <QuireSelect data-mind-field="marker" :label="t('priorityMarker')" :items="markers" :model-value="marker" :disabled="disabled || !state.selectedCount" width="100%" @value-change="stage({ marker: !$event || $event === 'none' ? null : $event as NonNullable<MindMapTopicDetails['marker']> })" />
       <QuireButton :disabled="disabled || !state.selectedCount" size="sm" @click="save">{{ single ? t('applyDetails') : t('applySelection') }}</QuireButton>

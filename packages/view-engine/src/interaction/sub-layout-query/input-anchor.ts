@@ -1,7 +1,9 @@
+import { toQuireDocumentRect } from "@quirekit/layout/writing-mode";
 import type { QuireRect } from "@quirekit/renderer";
 import type { QuireLayoutNode } from "../../layout";
 import { selectQuireSubLayoutPositionAffinityCandidate } from "./position-affinity";
 import { iterateQuireSubLayoutQueryProductSets } from "./product-sets";
+import { mayQuireSubLayoutQueryProductsReach } from "../../layout/engine/sub-layout";
 import type { QuireSubLayoutInputAnchor } from "./types";
 import {
   areQuireRectsOnSameLine,
@@ -25,9 +27,10 @@ export function resolveQuireSubLayoutInputAnchor(
 ): QuireSubLayoutInputAnchor | null {
   const anchors: QuireSubLayoutInputAnchor[] = [];
   for (const products of iterateQuireSubLayoutQueryProductSets(nodes)) {
-    anchors.push(...products.inputAnchors.filter((candidate) =>
-      candidate.role === role && candidate.position.pos === position
-    ));
+    // Skipping cells that cannot hold the position keeps their caret products unbuilt.
+    if (!mayQuireSubLayoutQueryProductsReach(products, position)) continue;
+    anchors.push(...products.inputAnchors.filter((candidate) => candidate.role === role && candidate.position.pos === position)
+      .map((anchor) => ({ ...anchor, rect: toQuireDocumentRect(anchor, anchor.rect) })));
   }
   return selectQuireSubLayoutInputAnchor(anchors, 1, referenceRect);
 }

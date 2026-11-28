@@ -1,4 +1,5 @@
 export { measureQuireTableCellBlockFlow } from "./measure";
+export { measureQuireVerticalTableCellRowContribution } from "./vertical";
 export type {
   MeasureQuireTableCellBlockFlowOptions,
   QuireDeferredTableCellBlockFlowContent,

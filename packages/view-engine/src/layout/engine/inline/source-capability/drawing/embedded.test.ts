@@ -74,6 +74,22 @@ describe("neutral embedded drawing products", () => {
     if (result.status !== "resolved") throw new Error("Expected a placeholder product.");
     expect(result.presentation.view).toMatchObject({ child: { kind: "text", text: "Source preserved" } });
   });
+
+  it("paints an image whose content cannot be displayed as an image command carrying the reason", () => {
+    const object = embedding();
+    const resolver = createQuireDrawingObjectSourceCapabilityResolver("independent-anchor", {
+      ...quireNeutralDocumentProfile.drawingModel,
+      readObject: () => ({ ...object, embeddedPresentation: { label: "Chart", signature: "missing", unavailableImage: "missing" } })
+    });
+    const result = resolver.resolve({ nodeType: "independent-anchor", attrs: {} });
+    if (result.status !== "resolved") throw new Error("Expected a placeholder product.");
+    const compiled = compileQuireViewNode({ id: "missing", node: result.presentation.view, origin: { x: 0, y: 0 },
+      constraints: { minWidth: 160, maxWidth: 160, minHeight: 90, maxHeight: 90 } });
+    expect(compiled.displayList.commands.filter(command => command.kind === "image")).toEqual([
+      { id: "missing:0.0", kind: "image", rect: { x: 0, y: 0, width: 160, height: 90 }, unavailable: "missing" }
+    ]);
+    expect(compiled.displayList.commands.some(command => command.kind === "text")).toBe(false);
+  });
 });
 
 /**

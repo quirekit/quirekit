@@ -54,6 +54,8 @@ export interface QuirePageFragment {
   readonly pageIndex: number;
   /** Document range covered by this page fragment. */
   readonly range: QuireDocumentRange;
+  /** Physical section margins when the body is constrained by header or footer content. */
+  readonly marginRect?: QuireRect | undefined;
   /** Full page rectangle in document layout coordinates. */
   readonly pageRect: QuireRect;
   /** Body rectangle available to page flow. */
@@ -75,6 +77,8 @@ export interface QuirePageFragment {
   readonly columns?: readonly QuirePageColumnFragment[] | undefined;
   /** Zero-width separator lines drawn before each non-empty column after the first. */
   readonly columnSeparators?: readonly QuireRect[] | undefined;
+  /** Page borders shown on the page. */
+  readonly pageBorders?: import("./geometry/types").QuirePagePaintedBorders | undefined;
   /** Note parts placed at the bottom of this single-column page, in order. */
   readonly notes?: readonly QuirePageNote[] | undefined;
   /** Height of the page's note area, separator included. */

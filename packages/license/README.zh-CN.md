@@ -6,7 +6,9 @@
 
 ## 安装
 
-这是仓库内使用的私有包，不通过公开 npm 安装。在 QuireKit 工作区中通过 `workspace:*` 引用。
+```bash
+pnpm add @quirekit/license
+```
 
 ## 使用方式
 

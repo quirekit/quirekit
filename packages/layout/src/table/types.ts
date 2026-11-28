@@ -4,6 +4,7 @@ import type {
   QuirePoint,
   QuireRect
 } from "@quirekit/renderer";
+import type { QuireVerticalWritingMode, QuireWritingMode } from "../writing-mode/types";
 
 /** Units accepted by the normalized table geometry kernel. */
 export type QuireTableLengthUnit = "auto" | "px" | "percent" | "none";
@@ -157,6 +158,8 @@ export interface QuireTableCellMargins {
 
 /** Normalized table cell shading. */
 export interface QuireTableShading {
+  /** Resolved visible color supplied by the document profile for a patterned fill. */
+  readonly paintFill?: string | undefined;
   /** Fill color token, or null when absent. */
   readonly fill: string | null;
   /** Foreground color token, or null when absent. */
@@ -225,8 +228,10 @@ export interface QuireTableGridCellConstraint {
   readonly columnSpan: number;
   /** Minimum outer width including effective horizontal cell insets. */
   readonly minWidth: number;
-  /** Preferred unwrapped outer width including effective horizontal cell insets. */
+  /** Unwrapped content width including effective horizontal cell insets. */
   readonly maxWidth: number;
+  /** Explicit positive outer width resolved against the table, when declared. */
+  readonly preferredWidth?: number | undefined;
 }
 
 /** Input consumed by the table layout engine for one table pass. */
@@ -239,9 +244,19 @@ export interface QuireTableLayoutInput {
   readonly source: QuireTableSource;
   /** Layout constraints supplied by the containing block flow. */
   readonly constraints: QuireTableLayoutConstraints;
-  /** Callback that measures recursive cell content for a resolved cell box. */
+  /**
+   * Callback that measures recursive cell content for a resolved cell box.
+   * Vertical cells are measured once more after row heights are final, with
+   * their logical frame as the box.
+   */
   readonly measureContent: QuireTableCellContentMeasurer;
-  /** Auto-fit intrinsic metric signature prepared before grid resolution. */
+  /**
+   * Measures how much a vertical cell contributes to its row height, which is
+   * the height of the cell with only its first paragraph left empty. Vertical
+   * content itself never grows the row; without this callback it contributes 0.
+   */
+  readonly measureVerticalRowContribution?: QuireTableCellContentMeasurer | undefined;
+  /** Optional caller dependency included in the resolved auto-fit cache key. */
   readonly inlineMetricsSignature?: string | null | undefined;
   /** Intrinsic inline metrics keyed by semantic cell id for auto-fit sizing. */
   readonly cellInlineMetrics?: ReadonlyMap<
@@ -268,7 +283,7 @@ export interface QuireTableGridTrackRequest {
   readonly layoutMode: QuireTableLayoutMode | null;
   /** Intrinsic outer-width constraints in semantic cell source order. */
   readonly cellConstraints: readonly QuireTableGridCellConstraint[];
-  /** Auto-fit intrinsic metric signature, or null outside auto-fit sizing. */
+  /** Signature of the width constraints, or null outside auto-fit sizing. */
   readonly inlineMetricsSignature: string | null;
   /** Whether declared tracks wider than the available width shrink to fit it. */
   readonly fitToWidth?: boolean | undefined;
@@ -360,6 +375,11 @@ export interface QuireTableSource {
    * instead of rising to the authoring default row height.
    */
   readonly contentSizedRows?: boolean | undefined;
+  /**
+   * Whether explicit row heights exclude the declared top and bottom cell margins, as in Word: a minimum
+   * height adds the largest of both, an exact height adds the largest bottom margin.
+   */
+  readonly rowHeightExcludesCellMargins?: boolean | undefined;
 }
 
 /** Normalized row data consumed by table layout. */
@@ -426,6 +446,8 @@ export interface QuireTableSourceCell {
   readonly noWrap: boolean | null;
   /** Vertical alignment for content inside this cell. */
   readonly verticalAlign: QuireTableVerticalAlignment | null;
+  /** Writing mode of the cell content; absent means `horizontal-tb`. */
+  readonly writingMode?: QuireWritingMode | undefined;
   /** Optional formatted scalar-cell data reserved for later slices. */
   readonly formatted: QuireTableFormattedCell | null;
 }
@@ -687,8 +709,13 @@ export interface QuireTableCellGeometry {
   readonly contentRect: QuireRect;
   /** Whether intrinsic content exceeds the fixed cell frame and requires partial-line clipping. */
   readonly clipsOverflow?: boolean | undefined;
-  /** Optional layout origin for vertically aligned cell content. */
+  /**
+   * Optional layout origin for vertically aligned cell content. For a vertical
+   * cell it is always present and lies in the logical frame.
+   */
   readonly contentLayoutRect?: QuireRect | undefined;
+  /** Vertical writing mode of the content, absent for horizontal cells. */
+  readonly writingMode?: QuireVerticalWritingMode | undefined;
 }
 
 /** Source-flow measurements, independent of page fragments, zoom and placement. */
@@ -734,6 +761,18 @@ export interface QuireTableGeometrySnapshot {
   readonly rows: readonly QuireTableRowGeometry[];
   /** Cell geometry in source order. */
   readonly cells: readonly QuireTableCellGeometry[];
+  /** Space of the lines drawn where the table breaks between pages; absent for separated borders. */
+  readonly breakSpace?: QuireTableBreakSpace | undefined;
+}
+
+/** Space of the lines a table draws where it breaks between pages, per source row, in CSS pixels. */
+export interface QuireTableBreakSpace {
+  /** Space already reserved above each row's content by its line to the previous row. */
+  readonly rowTop: readonly number[];
+  /** Space of the line above each row when a page starts at or inside it. */
+  readonly top: readonly number[];
+  /** Space of the line below each row when a page ends after or inside it. */
+  readonly bottom: readonly number[];
 }
 
 /** Renderer-neutral C1 table paint model. */

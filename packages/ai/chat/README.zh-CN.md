@@ -16,6 +16,10 @@ npm install @quirekit/ai-chat
 
 先用 `createAiChatController()` 创建会话，再用 `mountAiChatWorkspace()` 挂载界面。提供 responder 处理模型请求；会话和界面的生命周期分别由创建方管理。
 
+生成中调用 `controller.enqueue()` 可将当前草稿排到下一轮。成功入队时记录当时的文档选区、模型和写入权限。
+从 `getSnapshot().queued` 读取待发送列表，用 `withdrawQueued(id)` 取回原文。当前轮成功后自动按顺序发送。
+停止或失败时队列暂停，调用 `resumeQueue()` 继续。新建对话或销毁控制器会释放待发送的请求。
+
 ## 使用时注意
 
 - 需要完整产品接入时优先使用 Classic AI 或 Md Editor AI；仅安装此包不会自动配置可用模型。

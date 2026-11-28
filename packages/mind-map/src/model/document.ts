@@ -11,17 +11,17 @@ import { mindMapTopicIds } from "../annotations/references";
  */
 export function readMindMapDocument(input: unknown): MindMapDocument {
   const value = readRecord(input, ["version", "revision", "layout", "root", "floatingTopics", "annotations"], "document");
-  if (![1, 2, 3, 4, 5, 6].includes(value.version as number) || !Number.isSafeInteger(value.revision) || (value.revision as number) < 0) {
+  if (![1, 2, 3, 4, 5, 6, 7].includes(value.version as number) || !Number.isSafeInteger(value.revision) || (value.revision as number) < 0) {
     throw new TypeError("document: unsupported version or revision");
   }
   if (value.version === 1 ? Object.hasOwn(value, "floatingTopics") : !Array.isArray(value.floatingTopics)) {
     throw new TypeError("document: floating topics require version 2 or later and an array");
   }
-  if (!(value.version === 6 ? ["mind-map", "logical-right", "logical-left", "organization", "timeline"] : ["mind-map", "logical-right", "logical-left"]).includes(value.layout as string)) {
+  if (!((value.version as number) >= 6 ? ["mind-map", "logical-right", "logical-left", "organization", "timeline"] : ["mind-map", "logical-right", "logical-left"]).includes(value.layout as string)) {
     throw new TypeError("document.layout: unsupported layout");
   }
   if ((value.version as number) < 4 && Object.hasOwn(value, "annotations")) throw new TypeError("document: annotations require version 4");
-  const visit = createMindMapNodeReader((value.version as number) >= 3, (value.version as number) >= 5);
+  const visit = createMindMapNodeReader((value.version as number) >= 3, (value.version as number) >= 5, (value.version as number) >= 7);
   const root = visit(value.root, 0);
   /** @param candidate - Untrusted independent tree. @returns Validated frozen tree and position. */
   function readFloating(candidate: unknown): MindMapFloatingTopic {

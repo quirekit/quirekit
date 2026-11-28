@@ -74,7 +74,8 @@ import {
   tabsRecipeCatalog,
   textareaRecipeCatalog,
   tooltipRecipeCatalog,
-  toolbarRecipeCatalog
+  toolbarRecipeCatalog,
+  editBarRecipeCatalog
 } from "../recipes";
 
 /**
@@ -158,7 +159,8 @@ export async function generateQuireKitCss(): Promise<string> {
     ...tabsRecipeCatalog,
     ...textareaRecipeCatalog,
     ...tooltipRecipeCatalog,
-    ...toolbarRecipeCatalog
+    ...toolbarRecipeCatalog,
+    ...editBarRecipeCatalog
   ].join(" "), {
     preflights: true
   });

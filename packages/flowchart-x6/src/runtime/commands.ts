@@ -1,3 +1,4 @@
+import { freeSpot } from "./creation/free-spot";
 import { flowRuntimeText } from "./locale/messages";
 import { addConnectedNode } from "./creation/connected";
 import { moveSelection } from "./geometry/move";
@@ -58,7 +59,8 @@ export function createCommands(runtime: FlowRuntime, text: FlowTextInput): Pick<
       const id = `node-${uuidv4()}`;
       const label = shape === "container" ? "分层容器" : shape.startsWith("lane-") ? "职责泳道" : ["bracket-left", "bracket-right", "brace", "destruction"].includes(shape) ? "" : shape === "actor" ? "用户" : "新图形";
       const initial = createFlowchartNode(id, shape, { x: 0, y: 0 }, flowRuntimeText(runtime.locale, label));
-      const node = { ...initial, ...(position ?? { x: center.x - initial.width / 2, y: center.y - initial.height / 2 }) };
+      // Without an explicit position the shape goes to the viewport center, moved to the nearest free slot if that is taken.
+      const node = { ...initial, ...(position ?? freeSpot(graph, center, initial)) };
       appendNode(runtime, runtime.drawing === "standard" ? node : { ...node, style: { drawing: runtime.drawing } }); graph.resetSelection(id); return id;
     },
     /** @param ids - New selection. */ select(ids) { requireIdle(runtime, text); graph.resetSelection([...ids]); },
@@ -118,7 +120,13 @@ export function createCommands(runtime: FlowRuntime, text: FlowTextInput): Pick<
       runtime.drawing = drawing;
     },
     /** Fits the graph within the current clipping container. */
-    fit() { requireIdle(runtime, text); if (runtime.presentationFit?.()) return; if (graph.getCellCount()) graph.zoomToFit({ padding: 64, maxScale: 1, minScale: 0.1 }); },
+    fit() {
+      requireIdle(runtime, text); if (runtime.presentationFit?.() || !graph.getCellCount()) return;
+      graph.zoomToFit({ padding: 64, maxScale: 1, minScale: 0.1 });
+      // A whole-number step reads better in the zoom control than the exact fit ratio.
+      const rounded = Math.max(0.1, Math.floor(graph.zoom() * 20 + 1e-6) / 20);
+      if (rounded !== graph.zoom()) { graph.zoomTo(rounded); graph.centerContent(); }
+    },
     /** @param scale - Absolute ratio. */
     setZoom(scale) { requireIdle(runtime, text); if (!Number.isFinite(scale)) throw new TypeError("无效缩放比例"); graph.zoomTo(Math.max(0.1, Math.min(3, scale))); },
     /** Returns keyboard ownership to this surface. */ focus() { if (!runtime.destroyed) runtime.mount.focus({ preventScroll: true }); },

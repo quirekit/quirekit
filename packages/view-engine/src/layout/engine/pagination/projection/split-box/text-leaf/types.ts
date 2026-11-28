@@ -1,6 +1,6 @@
 import type { QuireTextFragment } from "@quirekit/layout/text";
 import type { QuireLayoutBox } from "../../../../types";
-import type { QuireSourceFlowClip } from "../../source-flow";
+import type { QuireSourceFlowClip } from "@quirekit/layout/pagination";
 import type { QuirePageBodyProjection } from "../../types";
 
 /** Page-local text bucket created by the ordered measured leaf splitter. */

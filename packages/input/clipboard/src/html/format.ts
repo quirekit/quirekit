@@ -1,14 +1,16 @@
-import type { QuireEditor } from "@quirekit/core";
+import type { QuireClipboardHtmlNode, QuireEditor, QuireMountedEditorView } from "@quirekit/core";
 import {
   DOMParser as ProseMirrorDOMParser,
   DOMSerializer,
-  Slice
+  Slice,
+  type Node as PMNode
 } from "@quirekit/pm";
+import { resolveQuireClipboardView, rewriteQuireClipboardHtml } from "../hooks";
 import { parseSimpleSemanticHtmlSlice } from "./fallback-parse";
 import { serializeFragmentToHtmlString } from "./fallback-serialize";
 import { sanitizeQuireClipboardHtml } from "./sanitize";
 import { readQuireClipboardHtmlFragment } from "./fragment";
-import type { QuireClipboardSliceSerializeOptions } from "../types";
+import type { QuireClipboardParsedData, QuireClipboardSliceSerializeOptions } from "../types";
 
 /**
  * Serializes a slice as HTML using PM DOMSerializer when possible.
@@ -24,13 +26,10 @@ export function serializeQuireClipboardHtml(
   if (ownerDocument) {
     try {
       const container = ownerDocument.createElement("div");
+      const nodes = serializeRecordedFragment(options.editor, options.slice, ownerDocument, container);
 
-      DOMSerializer.fromSchema(options.editor.state.schema).serializeFragment(
-        options.slice.content,
-        { document: ownerDocument },
-        container
-      );
-
+      const view = readClipboardView(options);
+      if (view) rewriteQuireClipboardHtml({ slice: options.slice, container, nodes }, view);
       return container.innerHTML;
     } catch {
       return serializeFragmentToHtmlString(options.slice.content);
@@ -41,6 +40,47 @@ export function serializeQuireClipboardHtml(
 }
 
 /**
+ * Serializes a slice and records the DOM produced for each non-text node, in document order.
+ *
+ * @param editor - Editor whose schema serializes the slice.
+ * @param slice - Copied slice.
+ * @param ownerDocument - Document creating the detached DOM.
+ * @param container - Detached element receiving the HTML.
+ * @returns Node and DOM pairs for clipboard HTML owners.
+ */
+function serializeRecordedFragment(
+  editor: QuireEditor, slice: Slice, ownerDocument: Document, container: HTMLElement
+): QuireClipboardHtmlNode[] {
+  const base = DOMSerializer.fromSchema(editor.state.schema), nodes: { node: PMNode; dom: Node }[] = [];
+  const serializer = new DOMSerializer(base.nodes, base.marks);
+  const inner = serializer.serializeNodeInner.bind(serializer);
+  // Recording before the call keeps parents ahead of their children.
+  serializer.serializeNodeInner = (node, options) => {
+    if (node.isText) return inner(node, options);
+    const entry: { node: PMNode; dom: Node } = { node, dom: ownerDocument.createTextNode("") };
+    nodes.push(entry);
+    const dom = inner(node, options);
+    entry.dom = dom;
+    return dom;
+  };
+  serializer.serializeFragment(slice.content, { document: ownerDocument }, container);
+  return nodes;
+}
+
+/**
+ * @param options - Serialization inputs.
+ * @returns View dispatching clipboard props, or undefined for an editor without one.
+ */
+function readClipboardView(options: QuireClipboardSliceSerializeOptions): QuireMountedEditorView | undefined {
+  try {
+    const view = resolveQuireClipboardView(options.editor, options.view);
+    return typeof view?.someProp === "function" ? view : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Parses sanitized semantic HTML into a slice owned by the editor schema.
  *
  * @param html - Clipboard HTML payload.
@@ -48,6 +88,16 @@ export function serializeQuireClipboardHtml(
  * @returns Parsed slice, or null when no text content could be recovered.
  */
 export function parseQuireClipboardHtml(html: string, editor: QuireEditor): Slice | null {
+  return parseQuireClipboardHtmlData(html, editor)?.slice ?? null;
+}
+
+/**
+ * Retains prepared HTML so feature importers consume the same transformed source.
+ * @param html - Raw external clipboard HTML.
+ * @param editor - Receiving editor and HTML transform chain.
+ * @returns Raw parsed slice and sanitized HTML, or null for empty content.
+ */
+export function parseQuireClipboardHtmlData(html: string, editor: QuireEditor): QuireClipboardParsedData | null {
   const sanitizedHtml = sanitizeQuireClipboardHtml(
     readQuireClipboardHtmlFragment(transformQuireClipboardHtml(html, editor))
   );
@@ -59,10 +109,11 @@ export function parseQuireClipboardHtml(html: string, editor: QuireEditor): Slic
   const domSlice = parseQuireClipboardHtmlWithDom(sanitizedHtml, editor);
 
   if (domSlice && domSlice.size > 0) {
-    return domSlice;
+    return { slice: domSlice, html: sanitizedHtml };
   }
 
-  return parseSimpleSemanticHtmlSlice(sanitizedHtml, editor.state.schema);
+  const slice = parseSimpleSemanticHtmlSlice(sanitizedHtml, editor.state.schema);
+  return slice ? { slice, html: sanitizedHtml } : null;
 }
 
 /**

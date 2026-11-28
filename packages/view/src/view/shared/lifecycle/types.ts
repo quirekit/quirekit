@@ -579,6 +579,17 @@ export interface MountedViewScheduledUpdateLifecycle<
    * @returns Current scheduler counters.
    */
   getCounters(): MountedViewUpdateSchedulerCounters;
+  /** Drops every request and flush until {@link resume}; used before the first render. */
+  suspend(): void;
+  /** @returns Whether requests are being dropped until {@link resume}. */
+  isSuspended(): boolean;
+  /**
+   * Ends a suspension and renders the given request synchronously.
+   *
+   * @param request - Request that covers everything dropped while suspended.
+   * @returns Whether the view was suspended.
+   */
+  resume(request: TRequest): boolean;
   /** Cancels pending work and prevents later renders. */
   destroy(): void;
 }

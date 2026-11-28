@@ -33,6 +33,8 @@ export interface QuireTextCaretAnchor {
   readonly rect: QuireRect;
   /** Whether the anchor came from direct text or structural text fallback. */
   readonly source: "text" | "structural";
+  /** Glyph color of the text fragment the caret sits in, when that text sets one. */
+  readonly textColor?: string | undefined;
 }
 
 /** Boundary role of a text fragment candidate for a document position. */

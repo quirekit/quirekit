@@ -3,11 +3,14 @@ import type {
   QuireTextBreakInfo,
   QuireTextBreakMetadata
 } from "./types";
+import { breaksIndependently } from "./independent";
 
 /** Code point of a no-break space (NBSP), which glues adjacent text. */
 const NBSP = 0x00a0;
 /** Code point of a soft hyphen, a discretionary break opportunity. */
 const SOFT_HYPHEN = 0x00ad;
+/** Code point of a zero-width space, an explicit break opportunity. */
+const ZERO_WIDTH_SPACE = 0x200b;
 /** Code point of the Unicode line separator. */
 const LINE_SEPARATOR = 0x2028;
 /** Code point of the Unicode paragraph separator. */
@@ -54,8 +57,10 @@ export function isQuireTextHardBreak(segment: string): boolean {
  *
  * Mirrors the deterministic baseline used for inline layout: hard breaks force a
  * new line, NBSP glues adjacent text, ordinary and soft hyphens allow a break
- * after them, whitespace is a break opportunity, ASCII word characters group
- * into words, and every other grapheme (for example CJK) breaks on its own.
+ * after them, and whitespace is a break opportunity. East Asian wide text and
+ * Southeast Asian scripts break on every grapheme; every other grapheme, ASCII
+ * punctuation and non-ASCII letters included, groups into words, so `99.99%`
+ * and `résumé` stay whole as Word keeps them.
  *
  * @param segment - Grapheme segment to classify.
  * @returns Segment role and durable break metadata.
@@ -83,7 +88,7 @@ export function describeQuireTextSegment(segment: string): QuireTextBreakInfo {
     return { kind: "space", breakAfter: true, nonBreakingGlue: false };
   }
 
-  if (code !== undefined && isAsciiWordCode(code)) {
+  if (code !== undefined && code > 0x20 && code < 0x7f) {
     return { kind: "word", breakAfter: false, nonBreakingGlue: false };
   }
 
@@ -91,8 +96,9 @@ export function describeQuireTextSegment(segment: string): QuireTextBreakInfo {
     return { kind: "space", breakAfter: true, nonBreakingGlue: false };
   }
 
+  const first = segment.codePointAt(0) ?? 0;
   return {
-    kind: "grapheme",
+    kind: first === ZERO_WIDTH_SPACE || breaksIndependently(first) ? "grapheme" : "word",
     breakAfter: false,
     nonBreakingGlue: false
   };
@@ -112,21 +118,6 @@ function isAsciiWhitespaceCode(code: number): boolean {
     code === 0x000b ||
     code === 0x000c ||
     code === 0x000d
-  );
-}
-
-/**
- * Checks whether one code point is an ASCII word character.
- *
- * @param code - Code point to inspect.
- * @returns Whether the code point is `[A-Za-z0-9_]`.
- */
-function isAsciiWordCode(code: number): boolean {
-  return (
-    (code >= 0x0030 && code <= 0x0039) ||
-    (code >= 0x0041 && code <= 0x005a) ||
-    code === 0x005f ||
-    (code >= 0x0061 && code <= 0x007a)
   );
 }
 

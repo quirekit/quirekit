@@ -80,7 +80,7 @@ describe("canvas table-row measured source", () => {
     ]);
   });
 
-  it("lets a baseline-owned continuation line consume its full line height", () => {
+  it("lets a baseline-owned line that starts above its row consume only the part below the row top", () => {
     const row = createRow({
       rect: { x: 0, y: 30, width: 100, height: 8 },
       range: { from: 30, to: 40 }
@@ -119,7 +119,7 @@ describe("canvas table-row measured source", () => {
       {
         range: { from: 30, to: 40 },
         top: 30,
-        bottom: 46,
+        bottom: 40,
         cellLineSlices: expect.any(Array)
       }
     ]);
@@ -321,9 +321,14 @@ function createMeasuredLineSlicesFromSubLayoutResults(options: {
   /** Table-cell sub-layout results keyed by source cell id. */
   readonly subLayoutProjectionByCellId: QuireTableCellSubLayoutProjectionMap;
 }): readonly QuireTableRowMeasuredLineSlice[] {
+  const projections = options.subLayoutProjectionByCellId;
   return createQuireTableRowMeasuredLineSlicesFromCellLineSlices(
     options.row,
-    collectQuireTableCellRowLineSlices(options)
+    collectQuireTableCellRowLineSlices({
+      row: options.row,
+      cells: options.cells,
+      readCellText: (cellId) => projections.get(cellId)?.geometry.fragments.flatMap((fragment) => fragment.textFragments ?? [])
+    })
   );
 }
 

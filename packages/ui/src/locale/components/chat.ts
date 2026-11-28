@@ -22,6 +22,8 @@ export interface StatusMessages {
   readonly failed: string;
   /** Tool cancelled. */
   readonly cancelled: string;
+  /** The turn ended before a terminal tool result was observed. */
+  readonly interrupted: string;
 }
 
 /** Composer, ComposerInput, ComposerSubmit and RichInput text. */
@@ -60,7 +62,7 @@ export interface MessageMessages {
 
 /** MessagePart fallbacks. */
 export interface PartMessages {
-  /** Markdown shown as source because no renderer is configured. */
+  /** Optional renderer diagnostics for custom consumer presentations. */
   readonly markdownFallback: string;
   /** Part kind that has no presentation. */
   readonly unsupported: string;
@@ -175,11 +177,11 @@ export interface Messages {
 export const zhCN: Messages = {
   status: {
     pending: "正在等待回复", streaming: "正在生成", complete: "已完成", stopped: "已停止生成", error: "生成失败",
-    queued: "等待执行", running: "执行中", waiting: "等待确认", succeeded: "已完成", failed: "执行失败", cancelled: "已取消"
+    queued: "等待执行", running: "执行中", waiting: "等待确认", succeeded: "已完成", failed: "执行失败", cancelled: "已取消", interrupted: "结果未确认"
   },
-  composer: { label: "消息", placeholder: "输入消息…", submit: "发送", stop: "停止", candidates: "输入候选" },
+  composer: { label: "消息", placeholder: "输入消息…", submit: "发送", stop: "停止", candidates: "引用与指令候选" },
   message: {
-    copy: "复制回复", copied: "已复制", copyError: "复制失败，请重试或手动复制", more: "更多操作",
+    copy: "复制消息", copied: "已复制", copyError: "复制失败，请重试或手动复制", more: "更多操作",
     previousBranch: "上一个版本", nextBranch: "下一个版本", branchUnavailable: "分支不可用",
     branchPosition: (current, total) => `${current} / ${total}`
   },
@@ -209,11 +211,11 @@ export const zhCN: Messages = {
 export const en: Messages = {
   status: {
     pending: "Waiting for a reply", streaming: "Generating", complete: "Done", stopped: "Generation stopped", error: "Generation failed",
-    queued: "Queued", running: "Running", waiting: "Awaiting confirmation", succeeded: "Done", failed: "Failed", cancelled: "Cancelled"
+    queued: "Queued", running: "Running", waiting: "Awaiting confirmation", succeeded: "Done", failed: "Failed", cancelled: "Cancelled", interrupted: "Outcome unconfirmed"
   },
-  composer: { label: "Message", placeholder: "Type a message…", submit: "Send", stop: "Stop", candidates: "Suggestions" },
+  composer: { label: "Message", placeholder: "Type a message…", submit: "Send", stop: "Stop", candidates: "Mention and command suggestions" },
   message: {
-    copy: "Copy reply", copied: "Copied", copyError: "Copy failed. Try again or copy manually.", more: "More actions",
+    copy: "Copy message", copied: "Copied", copyError: "Copy failed. Try again or copy manually.", more: "More actions",
     previousBranch: "Previous version", nextBranch: "Next version", branchUnavailable: "Version unavailable",
     branchPosition: (current, total) => `${current} / ${total}`
   },

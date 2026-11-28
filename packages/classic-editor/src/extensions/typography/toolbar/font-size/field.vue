@@ -11,9 +11,9 @@ import {
 } from "@classic/extensions/typography/effective-format";
 import {
   createClassicFontSizeOptions,
-  resolveClassicFontSizeControlValue,
-  resolveClassicFontSizeSelection
+  resolveClassicFontSizeControlValue
 } from "@classic/extensions/typography/size-presets";
+import { applyClassicFontSize } from "./apply";
 
 
 /** Inputs for the extension-owned direct font-size control. */
@@ -54,14 +54,7 @@ const menuProps = computed(() => ({
  * @param value - Preset identity or editable value emitted by the select.
  */
 function setSize(value: string | number | null | undefined): void {
-  const state = props.scope.context as ClassicEditorToolbarContributionState;
-  if (!state.context.editor.isEditable || state.isTargetCurrent?.() === false) return;
-  if (value === undefined) return;
-  const points = resolveClassicFontSizeSelection(value);
-  if (points === null) return;
-  context.value.editor.commands.setFontSize(`${points}pt`);
-  context.value.instance.refreshProductUi();
-  props.scope.setExpanded(false);
+  if (applyClassicFontSize(props.scope.context as ClassicEditorToolbarContributionState, value)) props.scope.setExpanded(false);
 }
 
 /**

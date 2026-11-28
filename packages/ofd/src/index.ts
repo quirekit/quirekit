@@ -31,6 +31,7 @@ export type {
 export type { OFDAnnotationOptions, OFDAnnotationType } from "./annotation";
 export type {
   OFDAction,
+  OFDActionArea,
   OFDDocumentOpenAction,
   OFDGotoAction,
   OFDGotoAttachmentAction,
@@ -66,22 +67,14 @@ export {
   ofdMillimetresFromPoints,
   ofdPointsFromMillimetres
 } from "./model";
-export type {
-  OFDPageSizeName
-} from "./model";
-export {
-  createOFDArchive
-} from "./package";
-export type {
-  OFDPackageEntryData
-} from "./package";
-export {
-  OFDAttachment,
-  OFDColorSpace,
-  OFDDrawParam,
-  OFDFont,
-  OFDImage
-} from "./resources";
+export type { OFDPageSizeName } from "./model";
+export { createOFDArchive } from "./package";
+export type { OFDPackageEntryData } from "./package";
+export { OFDAttachment, OFDColorSpace, OFDDrawParam, OFDFont, OFDImage } from "./resources";
+export { digestOFDBytes } from "./resources/digest";
+export { inspectOFDFont } from "./text/font-evidence";
+export { ofdTextCodeAdvancesNaturally } from "./text/natural-advance";
+export type { OFDFontEvidence } from "./text/font-evidence";
 export type {
   OFDAttachmentOptions,
   OFDCompositeGraphicUnitOptions,
@@ -114,6 +107,8 @@ export {
   mergeOFDFontFaces,
   measureOFDText,
   normalizeOFDFont,
+  ofdSyntheticItalicSlant,
+  subsetOFDArchiveTrueType,
   subsetOFDFont
 } from "./text";
 export type {
@@ -131,20 +126,9 @@ export {
   formatOFDNumber,
   formatOFDPath
 } from "./writer";
-export {
-  ofdXmlElement,
-  renderOFDXmlDocument
-} from "./xml";
-export type {
-  OFDXmlAttributeValue,
-  OFDXmlElement,
-  OFDXmlNode
-} from "./xml";
-export {
-  assertOFDPackage,
-  OFDPackageVerificationError,
-  verifyOFDPackage
-} from "./verification";
+export { ofdXmlElement, renderOFDXmlDocument } from "./xml";
+export type { OFDXmlAttributeValue, OFDXmlElement, OFDXmlNode } from "./xml";
+export { assertOFDPackage, OFDPackageVerificationError, verifyOFDPackage } from "./verification";
 export type {
   OFDPackageVerificationIssue,
   OFDPackageVerificationIssueCode,
@@ -152,3 +136,5 @@ export type {
   OFDPackageVerificationOptions,
   OFDPackageVerificationResult
 } from "./verification";
+export { createOFDGridPath, mapOFDGridCells } from "./geometry/grid";
+export type { OFDGridCellBounds } from "./geometry/grid";

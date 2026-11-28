@@ -78,11 +78,7 @@ export class OFDDocument {
    * @returns New page.
    */
   addPage(options: OFDPageOptions): OFDPage {
-    const page = new OFDPage(
-      this.identity,
-      this.pages.length,
-      Object.freeze({ ...options })
-    );
+    const page = new OFDPage(this.identity, this.pages.length, Object.freeze({ ...options }));
     this.pages.push(page);
     return page;
   }
@@ -110,20 +106,23 @@ export class OFDDocument {
    * @param options - Font identity and style.
    * @returns Font handle owned by this document.
    */
-  embedFont(
-    data: Uint8Array | ArrayBuffer | undefined,
-    options: OFDFontOptions
-  ): OFDFont {
+  embedFont(data: Uint8Array | ArrayBuffer | undefined, options: OFDFontOptions): OFDFont {
     const bytes = data ? copyBytes(data) : undefined;
     const format = bytes ? detectFontFormat(bytes) : options.format;
+
     if (bytes && !format) {
       throw new TypeError("OFD font bytes must be TrueType or OpenType.");
     }
+
     const resourceKey = bytes
       ? `${digestOFDBytes(bytes)}:${stableFontOptions(options)}`
       : `logical:${stableFontOptions(options)}`;
     const existing = this.fontsByKey.get(resourceKey);
-    if (existing) return existing;
+
+    if (existing) {
+      return existing;
+    }
+
     const font = new OFDFont(
       this.identity,
       this.fonts.length,
@@ -143,18 +142,21 @@ export class OFDDocument {
    * @param options - Optional format hint.
    * @returns Image handle owned by this document.
    */
-  embedImage(
-    data: Uint8Array | ArrayBuffer,
-    options: OFDImageOptions = {}
-  ): OFDImage {
+  embedImage(data: Uint8Array | ArrayBuffer, options: OFDImageOptions = {}): OFDImage {
     const bytes = copyBytes(data);
     const format = detectImageFormat(bytes);
+
     if (!format || (options.format && options.format !== format)) {
       throw new TypeError("OFD image bytes must match PNG or JPEG.");
     }
+
     const digest = digestOFDBytes(bytes);
     const existing = this.imagesByDigest.get(digest);
-    if (existing) return existing;
+
+    if (existing) {
+      return existing;
+    }
+
     const image = new OFDImage(
       this.identity,
       this.images.length,
@@ -174,10 +176,7 @@ export class OFDDocument {
    * @param options - Attachment metadata.
    * @returns Attachment handle owned by this document.
    */
-  addAttachment(
-    data: Uint8Array | ArrayBuffer,
-    options: OFDAttachmentOptions
-  ): OFDAttachment {
+  addAttachment(data: Uint8Array | ArrayBuffer, options: OFDAttachmentOptions): OFDAttachment {
     const attachment = new OFDAttachment(
       this.identity,
       this.attachments.length,
@@ -226,12 +225,11 @@ export class OFDDocument {
    * @param options - Composite dimensions and optional thumbnail image.
    * @returns Composite graphic resource owned by this document.
    */
-  registerCompositeGraphicUnit(
-    options: OFDCompositeGraphicUnitOptions
-  ): OFDCompositeGraphicUnit {
+  registerCompositeGraphicUnit(options: OFDCompositeGraphicUnitOptions): OFDCompositeGraphicUnit {
     if (options.thumbnail) {
       assertResourceOwner(this.identity, options.thumbnail.documentIdentity);
     }
+
     const composite = new OFDCompositeGraphicUnit(
       this.identity,
       this.compositeGraphicUnits.length,
@@ -329,9 +327,16 @@ export class OFDDocument {
   async save(options: OFDSaveOptions = {}): Promise<Uint8Array> {
     const snapshot = this.toSnapshot();
     const issues = validateOFDDocument(snapshot);
-    if (issues.length > 0) throw new OFDValidationError(issues);
+
+    if (issues.length > 0) {
+      throw new OFDValidationError(issues);
+    }
+
     const bytes = compileOFDDocument(snapshot);
-    if (options.verify !== false) assertOFDPackage(bytes);
+
+    if (options.verify !== false) {
+      assertOFDPackage(bytes);
+    }
     return bytes;
   }
 
@@ -349,21 +354,17 @@ export class OFDDocument {
       images: Object.freeze([...this.images]),
       colorSpaces: Object.freeze([...this.colorSpaces]),
       drawParams: Object.freeze([...this.drawParams]),
-      compositeGraphicUnits: Object.freeze(this.compositeGraphicUnits.map((unit) =>
-        unit.toSnapshot()
-      )),
+      compositeGraphicUnits: Object.freeze(
+        this.compositeGraphicUnits.map(unit => unit.toSnapshot())
+      ),
       attachments: Object.freeze([...this.attachments]),
-      pages: Object.freeze(this.pages.map((page) => page.toSnapshot())),
-      templates: Object.freeze(this.templates.map((template) =>
-        template.toSnapshot()
-      )),
+      pages: Object.freeze(this.pages.map(page => page.toSnapshot())),
+      templates: Object.freeze(this.templates.map(template => template.toSnapshot())),
       bookmarks: Object.freeze([...this.bookmarks]),
       outlines: Object.freeze([...this.outlines]),
       documentOpenActions: this.documentOpenActions,
       ...(this.permissions ? { permissions: this.permissions } : {}),
-      ...(this.viewerPreferences
-        ? { viewerPreferences: this.viewerPreferences }
-        : {}),
+      ...(this.viewerPreferences ? { viewerPreferences: this.viewerPreferences } : {}),
       customData: Object.freeze([...this.customData])
     };
   }
@@ -376,10 +377,9 @@ export class OFDDocument {
  * @param action - Typed document-open target supplied by the caller.
  * @returns Immutable normalized action target.
  */
-function freezeDocumentOpenAction(
-  action: OFDDocumentOpenAction
-): OFDDocumentOpenAction {
+function freezeDocumentOpenAction(action: OFDDocumentOpenAction): OFDDocumentOpenAction {
   const candidate = action as unknown as Record<string, unknown>;
+
   for (const field of ["event", "Event", "region", "Region", "id", "ID", "pageId", "PageID"]) {
     if (Object.hasOwn(candidate, field)) {
       throw new TypeError(`Document-open actions cannot set ${field}.`);
@@ -400,6 +400,7 @@ function freezeDocumentOpenAction(
   if (action.type === "goto-bookmark") {
     return Object.freeze({ type: "goto-bookmark", bookmark: action.bookmark });
   }
+
   throw new TypeError("Document-open actions support only goto and goto-bookmark.");
 }
 
@@ -409,13 +410,11 @@ function freezeDocumentOpenAction(
  * @param options - Caller-provided color-space options.
  * @returns Immutable color-space options.
  */
-function freezeColorSpaceOptions(
-  options: OFDColorSpaceOptions
-): Readonly<OFDColorSpaceOptions> {
+function freezeColorSpaceOptions(options: OFDColorSpaceOptions): Readonly<OFDColorSpaceOptions> {
   return Object.freeze({
     ...options,
     ...(options.palette
-      ? { palette: Object.freeze(options.palette.map((color) => Object.freeze([...color]))) }
+      ? { palette: Object.freeze(options.palette.map(color => Object.freeze([...color]))) }
       : {})
   });
 }
@@ -426,9 +425,7 @@ function freezeColorSpaceOptions(
  * @param options - Caller-provided drawing-parameter options.
  * @returns Immutable drawing-parameter options.
  */
-function freezeDrawParamOptions(
-  options: OFDDrawParamOptions
-): Readonly<OFDDrawParamOptions> {
+function freezeDrawParamOptions(options: OFDDrawParamOptions): Readonly<OFDDrawParamOptions> {
   return Object.freeze({
     ...options,
     ...(options.dashPattern ? { dashPattern: Object.freeze([...options.dashPattern]) } : {}),
@@ -458,10 +455,7 @@ function freezeDrawParamColor(
  * @param documentIdentity - Expected owning document identity.
  * @param resourceIdentity - Actual resource owner identity.
  */
-function assertResourceOwner(
-  documentIdentity: object,
-  resourceIdentity: object
-): void {
+function assertResourceOwner(documentIdentity: object, resourceIdentity: object): void {
   if (documentIdentity !== resourceIdentity) {
     throw new TypeError("OFD resources cannot be shared across documents.");
   }
@@ -474,9 +468,7 @@ function assertResourceOwner(
  * @returns Defensive byte copy.
  */
 function copyBytes(data: Uint8Array | ArrayBuffer): Uint8Array {
-  const bytes = data instanceof Uint8Array
-    ? data
-    : new Uint8Array(data);
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
   return new Uint8Array(bytes);
 }
 
@@ -487,10 +479,12 @@ function copyBytes(data: Uint8Array | ArrayBuffer): Uint8Array {
  * @returns Font format, or undefined.
  */
 function detectFontFormat(data: Uint8Array): OFDFontFormat | undefined {
-  if (data[0] === 0x00 && data[1] === 0x01
-    && data[2] === 0x00 && data[3] === 0x00) return "TrueType";
-  if (data[0] === 0x4f && data[1] === 0x54
-    && data[2] === 0x54 && data[3] === 0x4f) return "OpenType";
+  if (data[0] === 0x00 && data[1] === 0x01 && data[2] === 0x00 && data[3] === 0x00) {
+    return "TrueType";
+  }
+  if (data[0] === 0x4f && data[1] === 0x54 && data[2] === 0x54 && data[3] === 0x4f) {
+    return "OpenType";
+  }
   return undefined;
 }
 
@@ -501,10 +495,12 @@ function detectFontFormat(data: Uint8Array): OFDFontFormat | undefined {
  * @returns Image format, or undefined.
  */
 function detectImageFormat(data: Uint8Array): OFDImageFormat | undefined {
-  if (data[0] === 0x89 && data[1] === 0x50
-    && data[2] === 0x4e && data[3] === 0x47) return "PNG";
-  if (data[0] === 0xff && data[1] === 0xd8
-    && data[2] === 0xff) return "JPEG";
+  if (data[0] === 0x89 && data[1] === 0x50 && data[2] === 0x4e && data[3] === 0x47) {
+    return "PNG";
+  }
+  if (data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) {
+    return "JPEG";
+  }
   return undefined;
 }
 

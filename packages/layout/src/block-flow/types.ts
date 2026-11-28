@@ -394,3 +394,65 @@ export interface LayoutQuireBlockFlowInputOptions<
   /** Available parent fragment extent, when bounded. */
   readonly fragmentBlockSize?: number | undefined;
 }
+
+/** Block-axis extent fields of one horizontal decoration border. */
+export interface QuireGroupBorder {
+  /** Distance from the paragraph content in CSS pixels. */
+  readonly space: number;
+  /** Border width in CSS pixels. */
+  readonly lineWidth: number;
+}
+
+/** Paragraph decoration fields read and written by border grouping. */
+export interface QuireGroupableDecoration {
+  /** Top border, drawn above the first paragraph of a group. */
+  readonly top?: QuireGroupBorder | undefined;
+  /** Bottom border, drawn below the last paragraph of a group. */
+  readonly bottom?: QuireGroupBorder | undefined;
+  /** Border drawn between the paragraphs of a group. */
+  readonly between?: QuireGroupBorder | undefined;
+  /** Adjacent paragraphs with equal keys form one group. */
+  readonly groupKey?: string | undefined;
+  /** Whether the paragraph continues the group of the previous paragraph. */
+  readonly joinsPrevious?: boolean | undefined;
+  /** Whether the next paragraph continues this paragraph's group. */
+  readonly joinsNext?: boolean | undefined;
+  /** Paint-time reach below the content down to the next paragraph of the group. */
+  readonly blockEndExtension?: number | undefined;
+}
+
+/** A block's own spacing and the identity compared with sibling blocks for contextual spacing. */
+export interface QuireBlockSpacingContext {
+  /** Identity compared with adjacent sibling blocks. */
+  readonly key: string;
+  /** Whether spacing facing a sibling with the same key is ignored. */
+  readonly contextual: boolean;
+  /** The block's own spacing before, in CSS pixels, before any contextual adjustment. */
+  readonly before: number;
+  /** The block's own spacing after, in CSS pixels, before any contextual adjustment. */
+  readonly after: number;
+}
+
+/** Block input whose spacing may depend on its siblings' spacing keys. */
+export interface QuireContextualSpacingBlockInput {
+  /** Spacing before the block after contextual adjustment. */
+  readonly spacingBefore?: number | undefined;
+  /** Spacing after the block after contextual adjustment. */
+  readonly spacingAfter?: number | undefined;
+  /** Own spacing and key, present only for blocks that take part. */
+  readonly spacingContext?: QuireBlockSpacingContext | undefined;
+  /** Position-independent cache identity of the block's layout. */
+  readonly layoutSignature?: string | undefined;
+}
+
+/** Block input fields read and written by border grouping. */
+export interface QuireGroupableBlockInput<Decoration extends QuireGroupableDecoration> {
+  /** Paragraph decoration, when the block has one. */
+  readonly paragraphDecoration?: Decoration | undefined;
+  /** Non-collapsing inset before the block's content. */
+  readonly blockStartInset?: number | undefined;
+  /** Non-collapsing inset after the block's content. */
+  readonly blockEndInset?: number | undefined;
+  /** Position-independent cache identity of the block's layout. */
+  readonly layoutSignature?: string | undefined;
+}

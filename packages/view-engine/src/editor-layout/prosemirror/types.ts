@@ -56,14 +56,16 @@ export interface QuireProseMirrorBlockInputOptions extends Pick<QuireLayoutSnaps
   readonly tableStyleContext?: QuireTableStyleContext | undefined;
   /** Document-wide paragraph style authority; resolved from the paragraph model when omitted. */
   readonly paragraphStyleContext?: QuireParagraphStyleContext | undefined;
-  /** Internal marker that suppresses section grids inside Word table cells. */
-  readonly insideWordTableCell?: boolean | undefined;
+  /** Internal marker that suppresses section document grids inside table cells. */
+  readonly insideTableCell?: boolean | undefined;
   /** Internal table-style layer token of the containing table cell. */
-  readonly wordTableCellStyleLayer?: unknown;
+  readonly tableCellStyleLayer?: unknown;
   /** Optional resolver for per-mark canvas style deltas. */
   readonly resolveMarkQuireStyle?: QuireMarkCanvasStyleResolver;
   /** Optional resolver for per-node base canvas text style. */
   readonly resolveNodeQuireTextStyle?: QuireNodeCanvasTextStyleResolver;
+  /** Foreground inherited when content in this container has no resolved color. */
+  readonly containerTextColor?: string | undefined;
   /** Available inline width for local text fragment layout. */
   readonly width: number;
   /** Base CSS font shorthand used by unmarked text. */
@@ -90,5 +92,7 @@ export interface QuireProseMirrorBlockContainerSource {
   readonly contentStart: number;
   /** Child-index path from the document root to the source container. */
   readonly path: readonly number[];
+  /** Canonical index of the first child when the container is a temporary slice. */
+  readonly firstChildIndex?: number;
 }
 import type { QuireCharacterGrid } from "@quirekit/renderer";

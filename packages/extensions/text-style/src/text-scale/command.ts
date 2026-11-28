@@ -1,5 +1,6 @@
 import type { CommandSpec } from "@quirekit/core";
 import { hasTextStyleAttributes } from "../style-attributes";
+import { isTextPosition, writeTextPosition } from "../text-position/value";
 import { isTextScale, writeTextScale } from "./value";
 
 /**
@@ -8,9 +9,33 @@ import { isTextScale, writeTextScale } from "./value";
  * @returns Atomic command preserving every unrelated run property.
  */
 export function createTextScaleCommand(unset = false): CommandSpec {
+  return createTextStyleValueCommand(isTextScale, writeTextScale, unset);
+}
+
+/**
+ * Creates an atomic raise/lower command (`w:position`).
+ * @param unset - Whether to clear the direct value.
+ * @returns Atomic command preserving every unrelated run property.
+ */
+export function createTextPositionCommand(unset = false): CommandSpec {
+  return createTextStyleValueCommand(isTextPosition, writeTextPosition, unset);
+}
+
+/**
+ * Creates a command that sets or clears one textStyle value on the selection, or on the stored marks at a caret.
+ * @param isValue - Accepts a legal value.
+ * @param write - Writes the value (null clears it) into mutable mark attributes.
+ * @param unset - Whether to clear the direct value.
+ * @returns Atomic command preserving every unrelated run property.
+ */
+function createTextStyleValueCommand(
+  isValue: (value: unknown) => boolean,
+  write: (attributes: Record<string, unknown>, value: never) => void,
+  unset: boolean
+): CommandSpec {
   return (input) => (context) => {
     const value = unset ? null : input;
-    if (!context.editor.isEditable || (value !== null && !isTextScale(value)) || (!unset && value === null)) {
+    if (!context.editor.isEditable || (value !== null && !isValue(value)) || (!unset && value === null)) {
       context.tr.setMeta("preventDispatch", true);
       return false;
     }
@@ -22,7 +47,7 @@ export function createTextScaleCommand(unset = false): CommandSpec {
       if (!tr.selection.$from.parent.type.allowsMarkType(markType)) { tr.setMeta("preventDispatch", true); return false; }
       const marks = tr.storedMarks ?? context.state.storedMarks ?? tr.selection.$from.marks();
       const attrs = { ...marks.find(mark => mark.type === markType)?.attrs };
-      writeTextScale(attrs, value);
+      write(attrs, value as never);
       tr.removeStoredMark(markType);
       if (hasTextStyleAttributes(attrs)) tr.addStoredMark(markType.create(attrs));
     } else {
@@ -35,7 +60,7 @@ export function createTextScaleCommand(unset = false): CommandSpec {
           if (from >= to) return;
           applicable = true;
           const attrs = { ...node.marks.find(mark => mark.type === markType)?.attrs };
-          writeTextScale(attrs, value);
+          write(attrs, value as never);
           tr.removeMark(from, to, markType);
           if (hasTextStyleAttributes(attrs)) tr.addMark(from, to, markType.create(attrs));
         });

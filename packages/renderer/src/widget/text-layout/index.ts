@@ -25,6 +25,7 @@ export type {
   QuireTextCodepointRole,
   QuireTextLayout,
   QuireTextLayoutOptions,
+  QuireTextLineFit,
   QuireTextLayoutTraceEvent,
   QuireTextLayoutTraceSink,
   QuireTextInlineReplacement,

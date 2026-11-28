@@ -1,9 +1,5 @@
 import { createFont } from "fonteditor-core";
-import {
-  create,
-  type Font,
-  type FontCollection
-} from "fontkit";
+import { create, type Font, type FontCollection } from "fontkit";
 
 /** Complete font bytes accepted by OFD normalization. */
 export type OFDFontInput = Uint8Array | ArrayBuffer;
@@ -21,18 +17,16 @@ type OFDFontInputType = "otf" | "ttf" | "woff" | "woff2";
  * @param data - Complete TTF, OTF, WOFF, or WOFF2 bytes.
  * @returns Independent standalone TTF or OTF bytes.
  */
-export async function normalizeOFDFont(
-  data: OFDFontInput
-): Promise<Uint8Array> {
+export async function normalizeOFDFont(data: OFDFontInput): Promise<Uint8Array> {
   const source = copyFontBytes(data);
   const type = detectFontInputType(source);
+
   if (type === undefined) {
-    throw new TypeError(
-      "OFD font normalization requires complete TTF, OTF, WOFF, or WOFF2 bytes."
-    );
+    throw new TypeError("OFD font normalization requires complete TTF, OTF, WOFF, or WOFF2 bytes.");
   }
 
   let normalized: Uint8Array;
+
   try {
     if (type === "ttf" || type === "otf") {
       normalized = source;
@@ -45,12 +39,14 @@ export async function normalizeOFDFont(
         kerning: false,
         compound2simple: true
       });
-      normalized = copyFontBytes(font.write({
-        type: "ttf",
-        toBuffer: false,
-        hinting: false,
-        kerning: false
-      }) as ArrayBuffer | Uint8Array);
+      normalized = copyFontBytes(
+        font.write({
+          type: "ttf",
+          toBuffer: false,
+          hinting: false,
+          kerning: false
+        }) as ArrayBuffer | Uint8Array
+      );
     }
   } catch (error) {
     throw new TypeError(`The OFD ${type.toUpperCase()} font could not be normalized.`, {
@@ -83,9 +79,7 @@ async function decompressWoff2(data: Uint8Array): Promise<Uint8Array> {
  * @param assets - Complete face assets in deterministic provider order.
  * @returns One independently readable sfnt face covering the union of shards.
  */
-export async function mergeOFDFontFaces(
-  assets: Iterable<OFDFontInput>
-): Promise<Uint8Array> {
+export async function mergeOFDFontFaces(assets: Iterable<OFDFontInput>): Promise<Uint8Array> {
   const normalized: Uint8Array[] = [];
   for (const asset of assets) {
     normalized.push(await normalizeOFDFont(asset));
@@ -93,9 +87,12 @@ export async function mergeOFDFontFaces(
   if (normalized.length === 0) {
     throw new TypeError("OFD font merging requires at least one face asset.");
   }
-  if (normalized.length === 1) return normalized[0]!;
+  if (normalized.length === 1) {
+    return normalized[0]!;
+  }
 
   let encoded: ArrayBuffer | Uint8Array;
+
   try {
     const base = readEditableFont(normalized[0]!);
     // All inputs are assets of one installed face. Preserve their common em
@@ -103,6 +100,7 @@ export async function mergeOFDFontFaces(
     for (const shard of normalized.slice(1)) {
       base.merge(readEditableFont(shard), { scale: 1 });
     }
+
     deduplicateMergedUnicodeMappings(base);
     encoded = base.write({
       type: "ttf",
@@ -133,14 +131,16 @@ export async function mergeOFDFontFaces(
  *
  * @param font - Merged editable face in provider order.
  */
-function deduplicateMergedUnicodeMappings(
-  font: ReturnType<typeof createFont>
-): void {
+function deduplicateMergedUnicodeMappings(font: ReturnType<typeof createFont>): void {
   const seen = new Set<number>();
   for (const glyph of font.get().glyf) {
-    if (!glyph.unicode) continue;
-    glyph.unicode = glyph.unicode.filter((codePoint) => {
-      if (seen.has(codePoint)) return false;
+    if (!glyph.unicode) {
+      continue;
+    }
+    glyph.unicode = glyph.unicode.filter(codePoint => {
+      if (seen.has(codePoint)) {
+        return false;
+      }
       seen.add(codePoint);
       return true;
     });
@@ -178,6 +178,7 @@ function validateStandaloneFont(data: Uint8Array): void {
   }
 
   let parsed: Font | FontCollection;
+
   try {
     parsed = create(data as unknown as Parameters<typeof create>[0]);
   } catch (error) {
@@ -196,13 +197,19 @@ function validateStandaloneFont(data: Uint8Array): void {
  * @param data - Candidate complete font bytes.
  * @returns Input container, or undefined.
  */
-function detectFontInputType(
-  data: Uint8Array
-): OFDFontInputType | undefined {
-  if (matchesSignature(data, [0x00, 0x01, 0x00, 0x00])) return "ttf";
-  if (matchesSignature(data, [0x4f, 0x54, 0x54, 0x4f])) return "otf";
-  if (matchesSignature(data, [0x77, 0x4f, 0x46, 0x46])) return "woff";
-  if (matchesSignature(data, [0x77, 0x4f, 0x46, 0x32])) return "woff2";
+function detectFontInputType(data: Uint8Array): OFDFontInputType | undefined {
+  if (matchesSignature(data, [0x00, 0x01, 0x00, 0x00])) {
+    return "ttf";
+  }
+  if (matchesSignature(data, [0x4f, 0x54, 0x54, 0x4f])) {
+    return "otf";
+  }
+  if (matchesSignature(data, [0x77, 0x4f, 0x46, 0x46])) {
+    return "woff";
+  }
+  if (matchesSignature(data, [0x77, 0x4f, 0x46, 0x32])) {
+    return "woff2";
+  }
   return undefined;
 }
 
@@ -213,10 +220,7 @@ function detectFontInputType(
  * @param signature - Required leading bytes.
  * @returns Whether every signature byte matches.
  */
-function matchesSignature(
-  data: Uint8Array,
-  signature: readonly number[]
-): boolean {
+function matchesSignature(data: Uint8Array, signature: readonly number[]): boolean {
   return signature.every((value, index) => data[index] === value);
 }
 
@@ -227,9 +231,7 @@ function matchesSignature(
  * @returns Independent byte array.
  */
 function copyFontBytes(data: OFDFontInput): Uint8Array {
-  return data instanceof Uint8Array
-    ? new Uint8Array(data)
-    : new Uint8Array(data.slice(0));
+  return data instanceof Uint8Array ? new Uint8Array(data) : new Uint8Array(data.slice(0));
 }
 
 /**
@@ -239,8 +241,5 @@ function copyFontBytes(data: OFDFontInput): Uint8Array {
  * @returns Exact independent buffer.
  */
 function toArrayBuffer(data: Uint8Array): ArrayBuffer {
-  return data.buffer.slice(
-    data.byteOffset,
-    data.byteOffset + data.byteLength
-  ) as ArrayBuffer;
+  return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
 }

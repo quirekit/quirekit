@@ -3,7 +3,7 @@ import type { QuireLayoutBox } from "../../../engine/types";
 import { quireLazyShiftedTextFragmentsKey } from "../../../engine/lazy-text-fragments";
 
 const inputFields = new Set<PropertyKey>([
-  "id", "range", "minHeight", "spacingBefore", "spacingAfter", "blockStartInset",
+  "id", "range", "minHeight", "spacingBefore", "spacingAfter", "spacingContext", "frameSpec", "frame", "blockStartInset",
   "blockEndInset", "textFragments",
   "textRuns", "sourceAnchors", "layoutSignature", "estimated", "pagination",
   "children", "sourceCapabilities", "flowExclusionGaps", "localFlowExclusions",

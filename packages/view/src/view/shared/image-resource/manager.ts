@@ -11,7 +11,7 @@ import {
   createMountedImageResourceEntry,
   type MountedImageResourceEntry
 } from "./entry";
-import { createQuireMountedImagePlaceholder } from "./placeholder";
+import { createQuireMountedImagePlaceholder, createQuireUnavailableImagePlaceholder } from "./placeholder";
 import type {
   QuireMountedImageResourceManager,
   QuireMountedImageResourceManagerOptions,
@@ -140,19 +140,21 @@ class DefaultMountedImageResourceManager
         commands: command.commands.map((child) => this.transformCommand(child, nested, deferPage))
       };
     }
-    if (command.kind !== "image" || command.resourceKey === undefined) {
-      return command;
+    if (command.kind !== "image") return command;
+    if (command.unavailable !== undefined) {
+      return createQuireUnavailableImagePlaceholder(command, command.unavailable, this.options.unavailableImageCopy);
     }
+    if (command.resourceKey === undefined) return command;
 
     const demand = readQuireImageCommandDemand(command, scale);
     if (deferPage !== undefined && !this.entries.has(command.resourceKey)) {
       this.window.defer(deferPage, command.resourceKey, demand);
-      return createQuireMountedImagePlaceholder(command, "loading");
+      return createQuireMountedImagePlaceholder(command, "loading", this.options.unavailableImageCopy);
     }
     const entry = this.observe(command.id, command.resourceKey, demand);
     const decoded = entry.decoded;
     if (entry.state.status !== "resolved" || decoded === undefined) {
-      return createQuireMountedImagePlaceholder(command, entry.state.status);
+      return createQuireMountedImagePlaceholder(command, entry.state.status, this.options.unavailableImageCopy);
     }
 
     // Crop rectangles address `source` pixels; SVG only uses their ratio to `sourceSize`.

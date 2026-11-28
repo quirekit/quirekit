@@ -3,6 +3,7 @@ import type {
   QuireLayoutQueryProductOwner
 } from "@quirekit/layout/products";
 import type { QuireChildFlowResult } from "@quirekit/layout/child-flow";
+import type { QuireWritingModeProduct } from "@quirekit/layout/writing-mode";
 import type {
   QuireDocumentPosition,
   QuireDocumentRange,
@@ -17,7 +18,7 @@ import type { QuireHitTarget, QuireLayoutBox } from "../types";
 import type { QuireRetainedRegionProducts } from "../../region-products";
 
 /** Selection rectangle exposed by a sub-layout query result. */
-export interface QuireSubLayoutSelectionRect {
+export interface QuireSubLayoutSelectionRect extends QuireWritingModeProduct {
   /** Accepted text fragment that owns this line rectangle and its caret stops. */
   readonly textFragmentId: string;
   /** Source document range covered by the selection rectangle. */
@@ -29,7 +30,7 @@ export interface QuireSubLayoutSelectionRect {
 }
 
 /** Caret stop exposed by a sub-layout query result. */
-export interface QuireSubLayoutCaretStop {
+export interface QuireSubLayoutCaretStop extends QuireWritingModeProduct {
   /** Accepted text fragment whose line rectangle owns this caret stop. */
   readonly textFragmentId: string;
   /** Document position represented by the caret stop. */
@@ -42,10 +43,12 @@ export interface QuireSubLayoutCaretStop {
   readonly fragmentId?: string | undefined;
   /** Optional retained owner and coordinate-space facts for this caret stop. */
   readonly queryOwner?: QuireLayoutQueryProductOwner | undefined;
+  /** Glyph color of the owning text fragment, when that text sets one. */
+  readonly textColor?: string | undefined;
 }
 
 /** Input anchor exposed for caret, selection, or composition proxy placement. */
-export interface QuireSubLayoutInputAnchor {
+export interface QuireSubLayoutInputAnchor extends QuireWritingModeProduct {
   /** Document position represented by the input anchor. */
   readonly position: QuireDocumentPosition;
   /** Anchor rectangle in parent coordinates. */

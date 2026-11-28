@@ -6,7 +6,7 @@ import type { QuireRepeatedTableHeaderState } from "../../repeated-table-headers
 import {
   clipQuireRectToSourceFlowClip,
   type QuireSourceFlowClip
-} from "../source-flow";
+} from "@quirekit/layout/pagination";
 import {
   resolveQuireRepeatedHeaderSourceBand,
   translateQuireRepeatedHeaderRectY

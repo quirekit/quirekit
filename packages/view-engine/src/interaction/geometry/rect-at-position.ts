@@ -3,7 +3,8 @@ import {
   findQuireLayoutNodePathForPosition,
   resolveQuireLayoutNodePathVisibleRect
 } from "../../layout/geometry/node-path";
-import { resolveQuireTextCaretAnchor } from "../../layout/geometry/text-caret";
+import { resolveQuireTextCaretAnchorForPath } from "../../layout/geometry/text-caret";
+import { buildQuireSubLayoutCaretGeometry } from "../sub-layout-query";
 import {
   buildCaretGeometry,
   defaultCaretWidth
@@ -85,18 +86,14 @@ export function resolveLayoutRectAtPos(
   position: number,
   side: number
 ): QuireLayoutNode["rect"] | null {
-  const anchor = resolveQuireTextCaretAnchor({
-    nodes,
-    position,
-    side
-  });
-
+  const nodePath = findQuireLayoutNodePathForPosition(nodes, position);
+  const node = nodePath.at(-1);
+  // Paint-only content, such as logical vertical text, answers through its sub-layout products.
+  const anchor = node?.interactionRole === "paint-only" ? buildQuireSubLayoutCaretGeometry(nodes, position, 1, side)
+    : resolveQuireTextCaretAnchorForPath({ nodes, nodePath, position, side });
   if (anchor) {
     return anchor.rect;
   }
-
-  const nodePath = findQuireLayoutNodePathForPosition(nodes, position);
-  const node = nodePath.at(-1);
 
   if (!node) {
     return null;

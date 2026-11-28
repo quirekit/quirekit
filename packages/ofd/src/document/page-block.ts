@@ -8,10 +8,7 @@ import type { OFDGraphicObjectState } from "../model/types";
 import type { OFDCompositeGraphicUnit, OFDImage } from "../resources";
 import { OFDPageImage } from "./page-resources";
 import { resolveOFDDrawTextOptions } from "../text";
-import type {
-  OFDPageBlockChildSnapshot,
-  OFDPageBlockSnapshot
-} from "./state";
+import type { OFDPageBlockChildSnapshot, OFDPageBlockSnapshot } from "./state";
 
 /** Nested ordered container for page graphic objects and further page blocks. */
 export class OFDPageBlock {
@@ -78,6 +75,7 @@ export class OFDPageBlock {
     if (image instanceof OFDPageImage && image.pageIdentity !== this.pageIdentity) {
       throw new TypeError("OFD page resources cannot be shared across pages.");
     }
+
     this.children.push({
       type: "image",
       image,
@@ -93,10 +91,7 @@ export class OFDPageBlock {
    * @param options - Boundary, transform, clipping, and actions.
    * @returns This page block for fluent authoring.
    */
-  drawComposite(
-    composite: OFDCompositeGraphicUnit,
-    options: OFDDrawCompositeOptions
-  ): this {
+  drawComposite(composite: OFDCompositeGraphicUnit, options: OFDDrawCompositeOptions): this {
     assertResourceOwner(this.documentIdentity, composite.documentIdentity);
     this.children.push({ type: "composite", composite, options: freezeValue(options) });
     return this;
@@ -111,11 +106,11 @@ export class OFDPageBlock {
   toSnapshot(): OFDPageBlockSnapshot {
     return {
       type: "page-block",
-      children: Object.freeze(this.children.map((child) =>
-        child instanceof OFDPageBlock
-          ? child.toSnapshot()
-          : child
-      ) satisfies OFDPageBlockChildSnapshot[])
+      children: Object.freeze(
+        this.children.map(child =>
+          child instanceof OFDPageBlock ? child.toSnapshot() : child
+        ) satisfies OFDPageBlockChildSnapshot[]
+      )
     };
   }
 }
@@ -126,10 +121,7 @@ export class OFDPageBlock {
  * @param documentIdentity - Expected owner.
  * @param resourceIdentity - Actual resource owner.
  */
-function assertResourceOwner(
-  documentIdentity: object,
-  resourceIdentity: object
-): void {
+function assertResourceOwner(documentIdentity: object, resourceIdentity: object): void {
   if (documentIdentity !== resourceIdentity) {
     throw new TypeError("OFD resources cannot be shared across documents.");
   }

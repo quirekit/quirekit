@@ -1,4 +1,5 @@
 import type { QuirePageEndInfo } from "../types";
+import { readQuireMeasuredItemList } from "./item-list";
 import type {
   QuireMeasuredContainer,
   QuireMeasuredContainerItem,
@@ -113,8 +114,9 @@ export function placeQuireFragmentNotes(
   bodyHeight: number
 ): QuireNotePlacement {
   const fresh: QuirePendingNote[] = [];
+  const items = readQuireMeasuredItemList(options.container);
   for (let index = startIndex; index < endIndex; index += 1) {
-    for (const note of options.container.items[index]?.notes ?? []) fresh.push({ id: note.id, consumed: 0 });
+    for (const note of items.at(index)?.notes ?? []) fresh.push({ id: note.id, consumed: 0 });
   }
   const pending = readQuirePendingNotes(options.incomingEndInfo);
   return placeQuireNotes(options, fresh, pending, options.availableHeight - bodyHeight);
@@ -155,12 +157,13 @@ function placeQuireNotes(
   pending: readonly QuirePendingNote[],
   space: number
 ): QuireNotePlacement {
-  const definitions = readQuireNoteDefinitions(options.container);
   const queue = [...pending.map((note) => ({ ...note, continuation: true })),
     ...fresh.map((note) => ({ ...note, continuation: false }))];
   if (queue.length === 0) {
     return { notes: [], height: 0, pending: [] };
   }
+  // Definitions are indexed over the whole container, so only a fragment that places notes asks for them.
+  const definitions = readQuireNoteDefinitions(options.container);
   const separator = pending.length > 0
     ? options.noteContinuationSeparatorHeight ?? options.noteSeparatorHeight ?? 0
     : options.noteSeparatorHeight ?? 0;
@@ -232,7 +235,7 @@ function firstLineHeight(note: QuireMeasuredContainerNote): number {
  * @returns Height of the first item to place, or 0 at the container end.
  */
 function reserveForBody(options: QuireMeasuredContainerPaginationOptions): number {
-  return Math.max(0, options.container.items[options.startIndex]?.height ?? 0);
+  return Math.max(0, readQuireMeasuredItemList(options.container).at(options.startIndex)?.height ?? 0);
 }
 
 /**
@@ -256,9 +259,29 @@ function readQuireNoteDefinitions(container: QuireMeasuredContainer): ReadonlyMa
   const cached = definitionCache.get(container);
   if (cached !== undefined) return cached;
   const definitions = new Map<string, QuireMeasuredContainerNote>();
-  for (const item of container.items) {
-    for (const note of item.notes ?? []) definitions.set(note.id, note);
+  const items = readQuireMeasuredItemList(container);
+  for (let index = 0; index < items.length; index += 1) {
+    for (const note of items.at(index)!.notes ?? []) definitions.set(note.id, note);
   }
   definitionCache.set(container, definitions);
   return definitions;
+}
+
+/**
+ * Registers the note definitions of a container whose builder knows them.
+ *
+ * Without it the definitions are found by visiting every item on the first
+ * note placement. A builder that attached the notes itself passes them in
+ * item order, which is the order the visit would find them in.
+ *
+ * @param container - Measured container carrying the notes.
+ * @param notes - Every note attached to its items, in item order.
+ */
+export function registerQuireMeasuredContainerNotes(
+  container: QuireMeasuredContainer,
+  notes: readonly QuireMeasuredContainerNote[]
+): void {
+  const definitions = new Map<string, QuireMeasuredContainerNote>();
+  for (const note of notes) definitions.set(note.id, note);
+  definitionCache.set(container, definitions);
 }

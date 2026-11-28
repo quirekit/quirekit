@@ -1,6 +1,8 @@
 import { getBuiltinClassicEditorText } from "../../localization";
 import type { ClassicEditorSelectionPopupWidgetContribution } from "../../types";
 import { createClassicColorToolbar } from "./toolbar/color/factory";
+import { createClassicCompactToolbar } from "../toolbar/compact";
+import { classicEditorSelectionIconPickerSpan } from "../toolbar/selection-spans";
 import { Color } from "@quirekit/extension-text-style";
 import type { ClassicEditorRibbonWidgetContribution } from "../../types";
 
@@ -9,7 +11,7 @@ export const ClassicEditorColor = Color.extend({
   /** @returns Existing color controls for a settled text selection. */
   addSelectionPopupItems() {
     return [{ kind: "selection-popup-item", id: "selection.color", label: getBuiltinClassicEditorText("textColor"), order: 125, placement: "secondary",
-      toolbar: state => createClassicColorToolbar(state, "color")
+      toolbar: state => createClassicCompactToolbar(state, source => createClassicColorToolbar(source, "color"), ["palette"], classicEditorSelectionIconPickerSpan)
     }] satisfies readonly ClassicEditorSelectionPopupWidgetContribution[];
   },
 

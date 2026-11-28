@@ -1,12 +1,20 @@
 import type { OFDPage } from "./page";
 import type { OFDAction } from "../action";
+import type { OFDBox } from "../model/types";
 
 /** OFD standard profile emitted by the standalone writer. */
 export type OFDProfile = "gb-t-33190-2016";
 
-/** Document usage declared in `DocInfo`. */
+/**
+ * Document usage declared in `DocInfo`, with the values of GB/T 33190-2016 table 4.
+ * `Book`, `NewsPaper` and `Magzine` are deprecated spellings accepted for compatibility and written as
+ * `EBook`, `ENewsPaper` and `EMagzine`.
+ */
 export type OFDDocumentUsage =
   | "Normal"
+  | "EBook"
+  | "ENewsPaper"
+  | "EMagzine"
   | "Book"
   | "NewsPaper"
   | "Magzine";
@@ -60,6 +68,8 @@ export interface OFDPageOptions {
   readonly width: number;
   /** Page height in millimetres. */
   readonly height: number;
+  /** Content area of the page, such as its body inside the margins, in page millimetres; written as `Area/ContentBox`. */
+  readonly contentBox?: OFDBox;
 }
 
 /** Standard template presentation order. */
@@ -135,16 +145,24 @@ export interface OFDPermissions {
   readonly printScreen?: boolean;
   /** Whether printing is permitted. */
   readonly print?: boolean;
-  /** Optional maximum print copies. */
+  /** Optional print copy count. Zero prevents printing and a negative value denotes unlimited copies. */
   readonly printCopies?: number;
 }
 
 /** Shared initial reader-presentation settings. */
 export interface OFDViewerPreferencesBase {
   /** Initial page layout. */
-  readonly pageLayout?: "OnePage" | "OneColumn" | "TwoPageL" | "TwoPageR";
+  readonly pageLayout?: "OnePage" | "OneColumn" | "TwoPageL" | "TwoColumnL" | "TwoPageR" | "TwoColumnR";
   /** Initial page mode. */
-  readonly pageMode?: "None" | "FullScreen" | "UseOutlines" | "UseThumbs" | "UseCustomTags" | "UseLayers" | "UseAttatchs" | "UseBookmarks";
+  readonly pageMode?:
+    | "None"
+    | "FullScreen"
+    | "UseOutlines"
+    | "UseThumbs"
+    | "UseCustomTags"
+    | "UseLayers"
+    | "UseAttatchs"
+    | "UseBookmarks";
   /** Initial tab display. */
   readonly tabDisplay?: "DocTitle" | "FileName";
   /** Whether title bars are hidden. */
@@ -153,27 +171,34 @@ export interface OFDViewerPreferencesBase {
   readonly hideMenubar?: boolean;
   /** Whether the reader window is hidden. */
   readonly hideWindowUI?: boolean;
-  /** Whether the reader window fits the document. */
+  /**
+   * Accepted for compatibility and not written: GB/T 33190 `CT_VPreferences` defines no window fitting.
+   * @deprecated Has no effect; it will be removed.
+   */
   readonly fitWindow?: boolean;
-  /** Whether the reader window is centered. */
+  /**
+   * Accepted for compatibility and not written: GB/T 33190 `CT_VPreferences` defines no window centering.
+   * @deprecated Has no effect; it will be removed.
+   */
   readonly centerWindow?: boolean;
 }
 
 /** Preferred initial reader presentation with one mutually exclusive zoom choice. */
-export type OFDViewerPreferences = OFDViewerPreferencesBase & (
-  | {
-      /** Initial automatic zoom mode. */
-      readonly zoomMode?: "Default" | "FitHeight" | "FitWidth" | "FitRect";
-      /** Explicit zoom is unavailable when an automatic mode is selected. */
-      readonly zoomScale?: never;
-    }
-  | {
-      /** Automatic zoom is unavailable when an explicit scale is selected. */
-      readonly zoomMode?: never;
-      /** Initial explicit zoom scale. */
-      readonly zoomScale?: number;
-    }
-);
+export type OFDViewerPreferences = OFDViewerPreferencesBase &
+  (
+    | {
+        /** Initial automatic zoom mode. */
+        readonly zoomMode?: "Default" | "FitHeight" | "FitWidth" | "FitRect";
+        /** Explicit zoom is unavailable when an automatic mode is selected. */
+        readonly zoomScale?: never;
+      }
+    | {
+        /** Automatic zoom is unavailable when an explicit scale is selected. */
+        readonly zoomMode?: never;
+        /** Initial explicit zoom scale. */
+        readonly zoomScale?: number;
+      }
+  );
 
 /** Validation issue discovered before package serialization. */
 export interface OFDValidationIssue {
@@ -214,7 +239,7 @@ export class OFDValidationError extends Error {
    * @param issues - Complete validation issues.
    */
   constructor(issues: readonly OFDValidationIssue[]) {
-    super(issues.map((issue) => issue.message).join("\n"));
+    super(issues.map(issue => issue.message).join("\n"));
     this.name = "OFDValidationError";
     this.issues = Object.freeze([...issues]);
   }

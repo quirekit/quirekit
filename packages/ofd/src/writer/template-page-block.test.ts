@@ -39,7 +39,7 @@ async function testTemplatePages(): Promise<void> {
     size: 4,
     codes: [{ text: "模板", x: 0, y: 4, deltaX: [4] }]
   });
-  const page = document.addPage({ width: 210, height: 297 });
+  const page = document.addPage({ width: 210, height: 297, contentBox: { x: 20, y: 20, width: 170, height: 257 } });
   page.addTemplate(template, { zOrder: "Foreground" });
   page.drawText("正文", {
     boundary: { x: 20, y: 20, width: 20, height: 5 },

@@ -7,6 +7,7 @@ import {
   resolveClassicDocumentFontFamilies,
   type ClassicFontTarget
 } from "@classic/shell/components/font-library/model";
+import { expandClassicMountedFontWeights } from "@classic/shell/components/font-library/weights";
 import { createLogicalClassicFontOptionKey, resolveFontOptionAvailabilityMessage } from "./options";
 
 /**
@@ -32,11 +33,12 @@ export function useClassicFontOptions(
   const locale = computed(() => context.value.locale);
   const fontTheme = computed(() => context.value.editor.state.doc.attrs.fontTheme);
   const defaults = computed(() => resolveClassicDocumentFontFamilies(fontTheme.value, target.value));
+  const mountedFaces = computed(() => expandClassicMountedFontWeights(mountedFamilies.value, locale.value));
   const sources = computed(() => projectClassicFontOptionSources(
     currentFamily.value,
     defaults.value,
     importedFamilies.value,
-    mountedFamilies.value
+    mountedFaces.value
   ));
   // The runtime can publish a fresh diagnostic record with unchanged facts.
   // Scalar boundaries still notice genuine changes, including mutable providers.

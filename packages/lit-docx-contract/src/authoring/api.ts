@@ -22,20 +22,25 @@ export function createDocxAuthoringApi(
   options: DocxAuthoringApiOptions = {}
 ): DocxAuthoringApi {
   return Object.freeze({
-    codec: createDocxCodecApi(),
-    blocks: createDocxBlocksApi(),
-    tables: createDocxTablesApi(),
-    inline: createDocxInlineApi(),
-    marks: createDocxMarksApi(),
-    styles: createDocxStylesApi(),
-    roundTrip: createDocxRoundTripApi(),
+    ...statelessApis,
     fallback: createDocxFallbackApi(
       options.report,
       options.defaultDiagnostic
-    ),
-    resources: createDocxResourcesApi()
+    )
   });
 }
+
+/** Immutable builders shared by every facade; codecs request a facade per converted node. */
+const statelessApis = {
+  codec: createDocxCodecApi(),
+  blocks: createDocxBlocksApi(),
+  tables: createDocxTablesApi(),
+  inline: createDocxInlineApi(),
+  marks: createDocxMarksApi(),
+  styles: createDocxStylesApi(),
+  roundTrip: createDocxRoundTripApi(),
+  resources: createDocxResourcesApi()
+};
 
 /** Standalone immutable authoring facade for non-contextual operations. */
 export const docx: DocxAuthoringApi = createDocxAuthoringApi();

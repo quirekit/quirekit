@@ -12,7 +12,8 @@
  *   解析：XML string → fast-xml-parser → XmlElement → OoxmlElement.fromXml() → 对象实例
  *   生成：对象实例 → toXml() → XmlElement → XML string
  */
-import type { ElementSchema, AttrDef } from './schema.js'
+import type { ElementSchema, AttrDef, ChildDef } from './schema.js'
+import { readOoxmlMeasure } from './measure.js'
 
 /** fast-xml-parser preserveOrder 格式的 XML 元素 */
 export type XmlElement = Record<string, any>
@@ -34,18 +35,38 @@ function toOnOff(val: boolean): string {
   return val ? '1' : '0'
 }
 
-/**
- * 从 preserveOrder 格式的子元素数组中查找指定标签的元素
- */
-function findChild(children: XmlElement[], tagName: string): XmlElement | undefined {
-  return children.find((c: XmlElement) => c[tagName] !== undefined)
+/** Field tables of one schema, built once and shared by every parse. */
+interface CompiledSchema {
+  /** Attribute fields in declaration order. */
+  readonly attrs: readonly (readonly [string, AttrDef])[]
+  /** Child fields in declaration order. */
+  readonly children: readonly (readonly [string, ChildDef])[]
+  /** Child tags the schema models. */
+  readonly modeledTags: ReadonlySet<string>
+  /** Preserve-order keys of the attributes the schema models. */
+  readonly modeledAttributeKeys: ReadonlySet<string>
 }
 
-/**
- * 从 preserveOrder 格式的子元素数组中查找所有匹配标签的元素
- */
-function findAllChildren(children: XmlElement[], tagName: string): XmlElement[] {
-  return children.filter((c: XmlElement) => c[tagName] !== undefined)
+const compiledSchemas = new WeakMap<ElementSchema, CompiledSchema>()
+
+/** @param schema - Element schema. @returns Its field tables, compiled on first use. */
+function compileSchema(schema: ElementSchema): CompiledSchema {
+  let compiled = compiledSchemas.get(schema)
+  if (compiled === undefined) {
+    const children = Object.entries(schema.children)
+    const attrs = Object.entries(schema.attrs)
+    compiled = { attrs, children,
+      modeledTags: new Set(children.map(([, child]) => child.xmlName)),
+      modeledAttributeKeys: new Set(attrs.map(([, attr]) => '@_' + attr.xmlName)) }
+    compiledSchemas.set(schema, compiled)
+  }
+  return compiled
+}
+
+/** @param child - preserveOrder 子节点。 @returns 元素标签；文本节点返回 undefined。 */
+function childTag(child: XmlElement): string | undefined {
+  for (const key in child) if (key !== ':@' && key !== '#text') return key
+  return undefined
 }
 
 /**
@@ -121,6 +142,17 @@ export class OoxmlElement {
   _unmodeledChildren: XmlElement[] = []
 
   /**
+   * 未建模的属性（schema 未覆盖、且不是命名空间声明的 XML 属性），roundtrip 时原样写回
+   */
+  _unmodeledAttributes: Record<string, string> = {}
+
+  /**
+   * 已建模属性的源文本写法（按字段名）。值未改时 toXml 写回源写法，
+   * 例如 `2cm`、`on` 不会被改写为换算值或规范拼写。
+   */
+  _lexicalAttributes: Record<string, string> = {}
+
+  /**
    * 从 fast-xml-parser preserveOrder 格式的 XML 元素解析
    *
    * @param xmlElement - preserveOrder 格式的元素对象
@@ -138,14 +170,22 @@ export class OoxmlElement {
 
     const instance = new this()
     instance.rawElement = xmlElement
+    const plan = compileSchema(schema)
 
     // 获取子元素数组（preserveOrder 格式下是 element[tag] = [...children]）
     const children: XmlElement[] = xmlElement[schema.tag] || []
+    // 每个子元素只取一次标签；文本节点记为 undefined
+    const tags = children.map(childTag)
 
     // --- 解析属性 ---
-    for (const [fieldName, attrDef] of Object.entries(schema.attrs)) {
+    for (const [fieldName, attrDef] of plan.attrs) {
       const rawValue = getXmlAttr(xmlElement, attrDef.xmlName)
       instance.data[fieldName] = parseAttrValue(rawValue, attrDef)
+      if (rawValue !== undefined && rawValue !== null) instance._lexicalAttributes[fieldName] = String(rawValue)
+    }
+    for (const [key, value] of Object.entries((xmlElement[':@'] as Record<string, unknown> | undefined) ?? {})) {
+      if (plan.modeledAttributeKeys.has(key) || key === '@_xmlns' || key.startsWith('@_xmlns:')) continue
+      instance._unmodeledAttributes[key] = String(value)
     }
 
     // --- 解析文本内容（如 w:t 元素） ---
@@ -154,14 +194,10 @@ export class OoxmlElement {
     }
 
     // --- 解析子元素 ---
-    // 收集 schema 覆盖的标签名，用于后续识别未建模子元素
-    const modeledTags = new Set<string>()
-    for (const [fieldName, childDef] of Object.entries(schema.children)) {
-      modeledTags.add(childDef.xmlName)
-
+    for (const [fieldName, childDef] of plan.children) {
       if (childDef.contentType === 'presence') {
         // 存在性子元素：仅检测是否存在
-        const matched = findChild(children, childDef.xmlName)
+        const matched = children[tags.indexOf(childDef.xmlName)]
         instance.data[fieldName] = matched !== undefined
         // 保留原始元素用于 roundtrip（可能带属性）
         if (matched) {
@@ -172,14 +208,14 @@ export class OoxmlElement {
 
       if (childDef.contentType === 'raw') {
         // 原始子元素：保留完整 XML 子树不做解析
-        const matched = findChild(children, childDef.xmlName)
+        const matched = children[tags.indexOf(childDef.xmlName)]
         instance.data[fieldName] = matched || undefined
         continue
       }
 
       if (childDef.max === Infinity) {
         // 列表子元素：收集所有匹配的
-        const matchedElements = findAllChildren(children, childDef.xmlName)
+        const matchedElements = children.filter((_, index) => tags[index] === childDef.xmlName)
         if (childDef.contentType === 'element' && childDef.elementClass) {
           instance.data[fieldName] = matchedElements.map(
             (el) => childDef.elementClass.fromXml(el),
@@ -194,7 +230,7 @@ export class OoxmlElement {
         }
       } else {
         // 单个子元素
-        const matched = findChild(children, childDef.xmlName)
+        const matched = children[tags.indexOf(childDef.xmlName)]
         if (!matched) {
           instance.data[fieldName] = undefined
           continue
@@ -213,10 +249,10 @@ export class OoxmlElement {
     }
 
     // --- 收集未建模的子元素（schema 未覆盖的标签），用于 roundtrip 保真 ---
-    for (const child of children) {
-      const tag = Object.keys(child).find(k => k !== ':@' && k !== '#text')
-      if (tag && !modeledTags.has(tag)) {
-        instance._unmodeledChildren.push(child)
+    for (let index = 0; index < children.length; index++) {
+      const tag = tags[index]
+      if (tag !== undefined && !plan.modeledTags.has(tag)) {
+        instance._unmodeledChildren.push(children[index]!)
       }
     }
 
@@ -240,7 +276,10 @@ export class OoxmlElement {
     // --- 生成属性 ---
     for (const [fieldName, attrDef] of Object.entries(schema.attrs)) {
       const value = this.data[fieldName]
-      const serialized = serializeAttrValue(value, attrDef)
+      const lexical = this._lexicalAttributes[fieldName]
+      const serialized = lexical !== undefined && Object.is(parseAttrValue(lexical, attrDef), value)
+        ? lexical
+        : serializeAttrValue(value, attrDef)
       if (serialized !== undefined) {
         attrs['@_' + attrDef.xmlName] = serialized
       }
@@ -310,6 +349,11 @@ export class OoxmlElement {
       [schema.tag]: children,
     }
 
+    // 未建模属性原样写回，已建模属性以当前值为准
+    for (const [key, value] of Object.entries(this._unmodeledAttributes)) {
+      if (!(key in attrs)) attrs[key] = value
+    }
+
     // 只有有属性时才添加 :@ key
     if (Object.keys(attrs).length > 0) {
       result[':@'] = attrs
@@ -349,6 +393,8 @@ function parseAttrValue(rawValue: string | undefined, attrDef: AttrDef): any {
       return rawValue
     case 'number':
       return Number(rawValue)
+    case 'measure':
+      return readOoxmlMeasure(rawValue, attrDef.unitsPerInch ?? 1440)
     case 'boolean':
       return rawValue === 'true' || rawValue === '1'
     case 'onoff':

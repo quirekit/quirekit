@@ -1,4 +1,6 @@
 import { isEastAsianLayoutPatch } from "./east-asian";
+import { isWordParagraphTextAlignment } from "../model/measurement";
+import { resolveWordParagraphFrame } from "../model/frame";
 import type {
   WordParagraphDxaMeasurement,
   WordParagraphDocumentGrid,
@@ -11,6 +13,7 @@ import type {
   WordParagraphSpacing
 } from "../types";
 import type {
+  SetWordParagraphContextualSpacingOptions,
   SetWordParagraphPropertiesOptions,
   SetWordParagraphIndentationOptions,
   SetWordParagraphLineSpacingOptions,
@@ -32,6 +35,10 @@ export function isSetWordParagraphPropertiesOptions(
     && isOptionalOutlineLevel(properties.outlineLevel)
     && isOptionalAlignment(properties.alignment)
     && isOptionalDirection(properties.direction)
+    && (properties.textAlignment === undefined || properties.textAlignment === null
+      || isWordParagraphTextAlignment(properties.textAlignment))
+    && (properties.frame === undefined || properties.frame === null
+      || resolveWordParagraphFrame(properties.frame) !== null)
     && (
       properties.indentation === undefined
       || isSetWordParagraphIndentationOptions({
@@ -81,7 +88,19 @@ export function isSetWordParagraphIndentationOptions(
 }
 
 /**
- * Validates a complete paragraph-spacing command argument.
+ * Checks the contextual-spacing command argument.
+ *
+ * @param value - Candidate command argument.
+ * @returns Whether the switch is a boolean or null.
+ */
+export function isSetWordParagraphContextualSpacingOptions(
+  value: unknown
+): value is SetWordParagraphContextualSpacingOptions {
+  return isRecord(value) && (value.contextual === null || typeof value.contextual === "boolean");
+}
+
+/**
+ * Checks the complete paragraph-spacing command argument.
  *
  * @param value - Candidate command argument.
  * @returns Whether before, after, and line fields are canonical.
@@ -97,7 +116,8 @@ export function isSetWordParagraphSpacingOptions(
     && isOptionalDxaMeasurement(spacing.after)
     && isOptionalLineUnitSpacing(spacing.afterLines)
     && isOptionalBoolean(spacing.afterAutoSpacing)
-    && isOptionalLineSpacing(spacing.line);
+    && isOptionalLineSpacing(spacing.line)
+    && (spacing.contextual === undefined || isOptionalBoolean(spacing.contextual));
 }
 
 /**

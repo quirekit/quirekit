@@ -14,13 +14,21 @@ export function validateOFDRegisteredPaintResources(
 ): void {
   validateOFDRegisteredPaintDefinitions(snapshot, issues);
   for (const page of snapshot.pages) {
-    validateGraphicDrawParams(snapshot, page.layers.flatMap((layer) => layer.objects), issues);
+    validateGraphicDrawParams(
+      snapshot,
+      page.layers.flatMap(layer => layer.objects),
+      issues
+    );
     for (const annotation of page.annotations) {
       validateGraphicDrawParams(snapshot, annotation.appearance.children, issues);
     }
   }
   for (const template of snapshot.templates) {
-    validateGraphicDrawParams(snapshot, template.layers.flatMap((layer) => layer.objects), issues);
+    validateGraphicDrawParams(
+      snapshot,
+      template.layers.flatMap(layer => layer.objects),
+      issues
+    );
   }
 }
 
@@ -42,7 +50,10 @@ function validateGraphicDrawParams(
       continue;
     }
     if (child.options.drawParam && !isOwnedOFDDrawParam(snapshot, child.options.drawParam)) {
-      issues.push({ code: "foreign-resource", message: "OFD graphic references a foreign DrawParam." });
+      issues.push({
+        code: "foreign-resource",
+        message: "OFD graphic references a foreign DrawParam."
+      });
     }
   }
 }

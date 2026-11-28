@@ -33,16 +33,25 @@ it('emits literal drafts without clearing them, protects IME and exposes stop se
     expect(enter().defaultPrevented).toBe(true);
     expect(submit).toHaveBeenCalledExactlyOnceWith({ text: '  你好\nworld  ' });
     expect(host.querySelector('textarea')!.value).toBe(state.text);
-    state.busy = true; await nextTick(); enter(); expect(submit).toHaveBeenCalledTimes(1);
+    state.busy = true; await nextTick();
+    expect(enter().defaultPrevented).toBe(false);
+    expect(submit).toHaveBeenCalledTimes(1);
     expect(host.querySelector('textarea')!.disabled).toBe(false);
+    for (const modifiers of [{ isComposing: true }, { keyCode: 229 }, { shiftKey: true }, { repeat: true }]) {
+      expect(enter({ key: 'Escape', ...modifiers }).defaultPrevented).toBe(false);
+    }
+    expect(stop).not.toHaveBeenCalled();
     host.querySelector<HTMLButtonElement>('button')!.click(); expect(stop).toHaveBeenCalledOnce();
+    expect(enter({ key: 'Escape' }).defaultPrevented).toBe(true);
+    expect(stop).toHaveBeenCalledTimes(2);
     state.busy = false; state.readOnly = true; await nextTick(); enter();
+    expect(enter({ key: 'Escape' }).defaultPrevented).toBe(false);
     expect(submit).toHaveBeenCalledTimes(1);
     state.readOnly = false; state.text = ' \n '; await nextTick(); enter();
     expect(submit).toHaveBeenCalledTimes(1);
     state.disabled = true; state.busy = true; await nextTick();
     expect(host.querySelector('.qk-chat-composer')!.hasAttribute('data-disabled')).toBe(true);
-    host.querySelector<HTMLButtonElement>('button')!.click(); expect(stop).toHaveBeenCalledOnce();
+    host.querySelector<HTMLButtonElement>('button')!.click(); expect(stop).toHaveBeenCalledTimes(2);
   } finally { app.unmount(); host.remove(); }
 });
 

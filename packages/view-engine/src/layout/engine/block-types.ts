@@ -3,7 +3,7 @@ import type {
   QuireRect,
   QuireTextLineSlot
 } from "@quirekit/renderer";
-import type { QuireBlockFlowInput } from "@quirekit/layout/block-flow";
+import type { QuireBlockFlowInput, QuireBlockFramePlacement, QuireBlockFrameSpec, QuireBlockSpacingContext, QuireGroupableDecoration } from "@quirekit/layout/block-flow";
 import type { QuireLeafFlowCache } from "../cache/leaf-flow";
 import type { QuireTextFragment } from "@quirekit/layout/text";
 import type {
@@ -29,7 +29,7 @@ import type {
   QuireRetainedBlockLayoutGraph
 } from "../retained-block";
 import type { QuireLayoutDirtyRange } from "../../invalidation";
-import type { QuireInlinePlacementGap } from "./inline/placement-reference";
+import type { QuireInlinePlacementGap } from "@quirekit/layout/inline";
 
 /** One renderer-neutral physical paragraph border side. */
 export interface QuireParagraphDecorationBorder {
@@ -44,7 +44,7 @@ export interface QuireParagraphDecorationBorder {
 }
 
 /** Renderer-neutral paragraph background and physical border topology. */
-export interface QuireParagraphDecoration {
+export interface QuireParagraphDecoration extends QuireGroupableDecoration {
   /** Symmetric physical expansion around the paragraph indentation interval. */
   readonly inlineOutset?: number | undefined;
   /** CSS fill token for paragraph shading. */
@@ -65,6 +65,8 @@ export interface QuireParagraphDecoration {
   readonly firstFragment: boolean;
   /** Whether this visual fragment owns the paragraph bottom edge. */
   readonly lastFragment: boolean;
+  /** Border drawn between the paragraphs of one group. */
+  readonly between?: QuireParagraphDecorationBorder | undefined;
 }
 
 /** One accepted drawing exclusion carried across sibling block inputs. */
@@ -77,9 +79,32 @@ export interface QuireBlockFlowExclusion {
   readonly rect: QuireRect;
   /** Exact exclusion algorithm and resolved local geometry. */
   readonly geometry: QuireInlineExclusionGeometry;
+  /** Block extent of the owning page body, relative to `rect.y`; absent means unbounded. */
+  readonly pageBand?: QuireBlockFlowExclusionBand | undefined;
 }
 
-/** Source-bound service that reshapes one textblock against physical row slots. */
+/** Block-axis interval an exclusion may occupy, relative to the top of its own rectangle. */
+export interface QuireBlockFlowExclusionBand {
+  /** Interval start; negative when the page body starts above the exclusion. */
+  readonly start: number;
+  /** Interval end; text rows at or past it belong to the following page. */
+  readonly end: number;
+}
+
+/** Current document placement of the textblock a reflow service is asked about. */
+export interface QuireBlockTextFlowPlacement {
+  /** Absolute document position before the textblock node. */
+  readonly from: number;
+  /** Current block id, which fragment ids are prefixed by; defaults to the id the block was collected under. */
+  readonly id?: string | undefined;
+}
+
+/**
+ * Service that reshapes one textblock against physical row slots.
+ *
+ * The service holds no document position: an unchanged textblock keeps one
+ * service wherever it moves, and every call names the block's current placement.
+ */
 export interface QuireBlockTextFlowReflow {
   /** Nominal row height used to project exclusions onto visual rows. */
   readonly lineHeight: number;
@@ -88,20 +113,24 @@ export interface QuireBlockTextFlowReflow {
    *
    * @param lineSlots - Ordered physical slots for each affected visual row.
    * @param slotSignature - Stable geometry signature used for shape-cache identity.
+   * @param placement - Current document placement of the textblock.
    * @returns Fresh or cached text fragments in textblock-local coordinates.
    */
   readonly reflow: (
     lineSlots: readonly (readonly QuireTextLineSlot[])[],
-    slotSignature: string
+    slotSignature: string,
+    placement: QuireBlockTextFlowPlacement
   ) => QuireBlockTextFlowReflowResult;
   /**
    * Reshapes evaluated inline replacements for one derived visual occurrence.
    *
    * @param replacements - Exact occurrence extents keyed by source anchor id.
+   * @param placement - Current document placement of the textblock.
    * @returns Fresh runs and fragments in textblock-local coordinates.
    */
   readonly reflowInlineReplacements: (
-    replacements: ReadonlyMap<string, QuireInlineOccurrenceReplacementExtent>
+    replacements: ReadonlyMap<string, QuireInlineOccurrenceReplacementExtent>,
+    placement: QuireBlockTextFlowPlacement
   ) => QuireBlockInlineOccurrenceReflowResult;
 }
 
@@ -137,6 +166,10 @@ export interface QuireBlockLayoutInput extends QuireBlockFlowInput {
   readonly inlineContentWidth?: number | undefined;
   /** Optional paragraph background and border paint metadata. */
   readonly paragraphDecoration?: QuireParagraphDecoration | undefined;
+  /** Own spacing and key of a paragraph taking part in contextual spacing. */
+  readonly spacingContext?: QuireBlockSpacingContext | undefined;
+  /** Frame a framed paragraph sits in, and its placement once applied. */
+  readonly frameSpec?: QuireBlockFrameSpec | undefined; readonly frame?: QuireBlockFramePlacement | undefined;
   /** Claimed View capability products keyed by source anchor id. */
   readonly sourceCapabilities?: readonly QuireInlineSourceCapabilitySidecar[];
   /** Paragraph-local flow failures retained independently of page placement. */

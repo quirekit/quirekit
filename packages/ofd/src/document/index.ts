@@ -6,9 +6,7 @@ export { OFDPageImage, OFDPageResources } from "./page-resources";
 export { OFDPageBlock } from "./page-block";
 export { OFDTemplatePage } from "./template-page";
 export { OFDAnnotation, OFDAnnotationAppearance } from "../annotation";
-export {
-  OFDValidationError
-} from "./types";
+export { OFDValidationError } from "./types";
 export type {
   OFDBookmarkOptions,
   OFDDestination,

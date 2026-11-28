@@ -60,6 +60,10 @@ export interface Canvas2DRenderTarget {
   lineWidth?: number;
   /** Line cap used by subsequent stroke operations. */
   lineCap?: CanvasLineCap;
+  /** Current stroke join. */
+  lineJoin?: CanvasLineJoin;
+  /** Maximum miter-to-width ratio. */
+  miterLimit?: number;
   /** CSS character spacing used by subsequent native text operations. */
   letterSpacing?: string;
   /**

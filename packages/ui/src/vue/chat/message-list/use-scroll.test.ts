@@ -63,7 +63,8 @@ it('does not recapture changed media geometry from the scroll event of its own c
   const viewport = document.createElement('div');
   const item = document.createElement('div');
   const host = document.createElement('div');
-  Object.defineProperties(viewport, { scrollHeight: { value: 2000 }, clientHeight: { value: 200 } });
+  let scrollHeight = 2000;
+  Object.defineProperties(viewport, { scrollHeight: { get: () => scrollHeight }, clientHeight: { value: 200 } });
   vi.spyOn(viewport, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 300, 200));
   let mediaGrowth = 0;
   const measure = vi.spyOn(item, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 200 + mediaGrowth - viewport.scrollTop, 300, 100));
@@ -90,6 +91,11 @@ it('does not recapture changed media geometry from the scroll event of its own c
     mediaGrowth += 30; resize(); frames.shift()!(0);
     expect(viewport.scrollTop).toBe(680);
     expect(item.getBoundingClientRect().top).toBe(42);
+    expect(api.latestBelow.value).toBe(true);
+    // Closing a disclosure can fit the whole conversation without a native scroll event.
+    scrollHeight = 200; viewport.scrollTop = 0; resize(); frames.shift()!(0);
+    expect(api.latestBelow.value).toBe(false);
+    expect(api.following.value).toBe(false);
   } finally {
     app.unmount(); vi.restoreAllMocks(); vi.unstubAllGlobals();
   }

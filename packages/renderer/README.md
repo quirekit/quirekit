@@ -379,3 +379,17 @@ import { qkView, renderCanvasDisplayList } from "@quirekit/renderer";
 
 Subpath imports are not public yet. The root exports are the compatibility
 surface QuireKit will preserve first.
+
+## Standalone text spacing
+
+`@quirekit/renderer/text-spacing` exports `expandTextSlotAdvances`, `canDistributeGrapheme`, and `TextSpacingGrapheme` for shared post-wrap justification and distribution across document models. This entry has no browser or painting-backend dependency. See the [API](./API.md).
+
+## Shared font-slot classification
+
+`@quirekit/renderer/text-fonts` exposes `classifyTextFontSlot`, `isTextFontContinuation` and `TextFontSlot` without painter, DOM or PM dependencies. Classic layout and OFD share one Unicode classifier; document-specific hints, inheritance, resources and shaping remain caller-owned.
+
+`@quirekit/renderer/text-case` exposes `convertTextCaseUnits`, `mapTextWidth`, `TextCaseMode` and `TextCaseUnit` for Change Case without editor dependencies. Classic commands and the OFD editor share one conversion; callers own range selection, text replacement and history.
+
+`@quirekit/renderer/text-decoration` exposes `resolveTextUnderlineGeometry` and `resolveTextWaveCurves`, the size-relative underline widths, offsets, dash patterns and wave shape shared by Classic rendering and the OFD editor in any length unit.
+
+`@quirekit/renderer/text-counters` exposes `formatTextCounter` and the `TextCounterFormat` value space for generated list and heading numbers, shared by Classic numbering and the OFD editor.

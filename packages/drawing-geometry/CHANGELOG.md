@@ -1,5 +1,41 @@
 # @quirekit/drawing-geometry
 
+## 0.1.0
+
+### Patch Changes
+
+- Word shape groups, drawing canvases and SmartArt whose freeform shapes carry formula guides now display instead of showing a placeholder. Custom geometry is evaluated by the same formula engine as the preset shapes, including guide-valued coordinates and arcs; the original XML is still written back on export. `@quirekit/drawing-geometry` exports `resolveDrawingCustomGeometry` for geometry programs authored inside a document.
+
+  Word 形状组、绘图画布和 SmartArt 中带公式的自由形状现在能显示出来，不再只剩占位框。自定义几何与预设形状使用同一套公式求值，支持以公式表示的坐标和圆弧；导出仍写回原始 XML。`@quirekit/drawing-geometry` 新增 `resolveDrawingCustomGeometry`，用于求值文档自带的几何程序。
+
+- Lines and connectors now draw their arrowheads (triangle, stealth, open arrow, diamond and oval) at the sizes Word uses, and keep them through DOCX import and export. Flowcharts and diagrams built from arrow lines, empty effect lists, hidden extension effects or flipped connectors in scaled groups now import as editable shapes instead of placeholder boxes, and legacy `.doc` files keep more shape types and the straight lines inside groups.
+
+  线条和连接线现在会按 Word 的尺寸绘制箭头（三角、燕尾、开放箭头、菱形和圆点），DOCX 导入导出也会保留。用箭头线组成的流程图和示意图，以及带空效果列表、隐藏扩展效果或在缩放组合中翻转的连接线，导入后成为可编辑图形，不再显示为占位框；旧版 `.doc` 文件也保留更多形状类型和组合中的直线。
+
+- Measure eligible rectangular drawing text boxes before positioning them. Shape auto-fit grows the frame to keep text visible and respects explicit line breaks. DOCX round trips retain the authored dimensions and fitting settings.
+
+  先测量支持自动贴合的矩形文本框，再确定其位置。框可随文字增长并保留显式换行，DOCX 往返保留源尺寸和贴合设置。
+
+- `@quirekit/editor-ui` adds the `./formatting`, `./vue/object` and `./vue/floating-panel` subpaths, which load neither the document core nor the view engine; the package root and `./vue` still export the same names. The object frame now uses `resizeDrawingFrame` and `rotateDrawingFrame`, which move from the view engine into `@quirekit/drawing-geometry` together with `moveDrawingFrame`; the view engine's drawing controller keeps its behaviour and calls them.
+
+  `@quirekit/editor-ui` 新增 `./formatting`、`./vue/object`、`./vue/floating-panel` 子入口，不加载文档内核与视图引擎；包根与 `./vue` 仍导出相同名称。对象外框改用从视图引擎移入 `@quirekit/drawing-geometry` 的 `resizeDrawingFrame`、`rotateDrawingFrame`（另有 `moveDrawingFrame`），视图引擎的绘图控制器行为不变，改为调用它们。
+
+- Pictures now show, import and export their outline and fill. As in Word, the outline is drawn entirely outside the picture frame without changing layout, and the fill lies behind the image. DOCX reads and writes them in `pic:spPr`; frameless pictures export unchanged, and styles that cannot be represented are approximated with a warning.
+
+  图片支持显示、导入和导出边框与填充。与 Word 一致，边框整条画在图片框外、不改变排版，填充位于图片下方。DOCX 在 `pic:spPr` 中读写；无边框图片的导出不变，无法表达的样式近似处理并给出警告。
+
+- Share the grouped shape catalog through `drawingShapeCatalog` in `@quirekit/drawing-geometry`, and its thumbnails and gallery through `createDrawingShapePreview` and `EditorUIShapeGallery` (`@quirekit/editor-ui/vue/shapes`). The Classic shape picker now uses them and behaves as before.
+
+  分组形状目录改由 `@quirekit/drawing-geometry` 的 `drawingShapeCatalog` 提供，缩略图与图库改由 `createDrawingShapePreview` 与 `EditorUIShapeGallery`（`@quirekit/editor-ui/vue/shapes`）提供；Classic 形状选择器改用它们，行为不变。
+
+- Pictures whose content cannot be displayed now show a designed placeholder that states the reason — the image file is missing, its format is not supported, or it could not be read — in the interface language, instead of a gray "preserved object" box. Imported Word pictures keep their size, position and description; images that fail to load at run time use the same placeholder, and PDF export draws it without a caption. Image commands gain an optional `unavailable` reason, and hosts can supply their own captions through `unavailableImageCopy`.
+
+  无法显示内容的图片现在显示专门设计的默认图，并按界面语言说明原因：图片资源缺失、图片格式不受支持或图片无法读取，不再是写着“已保留的对象”的灰框。导入的 Word 图片保留原尺寸、位置与描述；运行时加载失败的图片使用同一默认图，PDF 导出画不带文字的默认图。图片命令新增可选的 `unavailable` 原因，宿主可通过 `unavailableImageCopy` 提供自己的文案。
+
+- Display the supported shapes and text of retained Word drawing groups at their original anchor and keep the native group on export. Inherit shape text color from the drawing theme while honoring paragraph and run formatting.
+
+  Classic 按原锚点显示 Word 组合绘图中可解析的形状和文字，导出时保留原生组合。形状内文字继承绘图主题默认色，并尊重段落和字符的显式格式。
+
 ## 0.0.3
 
 ## 0.0.2

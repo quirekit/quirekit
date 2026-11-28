@@ -68,10 +68,10 @@ describe("table border occupancy", () => {
   });
 
   it("gives each horizontal line the widest edge of the cells on it", () => {
-    expect(resolveQuireTableBorderAllowance(table(3).source)).toEqual({ rowTop: [0, 0, 0], bottom: 0 });
-    expect(resolveQuireTableBorderAllowance(table(3, { borders: every(line("single", 3)) }).source)).toEqual({ rowTop: [4, 4, 4], bottom: 4 });
+    expect(resolveQuireTableBorderAllowance(table(3).source)).toMatchObject({ rowTop: [0, 0, 0], bottom: 0 });
+    expect(resolveQuireTableBorderAllowance(table(3, { borders: every(line("single", 3)) }).source)).toMatchObject({ rowTop: [4, 4, 4], bottom: 4 });
     expect(resolveQuireTableBorderAllowance(table(3, { borders: { ...every(nil), insideH: line("single", 3) } }).source))
-      .toEqual({ rowTop: [0, 4, 4], bottom: 0 });
+      .toMatchObject({ rowTop: [0, 4, 4], bottom: 0 });
     // A wider bottom edge of one cell and a narrower top edge of the next settle on the wider one, either way round.
     for (const [above, below] of [[1, 3], [3, 1]] as const) {
       const input = table(3, { cellBorders: { 0: { bottom: line("single", above) }, 1: { top: line("single", below) } } });
@@ -85,12 +85,22 @@ describe("table border occupancy", () => {
   });
 
   it("keeps the one-pixel default grid for a table without border metadata", () => {
-    expect(resolveQuireTableBorderAllowance(table(2, { borders: null }).source)).toEqual({ rowTop: [1, 1], bottom: 1 });
+    expect(resolveQuireTableBorderAllowance(table(2, { borders: null }).source)).toMatchObject({ rowTop: [1, 1], bottom: 1 });
   });
 
   it("skips lines a merged cell crosses", () => {
     const input = table(3, { borders: every(line("single", 3)), span: true });
-    expect(resolveQuireTableBorderAllowance(input.source)).toEqual({ rowTop: [4, 0, 0], bottom: 4 });
+    expect(resolveQuireTableBorderAllowance(input.source)).toMatchObject({ rowTop: [4, 0, 0], bottom: 4 });
+  });
+
+  it("gives every row the outer border, or a cell's own edge, as the line where the table breaks between pages", () => {
+    const borders = { ...every(line("double", 1.5)), insideH: line("single", 0.75), insideV: nil };
+    expect(resolveQuireTableBorderAllowance(table(3, { borders }).source)).toMatchObject({
+      rowTop: [6, 1, 1], bottom: 6, breakTop: [6, 6, 6], breakBottom: [6, 6, 6]
+    });
+    const own = table(3, { borders, cellBorders: { 1: { top: line("single", 3), bottom: nil } } });
+    expect(resolveQuireTableBorderAllowance(own.source)).toMatchObject({ breakTop: [6, 4, 6], breakBottom: [6, 0, 6] });
+    expect(resolveQuireTableBorderAllowance(table(2, { borders: null }).source)).toMatchObject({ breakTop: [0, 0], breakBottom: [0, 0] });
   });
 
   it("puts the line above inside exact rows and outside at-least rows, and the bottom edge below the last row", () => {

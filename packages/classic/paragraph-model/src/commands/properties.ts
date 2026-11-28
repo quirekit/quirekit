@@ -1,6 +1,6 @@
 import type { CommandSpec, CommandProps } from "@quirekit/core";
 import { closeHistory } from "@quirekit/pm";
-import { resolveWordParagraphFormatting } from "../model";
+import { normalizeWordParagraphFormatting, resolveWordParagraphFormatting, resolveWordParagraphFrame } from "../model";
 import { collectSelectedWordParagraphs } from "../selection/collect";
 import type {
   WordParagraphFormatting,
@@ -49,7 +49,7 @@ function setProperties(
     if (JSON.stringify(nextFormatting) === JSON.stringify(formatting)) continue;
     context.tr.setNodeMarkup(target.position, undefined, {
       ...target.node.attrs,
-      wordParagraph: nextFormatting
+      wordParagraph: normalizeWordParagraphFormatting(nextFormatting)
     });
     changed = true;
   }
@@ -60,7 +60,8 @@ function setProperties(
     context.tr.setMeta("preventDispatch", true); return false;
   }
   // Explicit format choices are separate intents even inside PM's typing window.
-  if (options.properties.alignment !== undefined || options.properties.outlineLevel !== undefined || options.properties.eastAsianLayout !== undefined || options.properties.documentGrid !== undefined) {
+  if (options.properties.alignment !== undefined || options.properties.outlineLevel !== undefined || options.properties.textAlignment !== undefined
+    || options.properties.eastAsianLayout !== undefined || options.properties.documentGrid !== undefined) {
     closeHistory(context.tr);
   }
   context.dispatch?.(context.tr.scrollIntoView());
@@ -86,6 +87,8 @@ function applyFormattingPatch(
       : {}),
     ...(patch.alignment !== undefined ? { alignment: patch.alignment } : {}),
     ...(patch.direction !== undefined ? { direction: patch.direction } : {}),
+    ...(patch.textAlignment !== undefined ? { textAlignment: patch.textAlignment } : {}),
+    ...(patch.frame !== undefined ? { frame: patch.frame === null ? null : resolveWordParagraphFrame(patch.frame) } : {}),
     ...(patch.indentation !== undefined
       ? { indentation: patch.indentation }
       : {}),

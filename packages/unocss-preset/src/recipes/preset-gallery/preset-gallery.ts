@@ -19,9 +19,10 @@ export const presetGalleryShortcuts = [
     // Listbox consumes this public template; source order cannot feed its measured count back into CSS.
     "--qk-listbox-grid-template": `repeat(var(--qk-preset-gallery-repeat, auto-fit), minmax(min(100%, max(var(--qk-preset-gallery-min-width), calc((100% - (var(--qk-preset-gallery-max-columns) - 1) * var(--qk-preset-gallery-gap, ${themeVariableReferences.spacing.inline})) / var(--qk-preset-gallery-max-columns)))), 1fr))`
   }], { layer: "qk-recipes" }],
-  ["qk-preset-gallery__item", ["min-w-0 content-start rounded-qk-control border border-transparent bg-transparent hover:[--qk-preset-gallery-preview-border:var(--qk-color-border-default)] data-[focus-visible]:bg-qk-surface-hover", {
+  ["qk-preset-gallery__item", ["min-w-0 content-start rounded-qk-control border border-transparent hover:[--qk-preset-gallery-preview-border:var(--qk-color-border-default)] data-[focus-visible]:bg-qk-surface-hover", {
     padding: `var(--qk-preset-gallery-item-padding, ${themeVariableReferences.spacing.inline})`,
     gap: `var(--qk-preset-gallery-item-gap, ${themeVariableReferences.spacing.inline})`,
+    "background-color": "var(--qk-preset-gallery-idle-background, transparent)",
     "--qk-listbox-item-display": "grid",
     "--qk-listbox-item-hover-background": "var(--qk-preset-gallery-hover-background, transparent)",
     "--qk-listbox-item-selected-background": "var(--qk-preset-gallery-selected-background, transparent)",
@@ -47,6 +48,8 @@ export const presetGalleryShortcuts = [
     "--qk-preset-gallery-repeat": "auto-fill",
     "--qk-preset-gallery-item-padding": "0px",
     "--qk-preset-gallery-item-gap": "0px",
+    // Icon tiles carry no border or label, so a resting surface marks each one as a target.
+    "--qk-preset-gallery-idle-background": "color-mix(in srgb, var(--qk-color-surface-subtle) 50%, var(--qk-color-surface-page))",
     "--qk-preset-gallery-hover-background": "var(--qk-color-surface-hover)",
     "--qk-preset-gallery-selected-background": "var(--qk-color-surface-selected)"
   }], { layer: "qk-recipes" }],

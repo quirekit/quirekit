@@ -19,6 +19,17 @@ describe("SVG browser text measurer", () => {
     measurer.destroy();
   });
 
+  it("measures object placeholders without a DOM read", () => {
+    const ownerDocument = new FakeBrowserTextMeasurerDocument();
+    const measurer = createSvgBrowserTextMeasurer({ ownerDocument: ownerDocument as unknown as Document });
+    const probe = ownerDocument.lastTextElement!;
+    measurer.measureText("\uFFFC", "16px FangSong");
+    expect(probe.computedTextLengthCalls).toBe(0);
+    measurer.measureText("甲\uFFFC", "16px FangSong");
+    expect(probe.computedTextLengthCalls).toBe(1);
+    measurer.destroy();
+  });
+
   it("shares browser Canvas vertical metrics with Canvas layout", () => {
     const ownerDocument = new FakeBrowserTextMeasurerDocument();
     ownerDocument.canvasContext = {
@@ -116,6 +127,7 @@ describe("SVG browser text measurer", () => {
     expect(measurer.measureText("abc", "16px Carlito").width).toBe(33);
     expect(measurer.version).toBe(0);
     ownerDocument.lastTextElement!.pixelsPerCharacter = 7;
+    ownerDocument.fonts.faces.push({ status: "loaded" });
     ownerDocument.fonts.dispatch("loadingdone");
 
     expect(measurer.version).toBe(1);
@@ -257,6 +269,13 @@ class FakeBrowserTextMeasurerTextElement extends FakeBrowserTextMeasurerElement 
 /** Minimal FontFaceSet event source used by SVG measurement tests. */
 class FakeFontFaceSet {
   private readonly listeners = new Map<string, Set<() => void>>();
+  /** Faces registered in the set. */
+  readonly faces: { status: string }[] = [];
+
+  /** @returns Registered faces in insertion order. */
+  [Symbol.iterator](): IterableIterator<{ status: string }> {
+    return this.faces[Symbol.iterator]();
+  }
 
   /**
    * Registers a font loading listener.

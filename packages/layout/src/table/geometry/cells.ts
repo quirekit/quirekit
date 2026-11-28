@@ -1,4 +1,5 @@
-import { alignCellContentRect, insetCellRect } from "./content-frame";
+import { isQuireVerticalWritingMode } from "../../writing-mode/frame";
+import { alignCellContentRect, insetCellRect, layoutVerticalCellContent } from "./content-frame";
 import type {
   QuireTableCellContentLayout,
   QuireTableCellGeometry,
@@ -36,7 +37,10 @@ export function measureQuireTableCells(
     );
     const contentRect = insetCellRect(input, cell, rect);
 
-    measured.set(cell.id, input.measureContent(cell, contentRect));
+    // Vertical content never grows its row; it is measured after rows are final.
+    measured.set(cell.id, isQuireVerticalWritingMode(cell.writingMode)
+      ? input.measureVerticalRowContribution?.(cell, contentRect) ?? { height: 0 }
+      : input.measureContent(cell, contentRect));
   }
 
   return measured;
@@ -64,13 +68,18 @@ export function layoutQuireTableCells(
       rows,
       cell
     );
-    const measured = measuredCells.get(cell.id) ?? { height: 0 };
     const contentRect = insetCellRect(input, cell, rect, true);
-    const contentLayoutRect = alignCellContentRect(
+    const vertical = isQuireVerticalWritingMode(cell.writingMode)
+      ? layoutVerticalCellContent(input, cell, contentRect, cell.writingMode)
+      : undefined;
+    const measured = measuredCells.get(cell.id) ?? { height: 0 };
+    const contentLayoutRect = vertical?.contentLayoutRect ?? alignCellContentRect(
       cell,
       contentRect,
       measured.height
     );
+    const clipsOverflow = vertical?.clipsOverflow
+      ?? measured.height > contentRect.height + overflowTolerance;
 
     return {
       id: `${input.tableId}:cell-${cell.gridRect.startRow}-${cell.gridRect.startColumn}`,
@@ -90,8 +99,9 @@ export function layoutQuireTableCells(
       gridRect: cell.gridRect,
       rect,
       contentRect,
-      ...(measured.height > contentRect.height + overflowTolerance ? { clipsOverflow: true } : {}),
-      contentLayoutRect
+      ...(clipsOverflow ? { clipsOverflow: true } : {}),
+      contentLayoutRect,
+      ...(vertical === undefined ? {} : { writingMode: vertical.writingMode })
     };
   });
 }

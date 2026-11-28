@@ -1,7 +1,15 @@
 {
   "name": "@quirekit/layout",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/quirekit/quirekit.git",
@@ -47,9 +55,17 @@
       "types": "./dist/pagination/index.d.mts",
       "import": "./dist/pagination/index.mjs"
     },
+    "./text/words": {
+      "types": "./dist/text/words.d.mts",
+      "import": "./dist/text/words.mjs"
+    },
     "./text": {
       "types": "./dist/text/index.d.mts",
       "import": "./dist/text/index.mjs"
+    },
+    "./shaping/fontkit-outline": {
+      "types": "./dist/shaping/fontkit-outline/index.d.mts",
+      "import": "./dist/shaping/fontkit-outline/index.mjs"
     },
     "./shaping": {
       "types": "./dist/shaping/index.d.mts",
@@ -58,11 +74,15 @@
     "./table": {
       "types": "./dist/table/index.d.mts",
       "import": "./dist/table/index.mjs"
+    },
+    "./writing-mode": {
+      "types": "./dist/writing-mode/index.d.mts",
+      "import": "./dist/writing-mode/index.mjs"
     }
   },
   "types": "./dist/index.d.mts",
   "scripts": {
-    "build": "tsdown src/index.ts src/block-flow/index.ts src/child-flow/index.ts src/identity/index.ts src/products/index.ts src/inline/index.ts src/pagination/index.ts src/text/index.ts src/shaping/index.ts src/table/index.ts --format esm --dts --clean --out-dir dist",
+    "build": "tsdown src/index.ts src/block-flow/index.ts src/child-flow/index.ts src/identity/index.ts src/products/index.ts src/inline/index.ts src/pagination/index.ts src/text/index.ts src/text/words.ts src/shaping/index.ts src/shaping/fontkit-outline/index.ts src/table/index.ts src/writing-mode/index.ts --format esm --dts --clean --out-dir dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run src"
   },

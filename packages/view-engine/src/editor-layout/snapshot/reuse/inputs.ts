@@ -1,4 +1,5 @@
 import { baselineQuireLineBreakerPolicy } from "@quirekit/layout/inline";
+import { createQuirePaginationGeometryKey } from "@quirekit/layout/pagination";
 import { normalizeQuirePositiveAreaRects, type QuireRect } from "@quirekit/renderer";
 import type { QuireLayoutSnapshotOptions } from "../../types";
 import { defaultLayoutTextMeasurer } from "../constants";
@@ -10,15 +11,9 @@ import { defaultLayoutTextMeasurer } from "../constants";
  * @returns Canonical value signature independent of caller object allocation.
  */
 export function captureQuireLayoutInputSignature(options: QuireLayoutSnapshotOptions): string {
-  const geometry = options.pageGeometry;
   return JSON.stringify([
     rectValues(options.viewportRect),
-    geometry === undefined ? null : [
-      rectValues(geometry.pageRect), rectValues(geometry.bodyRect), geometry.pageGap,
-      rectValues(geometry.bodyRectVariants?.first),
-      rectValues(geometry.bodyRectVariants?.odd),
-      rectValues(geometry.bodyRectVariants?.even)
-    ],
+    options.pageGeometry && createQuirePaginationGeometryKey({ pageGeometry: options.pageGeometry }),
     options.widows, options.orphans, options.font, options.textBaselineOffset,
     options.lineBreakMode, options.hiddenTextViewMode, options.listMarkerCollision,
     options.maxBlocks, options.maxShapedBlockExtent
@@ -62,9 +57,9 @@ export function hasQuireStableLayoutServices(options: QuireLayoutSnapshotOptions
 /**
  * Copies exactly the rectangle fields consumed by layout and projection.
  *
- * @param rect - Optional caller-owned rectangle.
- * @returns Primitive rectangle values, or null for an absent variant.
+ * @param rect - Caller-owned viewport or projection rectangle.
+ * @returns Primitive rectangle values.
  */
-function rectValues(rect: QuireRect | undefined): readonly number[] | null {
-  return rect === undefined ? null : [rect.x, rect.y, rect.width, rect.height];
+function rectValues(rect: QuireRect): readonly number[] {
+  return [rect.x, rect.y, rect.width, rect.height];
 }

@@ -64,15 +64,14 @@ export class OFDPageResources {
    * @param options - Optional image format hint.
    * @returns Page-local image handle.
    */
-  addImage(
-    data: Uint8Array | ArrayBuffer,
-    options: OFDImageOptions = {}
-  ): OFDPageImage {
+  addImage(data: Uint8Array | ArrayBuffer, options: OFDImageOptions = {}): OFDPageImage {
     const bytes = copyBytes(data);
     const format = detectImageFormat(bytes);
+
     if (!format || (options.format && options.format !== format)) {
       throw new TypeError("OFD page image bytes must match PNG or JPEG.");
     }
+
     const image = new OFDPageImage(
       this.documentIdentity,
       this.pageIdentity,
@@ -113,9 +112,17 @@ function copyBytes(data: Uint8Array | ArrayBuffer): Uint8Array {
  * @returns Detected format, or undefined for an unsupported signature.
  */
 function detectImageFormat(data: Uint8Array): OFDImageFormat | undefined {
-  if (data.length >= 8
-    && data[0] === 0x89 && data[1] === 0x50 && data[2] === 0x4e && data[3] === 0x47
-    && data[4] === 0x0d && data[5] === 0x0a && data[6] === 0x1a && data[7] === 0x0a) {
+  if (
+    data.length >= 8 &&
+    data[0] === 0x89 &&
+    data[1] === 0x50 &&
+    data[2] === 0x4e &&
+    data[3] === 0x47 &&
+    data[4] === 0x0d &&
+    data[5] === 0x0a &&
+    data[6] === 0x1a &&
+    data[7] === 0x0a
+  ) {
     return "PNG";
   }
   return data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff

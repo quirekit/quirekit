@@ -167,6 +167,9 @@ export interface QuireKitToolbarTokens {
   readonly feedbackEasing: string;
 }
 
+/** Second-level surfaces anchored to their control, or bottom sheets for a touch command bar. */
+export type QuireKitToolbarPopupPresentation = "anchored" | "bottom";
+
 /** Natural control widths, or widths measured in toolbar units. */
 export type QuireKitToolbarSizing = "natural" | "units";
 
@@ -231,6 +234,11 @@ export interface QuireKitToolbarEntry {
   readonly disabled?: boolean;
   /** Hidden entries are unmounted and excluded from keyboard navigation. */
   readonly hidden?: boolean;
+  /**
+   * Whether the entry is shown in mobile mode. Defaults to true; false keeps
+   * desktop-only controls, such as launchers of desktop side panels, off touch toolbars.
+   */
+  readonly mobile?: boolean;
   /** Host-defined metadata, such as a command id; never interpreted by Toolbar. */
   readonly meta?: unknown;
   /** Default command parameters; custom renderers may supply a different payload. */

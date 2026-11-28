@@ -3,13 +3,14 @@ import { Fragment, Slice } from "@quirekit/pm";
 import { commitQuireClipboardPaste } from "./paste/transaction";
 import {
   parseQuireClipboardTextWithProps,
-  prepareQuireClipboardResourcePaste,
   transformQuireClipboardText,
   transformQuirePastedSlice
 } from "./hooks";
-import { parseQuireClipboardHtml } from "./html";
+import { parseQuireClipboardHtmlData } from "./html";
 import { readQuireClipboardInternalData } from "./embedded";
 import { parseQuireInternalClipboardPayload } from "./internal";
+import { prepareQuireClipboardResourcePaste } from "./resources";
+import type { QuireClipboardSlicePasteOptions } from "./types";
 
 /**
  * Parses plain text into a pasteable ProseMirror slice.
@@ -57,37 +58,43 @@ export function parseQuireClipboardText(
  * @param slice - Parsed slice to paste.
  * @param event - Clipboard event associated with the paste.
  * @param view - Mounted view that initiated the paste.
+ * @param options - Explicit raw-rich context; legacy slice callers already ran their transforms.
  * @returns Whether a handler or the fallback paste consumed the slice.
  */
 export function pasteQuireClipboardSlice(
   editor: QuireEditor,
   slice: Slice,
   event: ClipboardEvent,
-  view: QuireMountedEditorView = editor.view
+  view: QuireMountedEditorView = editor.view,
+  options: QuireClipboardSlicePasteOptions = {}
 ): boolean {
   if (!editor.isEditable) return false;
   const transfer = parseQuireInternalClipboardPayload(
     readQuireClipboardInternalData(event.clipboardData),
     editor
   );
-  const resourcePaste = transfer === null
+  const resourcePaste = transfer === null && options.html === undefined
     ? null
     : prepareQuireClipboardResourcePaste(
       editor,
       slice,
-      transfer.resources,
-      view
+      transfer?.resources ?? [],
+      view,
+      transfer !== null ? undefined : options.html
     );
+  if (options.requireResourcePlacement && resourcePaste === null) return false;
+  const prepared = resourcePaste?.slice ?? slice;
+  const transformed = options.transformSlice ? transformQuirePastedSlice(prepared, view, false) : prepared;
   if (resourcePaste !== null) {
-    commitQuireClipboardPaste(editor, view, slice, resourcePaste);
+    commitQuireClipboardPaste(editor, view, transformed, { ...resourcePaste, slice: transformed }, options.requireResourcePlacement);
     return true;
   }
 
-  if (runQuireClipboardPasteHandlers(editor, slice, event, view)) {
+  if (runQuireClipboardPasteHandlers(editor, transformed, event, view)) {
     return true;
   }
 
-  commitQuireClipboardPaste(editor, view, slice, null);
+  commitQuireClipboardPaste(editor, view, transformed, null);
 
   return true;
 }
@@ -137,13 +144,10 @@ export function pasteQuireClipboardHtml(
   event?: ClipboardEvent,
   view: QuireMountedEditorView = editor.view
 ): boolean {
-  const parsedSlice = parseQuireClipboardHtml(html, editor);
-  const slice = parsedSlice
-    ? transformQuirePastedSlice(parsedSlice, view, false)
-    : null;
-
-  return slice
-    ? pasteQuireClipboardSlice(editor, slice, createQuireClipboardEvent(event), view)
+  const parsed = parseQuireClipboardHtmlData(html, editor);
+  return parsed
+    ? pasteQuireClipboardSlice(editor, parsed.slice, createQuireClipboardEvent(event), view,
+      { html: parsed.html, transformSlice: true })
     : false;
 }
 

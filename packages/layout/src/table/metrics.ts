@@ -72,6 +72,25 @@ export function resolveQuireTableRowHeightFloor(
 }
 
 /**
+ * Resolves the largest declared top and bottom margins of a row's cells.
+ *
+ * Only margins the source declares count; the layout fallback padding is not
+ * part of the producer's row height.
+ *
+ * @param input - Table source and layout constraints.
+ * @param cells - Cells that start in the row.
+ * @returns Largest declared top and bottom margins in CSS pixels.
+ */
+export function resolveQuireTableDeclaredRowMargins(
+  input: QuireTableLayoutInput,
+  cells: readonly QuireTableSourceCell[]
+): { readonly top: number; readonly bottom: number } {
+  const side = (key: "top" | "bottom") => Math.max(0, ...cells.map((cell) =>
+    resolveTableLengthToCssPixels(cell.cellMargins?.[key] ?? input.source.defaultCellMargins?.[key] ?? null, 0) ?? 0));
+  return { top: side("top"), bottom: side("bottom") };
+}
+
+/**
  * Resolves one cell margin side to CSS pixels.
  *
  * @param margin - Normalized margin length, or null for inherited/default value.

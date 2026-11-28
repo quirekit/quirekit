@@ -1,9 +1,6 @@
 import type { OFDDocumentSnapshot } from "../document/state";
 import type { OFDValidationIssue } from "../document/types";
-import {
-  isValidOFDAttachmentDate,
-  isValidOFDDate
-} from "../model/date";
+import { isValidOFDAttachmentDate, isValidOFDDate } from "../model/date";
 import { isOFDPositiveInteger } from "./numbers";
 import { isValidOFDZoom } from "./navigation";
 
@@ -18,27 +15,25 @@ export function validateOFDMetadataDates(
   issues: OFDValidationIssue[]
 ): void {
   const documentId = snapshot.metadata.documentId;
+
   if (documentId !== undefined && !/^[0-9a-f]{32}$/iu.test(documentId)) {
     issues.push({
       code: "invalid-document-id",
       message: "An OFD DocID must be a 32-character hexadecimal UUID value."
     });
   }
-  if (snapshot.metadata.usage !== undefined && ![
-    "Normal",
-    "Book",
-    "NewsPaper",
-    "Magzine"
-  ].includes(snapshot.metadata.usage)) {
+  if (
+    snapshot.metadata.usage !== undefined &&
+    !["Normal", "EBook", "ENewsPaper", "EMagzine", "Book", "NewsPaper", "Magzine"].includes(
+      snapshot.metadata.usage
+    )
+  ) {
     issues.push({
       code: "invalid-document-metadata",
       message: `Invalid GB/T 33190-2016 DocUsage: "${snapshot.metadata.usage}".`
     });
   }
-  for (const value of [
-    snapshot.metadata.creationDate,
-    snapshot.metadata.modificationDate
-  ]) {
+  for (const value of [snapshot.metadata.creationDate, snapshot.metadata.modificationDate]) {
     if (value !== undefined && !isValidOFDDate(value)) {
       issues.push({
         code: "invalid-date",
@@ -47,10 +42,7 @@ export function validateOFDMetadataDates(
     }
   }
   for (const attachment of snapshot.attachments) {
-    for (const value of [
-      attachment.options.creationDate,
-      attachment.options.modificationDate
-    ]) {
+    for (const value of [attachment.options.creationDate, attachment.options.modificationDate]) {
       if (value !== undefined && !isValidOFDAttachmentDate(value)) {
         issues.push({
           code: "invalid-date",
@@ -100,13 +92,16 @@ export function validateOFDDocumentSettings(
   issues: OFDValidationIssue[]
 ): void {
   const printCopies = snapshot.permissions?.printCopies;
+
   if (printCopies !== undefined && !isOFDPositiveInteger(printCopies)) {
     issues.push({
       code: "invalid-number",
       message: "OFD permissions have an invalid print copy count."
     });
   }
+
   const zoomScale = snapshot.viewerPreferences?.zoomScale;
+
   if (zoomScale !== undefined && !isValidOFDZoom(zoomScale)) {
     issues.push({
       code: "invalid-number",

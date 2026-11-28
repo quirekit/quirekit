@@ -14,6 +14,7 @@ export type {
   QuirePaginationCheckpointStore,
   QuirePaginationCheckpointStoreReadOptions,
   QuirePaginationCheckpointStoreWriteOptions,
+  QuirePaginationConvergenceWork,
   QuirePaginationItemAnchor,
   QuirePaginationPageRecord
 } from "./types";

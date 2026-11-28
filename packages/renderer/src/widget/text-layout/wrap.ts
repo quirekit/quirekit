@@ -7,6 +7,9 @@ import { createTextWrapState } from "./wrap/state";
 import { measureBreakUnitAtIndex, measureTextGroupRange } from "./wrap/measurement";
 import { appendOverlongText } from "./wrap/overflow";
 import { createTextTabPaint, resolveTextTab, validateTextTabs } from "./tabs/resolve";
+import { collectPunctuationCapacity } from "./wrap/punctuation";
+import { findHangingPunctuation } from "./wrap/hanging";
+import { measureRunGraphemes } from "./wrap/advances";
 import { measureCharacterGrid } from "./character-grid/meter";
 
 export type { LineRun, LineSlotRun } from "./wrap/types";
@@ -30,6 +33,7 @@ export type { LineRun, LineSlotRun } from "./wrap/types";
  * @param tabs - Optional explicit paragraph tab geometry.
  * @param avoidPunctuationBreaks - Protect basic Chinese punctuation boundaries.
  * @param allowSoftWrap - Whether width may introduce lines beyond explicit breaks.
+ * @param lineFit - Source-preserving options for blanks and punctuation.
  * @returns Visual line runs with their source anchors.
  */
 export function wrapUnitsIntoLines(
@@ -41,15 +45,21 @@ export function wrapUnitsIntoLines(
   baseDirection: QuireTextBaseDirection | undefined = undefined,
   tabs: QuireTextLayoutOptions["tabs"] = undefined,
   avoidPunctuationBreaks = true,
-  allowSoftWrap = true
+  allowSoftWrap = true,
+  lineFit?: QuireTextLayoutOptions["lineFit"]
 ): readonly LineRun[] {
   validateTextTabs(tabs);
   if ((maxWidth !== Number.POSITIVE_INFINITY && !Number.isFinite(maxWidth)) || maxWidth < 0) {
     throw new RangeError("Text wrap width must be a non-negative finite number or Infinity.");
   }
   const characterGrid = units[0]?.graphemes[0]?.naturalAdvance !== undefined;
-  const state = createTextWrapState({ maxWidth, lineSlots, baseDirection, characterGrid });
   const unitWidths: number[] = [];
+  const punctuation = lineFit?.compressPunctuation && !characterGrid && allowSoftWrap
+    ? collectPunctuationCapacity(units, index => measureBreakUnitAtIndex(units, index, measureText, shapedData, unitWidths))
+    : undefined;
+  const state = createTextWrapState({ maxWidth, lineSlots, baseDirection, characterGrid, punctuation });
+  // A mark hangs only past the row's logical end, never into a following slot.
+  const hangPunctuation = lineFit?.hangPunctuation === true && !characterGrid && allowSoftWrap && baseDirection !== "rtl";
   const groupRange: WrapGroupRange = {
     startIndex: 0,
     endIndex: 0,
@@ -114,6 +124,15 @@ export function wrapUnitsIntoLines(
       continue;
     }
 
+    // Preserved blanks occupy source positions on this row. Only the next
+    // nonblank needs to seek space, even when the blanks crossed the margin.
+    if (lineFit?.hangTrailingSpaces && /^ +$/u.test(unit.text) && unit.graphemes[0]?.replacementInlineSize === undefined) {
+      state.seek(0, true);
+      appendUnit(unit, index);
+      index++;
+      continue;
+    }
+
     if (unit.text === "\t" && tabs !== undefined && (tabs.stops.length > 0 || tabs.defaultInterval !== undefined)) {
       // Tab fields are disjoint; lookahead reuses wrap's width cache and never
       // scans a following field again for a later tab.
@@ -148,8 +167,22 @@ export function wrapUnitsIntoLines(
       units, index, measureText, shapedData, unitWidths, groupRange, avoidPunctuationBreaks
     );
     const leading = unit.graphemes[0]!.spacingBefore ?? 0;
-    const candidate = characterGrid ? units.slice(group.startIndex, group.endIndex).flatMap(item => item.graphemes) : undefined;
-    if (candidate) group.width = measureCharacterGrid(candidate) + leading;
+    const candidate = characterGrid || punctuation ? units.slice(group.startIndex, group.endIndex).flatMap(item => item.graphemes) : undefined;
+    if (characterGrid && candidate) group.width = measureCharacterGrid(candidate) + leading;
+    const hanging = hangPunctuation ? findHangingPunctuation(units, group.endIndex) : undefined;
+    if (hanging !== undefined && state.width > 0 && state.endsRow) {
+      // The group overflows only by its closing mark: keep it on this row past
+      // the end. The overfull row then sends the next group to a new row.
+      const required = group.width;
+      const mark = measureRunGraphemes([hanging], measureText, shapedData);
+      const available = state.slot.width - state.width;
+      if (required > available + 1e-6 && required - mark <= available + 1e-6) {
+        appendUnitRange(group.startIndex, group.endIndex);
+        state.hang(hanging);
+        index = group.endIndex;
+        continue;
+      }
+    }
     if (!allowSoftWrap) {
       // Fitted text keeps its source lines; the caller scales the complete shaped geometry.
       state.seek(0, true);

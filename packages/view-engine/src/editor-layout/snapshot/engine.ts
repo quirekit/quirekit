@@ -14,6 +14,7 @@ import { bindLayoutPart, compileLayoutPart, compileLayoutPartSource } from "./pa
 import { QuireSectionPassReuse } from "./sections/pass-reuse";
 import { convergeQuirePaginationText } from "./occurrence-text/converge";
 import { deriveQuirePaginationText } from "./occurrence-text/derive";
+import type { QuirePaginationTextMemory } from "./occurrence-text/types";
 import { QuireStorySourceTable } from "./story-sources";
 
 /**
@@ -75,7 +76,7 @@ function compileEngineLayoutProduct(
         recorded => compileLayoutPartSource(values ? sectionInput : rebaseSectionDirtyRange(sectionInput, context.section),
           lanes?.graph(context.section.index, values), context, recorded, stories)), context), true)
       : compileLayoutPart(input, values ? lanes?.graph(-1, values) : retainedBlockGraph, undefined, values, stories);
-  }, product => deriveQuirePaginationText(product, pageModel, options.state.doc));
+  }, product => deriveQuirePaginationText(product, pageModel, options.state.doc), sections.length > 1 ? lanes?.text : undefined);
   const part = lanes === undefined ? converge() : lanes.guard(converge);
   const projected = { ...part, document: part.projectDocument(options) };
   const selectionStructureIndex = traceQuireLayoutStage(options.trace, "selection:compile-structure-index", () =>
@@ -93,8 +94,18 @@ interface QuireLayoutLane {
   values?: ReadonlyMap<string, string>;
 }
 
+/** Retained flows of one runtime lane with the document and candidate text of its latest compile. */
+interface QuireLayoutLaneSet {
+  /** Document of the latest successful compile. */
+  doc?: ProseMirrorNode;
+  /** Candidate text the latest successful multi-section compile converged on. */
+  text?: ReadonlyMap<string, string> | undefined;
+  /** Retained flows by lane key. */
+  lanes: Map<string, QuireLayoutLane>;
+}
+
 /** Retained flows of each runtime lane and the document of its latest compile. */
-const laneSets = new WeakMap<QuireRetainedBlockLayoutGraph, { doc?: ProseMirrorNode; lanes: Map<string, QuireLayoutLane> }>();
+const laneSets = new WeakMap<QuireRetainedBlockLayoutGraph, QuireLayoutLaneSet>();
 
 /**
  * Retained section and candidate-text flows for one canonical compile.
@@ -108,7 +119,9 @@ class QuireLayoutLanes {
   /** Lane keys by section owner index; -1 is the single body flow. */
   private readonly keys = new Map<number, string>();
   /** Root lane set shared by every compile of this runtime lane. */
-  private readonly set: { doc?: ProseMirrorNode; lanes: Map<string, QuireLayoutLane> };
+  private readonly set: QuireLayoutLaneSet;
+  /** Candidate text of the previous compile, replaced by this compile's text once it converges. */
+  readonly text: QuirePaginationTextMemory;
   /** Lanes touched by this compile; the others are dropped once it succeeds. */
   private readonly used = new Map<string, QuireLayoutLane>();
   /** Whether candidate-text lanes may survive from the previous compile. */
@@ -122,6 +135,7 @@ class QuireLayoutLanes {
   constructor(private readonly root: QuireRetainedBlockLayoutGraph, sections: readonly QuirePageSection[], private readonly options: QuireLayoutSnapshotOptions) {
     this.set = laneSets.get(root) ?? { lanes: new Map() };
     laneSets.set(root, this.set);
+    this.text = { values: this.set.text };
     const dirty = options.layoutDirtyRange;
     this.plainEdit = this.set.doc !== undefined && dirty?.reason === "content" && dirty.textEdit !== undefined;
     this.keys.set(-1, "body");
@@ -161,6 +175,7 @@ class QuireLayoutLanes {
       const result = compile();
       this.set.lanes = this.used;
       this.set.doc = this.options.state.doc;
+      this.set.text = this.text.values;
       return result;
     } catch (error) {
       // Graphs commit before pagination; a failed compile leaves no trusted lane.

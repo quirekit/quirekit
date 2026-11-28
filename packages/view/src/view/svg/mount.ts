@@ -208,9 +208,8 @@ export class SvgMountedEditorView
           repaintOverlay: (caretVisible) => {
             this.repaintOverlayWithCaretVisibility(caretVisible);
           },
-          repaintDrawingPreview: (renderResult, caretVisible) => {
-            this.repaintDrawingPreview(renderResult, caretVisible);
-          },
+          repaintDrawingPreview: (renderResult, caretVisible) => this.repaintDrawingPreview(renderResult, caretVisible),
+          prepareDrawingPreviewContent: this.resources.imageResources.transformDisplayList,
           buildDrawingLayoutPreview: (state, acceptedRenderResult) =>
             buildSvgMountedDrawingLayoutPreview({
               mountedPageRects: this.pageStackPresentation.getFrames().map(frame => frame.pageRect),
@@ -292,11 +291,10 @@ export class SvgMountedEditorView
             renderResult: this.mountedRuntime.renderResult,
             caretVisible: this.mountedRuntime.presentation.overlayCaretVisible()
           },
-      commitRenderResult: (renderResult) => {
-        this.mountedRuntime.commitRenderResult(renderResult);
-      },
+      commitRenderResult: (renderResult) => this.mountedRuntime.commitRenderResult(renderResult),
       requestDocumentRefresh: () => this.refreshMountedGeometry(
-        () => this.mountedRuntime.renderFlow.refreshDocument("scroll"))
+        () => this.mountedRuntime.renderFlow.refreshDocument("scroll")),
+      onMountedPagesChange: (pageIndices) => this.resources.imageResources.setDemandPages(pageIndices)
     });
 
     this.mountedRuntime.interaction.addCleanup(bindSvgMountedPointerEvents({
@@ -365,18 +363,19 @@ export class SvgMountedEditorView
         this.requestPaginatedRender({ reason: "resize" });
       }
     }));
-    this.requestPaginatedRender({ reason: "initial" });
+    if (this.runtime?.deferInitialRender === true) this.mountedRuntime.updates.suspend(); else this.requestPaginatedRender({ reason: "initial" });
     this.initializeMountedPluginViews();
   }
 
   /** Clears browser measurements and schedules fresh pagination after font registration. */
   override refreshFontMetrics(options?: QuireFontMetricsRefreshOptions): void {
     if (this.resources.browserTextMeasurer === undefined) {
-      super.refreshFontMetrics();
+      if (options?.relayout !== false) super.refreshFontMetrics();
       return;
     }
-    if (options?.onlyIfFontSetChanged === true) this.resources.browserTextMeasurer.invalidateIfFontSetChanged();
-    else this.resources.browserTextMeasurer.invalidate();
+    const relayout = options?.relayout !== false;
+    if (options?.onlyIfFontSetChanged === true) this.resources.browserTextMeasurer.invalidateIfFontSetChanged(relayout);
+    else this.resources.browserTextMeasurer.invalidate(relayout);
   }
 
   /** @inheritdoc */

@@ -3,9 +3,12 @@ import type { QuirePageEndInfo, QuirePageFragment } from "../types";
 import type {
   QuireMeasuredContainer,
   QuireMeasuredContainerAcceptedResult,
+  QuireMeasuredContainerBacktrackResult,
   QuireMeasuredContainerPageLeadingBand,
+  QuireMeasuredContainerPaginationResult,
   QuireMeasuredContainerSourceFragment
 } from "../container";
+import type { QuireDrivenColumnPageResult } from "./column-page";
 import type { QuireAcceptedSourceFlowBand } from "../accepted-source-band";
 import type { QuirePageGeometry, QuireResolvedPageGeometry } from "../geometry";
 import type { QuirePaginationCheckpointStore } from "../checkpoint";
@@ -105,4 +108,22 @@ export interface QuireAcceptedSourceContext {
   readonly sourceFlowBand: QuireAcceptedSourceFlowBand | null;
   /** Source fragments contributed by accepted measured items. */
   readonly sourceFragments: readonly QuireMeasuredContainerSourceFragment[];
+}
+
+/** Result of the routine for one driven page, in one flow or in columns. */
+export type QuireDrivenPageResult = QuireMeasuredContainerPaginationResult | QuireDrivenColumnPageResult;
+
+/** Result of a driven page the driver accepts as a fragment. */
+export type QuireDrivenAcceptedPageResult = Exclude<QuireDrivenPageResult, QuireMeasuredContainerBacktrackResult>;
+
+/** One page as the routine produced it, before the driver records it. */
+export interface QuireDrivenPagePass {
+  /** Geometry resolved for the page index. */
+  readonly geometry: QuireResolvedPageGeometry;
+  /** Whether accepted source-flow metadata is collected on this page. */
+  readonly collectSourceContext: boolean;
+  /** Band reserved above the body of a single-flow page, or null. */
+  readonly pageLeadingBand: QuireMeasuredContainerPageLeadingBand | null;
+  /** Routine result for the page. */
+  readonly result: QuireDrivenPageResult;
 }

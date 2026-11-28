@@ -19,6 +19,12 @@ describe("toast recipe", () => {
     expect(toastStaticCss).toContain("prefers-reduced-motion:reduce");
   });
 
+  it("centers the viewport of the top and bottom placements", () => {
+    expect(toastStaticCss).toContain(
+      ".qk-toast__group[data-placement='top'],.qk-toast__group[data-placement='bottom']{margin-inline:auto}"
+    );
+  });
+
   it("uses readable palette text tokens for status icons", () => {
     for (const family of ["info", "success", "warning", "danger"]) {
       expect(toastStaticCss).toContain(

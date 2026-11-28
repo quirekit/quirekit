@@ -258,6 +258,23 @@ describe("AI manager document view", () => {
     editor.destroy();
   });
 
+  it("reads a dismissed selection only on demand and keeps the target captured before the cursor moved", async () => {
+    const editor = createStructuredEditor();
+    editor.commands.setTextSelection({ from: 12, to: 16 });
+    const sdk = getQuireAi(editor).createDocumentSdk({ documentId: "d", authorizeWrite: () => ({ allowed: true, mode: "direct" }) });
+    try {
+      expect(sdk.selectionReference?.read()?.excerpt).toBe("核心指标");
+      const request = sdk.captureRequest({ selection: "on-demand" });
+      const selection = sdk.describeRequest?.(request.id)?.split("<selection>")[1];
+      expect(selection).toContain("document_read");
+      expect(selection).not.toContain("核心指标");
+      editor.commands.setTextSelection(1);
+      expect(sdk.selectionReference?.read()).toBeNull();
+      const answer = await sdk.invoke({ toolName: "document_read", operationId: "selection", requestId: request.id, input: { selection: {} } });
+      expect(answer.value).toMatchObject({ text: "核心指标" });
+    } finally { sdk.destroy(); editor.destroy(); }
+  });
+
   it("runs feature actions as edit operations on their target blocks", async () => {
     const editor = createStructuredEditor();
     const sdk = getQuireAi(editor).createDocumentSdk({ documentId: "d", authorizeWrite: () => ({ allowed: true, mode: "direct" }) });

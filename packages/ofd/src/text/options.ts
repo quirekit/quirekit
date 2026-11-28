@@ -1,7 +1,4 @@
-import type {
-  OFDDrawTextOptions,
-  OFDGraphicObjectState
-} from "../model/types";
+import type { OFDDrawTextOptions, OFDGraphicObjectState } from "../model/types";
 import { createOFDTextCode } from "./layout";
 
 /**
@@ -15,13 +12,14 @@ export function resolveOFDDrawTextOptions(
   text: string,
   options: OFDDrawTextOptions
 ): Extract<OFDGraphicObjectState, { type: "text" }>["options"] {
-  const {
-    codes,
-    glyphTransforms,
-    letterSpacing,
-    origin,
-    ...common
-  } = options;
+  const { codes, glyphTransforms, letterSpacing, origin, ...common } = options;
+
+  if (
+    common.weight !== undefined &&
+    !(Number.isInteger(common.weight / 100) && common.weight >= 100 && common.weight <= 900)
+  ) {
+    throw new RangeError("OFD text weight must be 100 through 900 in steps of 100.");
+  }
   if (codes) {
     if (origin !== undefined || letterSpacing !== undefined) {
       throw new TypeError(
@@ -31,24 +29,22 @@ export function resolveOFDDrawTextOptions(
     return Object.freeze({
       ...common,
       codes: freezeTextCodes(codes),
-      ...(glyphTransforms
-        ? { glyphTransforms: freezeGlyphTransforms(glyphTransforms) }
-        : {})
+      ...(glyphTransforms ? { glyphTransforms: freezeGlyphTransforms(glyphTransforms) } : {})
     });
   }
 
   const baseline = origin ?? { x: 0, y: options.size };
   return Object.freeze({
     ...common,
-    codes: Object.freeze([createOFDTextCode(text, options.font, {
-      x: baseline.x,
-      y: baseline.y,
-      size: options.size,
-      ...(letterSpacing === undefined ? {} : { letterSpacing })
-    })]),
-    ...(glyphTransforms
-      ? { glyphTransforms: freezeGlyphTransforms(glyphTransforms) }
-      : {})
+    codes: Object.freeze([
+      createOFDTextCode(text, options.font, {
+        x: baseline.x,
+        y: baseline.y,
+        size: options.size,
+        ...(letterSpacing === undefined ? {} : { letterSpacing })
+      })
+    ]),
+    ...(glyphTransforms ? { glyphTransforms: freezeGlyphTransforms(glyphTransforms) } : {})
   });
 }
 
@@ -61,10 +57,14 @@ export function resolveOFDDrawTextOptions(
 function freezeGlyphTransforms(
   transforms: NonNullable<OFDDrawTextOptions["glyphTransforms"]>
 ): NonNullable<OFDDrawTextOptions["glyphTransforms"]> {
-  return Object.freeze(transforms.map((transform) => Object.freeze({
-    ...transform,
-    glyphs: Object.freeze([...transform.glyphs])
-  })));
+  return Object.freeze(
+    transforms.map(transform =>
+      Object.freeze({
+        ...transform,
+        glyphs: Object.freeze([...transform.glyphs])
+      })
+    )
+  );
 }
 
 /**
@@ -76,9 +76,13 @@ function freezeGlyphTransforms(
 function freezeTextCodes(
   codes: readonly NonNullable<OFDDrawTextOptions["codes"]>[number][]
 ): readonly NonNullable<OFDDrawTextOptions["codes"]>[number][] {
-  return Object.freeze(codes.map((code) => Object.freeze({
-    ...code,
-    ...(code.deltaX ? { deltaX: Object.freeze([...code.deltaX]) } : {}),
-    ...(code.deltaY ? { deltaY: Object.freeze([...code.deltaY]) } : {})
-  })));
+  return Object.freeze(
+    codes.map(code =>
+      Object.freeze({
+        ...code,
+        ...(code.deltaX ? { deltaX: Object.freeze([...code.deltaX]) } : {}),
+        ...(code.deltaY ? { deltaY: Object.freeze([...code.deltaY]) } : {})
+      })
+    )
+  );
 }

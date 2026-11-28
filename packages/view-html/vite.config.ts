@@ -38,6 +38,15 @@ export default defineConfig({
         find: /^@quirekit\/view$/,
         replacement: sourceAlias("packages/view/src/index.ts")
       },
+      // Renderer subpaths such as `@quirekit/renderer/text-decoration` map to their own entries.
+      {
+        find: /^@quirekit\/renderer\/(.+)$/,
+        replacement: `${sourceAlias("packages/renderer/src")}/$1/index.ts`
+      },
+      {
+        find: /^@quirekit\/renderer$/,
+        replacement: sourceAlias("packages/renderer/src/index.ts")
+      },
       {
         find: /^@quirekit\/view-engine$/,
         replacement: sourceAlias("packages/view-engine/src/index.ts")
@@ -57,7 +66,6 @@ export default defineConfig({
       "@quirekit/extension-text-style": sourceAlias(
         "packages/extensions/text-style/src/index.ts"
       ),
-      "@quirekit/renderer": sourceAlias("packages/renderer/src/index.ts"),
       "@quirekit/starter-kit": sourceAlias("packages/core/starter-kit/src/index.ts"),
       "@quirekit/classic-table": sourceAlias("packages/classic/table/src/index.ts")
       }).map(([find, replacement]) => ({ find, replacement }))

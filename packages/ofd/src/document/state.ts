@@ -18,18 +18,13 @@ import type {
   OFDImage
 } from "../resources";
 import type { OFDCompositeGraphicUnitOptions } from "../resources";
-import type {
-  OFDGraphicObjectState,
-  OFDLayerOptions
-} from "../model/types";
+import type { OFDGraphicObjectState, OFDLayerOptions } from "../model/types";
 import type { OFDAnnotationSnapshot } from "../annotation/state";
 import type { OFDAction, OFDDocumentOpenAction } from "../action";
 import type { OFDPageImage } from "./page-resources";
 
 /** One recursively nestable child stored by a layer or page block. */
-export type OFDPageBlockChildSnapshot =
-  | OFDGraphicObjectState
-  | OFDPageBlockSnapshot;
+export type OFDPageBlockChildSnapshot = OFDGraphicObjectState | OFDPageBlockSnapshot;
 
 /** Immutable recursive page block used to group ordered graphic children. */
 export interface OFDPageBlockSnapshot {

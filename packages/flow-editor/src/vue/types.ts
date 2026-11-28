@@ -9,6 +9,7 @@ export interface FlowEditorProps {
   /** Shared library service; omitted uses same-origin local storage. */ readonly libraryStore?: FlowLibraryStore | undefined;
   /** Initial portable source, detached on mount. */ readonly document: FlowchartDocument;
   /** Accessible workspace title. */ readonly title?: string | undefined;
+  /** Whether to show the title header; embedding hosts that show their own title pass false. Defaults to true. */ readonly header?: boolean | undefined;
   /** Host permission, applied immediately. */ readonly readOnly?: boolean | undefined;
   /** Theme shared by graph and public controls. */ readonly theme?: QuireKitTheme | undefined;
 }

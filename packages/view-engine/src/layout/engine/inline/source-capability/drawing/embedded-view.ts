@@ -10,6 +10,14 @@ import { createQuireDrawingSelectedObjectView } from "../../../../../interaction
 export function createEmbeddedDrawingView(object: QuireDrawingObject): ReturnType<typeof qkView.surface> {
   const { width, height } = object.drawing.extent;
   const presentation = object.embeddedPresentation;
+  if (presentation?.unavailableImage !== undefined) {
+    // The mounted view or export backend paints the placeholder and its localized caption.
+    const unavailable = presentation.unavailableImage;
+    return qkView.surface({
+      id: `embedded:${object.objectId}`, width, height,
+      child: qkView.customPaint({ width, height, paint: (rect, id) => [{ id, kind: "image", rect, unavailable }] })
+    });
+  }
   return qkView.surface({
     id: `embedded:${object.objectId}`, width, height,
     ...(presentation?.resourceKey === undefined ? {

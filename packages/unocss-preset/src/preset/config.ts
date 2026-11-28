@@ -97,6 +97,7 @@ import {
   textareaRecipeCatalog,
   tooltipRecipeCatalog,
   toolbarRecipeCatalog,
+  editBarRecipeCatalog,
   toastRecipeCatalog,
   treeViewRecipeCatalog
 } from "../recipes";
@@ -222,6 +223,7 @@ export function defineQuireKitUnoConfig(
       ...textareaRecipeCatalog,
       ...tooltipRecipeCatalog,
       ...toolbarRecipeCatalog,
+      ...editBarRecipeCatalog,
       ...toastRecipeCatalog,
       ...treeViewRecipeCatalog
     ],

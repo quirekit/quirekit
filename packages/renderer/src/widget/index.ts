@@ -55,6 +55,7 @@ export type {
   QuireTextCluster,
   QuireTextLayout,
   QuireTextLayoutOptions,
+  QuireTextLineFit,
   QuireTextLineFragment,
   QuireTextLineBox,
   QuireTextLineMetricContribution,

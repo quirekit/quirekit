@@ -1,7 +1,5 @@
 import { NodeSelection } from "@quirekit/pm";
-import type { QuireRect } from "@quirekit/renderer";
-import type { QuireRetainedLayerContribution } from "@quirekit/view-engine";
-import type { DrawingAnchor } from "@quirekit/drawing-geometry";
+import { intersectQuireRects } from "@quirekit/renderer";
 import { readMountedDrawingModel } from "./model";
 import { createDrawingCommandCard } from "./command";
 import { readDrawingToolbarRenderer, observeDrawingToolbarRenderer } from "./command/renderer";
@@ -45,27 +43,26 @@ export function createMountedDrawingContextualCommandsController(
     }
   };
 
-  /** Mounts one command card above an accepted drawing occurrence. */
-  const mount = (
-    rect: QuireRect,
-    selected: SelectedWordDrawingContribution
-  ): void => {
+  /** @param selected - Current drawing and its visible page-space bounds. */
+  const mount = (selected: NonNullable<ReturnType<typeof resolveSelectedDrawing>>): void => {
+    const { attrs, rect, toolbarLeft, anchorPosition } = selected;
+    const hasTextStory = attrs.storyId !== null;
     const nextRenderer = readDrawingToolbarRenderer(options.editor);
     const locale = resolveDrawingContextualCommandLocale(options.overlayHost);
     const nextIdentity = JSON.stringify([
-      selected.attrs.objectId, selected.attrs.drawing.drawingId, selected.hasTextStory, locale
+      attrs.objectId, attrs.drawing.drawingId, hasTextStory, locale
     ]);
     const next: CreateDrawingCommandCardOptions = {
       toolbarRenderer: nextRenderer,
       disabled: !options.editor.isEditable,
-      rect,
-      hasTextStory: selected.hasTextStory,
-      attrs: selected.attrs,
+      rect, toolbarLeft,
+      hasTextStory,
+      attrs,
       locale,
       onAttrsChange: (patch) =>
-        options.onAttrsChange(patch, selected.anchorPosition),
+        options.onAttrsChange(patch, anchorPosition),
       onEnterText: options.onEnterText,
-      onDelete: () => options.onDelete(selected.anchorPosition),
+      onDelete: () => options.onDelete(anchorPosition),
       onOpenMenuChange: (command) => {
         openMenuCommand = command;
         if (command === null || command !== openCustomColorCommand) {
@@ -94,16 +91,14 @@ export function createMountedDrawingContextualCommandsController(
 
   /** @returns Whether a proven selected drawing owns contextual chrome. */
   const refresh = (): boolean => {
-      if (destroyed) {
-        return false;
-      }
-      const selected = resolveSelectedWordDrawingContribution(options);
-      if (selected === undefined || options.isSuppressed?.()) {
-        remove();
-        return false;
-      }
-      mount(selected.contribution.rect, selected);
-      return true;
+    if (destroyed) return false;
+    const selected = resolveSelectedDrawing(options);
+    if (selected === undefined || options.isSuppressed?.()) {
+      remove();
+      return false;
+    }
+    mount(selected);
+    return true;
   };
   const releaseRenderer = observeDrawingToolbarRenderer(options.editor, refresh);
   return {
@@ -119,73 +114,44 @@ export function createMountedDrawingContextualCommandsController(
   };
 }
 
-/** Exact selected contribution facts used by command-card presentation. */
-interface SelectedWordDrawingContribution {
-  /** Retained selected-object contribution carrying accepted geometry. */
-  readonly contribution: QuireRetainedLayerContribution;
-  /** Whether the exact source anchor references an editable story. */
-  readonly hasTextStory: boolean;
-  /** Current canonical drawing layout attributes. */
-  readonly attrs: DrawingAnchor;
-  /** Position immediately before the exact source anchor. */
-  readonly anchorPosition: number;
-}
-
 /**
- * Resolves exact Word selection and matching retained selected occurrence.
+ * Resolves exact selection and clips toolbar placement to the owning page.
  *
  * @param options - Current editor and retained snapshot authorities.
  * @returns Exact contribution facts, or undefined without proven ownership.
  */
-function resolveSelectedWordDrawingContribution(
+function resolveSelectedDrawing(
   options: CreateMountedDrawingContextualCommandsControllerOptions
-): SelectedWordDrawingContribution | undefined {
+) {
   const selection = options.editor.state.pm.selection;
   const snapshot = options.getInteractionSnapshot();
   if (
     options.status !== "primary"
     || snapshot === undefined
     || snapshot.state.pm.doc !== options.editor.state.pm.doc
+    || !(selection instanceof NodeSelection)
   ) {
     return undefined;
   }
   const contribution = snapshot.layerContributions?.find((candidate) =>
     candidate.activation?.kind === "selected-owner"
-    && isSelectionInsideSelectedOwner(candidate, selection)
+    && candidate.range.from === selection.from && candidate.range.to === selection.to
   );
   const anchorPosition = contribution?.owner.source.range?.from;
-  const anchor = anchorPosition === undefined
-    ? undefined
-    : options.editor.state.pm.doc.nodeAt(anchorPosition);
-  const attrs = anchor === undefined || anchor === null
+  if (contribution === undefined || anchorPosition === undefined) return undefined;
+  const anchor = options.editor.state.pm.doc.nodeAt(anchorPosition);
+  const attrs = anchor === null
     ? undefined
     : readMountedDrawingModel(options.editor).readAnchor(anchor.attrs);
-  return contribution === undefined
-    || anchorPosition === undefined
-    || attrs === undefined
-    || attrs.drawing.kind === "picture"
-    || attrs.drawing.kind === "embedded"
-    ? undefined
-    : {
-    contribution,
-    hasTextStory: attrs.storyId !== null,
-    attrs,
-    anchorPosition
-  };
-}
+  if (!attrs || attrs.drawing.kind === "picture" || attrs.drawing.kind === "embedded") return undefined;
 
-/**
- * Reports whether the current selection owns the drawing rather than its text story.
- *
- * @param contribution - Candidate selected-owner retained contribution.
- * @param selection - Current ProseMirror selection.
- * @returns Whether object chrome should remain mounted for this contribution.
- */
-function isSelectionInsideSelectedOwner(
-  contribution: QuireRetainedLayerContribution,
-  selection: { readonly from: number; readonly to: number }
-): boolean {
-  return selection instanceof NodeSelection
-    && selection.from === contribution.range.from
-    && selection.to === contribution.range.to;
+  const { source, region } = contribution.owner;
+  // Use the placement page that also clips paint and pointer targets.
+  const references = snapshot.placementAnchors?.find(placement =>
+    placement.sourceAnchorId === source.sourceId && placement.occurrence.kind === "page"
+    && placement.occurrence.visualInstanceId === region.visualInstanceId
+  )?.placementReferences;
+  const page = references?.page;
+  const rect = page === undefined ? contribution.rect : intersectQuireRects(contribution.rect, page);
+  return rect === null ? undefined : { attrs, rect, anchorPosition, toolbarLeft: Math.min(rect.x, references?.column?.x ?? rect.x) };
 }

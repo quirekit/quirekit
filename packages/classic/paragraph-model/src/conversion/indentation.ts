@@ -20,8 +20,18 @@ export function litAstIndentationToWord(
   if (indent === undefined) return { start: null, end: null, firstLine: null };
   const start = readMeasurement(indent.leftChars, indent.left);
   const end = readMeasurement(indent.rightChars, indent.right);
-  const firstLine = readMeasurement(indent.firstLineChars, indent.firstLine)
-    ?? negateMeasurement(readMeasurement(indent.hangingChars, indent.hanging));
+  const first = readMeasurement(indent.firstLineChars, indent.firstLine);
+  const hanging = readMeasurement(indent.hangingChars, indent.hanging);
+  // Hanging supersedes a competing first-line setting. A character reset still
+  // permits the physical first-line value carried by the same producer.
+  const firstLine = hanging?.unit === "character" && hanging.value === 0 && first !== null
+    ? first : negateMeasurement(hanging) ?? first;
+  // Character-based hanging is stored with the before-text edge; layout consumes
+  // the following-line position. Keep the sum relative to the paragraph pitch.
+  const beforeChars = indent.leftChars;
+  if (firstLine?.unit === "character" && firstLine.value < 0 && typeof beforeChars === "number" && Number.isFinite(beforeChars)) {
+    return { start: createWordParagraphCharacterMeasurement(beforeChars - firstLine.value), end, firstLine };
+  }
   return { start, end, firstLine };
 }
 
@@ -35,9 +45,25 @@ export function writeWordIndentationToLitAst(
   target: Record<string, unknown>,
   value: unknown
 ): void {
-  const indent = wordIndentationToLitAst(value);
-  if (indent === undefined) delete target.indent;
-  else target.indent = indent;
+  const next = wordIndentationToLitAst(value);
+  if (next === undefined) {
+    delete target.indent;
+    return;
+  }
+  const original = readRecord(target.indent);
+  const before = original && wordIndentationToLitAst(litAstIndentationToWord(original));
+  const result = { ...next };
+  // Preserve paired source units on any axis whose encoded value did not change.
+  if (before && original) {
+    for (const group of [["left", "leftChars"], ["right", "rightChars"], ["firstLine", "firstLineChars", "hanging", "hangingChars"]]) {
+      if (group.some(key => before[key] !== next[key])) continue;
+      for (const key of group) {
+        if (original[key] === undefined) delete result[key];
+        else result[key] = original[key];
+      }
+    }
+  }
+  target.indent = result;
 }
 
 /**
@@ -63,6 +89,9 @@ export function wordIndentationToLitAst(
     firstLine,
     isHanging
   );
+  if (typeof indent.leftChars === "number" && typeof indent.hangingChars === "number") {
+    indent.leftChars -= indent.hangingChars;
+  }
   return Object.keys(indent).length === 0 ? undefined : indent;
 }
 
@@ -77,12 +106,12 @@ function readMeasurement(
   characterValue: unknown,
   dxaValue: unknown
 ): WordParagraphMeasurement | null {
-  if (typeof characterValue === "number" && Number.isFinite(characterValue)) {
+  const hasCharacters = typeof characterValue === "number" && Number.isFinite(characterValue);
+  const hasTwips = typeof dxaValue === "number" && Number.isFinite(dxaValue);
+  if (hasCharacters && (characterValue !== 0 || !hasTwips || dxaValue === 0)) {
     return createWordParagraphCharacterMeasurement(characterValue);
   }
-  if (typeof dxaValue === "number" && Number.isFinite(dxaValue)) {
-    return createWordParagraphDxaMeasurement(dxaValue);
-  }
+  if (hasTwips) return createWordParagraphDxaMeasurement(dxaValue);
   return null;
 }
 

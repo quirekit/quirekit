@@ -202,7 +202,7 @@ export function collectQuireProseMirrorInlineSources(
         resolveDirect,
         inheritedStyle
       );
-      const { horizontalScale, letterSpacing, baselineShiftEm, characterGrid } = resolveQuireTextMetricStyle(
+      const { horizontalScale, letterSpacing, baselineShiftEm, baselineOffset, characterGrid } = resolveQuireTextMetricStyle(
         styleDeltas(directMarks, resolveDirect, inheritedStyle)
       );
       const languageSet = resolveQuireMarkedLanguageSet(
@@ -248,7 +248,7 @@ export function collectQuireProseMirrorInlineSources(
               complexScriptEmphasis
             )
           : themedRun.font;
-        const baselineShift = resolveQuireTextBaselineShift(baselineShiftEm, finalFont);
+        const baselineShift = resolveQuireTextBaselineShift(baselineShiftEm, finalFont, baselineOffset);
         const grid = resolveInlineCharacterGrid(options.characterGrid, characterGrid,
           "slot" in themedRun ? themedRun.slot : undefined);
         runs.push({
@@ -268,7 +268,7 @@ export function collectQuireProseMirrorInlineSources(
           ...(emphasisMark === undefined ? {} : { emphasisMark }),
           ...(glyphEffects === undefined ? {} : { glyphEffects }),
           ...(hiddenText === undefined ? {} : { hiddenText }),
-          ...(baselineShift === undefined ? {} : { baselineShift }),
+          ...(baselineShift === undefined ? {} : { baselineShift }), ...(baselineOffset ? { lineExtentShift: baselineOffset } : {}),
           ...(letterSpacing === undefined ? {} : { letterSpacing }),
           ...(horizontalScale === undefined ? {} : { horizontalScale }),
           ...(direction === undefined ? {} : { direction }),

@@ -8,8 +8,12 @@ import {
   type QuireProseMirrorBlockInputOptions
 } from "../prosemirror";
 import { layoutQuireBlockDocument } from "../../layout/engine";
-import type { QuireLayoutSnapshotViewGraphOptions } from "../../layout/types";
+import { applyQuirePageWrapSlots } from "./page-wrap/apply";
+import type { QuirePageWrapFeedback } from "./page-wrap/types";
+import type { QuireInfiniteLayoutCompilation, QuireInfiniteLayoutBodyRefiner } from "./compilation/types";
+export type { QuireInfiniteLayoutCompilation } from "./compilation/types";
 import type { QuireLayoutSnapshotOptions } from "../types";
+import type { DrawingExtent } from "@quirekit/drawing-geometry";
 import type { QuireLayoutDocument } from "../../layout/engine/types";
 import { createQuireSnapshotLayoutProviderRegistry } from "../providers/registry";
 import {
@@ -33,39 +37,16 @@ import {
 import { traceQuireLayoutStage } from "./trace";
 import { createQuireBodyFlowCallbacks } from "./sections/source-filter";
 import {
-  compileQuirePageBandStorySources,
-  type QuirePageBandStorySourceLayout
+  compileQuirePageBandStorySources
 } from "./page-bands";
 import {
-  compileQuireWordDrawingTextStorySources,
-  type QuireWordDrawingTextStorySourceLayout
+  compileQuireWordDrawingTextStorySources
 } from "./word-drawing-text";
-import type { QuireTextMeasurer } from "@quirekit/layout/text";
 import {
   compileQuirePageEndnoteSources,
-  compileQuirePageFootnoteSources,
-  type QuirePageEndnoteSourceLayout,
-  type QuirePageFootnoteSourceLayout
+  compileQuirePageFootnoteSources
 } from "./page-notes";
 import { doStoriesHoldTables, type QuireStorySourceBatch, type QuireStorySourceTable } from "./story-sources";
-
-/** Infinite-flow layout plus view-graph authority allocated for one snapshot pass. */
-export interface QuireInfiniteLayoutCompilation {
-  /** Renderer-neutral block layout before page projection. */
-  readonly document: QuireLayoutDocument;
-  /** Canonical measured header/footer stories excluded from body pagination. */
-  readonly pageBandSources: readonly QuirePageBandStorySourceLayout[];
-  /** Canonical measured drawing-text stories excluded from body pagination. */
-  readonly wordDrawingTextSources: readonly QuireWordDrawingTextStorySourceLayout[];
-  /** Measured footnote bodies placed at the bottom of the page holding their reference. */
-  readonly footnoteSources: readonly QuirePageFootnoteSourceLayout[];
-  /** Measured end note bodies placed after the flow, present only for the flow ending the document. */
-  readonly endnoteSources: readonly QuirePageEndnoteSourceLayout[];
-  /** Canonical measurer shared by source and occurrence-specific field layout. */
-  readonly textMeasurer: QuireTextMeasurer;
-  /** View-graph version and performance contract owned by this pass. */
-  readonly viewGraphOptions: QuireLayoutSnapshotViewGraphOptions;
-}
 
 /**
  * Compiles editor state into the canonical infinite-flow block document.
@@ -80,6 +61,7 @@ export interface QuireInfiniteLayoutCompilation {
  * @param endsDocument - Whether this flow ends the document and therefore carries the end notes.
  * @param occurrenceValues - Candidate source text for pagination convergence before shaping.
  * @param stories - Story sources shared with the other passes of the same build.
+ * @param refineBody - Optional synchronous pagination feedback inside this compile epoch.
  * @returns Infinite document and its view-graph authority.
  */
 export function compileQuireInfiniteLayoutDocument(
@@ -88,7 +70,8 @@ export function compileQuireInfiniteLayoutDocument(
   sectionIndex?: number,
   endsDocument = true,
   occurrenceValues?: ReadonlyMap<string, string>,
-  stories?: QuireStorySourceTable
+  stories?: QuireStorySourceTable,
+  refineBody?: QuireInfiniteLayoutBodyRefiner
 ): QuireInfiniteLayoutCompilation {
   const { state, viewportRect } = options;
   const bodyRect = options.pageGeometry?.bodyRect ?? viewportRect;
@@ -150,6 +133,7 @@ export function compileQuireInfiniteLayoutDocument(
     const storyRangesById = new Map(
       pageModel.listStories(state.doc).map((story) => [story.id, { from: story.from, to: story.to }])
     );
+    const frameExtentsById = new Map<string, DrawingExtent>();
     const sourceCapabilityResolvers = [
       ...documentProfile.inlineSources({
         state,
@@ -160,7 +144,9 @@ export function compileQuireInfiniteLayoutDocument(
       }),
       ...(drawingModel.anchorNodeType === null
         ? []
-        : [createQuireDrawingObjectSourceCapabilityResolver(drawingModel.anchorNodeType, drawingModel, { storyRangesById, document: state.doc })])
+        : [createQuireDrawingObjectSourceCapabilityResolver(drawingModel.anchorNodeType, drawingModel, {
+          storyRangesById, frameExtentsById, document: state.doc
+        })])
     ];
     const sourceCapabilityRegistry = createQuireInlineSourceCapabilityRegistry(sourceCapabilityResolvers, occurrenceValues);
     const blockInputOptions: QuireProseMirrorBlockInputOptions = {
@@ -188,29 +174,6 @@ export function compileQuireInfiniteLayoutDocument(
       lineBreakMode,
       hiddenTextViewMode: options.hiddenTextViewMode ?? "normal"
     };
-    const inputs = traceQuireLayoutStage(options.trace, "layout:collect", () =>
-      collectQuireProseMirrorBlockInputs(blockInputOptions)
-    );
-    const document = traceQuireLayoutStage(options.trace, "layout:block-layout", () =>
-      layoutQuireBlockDocument({
-        id: "doc",
-        range: resolveQuireBodyFlowRange(inputs),
-        rect: flowRect,
-        blockHeight: quireDefaultLayoutBlockHeight,
-        blockGap,
-        ...(options.pageGeometry === undefined
-          ? {}
-          : { fragmentBlockSize: options.pageGeometry.bodyRect.height }),
-        children: inputs,
-        retainedBlockGraph: activeRetainedBlockGraph,
-        ...(options.layoutDirtyRange === undefined || options.layoutDirtyRange === null
-          ? {}
-          : {
-              dirtyRange: options.layoutDirtyRange.changedRange,
-              layoutDirtyRange: options.layoutDirtyRange
-            })
-      }));
-
     const storyOptions = {
       state,
       blockInputOptions: columnWidth === undefined ? blockInputOptions : { ...blockInputOptions, width: bodyRect.width },
@@ -230,10 +193,11 @@ export function compileQuireInfiniteLayoutDocument(
      * @param stage - Trace stage recorded only by a real compile.
      * @param batchOptions - Story services at the batch measure.
      * @param compile - Batch compiler.
+     * @param frameExtentSignature - Measured drawing dimensions available to the batch.
      * @returns Story sources valid for this pass.
      */
     const readStories = <Result>(batch: QuireStorySourceBatch, stage: string, batchOptions: typeof storyOptions,
-      compile: (compileOptions: typeof storyOptions) => Result): Result => {
+      compile: (compileOptions: typeof storyOptions) => Result, frameExtentSignature?: string): Result => {
       if (stories === undefined) return traceQuireLayoutStage(options.trace, stage, () => compile(batchOptions));
       return stories.read(batch, batchOptions.width, fitTables, occurrenceValues, batchOptions.providerExecutionLifecycle,
         (values, lifecycle) => traceQuireLayoutStage(options.trace, stage, () => compile({
@@ -242,28 +206,58 @@ export function compileQuireInfiniteLayoutDocument(
           // A story-owned registry records which candidate text the batch read.
           blockInputOptions: { ...batchOptions.blockInputOptions,
             sourceCapabilityRegistry: createQuireInlineSourceCapabilityRegistry(sourceCapabilityResolvers, values) }
-        })));
+        })), frameExtentSignature);
     };
-    const pageBandSources = readStories("page-bands", "layout:page-band-sources", storyOptions, compileQuirePageBandStorySources);
+    // Resolve drawing-local dimensions before collecting any owning flow.
+    // Story measurement itself starts with authored frames to avoid recursive sizing.
     const wordDrawingTextSources = readStories("drawing-text", "layout:word-drawing-text-sources", storyOptions, compileQuireWordDrawingTextStorySources);
+    for (const source of wordDrawingTextSources) {
+      if (source.frameExtent !== undefined) frameExtentsById.set(source.objectId, source.frameExtent);
+    }
+    const frameExtentSignature = frameExtentsById.size === 0 ? "" : JSON.stringify([...frameExtentsById]);
+    const collected = traceQuireLayoutStage(options.trace, "layout:collect", () =>
+      collectQuireProseMirrorBlockInputs(blockInputOptions)
+    );
+    /** @param slots - Page-derived slots and bands, absent for the ordinary baseline. @returns Body placed from this epoch's immutable inputs. */
+    function layoutBody(slots?: QuirePageWrapFeedback): QuireLayoutDocument {
+      const inputs = applyQuirePageWrapSlots(collected, slots);
+      return traceQuireLayoutStage(options.trace, slots === undefined ? "layout:block-layout" : "layout:page-wrap:block-layout", () =>
+        layoutQuireBlockDocument({
+          id: "doc",
+          range: resolveQuireBodyFlowRange(inputs),
+          rect: flowRect,
+          blockHeight: quireDefaultLayoutBlockHeight,
+          blockGap,
+          ...(options.pageGeometry === undefined
+            ? {}
+            : { fragmentBlockSize: options.pageGeometry.bodyRect.height }),
+          children: inputs,
+          retainedBlockGraph: activeRetainedBlockGraph,
+          ...(slots !== undefined || options.layoutDirtyRange === undefined || options.layoutDirtyRange === null
+            ? {}
+            : {
+                dirtyRange: options.layoutDirtyRange.changedRange,
+                layoutDirtyRange: options.layoutDirtyRange
+              })
+        }));
+    }
+    const document = layoutBody();
+    const pageBandSources = readStories("page-bands", "layout:page-band-sources", storyOptions, compileQuirePageBandStorySources, frameExtentSignature);
     // Footnotes sit in the page or column holding their reference, so they are
     // measured at the body flow width rather than the full body width.
     const footnoteSources = options.pageGeometry === undefined ? []
-      : readStories("footnotes", "layout:footnote-sources", noteOptions, compileQuirePageFootnoteSources);
+      : readStories("footnotes", "layout:footnote-sources", noteOptions, compileQuirePageFootnoteSources, frameExtentSignature);
     const endnoteSources = options.pageGeometry === undefined || !endsDocument ? []
-      : readStories("endnotes", "layout:endnote-sources", noteOptions, compileQuirePageEndnoteSources);
-    activeRetainedBlockGraph.providerExecutionLifecycle.endSnapshot(
-      viewGraphOptions.version
-    );
-    return {
-      document,
-      pageBandSources,
-      wordDrawingTextSources,
-      footnoteSources,
-      endnoteSources,
-      textMeasurer,
-      viewGraphOptions
+      : readStories("endnotes", "layout:endnote-sources", noteOptions, compileQuirePageEndnoteSources, frameExtentSignature);
+    const compilation: QuireInfiniteLayoutCompilation = {
+      document, pageBandSources, wordDrawingTextSources, footnoteSources,
+      endnoteSources, textMeasurer, viewGraphOptions
     };
+    // Feedback may reshape body paragraphs, but providers and auxiliary stories
+    // remain inside the original source epoch and are committed only once.
+    const accepted = refineBody?.(compilation, slots => layoutBody(slots)) ?? compilation;
+    activeRetainedBlockGraph.providerExecutionLifecycle.endSnapshot(viewGraphOptions.version);
+    return accepted;
   } catch (error) {
     activeRetainedBlockGraph.providerExecutionLifecycle.abortSnapshot(
       viewGraphOptions.version

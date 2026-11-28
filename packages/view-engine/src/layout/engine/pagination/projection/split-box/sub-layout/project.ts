@@ -1,7 +1,7 @@
 import type { QuireDocumentRange } from "@quirekit/renderer";
 import type { QuireLayoutBox, QuireLayoutContainer } from "../../../../types";
 import { readQuireSubLayoutFragments } from "../../../../sub-layout";
-import { clipQuireRectToSourceFlowClip, createQuireProjectionSourceFlowClip } from "../../source-flow";
+import { clipQuireRectToSourceFlowClip, createQuireProjectionSourceFlowClip } from "@quirekit/layout/pagination";
 import type { QuirePageBodyProjection } from "../../types";
 import { translateQuireRect } from "../../translate";
 import { projectQuireLayoutBoxViewProductsToPage } from "../visual-instance";

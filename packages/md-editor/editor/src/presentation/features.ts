@@ -10,6 +10,7 @@ import { commandKeyBinding } from "@quirekit/msfe-core";
 import { semanticProjection, prefixProjection, emphasisProjection, tableProjection } from "./projection/marks";
 import { containerProjection, mdContainerTypes } from "./projection/container";
 import { withHighlightIcons, nativeHighlightIcon } from "./projection/highlight";
+import { highlightAiCapabilities } from "../ai/facts";
 import type { MdContainerOptions } from "../types";
 import { paragraphInput, markupInput, fenceInput, tableInput, lineBreakInput, exitInput } from "../input/behavior";
 import { deleteListMarkupBackward } from "../input/list";
@@ -113,6 +114,8 @@ export const ProseContainer = CustomContainer.extend<MdContainerOptions, Contain
   /** @returns Product container names and a static highlight icon for hosts without a framework renderer. */
   addOptions() { return { ...this.parent!(), types: mdContainerTypes, highlightIcon: nativeHighlightIcon, highlightLabel: (emoji: string) => `Change icon ${emoji}` }; },
   addProjections: () => [{ nodes: ["CustomContainer"], decorate: containerProjection }],
+  /** @returns The named containers and the highlight block listed in the AI block catalog. */
+  addAiCapabilities() { return highlightAiCapabilities(this.options.types); },
   /** @returns Disclosure layers whose control pass also replaces each highlight's opening line with its icon. */
   addProjectionLayers() {
     const { highlightIcon, highlightLabel } = this.options;

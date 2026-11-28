@@ -28,7 +28,7 @@ function activate(): void {
 <template>
   <QuireIconButton v-if="appearance === 'icon'" :label="label" :title="label" shape="circle" variant="solid"
     :color="color" :size="size" :disabled="unavailable" :data-mode="busy ? 'stop' : 'submit'" @click="activate">
-    <QuireIcon :name="busy ? 'square' : 'arrowUp'" :size="16" />
+    <QuireIcon :name="busy ? 'stop' : 'arrowUp'" :size="16" />
   </QuireIconButton>
   <QuireButton v-else variant="solid" :color="color" :size="size" :disabled="unavailable"
     :data-mode="busy ? 'stop' : 'submit'" @click="activate">{{ label }}</QuireButton>

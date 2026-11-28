@@ -1,9 +1,4 @@
-import type {
-  OFDBox,
-  OFDColor,
-  OFDMatrix,
-  OFDPathCommand
-} from "../model/types";
+import type { OFDBox, OFDColor, OFDMatrix, OFDPathCommand } from "../model/types";
 
 /**
  * Formats a finite OFD decimal.
@@ -26,9 +21,7 @@ export function formatOFDNumber(value: number): string {
  * @returns Space-delimited rectangle.
  */
 export function formatOFDBox(box: OFDBox): string {
-  return [box.x, box.y, box.width, box.height]
-    .map(formatOFDNumber)
-    .join(" ");
+  return [box.x, box.y, box.width, box.height].map(formatOFDNumber).join(" ");
 }
 
 /**
@@ -57,33 +50,36 @@ export function formatOFDColor(color: OFDColor): string {
  * @param commands - Ordered path operations.
  * @returns OFD abbreviated path program.
  */
-export function formatOFDPath(
-  commands: readonly OFDPathCommand[]
-): string {
-  return commands.map((command) => {
-    if (command.type === "move") {
-      return `M ${pair(command.x, command.y)}`;
-    }
-    if (command.type === "line") {
-      return `L ${pair(command.x, command.y)}`;
-    }
-    if (command.type === "quadratic") {
-      return `Q ${pair(command.controlX, command.controlY)} `
-        + pair(command.x, command.y);
-    }
-    if (command.type === "cubic") {
-      return `B ${pair(command.control1X, command.control1Y)} `
-        + `${pair(command.control2X, command.control2Y)} `
-        + pair(command.x, command.y);
-    }
-    if (command.type === "arc") {
-      return `A ${pair(command.radiusX, command.radiusY)} `
-        + `${formatOFDNumber(command.rotation)} `
-        + `${command.largeArc ? "1" : "0"} ${command.sweep ? "1" : "0"} `
-        + pair(command.x, command.y);
-    }
-    return "C";
-  }).join(" ");
+export function formatOFDPath(commands: readonly OFDPathCommand[]): string {
+  return commands
+    .map(command => {
+      if (command.type === "move") {
+        return `M ${pair(command.x, command.y)}`;
+      }
+      if (command.type === "line") {
+        return `L ${pair(command.x, command.y)}`;
+      }
+      if (command.type === "quadratic") {
+        return `Q ${pair(command.controlX, command.controlY)} ` + pair(command.x, command.y);
+      }
+      if (command.type === "cubic") {
+        return (
+          `B ${pair(command.control1X, command.control1Y)} ` +
+          `${pair(command.control2X, command.control2Y)} ` +
+          pair(command.x, command.y)
+        );
+      }
+      if (command.type === "arc") {
+        return (
+          `A ${pair(command.radiusX, command.radiusY)} ` +
+          `${formatOFDNumber(command.rotation)} ` +
+          `${command.largeArc ? "1" : "0"} ${command.sweep ? "1" : "0"} ` +
+          pair(command.x, command.y)
+        );
+      }
+      return "C";
+    })
+    .join(" ");
 }
 
 /**
@@ -107,15 +103,14 @@ export function encodeOFDText(value: string): string {
   let result = "";
   for (const character of value) {
     const codePoint = character.codePointAt(0)!;
-    const allowed = codePoint === 0x09
-      || codePoint === 0x0a
-      || codePoint === 0x0d
-      || (codePoint >= 0x20 && codePoint <= 0xd7ff)
-      || (codePoint >= 0xe000 && codePoint <= 0xfffd)
-      || (codePoint >= 0x10000 && codePoint <= 0x10ffff);
-    result += allowed
-      ? character
-      : `\\${codePoint.toString(16).padStart(4, "0")}`;
+    const allowed =
+      codePoint === 0x09 ||
+      codePoint === 0x0a ||
+      codePoint === 0x0d ||
+      (codePoint >= 0x20 && codePoint <= 0xd7ff) ||
+      (codePoint >= 0xe000 && codePoint <= 0xfffd) ||
+      (codePoint >= 0x10000 && codePoint <= 0x10ffff);
+    result += allowed ? character : `\\${codePoint.toString(16).padStart(4, "0")}`;
   }
   return result;
 }

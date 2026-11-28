@@ -19,24 +19,29 @@ export function verifyOFDDocumentOpenActions(
   issues: OFDPackageVerificationIssue[]
 ): void {
   const actions = getOFDPackageXmlChildren(document, "Actions");
+
   if (actions.length > 1) {
-    addInvalidActionIssue(documentEntry.path, issues, "Document.xml can contain only one Actions element.");
+    addInvalidActionIssue(
+      documentEntry.path,
+      issues,
+      "Document.xml can contain only one Actions element."
+    );
   }
+
   const pageIds = collectPageIds(document);
   const bookmarkNames = collectBookmarkNames(document);
+
   for (const actionsElement of actions) {
     const actionsList = getOFDPackageXmlChildren(actionsElement, "Action");
     if (actionsList.length === 0) {
-      addInvalidActionIssue(documentEntry.path, issues, "Document Actions must contain at least one Action.");
+      addInvalidActionIssue(
+        documentEntry.path,
+        issues,
+        "Document Actions must contain at least one Action."
+      );
     }
     for (const action of actionsList) {
-      verifyOFDDocumentOpenAction(
-        documentEntry.path,
-        action,
-        pageIds,
-        bookmarkNames,
-        issues
-      );
+      verifyOFDDocumentOpenAction(documentEntry.path, action, pageIds, bookmarkNames, issues);
     }
   }
 }
@@ -58,23 +63,31 @@ function verifyOFDDocumentOpenAction(
   issues: OFDPackageVerificationIssue[]
 ): void {
   if (getOFDPackageXmlAttribute(action, "Event") !== "DO") {
-    addInvalidActionIssue(entryPath, issues, "Document actions must use Event=\"DO\".");
+    addInvalidActionIssue(entryPath, issues, 'Document actions must use Event="DO".');
   }
   if (getOFDPackageXmlChild(action, "Region")) {
     addInvalidActionIssue(entryPath, issues, "Document-open actions cannot contain Region.");
   }
+
   const gotoTargets = getOFDPackageXmlChildren(action, "Goto");
   const unsupportedTargetNames = ["URI", "GotoA", "Sound", "Movie"];
-  const unsupported = unsupportedTargetNames.some((name) =>
-    getOFDPackageXmlChildren(action, name).length > 0
+  const unsupported = unsupportedTargetNames.some(
+    name => getOFDPackageXmlChildren(action, name).length > 0
   );
+
   if (gotoTargets.length !== 1 || unsupported) {
-    addInvalidActionIssue(entryPath, issues, "Document-open actions must contain exactly one Goto target.");
+    addInvalidActionIssue(
+      entryPath,
+      issues,
+      "Document-open actions must contain exactly one Goto target."
+    );
     return;
   }
+
   const goto = gotoTargets[0]!;
   const destinations = getOFDPackageXmlChildren(goto, "Dest");
   const bookmarks = getOFDPackageXmlChildren(goto, "Bookmark");
+
   if (destinations.length + bookmarks.length !== 1) {
     addInvalidActionIssue(entryPath, issues, "Goto must contain exactly one Dest or Bookmark.");
     return;
@@ -82,10 +95,17 @@ function verifyOFDDocumentOpenAction(
   if (destinations.length === 1) {
     const destination = destinations[0]!;
     const type = getOFDPackageXmlAttribute(destination, "Type");
+
     if (!isDestinationType(type)) {
-      addInvalidActionIssue(entryPath, issues, "Document Goto/Dest must declare a standard destination Type.");
+      addInvalidActionIssue(
+        entryPath,
+        issues,
+        "Document Goto/Dest must declare a standard destination Type."
+      );
     }
+
     const pageId = getOFDPackageXmlAttribute(destination, "PageID");
+
     if (!pageId || !pageIds.has(pageId)) {
       issues.push({
         code: "action-reference-missing",
@@ -96,7 +116,9 @@ function verifyOFDDocumentOpenAction(
     }
     return;
   }
+
   const bookmarkName = getOFDPackageXmlAttribute(bookmarks[0]!, "Name");
+
   if (!bookmarkName || !bookmarkNames.has(bookmarkName)) {
     issues.push({
       code: "action-reference-missing",
@@ -113,8 +135,9 @@ function verifyOFDDocumentOpenAction(
  * @returns Whether the value is a supported standard mode.
  */
 function isDestinationType(value: string | undefined): boolean {
-  return value === "XYZ" || value === "Fit" || value === "FitH"
-    || value === "FitV" || value === "FitR";
+  return (
+    value === "XYZ" || value === "Fit" || value === "FitH" || value === "FitV" || value === "FitR"
+  );
 }
 
 /**
@@ -125,9 +148,11 @@ function isDestinationType(value: string | undefined): boolean {
  */
 function collectPageIds(document: Record<string, unknown>): ReadonlySet<string> {
   const pages = getOFDPackageXmlChild(document, "Pages");
-  return new Set(getOFDPackageXmlChildren(pages ?? {}, "Page")
-    .map((page) => getOFDPackageXmlAttribute(page, "ID"))
-    .filter((id): id is string => id !== undefined));
+  return new Set(
+    getOFDPackageXmlChildren(pages ?? {}, "Page")
+      .map(page => getOFDPackageXmlAttribute(page, "ID"))
+      .filter((id): id is string => id !== undefined)
+  );
 }
 
 /**
@@ -138,9 +163,11 @@ function collectPageIds(document: Record<string, unknown>): ReadonlySet<string> 
  */
 function collectBookmarkNames(document: Record<string, unknown>): ReadonlySet<string> {
   const bookmarks = getOFDPackageXmlChild(document, "Bookmarks");
-  return new Set(getOFDPackageXmlChildren(bookmarks ?? {}, "Bookmark")
-    .map((bookmark) => getOFDPackageXmlAttribute(bookmark, "Name"))
-    .filter((name): name is string => name !== undefined));
+  return new Set(
+    getOFDPackageXmlChildren(bookmarks ?? {}, "Bookmark")
+      .map(bookmark => getOFDPackageXmlAttribute(bookmark, "Name"))
+      .filter((name): name is string => name !== undefined)
+  );
 }
 
 /**

@@ -7,8 +7,10 @@ import { normalizeQuireAiSearchText } from "./edit/search";
 import { renderQuireAiDocumentView } from "./view/render";
 import type { QuireAiDocumentView } from "./view/types";
 import { readQuireAiItems, failedQuireAiItemRead } from "./view/items/read";
+import { readSelectionPage, selectionReadParameter } from "../selection/read";
 
 const readParameters = Type.Object({
+  selection: selectionReadParameter,
   items: Type.Optional(Type.Object({
     block: Type.String({ pattern: "^b[0-9]+$", description: "Read internal items of this exact block instead of listing document blocks." }),
     offset: Type.Optional(Type.Integer({ minimum: 0, description: "Offset in filtered items; default 0." })),
@@ -36,8 +38,8 @@ export function createQuireAiReadTool(
   manager: QuireAiManager,
   host: QuireAiToolHost,
   layout?: QuireAiLayoutPort
-): QuireDocumentTool<typeof readParameters, QuireAiDocumentView> {
-  const tool: QuireDocumentTool<typeof readParameters, QuireAiDocumentView> = {
+): QuireDocumentTool<typeof readParameters> {
+  const tool: QuireDocumentTool<typeof readParameters> = {
     name: QUIRE_AI_DOCUMENT_READ_TOOL_NAME,
     label: "Read Document",
     description: [
@@ -60,6 +62,10 @@ export function createQuireAiReadTool(
      * @returns View text as the model-visible summary.
      */
     async execute(input, context) {
+      if (input.selection !== undefined) {
+        return host.read(context.signal, editor => readSelectionPage(context.selection, input.selection!.offset ?? 0,
+          (from, to) => editor.state.doc.textBetween(from, to, "\n", "\uFFFC")));
+      }
       if (input.items !== undefined) {
         const mixed = input.from !== undefined || input.find !== undefined || input.limit !== undefined || input.stories !== undefined;
         const view = host.read(context.signal, editor => mixed ? failedQuireAiItemRead("Do not combine items with document paging or search.") : readQuireAiItems(editor.state.doc, manager, input.items!));

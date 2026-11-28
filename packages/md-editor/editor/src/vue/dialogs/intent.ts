@@ -1,8 +1,20 @@
 import { textDiagramLanguage, textDiagramTemplates } from "@quirekit/text-diagram";
 import { sourceDocument, readSourceDestination, decodeMarkdownString, type MsfeEditor, type MsfeTarget } from "@quirekit/msfe-core";
+import type { EditorState } from "@quirekit/cm-state";
 import type { MdDialogIntent, MdDialogKind } from "./types";
 import { mdMermaidEnabled } from "../../presentation/capabilities";
 import { canEditMdLink } from "../../commands/destination";
+
+/**
+ * The address as the author wrote it. Parsed destinations are URI-normalized, which percent-encodes non-ASCII
+ * paths; editing that form would show `%E8…` and rewrite readable source on an unchanged apply.
+ * @param state - Source state. @param destination - Parsed destination.
+ * @returns Inline source text, or the decoded URL for references and autolinks.
+ */
+function writtenUrl(state: EditorState, destination: NonNullable<ReturnType<typeof readSourceDestination>>): string {
+  if (destination.kind === "inline") return decodeMarkdownString(state.sliceDoc(destination.urlFrom, destination.urlTo));
+  try { return decodeURI(destination.url); } catch { return destination.url; }
+}
 
 /** @param editor - Source owner. @param kind - Product editing family. @param target - Optional toolbar capture. @param body - Initial diagram template.
  * @returns An independently owned source anchor; refusal never moves the user's selection. */
@@ -27,7 +39,7 @@ export function createDialogIntent(editor: MsfeEditor, kind: MdDialogKind, targe
         && !/[\r\n]/u.test(editor.state.sliceDoc(destination.labelFrom, destination.labelTo))
       : range.empty } : {}),
     body: String(match?.attrs.text ?? body ?? (feature === "math" ? initial || "x^2" : diagram ? textDiagramTemplates(editor.element?.closest("[lang]")?.getAttribute("lang") ?? "zh-CN").find(item => item.language === language)!.source : "")),
-    url: destination?.url ?? "", title: destination?.title ?? "",
+    url: destination ? writtenUrl(editor.state, destination) : "", title: destination?.title ?? "",
     label: destination ? destination.kind === "autolink" ? editor.state.sliceDoc(destination.labelFrom, destination.labelTo)
       : decodeMarkdownString(editor.state.sliceDoc(destination.labelFrom, destination.labelTo)) : initial };
 }

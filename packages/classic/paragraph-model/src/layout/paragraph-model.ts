@@ -7,6 +7,7 @@ import {
 import { resolveWordParagraphJustifySoftBreaks } from "../compatibility/model";
 import type { WordParagraphFormatting, WordParagraphIndentation } from "../types";
 import type { WordParagraphModelSemantics } from "./types";
+import { isWordFramedIndentation, resolveWordFrameInterval } from "./frame";
 
 const cssPixelsPerTwip = 1 / 15;
 
@@ -20,8 +21,14 @@ const cssPixelsPerTwip = 1 / 15;
 export function createWordParagraphModelSemantics(): WordParagraphModelSemantics {
   return {
     nodeIndentation: (node) => resolveWordParagraphFormatting(node.attrs.wordParagraph).indentation,
-    resolveIndentation(indentation, characterPitch, characterGrid) {
-      const source = indentation as WordParagraphIndentation;
+    resolveIndentation(indentation, characterPitch, characterGrid, containerWidth) {
+      // A framed paragraph is indented inside its frame, whose interval narrows the flow.
+      const framed = isWordFramedIndentation(indentation) ? indentation : undefined;
+      const interval = framed === undefined || containerWidth === undefined ? undefined
+        : framed.frame.horizontal.offset !== undefined && framed.frame.horizontal.width === undefined
+          ? { start: framed.frame.horizontal.offset, width: containerWidth - framed.frame.horizontal.offset }
+          : resolveWordFrameInterval(framed.frame, containerWidth);
+      const source = (framed?.base ?? indentation) as WordParagraphIndentation;
       const resolved = resolveWordParagraphIndentation(
         source,
         Math.max(0, characterPitch + (characterGrid?.spacing ?? 0)) / cssPixelsPerTwip
@@ -35,8 +42,9 @@ export function createWordParagraphModelSemantics(): WordParagraphModelSemantics
           ? Math.round(pixels / characterGrid.pitch) * characterGrid.pitch : pixels;
       };
       return {
-        start: project(resolved.startTwips, source?.start?.unit === "character"),
-        end: project(resolved.endTwips, source?.end?.unit === "character"),
+        start: project(resolved.startTwips, source?.start?.unit === "character") + (interval?.start ?? 0),
+        end: project(resolved.endTwips, source?.end?.unit === "character")
+          + (interval === undefined ? 0 : containerWidth! - interval.start - interval.width),
         firstLine: project(resolved.firstLineTwips, source?.firstLine?.unit === "character")
       };
     },

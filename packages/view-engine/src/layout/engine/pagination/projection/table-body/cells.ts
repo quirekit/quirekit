@@ -1,9 +1,10 @@
 import type { QuireDocumentRange } from "@quirekit/renderer";
+import { resolveQuireTableCellAlignmentOffset, resolveQuireTableCellPartShift } from "@quirekit/layout/table";
 import type {
   QuireTableCellFragment,
   QuireTableRowFragment
 } from "../../../table";
-import type { QuireSourceFlowClip } from "../source-flow";
+import type { QuireSourceFlowClip } from "@quirekit/layout/pagination";
 import { createQuireTableBodyCellSourceFlowSlice } from "./cell-slice";
 import { filterQuireTableRowsCoveredByCell } from "../table/row-coverage";
 import { createQuireSplitTablePartId } from "../table/part-ids";
@@ -33,18 +34,14 @@ export interface QuireTableBodyCellsPageProjectionOptions {
 export function projectQuireTableBodyCellsToPage(
   options: QuireTableBodyCellsPageProjectionOptions
 ): readonly QuireTableCellFragment[] {
+  // Every page visits the whole table; cells outside this page's row band skip the per-row scan.
+  const rowIndexes = options.rows.map((row) => row.rowIndex);
+  const firstRow = Math.min(...rowIndexes), lastRow = Math.max(...rowIndexes);
   return options.cells.flatMap((cell) => {
-    const coveredRows = findQuireTableCellProjectedRows(cell, options.rows);
-
-    return coveredRows.length === 0
-      ? []
-      : projectQuireTableCellFragment(
-          cell,
-          options.pageRange,
-          options.flowClip,
-          options.projection,
-          coveredRows
-        );
+    if (cell.gridRect.startRow > lastRow || cell.gridRect.startRow + cell.gridRect.rowSpan <= firstRow) return [];
+    const coveredRows = filterQuireTableRowsCoveredByCell(cell, options.rows);
+    return coveredRows.length === 0 ? []
+      : projectQuireTableCellFragment(cell, options.pageRange, options.flowClip, options.projection, coveredRows);
   });
 }
 
@@ -65,8 +62,10 @@ function projectQuireTableCellFragment(
   projection: QuirePageBodyProjection,
   coveredRows: readonly QuireTableRowFragment[]
 ): readonly QuireTableCellFragment[] {
+  // A divided row places an aligned cell's content by page part: aligned in the part where it begins, then at the top.
+  const offset = resolveQuireTableCellAlignmentOffset(cell);
   const slice = createQuireTableBodyCellSourceFlowSlice(
-    cell,
+    offset === 0 ? cell : { ...cell, contentLayoutRect: undefined },
     pageRange,
     flowClip,
     coveredRows
@@ -76,6 +75,8 @@ function projectQuireTableCellFragment(
     return [];
   }
 
+  const contentShift = offset === 0 ? 0 : resolveQuireTableCellPartShift(cell, slice.flowClip);
+  const lead = offset + contentShift;
   return [{
     ...cell,
     id: createQuireSplitTablePartId(
@@ -89,22 +90,8 @@ function projectQuireTableCellFragment(
     contentRect: slice.contentRect,
     cellSourceFlowY: slice.cellSourceFlowY,
     cellSourceFlowHeight: slice.cellSourceFlowHeight,
-    ...(slice.contentLayoutRect === undefined
-      ? {}
-      : { contentLayoutRect: slice.contentLayoutRect })
+    contentLayoutRect: offset === 0 ? slice.contentLayoutRect : lead <= 0 ? undefined
+      : { ...slice.contentRect, y: slice.contentRect.y + lead, height: Math.max(0, slice.contentRect.height - lead) },
+    ...(contentShift === 0 ? {} : { contentShift })
   }];
-}
-
-/**
- * Finds projected rows visually covered by one table cell.
- *
- * @param cell - Cell fragment to inspect.
- * @param rows - Page-local body row fragments.
- * @returns Body rows covered by the cell's grid rectangle.
- */
-function findQuireTableCellProjectedRows(
-  cell: QuireTableCellFragment,
-  rows: readonly QuireTableRowFragment[]
-): readonly QuireTableRowFragment[] {
-  return filterQuireTableRowsCoveredByCell(cell, rows);
 }

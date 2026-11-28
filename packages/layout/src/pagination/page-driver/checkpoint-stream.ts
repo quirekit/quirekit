@@ -3,6 +3,7 @@ import type { QuireMeasuredContainer } from "../container";
 import {
   createQuirePaginationItemAnchor,
   type QuirePaginationCheckpoint,
+  type QuirePaginationConvergenceWork,
   type QuirePaginationPageRecord
 } from "../checkpoint";
 import type { QuireMeasuredContainerPageDriveOptions } from "./types";
@@ -24,14 +25,20 @@ export function createQuirePaginationPageRecord(options: {
   readonly end: QuirePaginationCheckpoint | null;
   /** Last measured item accepted by the page. */
   readonly endItemIndex: number;
+  /** Exclusive end of the items behind the page that its break decision may have read. */
+  readonly readEndIndex?: number | undefined;
 }): QuirePaginationPageRecord {
   const endItem = createQuirePaginationItemAnchor(options.container, options.endItemIndex);
+  const lookahead = options.readEndIndex === undefined || options.readEndIndex - 1 <= options.endItemIndex
+    ? undefined
+    : createQuirePaginationItemAnchor(options.container, options.readEndIndex - 1);
 
   return {
     fragment: options.fragment,
     start: options.start,
     end: options.end,
-    ...(endItem === undefined ? {} : { endItem })
+    ...(endItem === undefined ? {} : { endItem }),
+    ...(lookahead === undefined ? {} : { lookahead })
   };
 }
 
@@ -54,6 +61,8 @@ export function commitQuirePaginationCheckpointStream(input: {
   readonly suffixPagesReused: number;
   /** Whether a previous stream was available for convergence. */
   readonly convergenceAttempted: boolean;
+  /** Boundaries verified against the previous stream and the page records read for it. */
+  readonly convergenceWork: QuirePaginationConvergenceWork;
 }): void {
   input.options.paginationCheckpointStore?.write({
     container: input.options.container,
@@ -61,6 +70,7 @@ export function commitQuirePaginationCheckpointStream(input: {
     records: input.records,
     recomputedPages: input.recomputedPages,
     suffixPagesReused: input.suffixPagesReused,
-    convergenceAttempted: input.convergenceAttempted
+    convergenceAttempted: input.convergenceAttempted,
+    convergenceWork: input.convergenceWork
   });
 }

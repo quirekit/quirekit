@@ -9,6 +9,7 @@ import {
   resolveWordHeadingStyleLevel
 } from "./model";
 import { WordHeading } from "./word-heading";
+import { resolveWordParagraphFormatting } from "./model";
 
 describe("Word heading presets", () => {
   it("does not turn a custom outline paragraph into a visual heading preset", () => {
@@ -74,12 +75,12 @@ describe("Word heading presets", () => {
 
     expect(editor.commands.toggleWordHeading({ level: 3 })).toBe(true);
     expect(editor.state.doc.child(0).type.name).toBe("paragraph");
-    expect(editor.state.doc.child(0).attrs.wordParagraph).toMatchObject({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph)).toMatchObject({
       styleId: "Heading3",
       outlineLevel: 2
     });
     expect(editor.commands.toggleWordHeading({ level: 3 })).toBe(true);
-    expect(editor.state.doc.child(0).attrs.wordParagraph).toMatchObject({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph)).toMatchObject({
       styleId: null,
       outlineLevel: null
     });
@@ -141,11 +142,11 @@ describe("Word heading presets", () => {
 
     expect(editor.commands.keyboardShortcut("Enter")).toBe(true);
     expect(editor.state.doc.childCount).toBe(2);
-    expect(editor.state.doc.child(0).attrs.wordParagraph).toMatchObject({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph)).toMatchObject({
       styleId: "Heading2",
       outlineLevel: 1
     });
-    expect(editor.state.doc.child(1).attrs.wordParagraph).toMatchObject({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(1).attrs.wordParagraph)).toMatchObject({
       styleId: null,
       outlineLevel: null,
       alignment: "center"
@@ -169,11 +170,11 @@ describe("Word heading presets", () => {
     setTextSelection(editor, 3);
 
     expect(editor.commands.keyboardShortcut("Enter")).toBe(true);
-    expect(editor.state.doc.child(0).attrs.wordParagraph).toMatchObject({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(0).attrs.wordParagraph)).toMatchObject({
       styleId: "Heading3",
       outlineLevel: 2
     });
-    expect(editor.state.doc.child(1).attrs.wordParagraph).toMatchObject({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(1).attrs.wordParagraph)).toMatchObject({
       styleId: "Heading3",
       outlineLevel: 2
     });
@@ -196,7 +197,7 @@ describe("Word heading presets", () => {
     setTextSelection(editor, 6);
 
     expect(editor.commands.keyboardShortcut("Enter")).toBe(true);
-    expect(editor.state.doc.child(1).attrs.wordParagraph).toMatchObject({
+    expect(resolveWordParagraphFormatting(editor.state.doc.child(1).attrs.wordParagraph)).toMatchObject({
       styleId: "Heading1",
       outlineLevel: 0
     });

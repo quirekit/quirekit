@@ -1,12 +1,14 @@
 import { closeHistory } from "@quirekit/pm";
 import type { CommandSpec, CommandProps } from "@quirekit/core";
-import { resolveWordParagraphFormatting } from "../model";
+import { normalizeWordParagraphFormatting, resolveWordParagraphFormatting } from "../model";
 import { collectSelectedWordParagraphs } from "../selection/collect";
 import type {
+  SetWordParagraphContextualSpacingOptions,
   SetWordParagraphLineSpacingOptions,
   SetWordParagraphSpacingOptions
 } from "./types";
 import {
+  isSetWordParagraphContextualSpacingOptions,
   isSetWordParagraphLineSpacingOptions,
   isSetWordParagraphSpacingOptions
 } from "./validation";
@@ -38,6 +40,26 @@ export function createSetWordParagraphLineSpacingCommand(
   return (value) => (context) => {
     if (!isSetWordParagraphLineSpacingOptions(value)) return false;
     return setLineSpacing(context, paragraphNodeNames, value);
+  };
+}
+
+/**
+ * Creates the direct contextual-spacing command, which leaves every other spacing field untouched.
+ *
+ * @param paragraphNodeNames - Textblock node names owning Word paragraph attrs.
+ * @returns Selection-aware contextual-spacing command.
+ */
+export function createSetWordParagraphContextualSpacingCommand(
+  paragraphNodeNames: readonly string[]
+): CommandSpec {
+  return (value) => (context) => {
+    if (!isSetWordParagraphContextualSpacingOptions(value)) return false;
+    const { contextual } = value as SetWordParagraphContextualSpacingOptions;
+    return updateSelectedSpacing(context, paragraphNodeNames, (current) => {
+      if ((current.contextual ?? null) === contextual) return current;
+      const { contextual: _previous, ...rest } = current;
+      return contextual === null ? rest : { ...rest, contextual };
+    }, true);
   };
 }
 
@@ -109,7 +131,7 @@ export function updateSelectedSpacing(
     if (spacing === formatting.spacing) continue;
     context.tr.setNodeMarkup(target.position, undefined, {
       ...target.node.attrs,
-      wordParagraph: { ...formatting, spacing }
+      wordParagraph: normalizeWordParagraphFormatting({ ...formatting, spacing })
     });
     changed = true;
   }

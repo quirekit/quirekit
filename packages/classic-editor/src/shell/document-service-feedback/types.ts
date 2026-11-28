@@ -1,4 +1,6 @@
 import type { Ref } from "vue";
+import type { ClassicEditorDocumentServiceImpact } from "@classic/service";
+import type { ClassicEditorDocumentServiceMenuContribution } from "@classic/types";
 
 /** Visual importance of one document-service feedback panel. */
 export type ClassicEditorDocumentServiceFeedbackTone =
@@ -8,18 +10,7 @@ export type ClassicEditorDocumentServiceFeedbackTone =
   | "warning"
   | "error";
 
-/** Diagnostic copy mode exposed by the compatibility feedback surface. */
-export type ClassicEditorDiagnosticCopyMode = "all" | "deduplicated";
-
-/** Transient outcome shown by one diagnostic copy action. */
-export interface ClassicEditorDiagnosticCopyResult {
-  /** Requested compatibility copy projection. */
-  readonly mode: ClassicEditorDiagnosticCopyMode;
-  /** Browser clipboard outcome. */
-  readonly status: "copied" | "failed";
-}
-
-/** One actionable detail row rendered in document-service feedback. */
+/** One technical record retained for explicit support requests. */
 export interface ClassicEditorDocumentServiceFeedbackItem {
   /** Stable warning, diagnostic, or error identity. */
   readonly code: string;
@@ -31,7 +22,17 @@ export interface ClassicEditorDocumentServiceFeedbackItem {
   readonly severity?: "info" | "warning" | "error" | undefined;
   /** Optional preservation outcome retained for copied reports. */
   readonly disposition?: "preserved" | "approximated" | "rejected" | undefined;
-  /** Optional editor position the row can jump to. */
+}
+
+/** One explanation of a distinct effect from a document operation. */
+export interface ClassicEditorDocumentServiceIssue {
+  /** Stable category used to merge messages from repeated occurrences. */
+  readonly impact: Exclude<ClassicEditorDocumentServiceImpact, "none">;
+  /** Localized title for the category. */
+  readonly title: string;
+  /** Localized effect and action the user can take. */
+  readonly description: string;
+  /** First admitted position in the affected document, when available. */
   readonly position?: number | undefined;
 }
 
@@ -47,8 +48,14 @@ export interface ClassicEditorDocumentServiceFeedback {
   readonly title: string;
   /** Optional file name or concise supporting detail. */
   readonly summary?: string | undefined;
-  /** Structured diagnostics retained until dismissal. */
+  /** Optional localized explanation or next step shown with the result. */
+  readonly description?: string | undefined;
+  /** Condensed effects available in the user-opened result. */
+  readonly issues: readonly ClassicEditorDocumentServiceIssue[];
+  /** Original technical records retained for copying. */
   readonly items: readonly ClassicEditorDocumentServiceFeedbackItem[];
+  /** File operation that can be invoked again by the user. */
+  readonly recovery?: ClassicEditorDocumentServiceMenuContribution | undefined;
 }
 
 /** Controller returned to the document-service feedback surface. */
@@ -57,6 +64,4 @@ export interface ClassicEditorDocumentServiceFeedbackController {
   readonly feedback: Readonly<Ref<ClassicEditorDocumentServiceFeedback | null>>;
   /** Dismisses the current feedback. */
   dismiss(): void;
-  /** Stops automatic dismissal while the user reads or copies report details. */
-  keepVisible(): void;
 }

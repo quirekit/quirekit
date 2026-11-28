@@ -1,4 +1,4 @@
-import { createFlowchart, createFlowchartNode, instantiateFlowchart, readFlowchart, type FlowchartDocument, type FlowchartEdge } from "@quirekit/flowchart";
+import { createFlowchart, createFlowchartNode, instantiateFlowchart, readFlowchart, type FlowchartDocument, type FlowchartEdge, type FlowchartPort } from "@quirekit/flowchart";
 import type { FlowchartTemplateId } from "./types";
 import { createSketchTemplate } from "./sketch";
 
@@ -21,14 +21,14 @@ export function createLegacyTemplate(id: FlowchartTemplateId, prefix: string): F
   ];
   const edges: FlowchartEdge[] = [];
   /** @param from - Source node. @param to - Target node. @param label - Literal condition. @param side - Horizontal branch. */
-  function link(from: string, to: string, label = "", side = false): void {
+  function link(from: string, to: string, label = "", side = false, ports?: readonly [FlowchartPort, FlowchartPort]): void {
     const horizontal = id === "pipeline";
-    edges.push({ id: `e${edges.length}`, source: { node: from, port: side ? "left" : horizontal ? "right" : "bottom" },
-      target: { node: to, port: side ? "right" : horizontal ? "left" : "top" }, vertices: [], routing: "orthogonal", label, labelPosition: 0.5, style: {} });
+    edges.push({ id: `e${edges.length}`, source: { node: from, port: ports?.[0] ?? (side ? "left" : horizontal ? "right" : "bottom") },
+      target: { node: to, port: ports?.[1] ?? (side ? "right" : horizontal ? "left" : "top") }, vertices: [], routing: "orthogonal", label, labelPosition: 0.5, style: {} });
   }
   if (id === "approval") {
     link("start", "draft"); link("draft", "review"); link("review", "publish", "是");
-    link("review", "revise", "否", true); link("revise", "draft"); link("publish", "end");
+    link("review", "revise", "否", true); link("revise", "draft", "", false, ["top", "left"]); link("publish", "end");
   } else if (id === "pipeline") { link("start", "input"); link("input", "process"); link("process", "report"); }
   else throw new TypeError("未知流程图模板");
   return instantiateFlowchart(readFlowchart({ ...createFlowchart(), nodes, edges }), prefix);

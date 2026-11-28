@@ -1,5 +1,6 @@
 import { doQuireRectsIntersect } from "@quirekit/renderer";
 import type { QuireLayoutOwnerFacts } from "@quirekit/layout/products";
+import { findQuirePageCandidateEnd, findQuirePageCandidateStart } from "../layout/geometry/page-rect-order";
 import type {
   QuireRetainedDisplayOwner,
   QuireRetainedDisplayOwnerKind,
@@ -56,7 +57,10 @@ export function resolveQuireDisplayOwnerPageIndexes(
 ): readonly number[] {
   let pageIndexes: number[] | undefined;
   let single: number | undefined;
-  for (const page of pages) {
+  // Only the pages reaching the owner's vertical extent are tested.
+  const end = findQuirePageCandidateEnd(pages, rect);
+  for (let index = findQuirePageCandidateStart(pages, rect); index < end; index += 1) {
+    const page = pages[index]!;
     if (!doQuireRectsIntersect(rect, page.pageRect)) continue;
     if (single === undefined && pageIndexes === undefined) {
       single = page.pageIndex;

@@ -2,11 +2,13 @@ import { textFragmentStylesEqual } from "./fragment-style";
 import { minimumQuireMeasuredTextBoxEntries as minimumTextBoxEntries, resolveQuireMeasuredTextBoxBudget, trimQuireMeasuredTextBoxStore } from "./text-box-budget";
 import type { QuireLayoutBox } from "../engine";
 import { paragraphBorderMeasurementKey } from "../engine/pagination/measured-source/paragraph-borders";
+import { createQuireSpannedContainerItemStore } from "../engine/pagination/measured-source/container-items";
 import { readMaterializedQuireLayoutSignature } from "@quirekit/layout/block-flow";
 import type { QuireTextFragment } from "@quirekit/layout/text";
-import type {
-  QuireMeasuredContainer,
-  QuireMeasuredContainerItem
+import {
+  readQuireMeasuredItemList,
+  type QuireMeasuredContainer,
+  type QuireMeasuredContainerItem
 } from "@quirekit/layout/pagination";
 import type {
   QuireMeasuredSourceBodyBoxSpan,
@@ -50,6 +52,14 @@ export interface CanvasMeasuredSourceCacheCounters {
   readonly bodySuffixMisses: number;
   /** Number of measured body items retained through body-suffix reuse. */
   readonly bodySuffixReusedItems: number;
+  /** Children of spanned containers whose measured items were kept without placing their box. */
+  readonly containerChildrenKept?: number | undefined;
+  /** Children of spanned containers measured through their box. */
+  readonly containerChildrenMeasured?: number | undefined;
+  /** Kept items of spanned containers generated at a moved position because they were read. */
+  readonly containerItemsPlaced?: number | undefined;
+  /** Complete item arrays generated from the runs of spanned containers. */
+  readonly containerItemArrays?: number | undefined;
 }
 
 /** Last measured items for one text box id. */
@@ -108,6 +118,9 @@ export class CanvasMeasuredSourceCache implements QuireMeasuredSourceCacheAdapte
 
   /** Last full body measured container for dirty-range prefix reuse. */
   private bodyStore: CanvasMeasuredSourceBodyEntry | undefined;
+
+  /** Measured items of spanned containers kept for the next frame. */
+  readonly containerItems = createQuireSpannedContainerItemStore();
 
   /** Text-box entries kept after each body build; sized from that body. */
   private textBoxBudget = minimumTextBoxEntries;
@@ -501,7 +514,7 @@ export class CanvasMeasuredSourceCache implements QuireMeasuredSourceCacheAdapte
       container,
       spans: spans.slice()
     };
-    this.textBoxBudget = resolveQuireMeasuredTextBoxBudget(container.items.length);
+    this.textBoxBudget = resolveQuireMeasuredTextBoxBudget(readQuireMeasuredItemList(container).length);
     trimQuireMeasuredTextBoxStore(this.textBoxStore, this.textBoxBudget);
   }
 
@@ -526,7 +539,11 @@ export class CanvasMeasuredSourceCache implements QuireMeasuredSourceCacheAdapte
       bodyPrefixReusedItems: this.bodyPrefixReusedItems,
       bodySuffixHits: this.bodySuffixHits,
       bodySuffixMisses: this.bodySuffixMisses,
-      bodySuffixReusedItems: this.bodySuffixReusedItems
+      bodySuffixReusedItems: this.bodySuffixReusedItems,
+      containerChildrenKept: this.containerItems.work.kept,
+      containerChildrenMeasured: this.containerItems.work.measured,
+      containerItemsPlaced: this.containerItems.work.placed,
+      containerItemArrays: this.containerItems.work.arrays
     };
   }
 
@@ -540,6 +557,7 @@ export class CanvasMeasuredSourceCache implements QuireMeasuredSourceCacheAdapte
     this.textBoxStore = new Map();
     this.leafBoxStore = new Map();
     this.bodyStore = undefined;
+    this.containerItems.clear();
     this.hits = 0;
     this.exactHits = 0;
     this.shiftedTextHits = 0;

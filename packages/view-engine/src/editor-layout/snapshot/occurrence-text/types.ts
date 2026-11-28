@@ -34,3 +34,9 @@ export interface QuirePaginationTextDerivation {
   /** Sources whose original result must be retained. */
   readonly diagnostics: readonly QuirePaginationTextDiagnostic[];
 }
+
+/** Candidate text one retained lane converged on, offered to its next compile as the starting text. */
+export interface QuirePaginationTextMemory {
+  /** Text of the latest converged compile; absent when that compile kept the stored text. */
+  values?: ReadonlyMap<string, string> | undefined;
+}

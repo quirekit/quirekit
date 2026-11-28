@@ -58,6 +58,8 @@ describe("PresetGallery recipe", () => {
     expect(content).toContain("max-height:var(--qk-listbox-max-height,20rem)");
     expect(gallery).not.toContain("max-height:");
     expect(item).toContain("--qk-listbox-item-display:grid;");
+    expect(item).toContain("background-color:var(--qk-preset-gallery-idle-background, transparent)");
+    expect(css).toContain("--qk-preset-gallery-idle-background:color-mix(in srgb, var(--qk-color-surface-subtle) 50%, var(--qk-color-surface-page))");
     expect(item).toContain("--qk-listbox-item-hover-background:var(--qk-preset-gallery-hover-background, transparent)");
     expect(item).toContain("--qk-listbox-item-selected-background:var(--qk-preset-gallery-selected-background, transparent)");
     expect(item).toContain("--qk-listbox-item-focus-color:transparent");

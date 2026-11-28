@@ -84,6 +84,41 @@ describe("document font substitution", () => {
     ]);
   });
 
+  it("falls back to the typographic family of a weight face name", () => {
+    expect(resolveQuireFontSubstitutionCandidates({
+      requestedFamily: "Noto Sans SC Light"
+    })).toEqual([
+      { family: "Noto Sans SC Light", source: "requested" },
+      { family: "Noto Sans SC", source: "typographic-family" }
+    ]);
+  });
+
+  it("keeps requested alternates before the typographic family and its substitutes", () => {
+    const fontTable = normalizeQuireDocumentFontTable({
+      fonts: [
+        { family: "Calibri Light", alternates: ["Calibri Light Alt"] },
+        { family: "Calibri", alternates: ["Calibri Alt"] }
+      ]
+    });
+
+    expect(resolveQuireFontSubstitutionCandidates({
+      requestedFamily: "Calibri Light",
+      fontTable
+    })).toEqual([
+      { family: "Calibri Light", source: "requested" },
+      { family: "Calibri Light Alt", source: "document-alternate" },
+      { family: "Calibri", source: "typographic-family" },
+      { family: "Calibri Alt", source: "document-alternate" },
+      { family: "Carlito", source: "metric-compatible" }
+    ]);
+  });
+
+  it("substitutes the typographic family of an Office weight face", () => {
+    expect(resolveQuireFontSubstitutionCandidates({
+      requestedFamily: "等线 Light"
+    }).map((candidate) => candidate.family)).toEqual(["等线 Light", "等线", "Noto Sans SC"]);
+  });
+
   it("rejects empty requests instead of inventing a logical font", () => {
     expect(resolveQuireFontSubstitutionCandidates({
       requestedFamily: "  "

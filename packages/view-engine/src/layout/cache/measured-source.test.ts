@@ -39,7 +39,11 @@ describe("CanvasMeasuredSourceCache", () => {
       bodyPrefixReusedItems: 0,
       bodySuffixHits: 0,
       bodySuffixMisses: 0,
-      bodySuffixReusedItems: 0
+      bodySuffixReusedItems: 0,
+      containerChildrenKept: 0,
+      containerChildrenMeasured: 0,
+      containerItemsPlaced: 0,
+      containerItemArrays: 0
     });
 
     const second = buildQuireBodyMeasuredContainer([box], cache);
@@ -60,7 +64,11 @@ describe("CanvasMeasuredSourceCache", () => {
       bodyPrefixReusedItems: 0,
       bodySuffixHits: 0,
       bodySuffixMisses: 0,
-      bodySuffixReusedItems: 0
+      bodySuffixReusedItems: 0,
+      containerChildrenKept: 0,
+      containerChildrenMeasured: 0,
+      containerItemsPlaced: 0,
+      containerItemArrays: 0
     });
   });
 
@@ -85,7 +93,11 @@ describe("CanvasMeasuredSourceCache", () => {
       bodyPrefixReusedItems: 0,
       bodySuffixHits: 0,
       bodySuffixMisses: 0,
-      bodySuffixReusedItems: 0
+      bodySuffixReusedItems: 0,
+      containerChildrenKept: 0,
+      containerChildrenMeasured: 0,
+      containerItemsPlaced: 0,
+      containerItemArrays: 0
     });
   });
 
@@ -155,7 +167,11 @@ describe("CanvasMeasuredSourceCache", () => {
       bodyPrefixReusedItems: 0,
       bodySuffixHits: 0,
       bodySuffixMisses: 0,
-      bodySuffixReusedItems: 0
+      bodySuffixReusedItems: 0,
+      containerChildrenKept: 0,
+      containerChildrenMeasured: 0,
+      containerItemsPlaced: 0,
+      containerItemArrays: 0
     });
   });
 
@@ -262,7 +278,11 @@ describe("CanvasMeasuredSourceCache", () => {
       bodyPrefixReusedItems: 1,
       bodySuffixHits: 1,
       bodySuffixMisses: 0,
-      bodySuffixReusedItems: 2
+      bodySuffixReusedItems: 2,
+      containerChildrenKept: 0,
+      containerChildrenMeasured: 0,
+      containerItemsPlaced: 0,
+      containerItemArrays: 0
     });
   });
 

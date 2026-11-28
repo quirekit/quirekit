@@ -1,5 +1,6 @@
 import type {
   QuireClipboardResource,
+  QuireClipboardResourcePasteContribution,
   QuireEditor,
   QuireMountedEditorView
 } from "@quirekit/core";
@@ -45,6 +46,32 @@ export interface QuireInternalClipboardTransfer {
   readonly slice: Slice;
   /** Validated extension-owned resources in deterministic payload order. */
   readonly resources: readonly QuireClipboardResource[];
+}
+
+/** Rich content before feature preparation and the final pasted-slice transforms. */
+export interface QuireClipboardParsedData {
+  /** Schema-parsed source slice, not yet processed by transformPasted. */
+  readonly slice: Slice;
+  /** Transformed, fragment-selected, sanitized external HTML; absent for private data. */
+  readonly html?: string | undefined;
+}
+
+/** Explicit preparation context when committing a raw parsed rich slice. */
+export interface QuireClipboardSlicePasteOptions {
+  /** Transformed and sanitized external HTML from the rich reader. */
+  readonly html?: string | undefined;
+  /** Run transformPasted once after feature preparation; legacy slice callers already transformed it. */
+  readonly transformSlice?: boolean | undefined;
+  /** Require prepared resources and an owner-provided insertion instead of replacing the selection. */
+  readonly requireResourcePlacement?: boolean | undefined;
+}
+
+/** Paste policy for a browser clipboard event. */
+export interface QuireClipboardEventPasteOptions {
+  /** Native text fallback read from the input proxy. */
+  readonly inputValue?: string | null | undefined;
+  /** Only process rich content with an explicitly owned placement. */
+  readonly requireResourcePlacement?: boolean | undefined;
 }
 
 /** Rich clipboard payload derived from the current editor selection. */
@@ -115,4 +142,12 @@ export interface QuireClipboardSliceReadOptions {
   readonly view?: QuireMountedEditorView | undefined;
   /** Clipboard adapter containing MIME payloads. */
   readonly clipboardData: QuireClipboardData;
+}
+
+/** Result of composing every compatible feature-owned resource importer. */
+export interface QuireClipboardResourcePastePreparation {
+  /** Slice after every owner has applied target-local identity remapping. */
+  readonly slice: Slice;
+  /** Metadata mutations applied after the final slice replacement. */
+  readonly contributions: readonly QuireClipboardResourcePasteContribution[];
 }

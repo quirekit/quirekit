@@ -1,12 +1,13 @@
-import { briefQuireAiSchema } from "../../manager/edit/brief";
 import { quireAiReplyLanguageNote } from "../../manager/edit/settle";
 import type { QuireDocumentTool, QuireDocumentToolContext } from "../../document-tools";
-import type { QuireAiSourceCommandDescriptor } from "@quirekit/ai-contract";
 import type { QuireAiSourceDocument } from "../types";
 import { renderQuireAiSourceView } from "../view/render";
+import type { QuireAiSourceOutsideChanges } from "../view/outside";
 import type { QuireAiSourceSnapshots } from "../view/snapshot";
 import type { QuireAiSourceWriter } from "../writer";
 import { collectQuireAiSourceCheckTargets, readQuireAiSourceChecks } from "./checks";
+import { describeQuireAiSourceCatalogs } from "./catalog";
+import { offeredQuireAiSourceCommands } from "./commands";
 import { describeQuireAiSourceOutcome } from "./outcome";
 import { planQuireAiSourceEdit, type QuireAiSourceEditFailure, type QuireAiSourcePlannedOperation } from "./plan";
 import { createQuireAiSourceEditOperation, createQuireAiSourceEditParameters, quireAiSourceEditOperationLimit, type QuireAiSourceEditParameters } from "./schema";
@@ -51,6 +52,8 @@ export interface QuireAiSourceEditToolPorts {
   readonly document: QuireAiSourceDocument;
   /** Snapshot reader. */
   readonly snapshots: QuireAiSourceSnapshots;
+  /** Changes made outside the AI since the model last saw the document. */
+  readonly outside?: QuireAiSourceOutsideChanges;
   /** Policy-checked writer. */
   readonly writer: QuireAiSourceWriter;
   /** Identity the AI writes as. */
@@ -66,7 +69,7 @@ export interface QuireAiSourceEditToolPorts {
  * @returns Write tool.
  */
 export function createQuireAiSourceEditTool(ports: QuireAiSourceEditToolPorts): QuireDocumentTool<QuireAiSourceEditParameters, QuireAiSourceEditResult> {
-  const commands = new Map([...ports.document.commands()].filter(([, descriptor]) => descriptor.risk !== "read"));
+  const commands = offeredQuireAiSourceCommands(ports.document, ports.ports);
   const operation = createQuireAiSourceEditOperation(commands);
   const checks = readQuireAiSourceChecks(ports.document);
   const calls = new Map<string, CallState>();
@@ -118,7 +121,7 @@ export function createQuireAiSourceEditTool(ports: QuireAiSourceEditToolPorts): 
       "Operations refer to the document as last read. Returns the updated view with ids of new blocks.",
       `At most ${quireAiSourceEditOperationLimit} operations per call; split a larger edit into several calls.`,
       "Each operation is applied or reported on its own: when some fail, the rest still apply and the result lists only the failed ones to send again."
-    ].join(" ") + describeCatalog(commands) + describeFigures(ports.document),
+    ].join(" ") + describeQuireAiSourceCatalogs(commands, ports.document),
     parameters: createQuireAiSourceEditParameters(commands),
     effect: "write" as const,
     observeInput(input, context) {
@@ -176,39 +179,14 @@ export function createQuireAiSourceEditTool(ports: QuireAiSourceEditToolPorts): 
             ? `Nothing needed to change: the document already has this content. Do not send it again; tell the user it was already so.\n${quireAiReplyLanguageNote}`
             : `${outcome}\n${quireAiReplyLanguageNote}` };
         }
-        const view = renderQuireAiSourceView(ports.snapshots.read(), { limit: resultViewLimit, around: state.first ?? undefined });
+        const current = ports.snapshots.read();
+        const view = renderQuireAiSourceView(current, { limit: resultViewLimit, around: state.first ?? undefined });
         const tail = view.next === undefined && view.listed === view.total ? "" : `\n(${view.listed} of ${view.total} blocks, starting just before the first change; call document_read for others)`;
-        return { value: { applied: true, edit }, summary: `${outcome}\nUpdated document:\n${view.text}${tail}\n${quireAiReplyLanguageNote}` };
+        const others = ports.outside?.note(current, false) ?? "";
+        return { value: { applied: true, edit }, summary: `${outcome}\n${others}Updated document:\n${view.text}${tail}\n${quireAiReplyLanguageNote}` };
       } finally {
         calls.delete(context.callId);
       }
     }
   } satisfies QuireDocumentTool<QuireAiSourceEditParameters, QuireAiSourceEditResult>);
-}
-
-/**
- * @param commands - Described commands.
- * @returns Catalog appended to the tool description, grouped by category.
- */
-function describeCatalog(commands: ReadonlyMap<string, QuireAiSourceCommandDescriptor>): string {
-  if (commands.size === 0) return "";
-  const groups = new Map<string, string[]>();
-  for (const [name, descriptor] of commands) {
-    const target = descriptor.target === undefined || descriptor.target === "document" ? "" : ` (${descriptor.target})`;
-    const params = descriptor.params === undefined ? "" : ` params ${briefQuireAiSchema(descriptor.params, { depth: 2, comments: false, values: 8, merge: true })}`;
-    const category = descriptor.category ?? "other";
-    groups.set(category, [...(groups.get(category) ?? []), `- ${name}${target}:${params} — ${descriptor.description}`]);
-  }
-  return `\nCommands (as operations: {op: name, block?/text?/annotation? as the target needs, params}; document_help explains each in full):\n${[...groups].map(([category, lines]) => `${category}:\n${lines.join("\n")}`).join("\n")}`;
-}
-
-/**
- * @param document - Source document port.
- * @returns Catalog of figures the model may write as fenced code, appended to the tool description.
- */
-function describeFigures(document: QuireAiSourceDocument): string {
-  const lines = document.capabilities().flatMap(fact => fact.kind === "source-block" ? fact.authoring ?? [] : [])
-    .map(item => `- \`\`\`${item.fence}: ${item.description}`);
-  if (lines.length === 0) return "";
-  return `\nFigures written as fenced code blocks (insert or replace them like any block; each is rendered and checked before it is written):\n${lines.join("\n")}`;
 }

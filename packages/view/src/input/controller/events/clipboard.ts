@@ -1,11 +1,6 @@
 import type { QuireEditor } from "@quirekit/core";
-import { Slice, type Transaction } from "@quirekit/pm";
-import {
-  pasteQuireClipboardSlice,
-  pasteQuireClipboardText,
-  readQuireClipboardSlice,
-  runQuireClipboardPasteHandlers
-} from "@quirekit/clipboard";
+import type { Transaction } from "@quirekit/pm";
+import { pasteQuireClipboardData } from "@quirekit/clipboard";
 import type { QuireClipboardEvent, QuireEditorInputResult } from "../../types";
 import { createClipboardEvent } from "./dom";
 import type { QuireRetainedLayoutSnapshot } from "@quirekit/view-engine";
@@ -133,58 +128,17 @@ export function handleQuireControllerCut(
  *
  * @param context - Editor context and mutation callback.
  * @param event - Clipboard event carrying readable data.
+ * @param requireResourcePlacement - Whether the target requires resource-owned placement.
  * @returns Whether paste data was inserted.
  */
 export function handleQuireControllerPaste(
   context: QuireControllerClipboardContext,
-  event: QuireClipboardEvent
+  event: QuireClipboardEvent,
+  requireResourcePlacement = false
 ): QuireEditorInputResult {
-  if (event.clipboardData) {
-    const richSlice = readQuireClipboardSlice({
-      editor: context.editor,
-      clipboardData: event.clipboardData
-    });
-
-    if (richSlice) {
-      const result = context.captureInputResult(() => {
-        return pasteQuireClipboardSlice(
-          context.editor,
-          richSlice,
-          createClipboardEvent(event)
-        );
-      });
-
-      if (result.handled) {
-        event.preventDefault?.();
-      }
-
-      return result;
-    }
-  }
-
-  const text = event.clipboardData?.getData("text/plain") || event.inputValue || "";
-
-  if (text.length === 0) {
-    const result = context.captureInputResult(() =>
-      runQuireClipboardPasteHandlers(
-        context.editor,
-        Slice.empty,
-        createClipboardEvent(event)
-      )
-    );
-    if (result.handled) {
-      event.preventDefault?.();
-    }
-    return result;
-  }
-
-  const result = context.captureInputResult(() => {
-    return pasteQuireClipboardText(context.editor, text, createClipboardEvent(event));
-  });
-
-  if (result.handled) {
-    event.preventDefault?.();
-  }
-
+  const result = context.captureInputResult(() => pasteQuireClipboardData(context.editor, createClipboardEvent(event), {
+    inputValue: event.inputValue, requireResourcePlacement
+  }));
+  if (result.handled) event.preventDefault?.();
   return result;
 }

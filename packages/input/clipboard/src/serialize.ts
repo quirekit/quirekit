@@ -1,29 +1,23 @@
-import { Slice } from "@quirekit/pm";
 import {
   collectQuireClipboardResources,
   resolveQuireClipboardView,
   serializeQuireClipboardText,
-  transformQuireCopiedSlice,
-  transformQuirePastedSlice
+  transformQuireCopiedSlice
 } from "./hooks";
 import {
   canvasInternalClipboardMime,
   normalizeQuireClipboardResources,
-  parseQuireInternalClipboardSlice,
   serializeQuireInternalClipboardSlice
 } from "./internal";
-import { parseQuireClipboardHtml, serializeQuireClipboardHtml } from "./html";
+import { serializeQuireClipboardHtml } from "./html";
 import {
-  embedQuireClipboardPayload,
-  readQuireClipboardInternalData,
-  stripQuireEmbeddedClipboardPayload
+  embedQuireClipboardPayload
 } from "./embedded";
 import type {
   QuireClipboardSelectionWriteOptions,
   QuireClipboardSerializableSelection,
   QuireClipboardSelectionSerializedData,
   QuireClipboardSerializedData,
-  QuireClipboardSliceReadOptions,
   QuireClipboardSliceSerializeOptions
 } from "./types";
 
@@ -155,36 +149,4 @@ function serializeQuireClipboardSelection(
   }
 
   return null;
-}
-
-/**
- * Reads the richest compatible slice from clipboard data.
- *
- * @param options - Editor schema and readable clipboard adapter.
- * @returns Parsed rich slice, or null when rich formats are absent or incompatible.
- */
-export function readQuireClipboardSlice(
-  options: QuireClipboardSliceReadOptions
-): Slice | null {
-  const view = resolveQuireClipboardView(options.editor, options.view);
-  const internalSlice = parseQuireInternalClipboardSlice(
-    readQuireClipboardInternalData(options.clipboardData),
-    options.editor
-  );
-
-  if (internalSlice && internalSlice.size > 0) {
-    return transformQuirePastedSlice(internalSlice, view, false);
-  }
-
-  const html = stripQuireEmbeddedClipboardPayload(options.clipboardData.getData("text/html"));
-
-  if (html.trim().length === 0) {
-    return null;
-  }
-
-  const htmlSlice = parseQuireClipboardHtml(html, options.editor);
-
-  return htmlSlice && htmlSlice.size > 0
-    ? transformQuirePastedSlice(htmlSlice, view, false)
-    : null;
 }

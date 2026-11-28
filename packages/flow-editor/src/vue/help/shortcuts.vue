@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useFlowMessages } from "../messages";
-import { QuireButton, QuireDialogContent, QuireDialogRoot, QuireDialogTrigger, QuireIcon, QuireKbd } from "@quirekit/ui/vue";
+import { QuireDialogContent, QuireDialogRoot, QuireDialogTrigger, QuireIcon, QuireIconButton, QuireKbd } from "@quirekit/ui/vue";
 import { flowShortcutColumns } from "./catalog";
+import { platformKeys } from "../../locale/keys";
 
 const { t } = useFlowMessages();
 
@@ -13,9 +14,7 @@ defineProps<{
 <template>
   <QuireDialogRoot lazy-mount unmount-on-exit>
     <QuireDialogTrigger as-child>
-      <QuireButton variant="ghost" size="sm" :disabled="disabled" class="qk-flow-shortcuts-trigger">
-        <span class="qk-flow-shortcuts-trigger__label"><QuireIcon name="keyboard" :size="16" /><span>{{ t('快捷键') }}</span></span>
-      </QuireButton>
+      <QuireIconButton :label="t('快捷键与操作')" size="sm" :disabled="disabled" class="qk-flow-shortcuts-trigger"><QuireIcon name="keyboard" /></QuireIconButton>
     </QuireDialogTrigger>
     <QuireDialogContent :title="t('快捷键与操作')" :description="t('点击画布后使用编辑快捷键；输入文字时，按键由文本框处理。')" size="large">
       <div class="qk-flow-shortcuts">
@@ -28,7 +27,7 @@ defineProps<{
                 <dd>
                   <template v-for="(keys, alternative) in item.keys" :key="keys.join('-')">
                     <span v-if="alternative" class="qk-flow-shortcuts__or">{{ t('或') }}</span>
-                    <QuireKbd :keys="keys.map(key => t(key))" />
+                    <QuireKbd :keys="keys.map(key => platformKeys(t(key)))" />
                   </template>
                   <span v-if="item.gesture" class="qk-flow-shortcuts__gesture">{{ t(item.gesture) }}</span>
                 </dd>
@@ -44,7 +43,6 @@ defineProps<{
 
 <style scoped>
 .qk-flow-shortcuts-trigger { flex: none; }
-.qk-flow-shortcuts-trigger__label { display: inline-flex; align-items: center; gap: var(--qk-space-inline); }
 .qk-flow-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--qk-space-surface); }
 .qk-flow-shortcuts__column { display: grid; align-content: start; gap: var(--qk-space-surface); min-width: 0; }
 .qk-flow-shortcuts h3 { margin: 0 0 var(--qk-space-inline); color: var(--qk-color-text-primary); font-size: 13px; font-weight: 600; }

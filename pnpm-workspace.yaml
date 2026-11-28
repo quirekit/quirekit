@@ -33,6 +33,10 @@ packages:
   - packages/cm/theme-one-dark
   - packages/cm/view
   - packages/collab-contract
+  - packages/collab-linear
+  - packages/collab-rules
+  - packages/collab-service
+  - packages/collaboration-presence
   - packages/core/docx
   - packages/core/editor
   - packages/core/html
@@ -46,6 +50,7 @@ packages:
   - packages/edit-history
   - packages/editor-ui
   - packages/export-template
+  - packages/extension-authoring
   - packages/extensions/blockquote
   - packages/extensions/bold
   - packages/extensions/code
@@ -72,6 +77,7 @@ packages:
   - packages/extensions/text-style
   - packages/extensions/underline
   - packages/extensions/whiteboard
+  - packages/field-formula
   - packages/flow-editor
   - packages/flowchart
   - packages/flowchart-docx
@@ -85,10 +91,10 @@ packages:
   - packages/inkwash
   - packages/input/clipboard
   - packages/input/ime
+  - packages/input/pointer
   - packages/layout
   - packages/lezer-markdown
   - packages/license
-  - packages/lit-doc
   - packages/lit-docx-contract
   - packages/math
   - packages/math-mathjax
@@ -142,6 +148,7 @@ packages:
   - packages/proofing-hunspell
   - packages/render-contract
   - packages/renderer
+  - packages/seal
   - packages/suggestion
   - packages/text-diagram
   - packages/text-diagram-editor

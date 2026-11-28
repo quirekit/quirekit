@@ -15,7 +15,7 @@ import {
   clipQuireRectToSourceFlowClip,
   intersectQuireSourceFlowClips,
   type QuireSourceFlowClip
-} from "../source-flow";
+} from "@quirekit/layout/pagination";
 import { createQuireTableRowsFlowClip } from "../table/row-coverage";
 
 /** Source-flow slice accepted for one body cell before page translation. */

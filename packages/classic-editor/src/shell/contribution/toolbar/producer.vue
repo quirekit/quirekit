@@ -20,6 +20,8 @@ const props = defineProps<{
   context: ClassicEditorRenderContext;
   /** Whether the owning tab currently presents its controls. */
   active: boolean;
+  /** Whether the controls present on the touch edit bar. */
+  touch?: boolean;
   /** An uncontrolled open popup still consumes current entries on a hidden tab. */
   open: boolean;
   /** Active anchored Toolbar owner for nested popup lifetime. */
@@ -35,8 +37,9 @@ const emit = defineEmits<{
   /** Releases the exact factory instance on omission or replacement. */
   release: [feature: ClassicToolbarFeature];
 }>();
-const state = shallowReactive({ context: props.context, isTargetCurrent: () => props.isTargetCurrent?.() !== false });
+const state = shallowReactive({ context: props.context, isTargetCurrent: () => props.isTargetCurrent?.() !== false, touch: props.touch === true });
 watch(() => props.context, context => { state.context = context; }, { flush: "sync" });
+watch(() => props.touch === true, touch => { state.touch = touch; }, { flush: "sync" });
 const source = props.factory(state);
 const owners = shallowReactive(new Map<string, ClassicEditorOverlayController>());
 const sourceItems = computed(() => {

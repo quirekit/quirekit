@@ -185,9 +185,9 @@ describe("mounted selection update render result", () => {
     expect(result.layoutSnapshot.consumerCompilation).toBe(consumerCompilation);
     expect(result.selectionGeometry.carets[0]?.rect).toEqual({
       x: 10,
-      y: 0,
+      y: 3,
       width: 1,
-      height: 24
+      height: 19
     });
     expect(result.overlayDisplayList.commands).toEqual([]);
     expect(result.displayList.commands).toEqual([]);

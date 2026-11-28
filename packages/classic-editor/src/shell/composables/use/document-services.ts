@@ -130,7 +130,7 @@ async function selectImportFile(
         resolve(null);
         return;
       }
-      dispatchDocumentServiceStart(context, contribution);
+      dispatchDocumentServiceStart(context, contribution, file.name);
       void file.arrayBuffer()
         .then((buffer) => context.instance.importDocument(contribution.service, {
           data: new Uint8Array(buffer),
@@ -189,14 +189,16 @@ function downloadExportArtifact(
  *
  * @param context - Mounted product context.
  * @param contribution - Contribution that initiated the operation.
+ * @param fileName - Selected import source, when available.
  */
 function dispatchDocumentServiceStart(
   context: ClassicEditorRenderContext,
-  contribution: ClassicEditorDocumentServiceMenuContribution
+  contribution: ClassicEditorDocumentServiceMenuContribution,
+  fileName?: string
 ): void {
   context.root.dispatchEvent(new CustomEvent<ClassicEditorDocumentServiceStartDetail>(
     classicEditorDocumentServiceStartEvent,
-    { detail: { contribution } }
+    { detail: { contribution, ...(fileName === undefined ? {} : { fileName }) } }
   ));
 }
 

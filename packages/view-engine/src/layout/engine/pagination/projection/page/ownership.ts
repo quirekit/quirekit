@@ -3,15 +3,13 @@ import type { QuireTextFragment } from "@quirekit/layout/text";
 import type { QuireLayoutBox } from "../../../types";
 import {
   doesQuireTextFragmentStartInFlowBand,
-  findQuirePageBodyProjectionForRange
+  findQuirePageBodyProjectionForRange,
+  createQuireProjectionSourceFlowClip,
+  hasQuireMeasuredSourceFlowClip
 } from "@quirekit/layout/pagination";
 import { doQuireDocumentRangesIntersect } from "@quirekit/renderer";
 import { isQuireLayoutContainer } from "../guards";
 import { readQuireSubLayoutFragments } from "../../../sub-layout";
-import {
-  createQuireProjectionSourceFlowClip,
-  hasQuireMeasuredSourceFlowClip
-} from "../source-flow";
 import type { QuirePageBodyProjection } from "../types";
 
 /**

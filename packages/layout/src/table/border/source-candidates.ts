@@ -6,7 +6,8 @@ import type {
   QuireTableLineSegment,
   QuireTableRowGeometry
 } from "../types";
-import { resolveVisibleQuireTableCellEdgeBounds } from "./edge-bounds";
+import { createSourceCandidateIndex, findRowsCoveredByCell } from "./source-index";
+import type { SourceCandidateIndex } from "./types";
 
 const geometryEpsilon = 0.001;
 
@@ -19,29 +20,32 @@ const geometryEpsilon = 0.001;
 export function createSourceQuireTableBorderCandidates(
   snapshot: QuireTableGeometrySnapshot
 ): readonly QuireTableBorderCandidate[] {
+  const index = createSourceCandidateIndex(snapshot);
+
   return snapshot.cells.flatMap((cell) => [
-    ...createSourceCellHorizontalCandidates(snapshot, cell, "top"),
-    ...createSourceCellHorizontalCandidates(snapshot, cell, "bottom"),
-    ...createSourceCellVerticalCandidates(snapshot, cell, "left"),
-    ...createSourceCellVerticalCandidates(snapshot, cell, "right")
+    ...createSourceCellHorizontalCandidates(index, cell, "top"),
+    ...createSourceCellHorizontalCandidates(index, cell, "bottom"),
+    ...createSourceCellVerticalCandidates(index, cell, "left"),
+    ...createSourceCellVerticalCandidates(index, cell, "right")
   ]);
 }
 
 /**
  * Creates source candidates for one horizontal cell edge.
  *
- * @param snapshot - Table snapshot to inspect.
+ * @param index - Snapshot-wide candidate index.
  * @param cell - Cell whose edge should contribute candidates.
  * @param edge - Horizontal cell edge to inspect.
  * @returns Source-derived candidates for the edge.
  */
 function createSourceCellHorizontalCandidates(
-  snapshot: QuireTableGeometrySnapshot,
+  index: SourceCandidateIndex,
   cell: QuireTableCellGeometry,
   edge: "top" | "bottom"
 ): readonly QuireTableBorderCandidate[] {
-  const isOutside = isCellEdgeOnTableFragmentOutside(snapshot, cell, edge);
-  const row = findSourceRowForHorizontalCellEdge(snapshot, cell, edge);
+  const snapshot = index.snapshot;
+  const isOutside = isCellEdgeOnTableFragmentOutside(index, cell, edge);
+  const row = findSourceRowForHorizontalCellEdge(index, cell, edge);
   const tableBorder = isOutside
     ? snapshot.borders?.[edge] ?? null
     : snapshot.borders?.insideH ?? null;
@@ -62,17 +66,18 @@ function createSourceCellHorizontalCandidates(
 /**
  * Creates source candidates for one vertical cell edge.
  *
- * @param snapshot - Table snapshot to inspect.
+ * @param index - Snapshot-wide candidate index.
  * @param cell - Cell whose edge should contribute candidates.
  * @param edge - Vertical cell edge to inspect.
  * @returns Source-derived candidates for the edge.
  */
 function createSourceCellVerticalCandidates(
-  snapshot: QuireTableGeometrySnapshot,
+  index: SourceCandidateIndex,
   cell: QuireTableCellGeometry,
   edge: "left" | "right"
 ): readonly QuireTableBorderCandidate[] {
-  const isOutside = isCellEdgeOnTableFragmentOutside(snapshot, cell, edge);
+  const snapshot = index.snapshot;
+  const isOutside = isCellEdgeOnTableFragmentOutside(index, cell, edge);
   const tableBorder = isOutside
     ? snapshot.borders?.[edge] ?? null
     : snapshot.borders?.insideV ?? null;
@@ -84,7 +89,7 @@ function createSourceCellVerticalCandidates(
 
   return [
     createSourceTableCandidate(snapshot, cell, edge, tableBorder, isOutside, line),
-    ...createSourceRowVerticalCandidates(snapshot, cell, edge, isOutside, x),
+    ...createSourceRowVerticalCandidates(index, cell, edge, isOutside, x),
     createSourceCellCandidate(cell, edge, cell.styleBorders?.[edge] ?? null, line, "styleCell"),
     createSourceCellCandidate(cell, edge, cell.borders?.[edge] ?? null, line)
   ].filter(isBorderCandidate);
@@ -93,17 +98,17 @@ function createSourceCellVerticalCandidates(
 /**
  * Checks whether a source cell edge sits on the current table fragment outside.
  *
- * @param snapshot - Page-local or single-page table snapshot.
+ * @param index - Snapshot-wide candidate index.
  * @param cell - Cell fragment whose edge should be classified.
  * @param edge - Physical edge represented by the candidate.
  * @returns True when the edge is on the current visible table fragment border.
  */
 function isCellEdgeOnTableFragmentOutside(
-  snapshot: QuireTableGeometrySnapshot,
+  index: SourceCandidateIndex,
   cell: QuireTableCellGeometry,
   edge: QuireTableBorderCandidate["edge"]
 ): boolean {
-  const visibleBounds = resolveVisibleQuireTableCellEdgeBounds(snapshot, cell);
+  const visibleBounds = index.edgeBounds(cell);
 
   switch (edge) {
     case "top":
@@ -174,13 +179,13 @@ function createSourceTableCandidate(
 /**
  * Finds the source row represented by one horizontal cell edge.
  *
- * @param snapshot - Table snapshot to inspect.
+ * @param index - Snapshot-wide candidate index.
  * @param cell - Cell whose horizontal edge is being resolved.
  * @param edge - Horizontal edge to classify.
  * @returns Matching row fragment, or null when it is unavailable.
  */
 function findSourceRowForHorizontalCellEdge(
-  snapshot: QuireTableGeometrySnapshot,
+  index: SourceCandidateIndex,
   cell: QuireTableCellGeometry,
   edge: "top" | "bottom"
 ): QuireTableRowGeometry | null {
@@ -188,7 +193,7 @@ function findSourceRowForHorizontalCellEdge(
     ? cell.gridRect.startRow
     : cell.gridRect.startRow + cell.gridRect.rowSpan - 1;
 
-  return snapshot.rows.find((row) => row.rowIndex === rowIndex) ?? null;
+  return index.rowsByIndex.get(rowIndex)?.[0] ?? null;
 }
 
 /**
@@ -227,7 +232,7 @@ function createSourceRowCandidate(
 /**
  * Creates row-border candidates for a vertical cell edge.
  *
- * @param snapshot - Table snapshot to inspect.
+ * @param index - Snapshot-wide candidate index.
  * @param cell - Cell edge represented by the candidate.
  * @param edge - Vertical edge to classify.
  * @param isOutside - Whether the edge lies on the page-local table outside.
@@ -235,14 +240,13 @@ function createSourceRowCandidate(
  * @returns Row-derived vertical candidates split by covered row fragments.
  */
 function createSourceRowVerticalCandidates(
-  snapshot: QuireTableGeometrySnapshot,
+  index: SourceCandidateIndex,
   cell: QuireTableCellGeometry,
   edge: "left" | "right",
   isOutside: boolean,
   x: number
 ): readonly (QuireTableBorderCandidate | null)[] {
-  return snapshot.rows
-    .filter((row) => doesCellCoverRow(cell, row.rowIndex))
+  return findRowsCoveredByCell(index, cell)
     .map((row) => {
       const line = createRowVerticalBorderLine(cell, row, x);
       const border = isOutside
@@ -253,21 +257,6 @@ function createSourceRowVerticalCandidates(
         ? null
         : createSourceRowCandidate(row, cell, edge, border, line);
     });
-}
-
-/**
- * Checks whether a cell's semantic grid rectangle covers one row.
- *
- * @param cell - Cell fragment to inspect.
- * @param rowIndex - Row index to test.
- * @returns Whether the row belongs to the cell's row span.
- */
-function doesCellCoverRow(
-  cell: QuireTableCellGeometry,
-  rowIndex: number
-): boolean {
-  return cell.gridRect.startRow <= rowIndex &&
-    rowIndex < cell.gridRect.startRow + cell.gridRect.rowSpan;
 }
 
 /**

@@ -1,6 +1,7 @@
 import type { QuireRect } from "@quirekit/renderer";
-import type { QuireTableSizing } from "@quirekit/layout/table";
+import type { QuireTableLineSegment, QuireTableSizing } from "@quirekit/layout/table";
 import type { QuireLayoutNode } from "../../../layout";
+import type { QuireTablePaintModelStore } from "../../../layout/engine/table";
 import type { QuireSelectionGeometryContext } from "../../types";
 
 /** Semantic affordances emitted by the headless Table chrome model. */
@@ -122,4 +123,9 @@ export interface BuildQuireTableChromeModelOptions {
   readonly selection?: QuireTableSelectionChrome | null | undefined;
   /** Optional captured resize state supplied by the interaction owner. */
   readonly resizeSession?: QuireTableResizeSession | null | undefined;
+  /** Per-view paint models reused across frames; fragments are painted fresh without it. */
+  readonly paintModels?: QuireTablePaintModelStore | undefined;
 }
+
+/** Reports whether actual border paint already covers one guide candidate. */
+export type QuireTableBorderPaintCoverage = (candidate: QuireTableLineSegment) => boolean;

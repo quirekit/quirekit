@@ -1,3 +1,4 @@
+import type { QuireJSONContent } from "@quirekit/core";
 import type { ClassicEditorText } from "./base";
 import type { ClassicEditorRenderContext } from "./context";
 
@@ -19,6 +20,14 @@ export interface ClassicEditorImportContext extends ClassicEditorServiceContext 
    * @param write - Synchronous typed-command call; return true only after acceptance.
    */
   commit(write: () => boolean): void;
+  /**
+   * Readies host resources the document needs for its first layout, such as the
+   * web-font faces covering its text, so it is drawn once with final metrics.
+   * Await it with the final document right before `commit`; it settles within a
+   * bounded time and never rejects.
+   * @param document - Canonical document about to be committed.
+   */
+  prepareDocument?(document: QuireJSONContent): Promise<void>;
 }
 
 /** User-selected input artifact passed to one document import service. */

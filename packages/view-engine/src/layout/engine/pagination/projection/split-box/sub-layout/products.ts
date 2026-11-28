@@ -10,6 +10,10 @@ import { translateQuireRect } from "../../translate";
 import { getQuireSubLayoutTextOccurrenceKey } from "../../../../sub-layout/text-identity";
 import { clipQuireSubLayoutTextLine } from "../../../../sub-layout/text-line-clip";
 import { resolveQuireProjectionOccurrence } from "../../occurrence";
+import {
+  createQuireSubLayoutQueryProductsWithLazyCarets,
+  readQuireSubLayoutQueryPositionRange
+} from "../../../../sub-layout/lazy-products";
 
 /**
  * Projects retained query products through one page-local source clip.
@@ -45,8 +49,18 @@ export function projectQuireSubLayoutQueryProductsToPage(
 
   // A visible line owns all of its source endpoints, including caret ink outside
   // the page clip. Query geometry remains complete; painted overlays apply clips.
-  return {
-    selectionRects,
+  // Caret products are projected on first query.
+  const hitTargets = products.hitTargets.flatMap((target) => {
+    const projected = projectHitTarget(
+      target,
+      sourceClip,
+      projection,
+      source,
+      fragmentId
+    );
+    return projected === null ? [] : [projected];
+  });
+  return createQuireSubLayoutQueryProductsWithLazyCarets({ selectionRects, hitTargets }, () => ({
     caretStops: products.caretStops.flatMap((entry) => {
       return !visibleTextFragments.has(getQuireSubLayoutTextOccurrenceKey(entry))
         ? []
@@ -59,18 +73,9 @@ export function projectQuireSubLayoutQueryProductsToPage(
               : { lineBaseline: entry.lineBaseline + projection.dy }),
             fragmentId: entry.fragmentId === undefined
               ? fragmentId
-              : `${entry.fragmentId}:page:${resolveQuireProjectionOccurrence(projection)}`
+              : `${entry.fragmentId}:page:${resolveQuireProjectionOccurrence(projection)}`,
+            ...(entry.textColor === undefined ? {} : { textColor: entry.textColor })
           }];
-    }),
-    hitTargets: products.hitTargets.flatMap((target) => {
-      const projected = projectHitTarget(
-        target,
-        sourceClip,
-        projection,
-        source,
-        fragmentId
-      );
-      return projected === null ? [] : [projected];
     }),
     inputAnchors: products.inputAnchors.flatMap((entry) => {
       const rect = projectProductRect(entry.rect, sourceClip, projection);
@@ -78,7 +83,7 @@ export function projectQuireSubLayoutQueryProductsToPage(
         ? []
         : [{ position: entry.position, rect, role: entry.role }];
     })
-  };
+  }), readQuireSubLayoutQueryPositionRange(products));
 }
 
 /**

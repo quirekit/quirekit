@@ -2,6 +2,48 @@ import { expect, it, vi } from "vitest";
 import { createAiChatController } from "../session/controller";
 import { createChatFixture } from "../session/fixture.test-support";
 import { projectChatMessages } from "./projection";
+import type { QuireKitChatMessagePart } from "@quirekit/ui";
+import type { ProcessSequence } from "./process/types";
+
+/** @param parts - Timeline sent to the workspace. @returns Individual facts, including steps in summaries. */
+function facts(parts: readonly QuireKitChatMessagePart[] = []): QuireKitChatMessagePart[] {
+  return parts.flatMap<QuireKitChatMessagePart>(part => part.kind === "custom" && part.name === "process-steps"
+    ? (part.data as ProcessSequence).steps : [part]);
+}
+
+it("restores assistant answers once, settles earlier reasoning and only offers copy for actual text", () => {
+  const base = createAiChatController(createChatFixture().options).getSnapshot();
+  const assistant = { role: "assistant" as const, createdAt: "2026-11-20", id: "answer", content: "Restored answer" };
+  const reasoning = { kind: "reasoning" as const, id: "thought", content: "Working", status: "streaming" as const };
+  const text = { kind: "content" as const, id: "body", content: "Restored answer" };
+  /** @param messages - Messages as stored by current or earlier hosts. @returns The first visible answer. */
+  const project = (messages: typeof base.messages) => projectChatMessages({ ...base, messages }, "en")[0]!;
+  expect(project([assistant]).parts).toMatchObject([{ kind: "text", format: "markdown", text: assistant.content, state: "complete" }]);
+  expect(facts(project([{ ...assistant, parts: [reasoning] }]).parts)).toMatchObject([{ state: "complete" }, { text: assistant.content }]);
+  expect(facts(project([{ ...assistant, parts: [reasoning, text], pending: true, status: "streaming" }]).parts))
+    .toMatchObject([{ state: "complete" }, { state: "streaming" }]);
+  const stopped = project([{ ...assistant, content: "", parts: [reasoning], status: "stopped" }]);
+  expect(facts(stopped.parts)).toMatchObject([{ state: "stopped" }]);
+  expect(stopped.statusText).toContain("stopped");
+  expect(stopped.copyText).toBeUndefined();
+});
+
+it("shows unconfirmed tools after interruption and updates the same row on a late document receipt", async () => {
+  const fixture = createChatFixture();
+  const operation = { id: "write", documentId: "fixture", toolName: "document_edit", committed: false, receipts: [] };
+  fixture.options.responder.respond = async () => {
+    fixture.emit({ type: "operation", operation: { ...operation, status: "running" } });
+    throw { code: "timeout" };
+  };
+  const controller = createAiChatController(fixture.options);
+  controller.setDraft("Revise the title"); await controller.submit();
+  expect(projectChatMessages(controller.getSnapshot(), "en")[1]!.parts)
+    .toMatchObject([{ id: "operation:write", state: "interrupted" }]);
+  fixture.emit({ type: "operation", operation: { ...operation, status: "completed", committed: true } });
+  expect(projectChatMessages(controller.getSnapshot(), "en")[1]!.parts)
+    .toMatchObject([{ id: "operation:write", state: "succeeded", stateLabel: "Document updated" }]);
+  await controller.destroy();
+});
 
 it("retains each historical failure category without exposing arbitrary exception bodies", async () => {
   const fixture = createChatFixture({ respond: vi.fn()
@@ -37,6 +79,26 @@ it("keeps a successful document receipt visible when the model later fails", asy
   expect(assistant.parts?.some(part => part.kind === "notice")).toBe(false);
 });
 
+it("reports skipped edits and actual writes separately from successful tool delivery", async () => {
+  const fixture = createChatFixture();
+  fixture.options.responder.respond = async () => {
+    for (const [id, committed, failed, unprocessed] of [
+      ["unchanged", false, [], 0], ["invalid", false, [{ operation: 1 }], 0],
+      ["partial", true, [{ operation: 2 }], 1]
+    ] as const) {
+      fixture.emit({ type: "operation", operation: { id, documentId: "fixture", toolName: "document_edit",
+        status: "completed", committed, receipts: [], result: { summary: "", value: { edit: { failed, unprocessed } } } } });
+    }
+    return { content: "Review the outcomes." };
+  };
+  const controller = createAiChatController(fixture.options);
+  controller.setDraft("Edit the document"); await controller.submit();
+  const parts = projectChatMessages(controller.getSnapshot(), "zh-CN")[1]!.parts!;
+  expect(parts.filter(part => part.kind === "tool").map(part => part.stateLabel))
+    .toEqual(["文档无改动", "1 项未执行，文档未修改", "已写入部分修改，另有 2 项未执行"]);
+  await controller.destroy();
+});
+
 it("projects semantic document actions while hiding scheduling and chunk diagnostics", async () => {
   const fixture = createChatFixture({ respond: async request => {
     const shared = { runId: request.id, status: "running" as const, startedAt: new Date().toISOString() };
@@ -54,11 +116,11 @@ it("projects semantic document actions while hiding scheduling and chunk diagnos
   const snapshot = controller.getSnapshot();
   const chinese = projectChatMessages(snapshot, "zh-CN")[1]!;
   const english = projectChatMessages(snapshot, "en")[1]!;
-  expect(chinese.parts?.filter(part => part.kind === "tool").map(part => part.title)).toEqual(["读取文档", "修改文档", "文档操作"]);
-  expect(english.parts?.filter(part => part.kind === "tool").map(part => part.title)).toEqual(["Read document", "Edit document", "Document operation"]);
-  expect(chinese.parts).toContainEqual(expect.objectContaining({ kind: "reasoning", text: "I will check the selected text." }));
+  expect(facts(chinese.parts).filter(part => part.kind === "tool").map(part => part.title)).toEqual(["读取文档", "修改文档", "文档操作"]);
+  expect(facts(english.parts).filter(part => part.kind === "tool").map(part => part.title)).toEqual(["Read document", "Edit document", "Document operation"]);
+  expect(facts(chinese.parts)).toContainEqual(expect.objectContaining({ kind: "reasoning", text: "I will check the selected text." }));
   expect(chinese.parts).toContainEqual(expect.objectContaining({ kind: "text", text: "Done." }));
-  expect(chinese.parts).toContainEqual(expect.objectContaining({ kind: "tool", input: JSON.stringify({ target: "selection" }, null, 2) }));
+  expect(facts(chinese.parts)).toContainEqual(expect.objectContaining({ kind: "tool", input: JSON.stringify({ target: "selection" }, null, 2) }));
   expect(chinese.parts).toContainEqual(expect.objectContaining({ kind: "tool", output: JSON.stringify({ applied: true }, null, 2) }));
   const presentation = JSON.stringify(chinese);
   expect(presentation).not.toMatch(/Document Agent|Model turn|argument characters|chunks|custom_internal_name|document_read/u);
@@ -78,7 +140,7 @@ it("keeps read, failure and cancellation outcomes on their operation rows withou
   controller.setDraft("Read document");
   await controller.submit();
   const parts = projectChatMessages(controller.getSnapshot(), "zh-CN")[1]?.parts ?? [];
-  expect(parts.filter(part => part.kind === "tool").map(part => part.state)).toEqual(["succeeded", "failed", "cancelled"]);
+  expect(facts(parts).filter(part => part.kind === "tool").map(part => part.state)).toEqual(["succeeded", "failed", "cancelled"]);
   expect(parts.some(part => part.kind === "notice")).toBe(false);
   expect(parts.at(-1)).toMatchObject({ kind: "text", text: "Read complete." });
 });

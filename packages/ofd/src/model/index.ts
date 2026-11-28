@@ -20,12 +20,8 @@ export type {
   OFDTextCode,
   OFDTextOrigin
 } from "./types";
-export {
-  OFDPageSizes
-} from "./page-sizes";
-export type {
-  OFDPageSizeName
-} from "./page-sizes";
+export { OFDPageSizes } from "./page-sizes";
+export type { OFDPageSizeName } from "./page-sizes";
 export {
   ofdMillimetresFromCentimetres,
   ofdMillimetresFromInches,

@@ -11,10 +11,10 @@ const { t } = useFlowMessages();
 
 const props = defineProps<{ /** Shared popup scope and captured input ownership. */ scope: QuireKitToolbarRendererScope }>();
 const context = computed(() => props.scope.context as FlowFormattingContext);
-const tab = ref(props.scope.item.meta === "shape" ? "shape" : "geometry");
+const tab = ref(props.scope.item.meta === "geometry" || !canReplaceShapes(context.value.state) ? "geometry" : "shape");
 const tabs = computed(() => [
-  { value: "geometry", label: t("位置与尺寸") },
   { value: "shape", label: t("更换形状"), disabled: !canReplaceShapes(context.value.state) },
+  { value: "geometry", label: t("位置与尺寸") },
 ]);
 const memberShape = computed(() => context.value.state.selectedIds.length === 1 ? context.value.state.selectedShapes[0] : undefined);
 </script>

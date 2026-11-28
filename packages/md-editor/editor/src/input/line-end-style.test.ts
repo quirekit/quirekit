@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, it } from "vitest";
+import { forceParsing } from "@quirekit/cm-language";
 import { EditorView, runScopeHandlers } from "@quirekit/cm-view";
 import { createMdEditor } from "../editor";
 
@@ -9,6 +10,8 @@ it("leaves a link that ends its paragraph intact when Enter or typing follows th
   const editor = createMdEditor({ parent, markdown });
   const view = EditorView.findFromDOM(editor.element)!;
   try {
+    // The parser works in time slices; finishing it keeps a busy machine from leaving the link unparsed.
+    forceParsing(view, view.state.doc.length, 5_000);
     view.focus(); view.dispatch({ selection: { anchor: markdown.indexOf("参") } });
     await new Promise(resolve => setTimeout(resolve, 0));
     // Native End and line-end clicks report the label end, before the hidden destination.
@@ -27,6 +30,8 @@ it("treats nested styles that end a paragraph as one line-end stop for Enter, ty
   const editor = createMdEditor({ parent, markdown });
   const view = EditorView.findFromDOM(editor.element)!;
   try {
+    // The parser works in time slices; finishing it keeps a busy machine from leaving the link unparsed.
+    forceParsing(view, view.state.doc.length, 5_000);
     view.focus(); view.dispatch({ selection: { anchor: markdown.indexOf("参") } });
     await new Promise(resolve => setTimeout(resolve, 0));
     view.dispatch({ selection: { anchor: markdown.indexOf("]") }, userEvent: "select" });
@@ -37,6 +42,7 @@ it("treats nested styles that end a paragraph as one line-end stop for Enter, ty
     // Bold at the end of a line-closing italic stops for what follows instead of being removed.
     const styled = "text\n\n*说 **手感***";
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: styled }, selection: { anchor: styled.indexOf("感") + 1 } });
+    forceParsing(view, view.state.doc.length, 5_000);
     expect(runScopeHandlers(view, new KeyboardEvent("keydown", { key: "b", keyCode: 66, ctrlKey: true }), "editor")).toBe(true);
     const head = view.state.selection.main.head;
     view.dispatch({ changes: { from: head, insert: "好" }, selection: { anchor: head + 1 }, userEvent: "input.type" });

@@ -15,6 +15,14 @@ export function registerNativeTextblockReflow(
 }
 
 /**
+ * @param service - Candidate service carried by a cached input.
+ * @returns Whether the service was constructed from a native textblock source.
+ */
+export function isNativeTextblockReflow(service: QuireBlockTextFlowReflow): boolean {
+  return nativeServices.has(service);
+}
+
+/**
  * Rebinds only known native services; decoration alone never collects source.
  * @param source - Previous source service used only for admission and row height.
  * @param resolve - Builds the current absolute source once on actual consumption.
@@ -40,16 +48,18 @@ export function rebindNativeTextblockReflow(
      * Reshapes the current source without changing physical slot authority.
      * @param slots - Current sibling-flow physical row slots.
      * @param signature - Exact signature owned by the slot producer.
+     * @param placement - Current document placement of the textblock.
      * @returns Current-position text and local exclusions.
      */
-    reflow(slots, signature) { return read().reflow(slots, signature); },
+    reflow(slots, signature, placement) { return read().reflow(slots, signature, placement); },
     /**
      * Resolves current-source replacement extents for derived occurrences.
      * @param replacements - Current measured field extents.
+     * @param placement - Current document placement of the textblock.
      * @returns Current-position runs and fragments.
      */
-    reflowInlineReplacements(replacements) {
-      return read().reflowInlineReplacements(replacements);
+    reflowInlineReplacements(replacements, placement) {
+      return read().reflowInlineReplacements(replacements, placement);
     }
   });
 }

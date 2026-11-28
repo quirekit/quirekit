@@ -32,6 +32,7 @@ const runtimeMocks = vi.hoisted(() => {
     fontLibrary,
     readiness,
     createFontReadiness: vi.fn(() => readiness),
+    startPreload: vi.fn((): Promise<void> | undefined => undefined),
     workspaceViewport,
     mountResources: vi.fn((options: {
       readonly document: unknown;
@@ -43,7 +44,7 @@ const runtimeMocks = vi.hoisted(() => {
         isEditable: true,
         state: { doc: options.document, pm: {} },
         mountedView: { setHiddenTextViewMode: vi.fn() },
-        view: { refreshFontMetrics: vi.fn(), updateState: vi.fn() },
+        view: { refreshFontMetrics: vi.fn(), updateState: vi.fn(), releaseInitialRender: vi.fn() },
         getJSON: vi.fn(() => options.document)
       },
       shell: {
@@ -60,7 +61,9 @@ const runtimeMocks = vi.hoisted(() => {
 
 vi.mock("./document-fonts", () => ({
   createClassicEditorDocumentFontReadiness: runtimeMocks.createFontReadiness,
-  gateClassicEditorFirstPaint: () => () => undefined
+  gateClassicEditorFirstPaint: () => () => undefined,
+  startClassicDocumentFontPreload: runtimeMocks.startPreload,
+  classicMountFontPreloadTimeoutMs: 2500
 }));
 
 vi.mock("./mount", () => ({
@@ -277,6 +280,45 @@ describe("Classic Editor font lifecycle", () => {
     expect(remounted.editor).not.toBe(resources.editor);
     expect(remounted.editor.getJSON).not.toHaveBeenCalled();
     expect(runtime.getJSON()).toEqual(changedDocument);
+    runtime.destroy();
+  });
+
+  it("lays the mounted document out once its web fonts load, or at once when none are pending", async () => {
+    const fonts = {} as FontFaceSet;
+    const host = { ownerDocument: { fonts } } as unknown as HTMLElement;
+    let finishLoading!: () => void;
+    runtimeMocks.startPreload.mockReturnValueOnce(new Promise<void>(resolve => { finishLoading = resolve; }));
+    const runtime = new ClassicEditorRuntime({ document: runtimeMocks.document, preset: fixturePreset });
+
+    runtime.mount(host);
+    const waiting = runtimeMocks.mountResources.mock.results.at(-1)!.value.editor.view;
+    expect(runtimeMocks.mountResources.mock.calls.at(-1)![0]).toMatchObject({ deferInitialRender: true });
+    expect(runtimeMocks.startPreload).toHaveBeenLastCalledWith(runtimeMocks.document, fonts, 2500);
+    expect(waiting.releaseInitialRender).not.toHaveBeenCalled();
+    finishLoading();
+    await Promise.resolve();
+    expect(waiting.refreshFontMetrics).toHaveBeenCalledWith({ onlyIfFontSetChanged: true, relayout: false });
+    expect(waiting.releaseInitialRender).toHaveBeenCalledOnce();
+
+    runtime.mount(host);
+    const ready = runtimeMocks.mountResources.mock.results.at(-1)!.value.editor.view;
+    expect(ready.releaseInitialRender).toHaveBeenCalledOnce();
+
+    runtimeMocks.startPreload.mockReturnValueOnce(new Promise<void>(resolve => { finishLoading = resolve; }));
+    runtime.mount(host);
+    const replaced = runtimeMocks.mountResources.mock.results.at(-1)!.value.editor.view;
+    runtime.unmount();
+    finishLoading();
+    await Promise.resolve();
+    expect(replaced.releaseInitialRender).not.toHaveBeenCalled();
+    runtime.destroy();
+  });
+
+  it("renders without waiting outside a browser font set", () => {
+    const host = { ownerDocument: {} } as HTMLElement;
+    const runtime = new ClassicEditorRuntime({ document: runtimeMocks.document, preset: fixturePreset });
+    runtime.mount(host);
+    expect(runtimeMocks.mountResources.mock.calls.at(-1)![0]).toMatchObject({ deferInitialRender: false });
     runtime.destroy();
   });
 

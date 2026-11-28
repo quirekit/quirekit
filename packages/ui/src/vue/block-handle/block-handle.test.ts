@@ -27,4 +27,9 @@ describe("QuireBlockHandle", () => {
   it("falls back to a neutral mark", async () => {
     expect(await render({ label: "拖动", icon: "layers" })).toContain(quireBlockToneColor("neutral"));
   });
+
+  it("keeps a fixed box instead of following the theme's control height and surface radius", async () => {
+    const html = await render({ label: "拖动", icon: "type" });
+    expect(html).toMatch(/<button[^>]*style="[^"]*width:42px;[^"]*height:24px;[^"]*border-radius:6px;/);
+  });
 });

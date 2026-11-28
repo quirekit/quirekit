@@ -1,4 +1,5 @@
 import { projectWordParagraphTabs } from "./tabs";
+import { projectWordParagraphFrame } from "./frame";
 import { wordExactLineBaselineRatio } from "../model/spacing";
 import type {
   WordParagraphBorder,
@@ -11,6 +12,7 @@ import type {
   WordParagraphModelFormatting,
   WordParagraphModelMarkTypography
 } from "./types";
+import { resolveWordFontLineExtents } from "./font-line-extents";
 
 const cssPixelsPerPoint = 96 / 72;
 const supportedParagraphBorderStyles = new Set([
@@ -25,28 +27,47 @@ const supportedParagraphBorderStyles = new Set([
  * pixels and neutral policies only.
  *
  * @param formatting - Effective paragraph formatting after style resolution.
- * @param direct - Whether the paragraph node carries direct Word formatting.
+ * @param useNaturalMetrics - Whether Word document or direct-format authority admits natural font metrics.
  * @param defaultTabInterval - Effective document interval for literal-tab paragraphs, in twips.
+ * @param lineFit - Document line-edge policies for Word paragraphs.
+ * @param styleKey - Effective paragraph style identity compared by contextual spacing (§17.3.1.9).
  * @returns Layout projection carrying the formatting as its token.
  */
 export function projectWordParagraphLayoutFormatting(
   formatting: WordParagraphFormatting,
-  direct: boolean,
-  defaultTabInterval?: number
+  useNaturalMetrics: boolean,
+  defaultTabInterval?: number,
+  lineFit?: WordParagraphModelFormatting["lineFit"],
+  styleKey?: string
 ): WordParagraphModelFormatting {
+  const contextual = formatting.spacing.contextual === true;
+  // Baseline and auto keep the shared baseline every run already sits on.
+  const textAlignment = formatting.textAlignment === "top" || formatting.textAlignment === "center"
+    || formatting.textAlignment === "bottom" ? formatting.textAlignment : undefined;
   const line = formatting.spacing.line;
   const tabs = projectWordParagraphTabs(formatting, defaultTabInterval);
+  const frame = formatting.frame == null ? undefined : projectWordParagraphFrame(formatting.frame);
+  // A frame sized to its content takes the frame's alignment, which places its one line in the flow.
+  const frameAlignment = frame !== undefined && frame.horizontal.width === undefined && frame.horizontal.offset === undefined
+    ? frame.horizontal.align === "before" ? "start" : frame.horizontal.align : undefined;
   return {
     token: formatting,
-    signature: createWordParagraphLayoutSignature(formatting) + (tabs?.defaultInterval === undefined ? '' : `|default-tab:${tabs.defaultInterval}`),
-    indentation: formatting.indentation,
+    signature: createWordParagraphLayoutSignature(formatting) + (tabs?.defaultInterval === undefined ? '' : `|default-tab:${tabs.defaultInterval}`)
+      + (lineFit ? `|line-fit:${lineFit.hangTrailingSpaces}:${lineFit.compressPunctuation}` : '')
+      + (contextual ? '|contextual' : '') + (frame === undefined ? '' : `|frame:${frame.key}`)
+      + (textAlignment === undefined ? '' : `|text-alignment:${textAlignment}`),
+    // overflowPunct is on unless a style or the paragraph sets it off (ECMA-376 §17.3.1.21).
+    ...(lineFit ? { lineFit: { ...lineFit, hangPunctuation: formatting.eastAsianLayout.overflowPunctuation !== false,
+      ...(textAlignment === undefined ? {} : { textAlignment }) } }
+      : textAlignment === undefined ? {} : { lineFit: { textAlignment } }),
+    indentation: frame === undefined ? formatting.indentation : { base: formatting.indentation, frame },
     tabs,
     autoSpacing: {
       ideographAlpha: formatting.eastAsianLayout.autoSpaceLatin === false ? 0 : 0.25,
       ideographNumeric: formatting.eastAsianLayout.autoSpaceNumber === false ? 0 : 0.25
     },
     avoidPunctuationBreaks: formatting.eastAsianLayout.kinsoku !== false,
-    alignment: formatting.alignment,
+    alignment: frameAlignment ?? formatting.alignment,
     direction: formatting.direction,
     snapToGrid: formatting.documentGrid.snapToGrid,
     lineSpacing: line === null ? null : {
@@ -54,8 +75,11 @@ export function projectWordParagraphLayoutFormatting(
       value: line.value / (line.rule === "auto" ? 240 : 15),
       ...(line.rule === "exact" ? { exactBaselineRatio: wordExactLineBaselineRatio } : {})
     },
-    naturalLineMetrics: direct || line !== null,
+    naturalLineMetrics: useNaturalMetrics || line !== null,
+    fontLineExtents: resolveWordFontLineExtents,
     pagination: projectPagination(formatting.pagination),
+    spacingContext: { key: styleKey ?? formatting.styleId ?? "", contextual },
+    ...(frame === undefined ? {} : { frame }),
     markTypography: projectMarkTypography(formatting.markFormatting ?? null),
     decoration: projectDecoration(formatting)
   };
@@ -170,7 +194,12 @@ function projectDecoration(formatting: WordParagraphFormatting): WordParagraphMo
   if (fill === undefined && top === undefined && bottom === undefined && start === undefined && end === undefined) {
     return null;
   }
+  const between = compileBorder(borders?.between ?? null);
   return {
+    // Word groups neighbours by their four borders and effective side indents; the between border is not compared.
+    groupKey: JSON.stringify([top ?? null, bottom ?? null, start ?? null, end ?? null,
+      effectiveStartIndent(formatting.indentation), measurementSignature(formatting.indentation.end)]),
+    ...(between === undefined ? {} : { between }),
     // Word decorations extend beyond the text indentation interval; this is
     // independent of border space and must not reduce the wrapping width.
     inlineOutset: 96 / 25.4 / 2,
@@ -180,6 +209,19 @@ function projectDecoration(formatting: WordParagraphFormatting): WordParagraphMo
     ...(start === undefined ? {} : { start }),
     ...(end === undefined ? {} : { end })
   };
+}
+
+/**
+ * Resolves the start indent Word compares when grouping bordered paragraphs: the smaller of the start indent and
+ * the first line's start.
+ *
+ * @param indentation - Effective paragraph indentation.
+ * @returns Comparable start indent.
+ */
+function effectiveStartIndent(indentation: WordParagraphFormatting["indentation"]): readonly [string, number] | null {
+  const { start, firstLine } = indentation;
+  if (firstLine === null || (start !== null && start.unit !== firstLine.unit)) return measurementSignature(start);
+  return [firstLine.unit, (start?.value ?? 0) + Math.min(0, firstLine.value)];
 }
 
 /**

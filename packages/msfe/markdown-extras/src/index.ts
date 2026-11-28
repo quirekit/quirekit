@@ -28,6 +28,7 @@ export type { PreviewOptions, PreviewControlProps, PreviewProps, PreviewEditRequ
 export { TextDiagrams } from "./text-diagram/extension";
 export { createTextDiagramRenderer } from "./text-diagram/renderer";
 export { textFigureRenderPort } from "./ai/check";
+export { describeContainersForAi } from "./containers/ai";
 export type { TextFigureAgentInput } from "./ai/commands";
 export type { TextFigureRenderer } from "./ai/check";
 // Keeps the AI capability typings in the published declarations.

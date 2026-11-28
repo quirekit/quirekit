@@ -12,12 +12,14 @@ export const simpleLayouts = { "mind-map": "mindMap", "logical-right": "logicalS
  * @returns Independent mutable vendor tree.
  */
 export function toSimpleTree(document: MindMapDocument): SimpleTree {
+  const source = readMindMapDocument(document), texts = new Map<string, string>();
+  const index = (node: MindMapNode): void => { texts.set(node.id, node.text); node.children.forEach(index); };
+  [source.root, ...(source.floatingTopics ?? []).map(topic => topic.root)].forEach(index);
   /** @param node - Canonical subtree. @returns Vendor subtree without renderer state. */
   function visit(node: MindMapNode): SimpleTree {
     return { data: { uid: node.id, text: node.text, expand: !node.collapsed, richText: false,
-      ...(node.side === undefined ? {} : { dir: node.side }), ...toSimpleStyle(node.style), ...toSimpleDetails(node.details) }, children: node.children.map(visit) };
+      ...(node.side === undefined ? {} : { dir: node.side }), ...toSimpleStyle(node.style), ...toSimpleDetails(node.details, id => texts.get(id)) }, children: node.children.map(visit) };
   }
-  const source = readMindMapDocument(document);
   const tree = visit(source.root);
   tree.data._quirekitLayout = source.layout;
   if (source.annotations) tree.data._quirekitAnnotations = structuredClone(source.annotations);
@@ -77,7 +79,7 @@ export function fromSimpleTree(input: unknown, base: MindMapDocument): MindMapDo
   }
   const tree = record(input, ["data", "children", "smmVersion", "inserting"]);
   const data = record(tree.data, ["uid", "text", "expand", "richText", "isActive", "dir", "resetRichText", "_quirekitVersion", "_quirekitLayout", "_quirekitAnnotations", ...simpleStyleKeys, ...simpleDetailsKeys]);
-  if (data._quirekitVersion !== undefined && ![2, 3, 4, 5, 6].includes(data._quirekitVersion as number)) throw new TypeError("Invalid forest version");
+  if (data._quirekitVersion !== undefined && ![2, 3, 4, 5, 6, 7].includes(data._quirekitVersion as number)) throw new TypeError("Invalid forest version");
   const projected = visit(input, 0) as MindMapNode;
   const children = tree.children as { data: Record<string, unknown> }[];
   const floatingTopics = children.flatMap((child, index) => {

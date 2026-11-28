@@ -46,7 +46,7 @@ export function createPictureAgentCommands() {
         properties: {
           asset: { type: "string", minLength: 1, maxLength: 120, description: "Built-in picture id." },
           palette: { type: "string", minLength: 1, maxLength: 40, description: "Palette of the built-in picture; use one palette across a document." },
-          url: { type: "string", pattern: "^https://", maxLength: 2000, description: "https address the user provided." },
+          url: { type: "string", pattern: "^(https://|/[^/])", maxLength: 2000, description: "https address the user provided, or a site-relative address such as /assets/a.png from the host's image storage." },
           alt: { type: "string", minLength: 1, maxLength: 300, description: "What the picture shows, for readers who cannot see it." },
           caption: { type: "string", minLength: 1, maxLength: 300 },
           before: { type: "boolean" }

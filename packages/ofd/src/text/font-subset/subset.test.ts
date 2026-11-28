@@ -11,6 +11,28 @@ const notoHansBytes = readFixture(
 );
 
 describe("OFD font subsetting", () => {
+  it("retains glyphs from a standalone Apple TrueType face", async () => {
+    const apple = dejavuBytes.slice();
+    apple.set(new TextEncoder().encode("true"));
+    const compact = await subsetOFDFont(apple, { codePoints: [65], retainGlyphIds: true, preserveHinting: true });
+    const face = create(compact as never), source = create(dejavuBytes as never);
+    if ("fonts" in face || "fonts" in source) throw new Error("Expected standalone faces.");
+    expect(face.glyphForCodePoint(65).id).toBe(source.glyphForCodePoint(65).id);
+    expectGlyphToMatch(source, face, 65);
+    expect(face.hasGlyphForCodePoint(66)).toBe(false);
+  });
+
+  it("keeps source glyph numbering and extra glyphs by ID when asked, for content that addresses glyphs", async () => {
+    const source = create(notoHansBytes as unknown as Parameters<typeof create>[0]) as unknown as { glyphForCodePoint: (code: number) => { id: number }; numGlyphs: number };
+    const kept = source.glyphForCodePoint("合".codePointAt(0)!).id, extra = source.glyphForCodePoint("同".codePointAt(0)!).id;
+    const subset = await subsetOFDFont(notoHansBytes, { codePoints: ["合".codePointAt(0)!], glyphIds: [extra], retainGlyphIds: true });
+    const face = create(subset as unknown as Parameters<typeof create>[0]) as unknown as typeof source & { getGlyph: (id: number) => { path: { commands: unknown[] } } };
+    expect(subset.byteLength).toBeLessThan(notoHansBytes.byteLength / 10);
+    expect(face.glyphForCodePoint("合".codePointAt(0)!).id).toBe(kept);
+    expect(face.getGlyph(extra).path.commands.length).toBeGreaterThan(0);
+    await expect(subsetOFDFont(notoHansBytes, { codePoints: [], glyphIds: [-1] })).rejects.toThrow();
+  });
+
   it("creates deterministic standalone TrueType bytes with intrinsic Unicode coverage", async () => {
     const text = "Café ™ ± ∑";
     const codePoints = Array.from(text, (character) =>

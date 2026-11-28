@@ -3,7 +3,7 @@ export {
   parseQuireFontPixelSize,
   resolveQuireFontPixelSize
 } from "./font-size";
-export { createFontKitGlyphPathFontLoader } from "./fontkit-outline";
+export { createFontKitGlyphPathFontLoader, convertFontKitPathCommands } from "./fontkit-outline";
 export { createHarfBuzzTextShaperBackend } from "./harfbuzz";
 export {
   createQuireFontResolver,

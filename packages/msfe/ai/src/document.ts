@@ -101,6 +101,7 @@ export function createMsfeAiDocument(editor: MsfeEditor): QuireAiSourceDocument 
   return {
     language: "markdown",
     text: () => editor.state.doc.toString(),
+    slice: (from, to) => editor.state.sliceDoc(from, to),
     revision: () => `${editor.documentId}:${editor.revision}`,
     isOpen: () => !editor.scope.disposed,
     isEditable: () => !editor.state.readOnly,

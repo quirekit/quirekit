@@ -21,7 +21,7 @@ export function createClassicUnderlineToolbar(state: ClassicEditorToolbarContrib
       pressed: isUnderlineActive(state.context.editor.state.pm),
       disabled: !state.context.editor.isEditable, expanded: expanded.value,
       contentRenderer: "underline",
-      overlayProps: { portalTarget: state.context.ownerDocument.body, contentAttributes: { lang: state.context.locale, class: "qk-classic-underline-popup" } }
+      overlayProps: { portalTarget: state.context.ownerDocument.body, contentAttributes: { lang: state.context.locale, class: "qk-editor-underline-popup" } }
     }]),
     /** @param event - Primary toggle or validated gallery activation. */
     execute(event) {

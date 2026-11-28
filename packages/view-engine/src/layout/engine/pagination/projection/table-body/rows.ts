@@ -5,7 +5,7 @@ import {
   clipQuireRectToSourceFlowClip,
   hasQuireMeasuredSourceFlowClip,
   type QuireSourceFlowClip
-} from "../source-flow";
+} from "@quirekit/layout/pagination";
 import { createQuireSplitTablePartId } from "../table/part-ids";
 import type { QuirePageBodyProjection } from "../types";
 import { resolveQuireProjectionOccurrence } from "../occurrence";
@@ -31,14 +31,7 @@ export interface QuireTableBodyRowsPageProjectionOptions {
 export function projectQuireTableBodyRowsToPage(
   options: QuireTableBodyRowsPageProjectionOptions
 ): readonly QuireTableRowFragment[] {
-  return options.rows.flatMap((row) =>
-    projectQuireTableRowFragment(
-      row,
-      options.pageRange,
-      options.flowClip,
-      options.projection
-    )
-  );
+  return options.rows.flatMap((row) => projectQuireTableRowFragment(row, options.pageRange, options.flowClip, options.projection));
 }
 
 /**
@@ -60,7 +53,8 @@ function projectQuireTableRowFragment(
   const range = intersectQuireDocumentRanges(row.range, pageRange) ??
     (rect !== null && hasQuireMeasuredSourceFlowClip(projection) ? row.range : null);
 
-  if (range === null || rect === null) {
+  // A row the page only touches at its top or bottom edge starts or ends on another page; it has no part here.
+  if (range === null || rect === null || (rect.height <= 0.001 && row.rect.height > 0.001)) {
     return [];
   }
 

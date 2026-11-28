@@ -13,6 +13,8 @@ import type { QuireInlineLayoutOptions, QuireInlineTextRun } from "./types";
 import { buildVisualRunFragment } from "./visual-run-fragment";
 import { parseQuireFontPixelSize } from "../shaping/font-size";
 import { measureInlineNaturalLineMetrics } from "./line-metrics";
+import { extendInlineRunMetricsForLineExtentShift } from "./line-extent-shift";
+import { resolveQuireLineTextAlignment } from "./text-alignment";
 import { resolveQuireInlineRunPosition } from "./run-slice";
 
 const longNativeMetricTextThreshold = 2048;
@@ -103,6 +105,8 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
       if (
         shouldUseShapedRunVerticalMetrics(run, useShaper)
         && run.emphasisMark === undefined
+        && (run.lineExtentShift ?? 0) === 0
+        && options.lineFit?.textAlignment === undefined
         && options.lineSpacing === undefined
       ) {
         return {
@@ -120,12 +124,12 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
         };
       }
 
-      const metrics = extendInlineRunMetricsForEmphasis(
+      const metrics = extendInlineRunMetricsForLineExtentShift(run, extendInlineRunMetricsForEmphasis(
         run,
         options.lineSpacing === undefined
           ? measureInlineRunVerticalMetrics(run, measureText)
-          : measureInlineNaturalLineMetrics(run, measureText)
-      );
+          : measureInlineNaturalLineMetrics(run, measureText, options.fontLineExtents)
+      ));
       return {
         text: run.text,
         font: run.font,
@@ -166,6 +170,7 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
     wrapMode: options.lineBreakMode,
     avoidPunctuationBreaks: options.avoidPunctuationBreaks,
     autoSpacing: options.autoSpacing,
+    lineFit: options.lineFit,
     baseDirection: options.baseDirection ?? "auto",
     alignment: options.alignment ?? "start",
     tabs: options.tabs,
@@ -241,6 +246,8 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
         return;
       }
 
+      // Runs keep the shared baseline unless the paragraph aligns them within the line's text box.
+      const alignment = resolveQuireLineTextAlignment(options.lineFit?.textAlignment, visualRuns);
       for (const visualRun of visualRuns) {
         const run = sourceRuns[visualRun.run];
         if (run === undefined) {
@@ -251,7 +258,7 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
           run,
           visualRun,
           lineY,
-          baseline,
+          baseline: baseline + alignment(visualRun),
           lineHeight: line.rect.height,
           fragmentCount: fragmentStartIndex + fragments.length
         }));

@@ -39,6 +39,7 @@ export interface FlowchartEditorState {
   /** A transient run owns presentation; authoring mutation is blocked until it closes. */ readonly presenting: boolean;
   /** Compatible kind available in this session format clipboard. */ readonly formatKind: "node" | "edge" | null;
   /** Whether a one-shot format painter owns the next canvas click. */ readonly paintingFormat: boolean;
+  /** Drawing preset new shapes and whole-diagram restyling use. */ readonly drawing: import("@quirekit/flowchart").FlowchartDrawingStyle;
   /** Whether any selected object inherits a lock. */ readonly selectionLocked: boolean;
   /** Current selected cell identities. */ readonly selectedIds: readonly string[];
   /** First selected cell kind. */ readonly selectedKind: "node" | "edge" | null;

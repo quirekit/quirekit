@@ -1,8 +1,16 @@
 {
   "name": "@quirekit/msfe-react",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "React bindings for the MSFE Markdown source editor: hooks, editor content and React node views.",
   "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/quirekit/quirekit.git",

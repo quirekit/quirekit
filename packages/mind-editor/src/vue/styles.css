@@ -26,6 +26,8 @@
 .qk-mind-editor__formatting { display: flex; flex-direction: column; gap: 12px; width: 300px; max-width: 100%; flex: none; min-height: 0; padding: 12px;
   background: var(--qk-color-surface-page); border-left: 1px solid var(--qk-color-border-subtle); }
 .qk-mind-editor__formatting-fields { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; min-height: 0; }
+/* Fields keep their own height and the list scrolls, instead of squeezing text areas to a line. */
+.qk-mind-editor__formatting-fields > * { flex: none; }
 .qk-mind-editor__annotation-create { display: flex; flex-wrap: wrap; gap: 6px; }
 .qk-mind-editor__topic-image { display: block; max-width: 100%; max-height: 180px; object-fit: contain; }
 .qk-mind-editor__property, .qk-mind-editor__property-color { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -47,6 +49,8 @@
 html:not([data-qk-modality="pointer"]) .qk-mind-editor__surface [data-quirekit-mind-map]:focus-visible { outline: 2px solid var(--qk-color-action-primary); outline-offset: -2px; }
 .qk-mind-editor__footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 12px 6px 20px; border-top: 1px solid var(--qk-color-border-subtle); flex: none; min-width: 0; }
 .qk-mind-editor__hint { color: var(--qk-color-text-tertiary); font-size: 12px; }
+.qk-mind-editor__hint:empty { display: none; }
+.qk-mind-editor__navigation { margin-left: auto; }
 .qk-mind-editor__navigation { min-width: 0; flex: none; }
 .qk-mind-editor__loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--qk-color-text-tertiary); background: var(--qk-color-surface-workspace); }
 @container (max-width: 1000px) { .qk-mind-editor__hint { display: none; } .qk-mind-editor__footer { justify-content: flex-end; } }

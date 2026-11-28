@@ -58,5 +58,6 @@ export function createDefaultClassicEditorMediaServices(): ClassicEditorMediaSer
 export function resolveClassicEditorMediaServices(media = createDefaultClassicEditorMediaServices()): ClassicEditorMediaServices {
   return { sink: media.sink, registrar: media.registrar,
     resolver: createQuireMediaResolverChain([createQuireInlineImageResolver(), media.resolver]),
-    createAssetId: kind => media.createAssetId(kind) };
+    createAssetId: kind => media.createAssetId(kind),
+    ...(media.persistedKinds === undefined ? {} : { persistedKinds: media.persistedKinds }) };
 }

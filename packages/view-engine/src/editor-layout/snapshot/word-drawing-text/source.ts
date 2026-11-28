@@ -1,11 +1,11 @@
-import { measureDrawingTextWidth } from "./fit";
+import { fitQuireDrawingTextFlow, layoutQuireDrawingText, resolveQuireDrawingTextFlows } from "@quirekit/layout/block-flow";
+import type { QuireAuxiliaryStory } from "../../../document-profile/types";
 import { collectDrawingTextCandidates } from "./candidates";
-import { clipDrawingTextLayout } from "./clip";
-import { collectQuireProseMirrorContainerBlockInputs } from "../../prosemirror";
+import { collectQuireProseMirrorContainerBlockInputs, type QuireProseMirrorBlockContainerSource } from "../../prosemirror";
 import { layoutQuireBlockContainer } from "../../../layout/engine";
-import { compileQuireRetainedRegionProductSet } from "../../../layout/region-products";
+import { finalizeQuireStorySourceLayout } from "../page-bands/source";
 import { createQuireDefaultViewCapabilities, createQuireDefaultViewRegion, createQuireDefaultViewRoot } from "../../../layout/view-graph";
-import type { CompileQuireWordDrawingTextStorySourcesOptions, QuireWordDrawingTextStorySourceLayout } from "./types";
+import type { CompileQuireWordDrawingTextStorySourcesOptions, QuireWordDrawingTextCandidate, QuireWordDrawingTextStorySourceLayout } from "./types";
 
 /**
  * Compiles every valid drawing text story in story-local coordinates.
@@ -23,99 +23,124 @@ export function compileQuireWordDrawingTextStorySources(
   const candidates = collectDrawingTextCandidates(options.state, options.drawingModel);
   const sources: QuireWordDrawingTextStorySourceLayout[] = [];
 
-  for (const candidate of candidates) {
-    const story = stories.get(candidate.storyId);
-    if (story === undefined || story.kind !== "textBox") {
-      continue;
-    }
+  for (const { storyId, frames } of resolveQuireDrawingTextFlows(candidates)) {
+    const story = stories.get(storyId);
+    if (story?.kind !== "textBox") continue;
 
-    let measureWidth = candidate.fitFrame ? 1_000_000_000 : candidate.width;
-    /** @returns Inputs at the current unwrapped or fitted measurement width. */
-    const collectInputs = () => {
-      return collectQuireProseMirrorContainerBlockInputs(
-        { node: story.node, contentStart: story.from, path: story.path },
-        { ...options.blockInputOptions, width: measureWidth,
-          ...(candidate.fitFrame ? { lineBreakMode: "none" as const } : {}) }
-      );
-    };
-    const source = {
-      sourceId: `${options.pageModel.storyNamespace}:${story.id}`,
-      range: { from: story.from, to: story.to }
-    };
-    const capabilities = createQuireDefaultViewCapabilities();
-    const viewRoot = createQuireDefaultViewRoot({
-      rootId: `root:word-drawing-text:${candidate.objectId}`,
-      kind: "drawing-text",
-      sourceId: source.sourceId,
-      range: source.range,
-      capabilities
-    });
-    const viewRegion = createQuireDefaultViewRegion({
-      rootId: viewRoot.id,
-      regionId: `region:word-drawing-text:${candidate.objectId}`,
-      kind: "drawing-text"
-    });
-    /** @returns Full measured layout without truncating lines to the shape height. */
-    const measure = () => layoutQuireBlockContainer({
-      id: `word-drawing-text:${candidate.objectId}`,
-      range: source.range,
-      rect: { x: 0, y: 0, width: measureWidth, height: 0 },
-      blockHeight: options.blockHeight,
-      blockGap: options.blockGap,
-      children: collectInputs(),
-      viewRoot,
-      viewRegion,
-      viewCapabilities: capabilities,
-      providerExecutionLifecycle: options.providerExecutionLifecycle
-    });
-    let measured = measure();
-    if (candidate.fitFrame) {
-      // Fit consumes the complete natural layout; centering is recomputed at its real width.
-      measureWidth = measureDrawingTextWidth(measured);
-      measured = measure();
+    const linked = frames.length > 1 && story.node.content.size * frames.length <= 128_000
+      && story.node.children.every(block => block.isTextblock && block.children.every(child => child.isText));
+    let cursor = story.from;
+    for (const candidate of linked ? frames : frames.slice(0, 1)) {
+      const product = compileFrame(candidate, story, linked ? cursor : undefined, options);
+      if (!linked || product.layout.range.to > cursor) sources.push(product);
+      cursor = Math.max(cursor, product.layout.range.to);
+      if (cursor >= story.to) break;
     }
-    const clipped = candidate.fitFrame ? measured : clipDrawingTextLayout(measured, candidate.height);
-    const acceptedRect = {
-      x: 0,
-      y: 0,
-      width: candidate.fitFrame ? measureWidth : candidate.width,
-      height: candidate.fitFrame ? Math.max(1, measured.rect.height) : candidate.height
-    };
-    const regionProducts = compileQuireRetainedRegionProductSet([{
-      producerId: "word-drawing-text-source-layout",
-      sourceKind: "drawing-text-story",
-      source,
-      root: {
-        rootId: viewRoot.id.value,
-        kind: "drawing-text",
-        source,
-        capabilities
-      },
-      regions: [{
-        regionId: viewRegion.regionId.value,
-        kind: "drawing-text",
-        source,
-        rect: acceptedRect,
-        coordinateSpace: "document",
-        capabilities
-      }],
-      selectionPolicies: [{
-        policyId: `word-drawing-text:${candidate.objectId}:text`,
-        regionId: viewRegion.regionId.value,
-        kind: "delegate-to-text"
-      }]
-    }]);
-
-    sources.push({
-      ...candidate,
-      layout: {
-        ...clipped,
-        rect: acceptedRect,
-        regionProducts,
-        layoutOwner: { region: viewRegion, source, capabilities }
-      }
-    });
   }
-
   return sources;
+}
+
+/**
+ * Cuts a virtual paragraph tail while keeping canonical positions and paths.
+ * A synthetic opening token uses the slot before the retained characters.
+ * @param story - The single persisted source.
+ * @param from - First unconsumed document position.
+ * @returns Temporary measurement input referencing the original source.
+ */
+function sliceStory(story: QuireAuxiliaryStory, from: number): QuireProseMirrorBlockContainerSource {
+  const source = { node: story.node, contentStart: story.from, path: story.path };
+  if (from <= story.from) return source;
+  const offset = from - story.from;
+  const start = story.node.resolve(offset);
+  return { ...source, node: story.node.cut(offset), contentStart: start.depth === 0 ? from : from - 1,
+    firstChildIndex: start.index(0) };
+}
+
+/** @param candidate - One receiving frame. @param author - Persisted source. @param cursor - First unconsumed position when frames share the story. @param options - Shared measurement services. @returns The frame and represented source range. */
+function compileFrame(
+  candidate: QuireWordDrawingTextCandidate, author: QuireAuxiliaryStory, cursor: number | undefined,
+  options: CompileQuireWordDrawingTextStorySourcesOptions
+): QuireWordDrawingTextStorySourceLayout {
+  const story = sliceStory(author, cursor ?? author.from);
+  const { position, extent, textFrameGrowth, defaultColor, textFlow, ...sourceFields } = candidate;
+  const growth = resolveFrameGrowth(textFrameGrowth, position, options);
+  const source = {
+    sourceId: `${options.pageModel.storyNamespace}:${author.id}`,
+    range: { from: story.contentStart, to: author.to }
+  };
+  const capabilities = createQuireDefaultViewCapabilities();
+  const viewRoot = createQuireDefaultViewRoot({
+    rootId: `root:word-drawing-text:${candidate.objectId}`,
+    kind: "drawing-text",
+    sourceId: source.sourceId,
+    range: source.range,
+    capabilities
+  });
+  const viewRegion = createQuireDefaultViewRegion({
+    rootId: viewRoot.id,
+    regionId: `region:word-drawing-text:${candidate.objectId}`,
+    kind: "drawing-text"
+  });
+  const measurement = {
+    width: candidate.width,
+    height: candidate.height,
+    sizing: candidate.fitFrame ? "fit-frame" : growth ?? "fixed-frame",
+    maxWidth: Math.max(1, options.blockInputOptions.width - candidate.insets.left - candidate.insets.right),
+    /**
+     * @param width - Story-local measure in CSS pixels.
+     * @param unwrapped - Whether to keep only explicit line breaks.
+     * @returns Complete measured story at this width.
+     */
+    measure(width: number, unwrapped: boolean) {
+      return layoutQuireBlockContainer({
+        id: `word-drawing-text:${candidate.objectId}`,
+        range: source.range,
+        rect: { x: 0, y: 0, width, height: 0 },
+        blockHeight: options.blockHeight,
+        blockGap: options.blockGap,
+        children: collectQuireProseMirrorContainerBlockInputs(
+          story,
+          { ...options.blockInputOptions, width, containerTextColor: defaultColor,
+            ...(unwrapped ? { lineBreakMode: "none" as const } : {}) }
+        ),
+        viewRoot, viewRegion, viewCapabilities: capabilities,
+        providerExecutionLifecycle: options.providerExecutionLifecycle
+      });
+    }
+  } as const;
+  const layout = cursor === undefined ? layoutQuireDrawingText(measurement)
+    : fitQuireDrawingTextFlow(measurement.measure(candidate.width, false), candidate.height, cursor);
+  const frameExtent = growth === undefined ? undefined : {
+    width: layout.rect.width + candidate.insets.left + candidate.insets.right,
+    height: Math.max(extent.height, layout.rect.height + candidate.insets.top + candidate.insets.bottom)
+  };
+  const visibleRoot = cursor === undefined ? viewRoot : { ...viewRoot, source: { ...source, range: layout.range } };
+  return {
+    ...sourceFields, storyId: author.id,
+    ...(frameExtent !== undefined && (frameExtent.width !== extent.width || frameExtent.height !== extent.height)
+      ? { frameExtent } : {}),
+    ...finalizeQuireStorySourceLayout({ ...layout, viewRoot: visibleRoot }, visibleRoot, viewRegion, "word-drawing-text-source-layout")
+  };
+}
+
+/**
+ * Preserves the existing table-owned layout until text-frame growth can negotiate cell sizing.
+ *
+ * @param growth - Growth axes provided by the drawing model.
+ * @param anchorPosition - Document position of the anchor.
+ * @param options - Story compile inputs describing the table facet.
+ * @returns Frame growth allowed for this anchor.
+ */
+function resolveFrameGrowth(
+  growth: QuireWordDrawingTextCandidate["textFrameGrowth"],
+  anchorPosition: number,
+  options: CompileQuireWordDrawingTextStorySourcesOptions
+) {
+  const tableType = options.blockInputOptions.tableModel?.tableNodeType;
+  if (growth === undefined || tableType == null) return growth;
+  const position = options.state.doc.resolve(anchorPosition);
+  for (let depth = position.depth; depth > 0; depth -= 1) {
+    if (position.node(depth).type.name === tableType) return undefined;
+  }
+  return growth;
 }

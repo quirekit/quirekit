@@ -3,6 +3,7 @@ import { resolveWordParagraphFormatting } from "@quirekit/classic-paragraph-mode
 import { resolveWordCharacterAppearance } from "../character/appearance";
 import { resolveWordParagraphAppearance } from "../model/resolve";
 import type { WordParagraphStyleRegistry, WordTableStyleTextLayer } from "../model/types";
+import { digestWordLayoutKey } from "./registry-digest";
 
 const signatures = new WeakMap<WordParagraphStyleRegistry, WeakMap<Node, string>>();
 
@@ -32,7 +33,8 @@ export function wordStyleTextSignature(node: Node, registry: WordParagraphStyleR
     return false;
   });
   const characters = [...ids].map(id => [id, resolveWordCharacterAppearance(registry, id, formatting.styleId, text)]);
-  const signature = `word-paragraph-style-text:${JSON.stringify([text, characters])}`;
+  // Each paragraph keeps its own copy, so the shape-cache key retains only a digest of the style JSON.
+  const signature = `word-paragraph-style-text:${digestWordLayoutKey(JSON.stringify([text, characters]))}`;
   if (layer === undefined) cache.set(node, signature);
   return signature;
 }

@@ -41,6 +41,11 @@ describe("Classic search panel", () => {
 
     expect(rows.map((row) => row.textContent?.trim())).toEqual(["cat dog cat", "cat dog cat"]);
     expect(rows[0]?.getAttribute("aria-selected")).toBe("true");
+    // Classic keeps its published class names and row ids beside the shared ones.
+    expect(root.querySelector(".qk-classic-search.qk-editor-search")).not.toBeNull();
+    expect(root.querySelector(".qk-classic-search-results")?.getAttribute("aria-activedescendant")).toBe("qk-classic-search-result-0");
+    expect(rows.map((row) => row.id)).toEqual(["qk-classic-search-result-0", "qk-classic-search-result-1"]);
+    expect(rows[0]?.classList.contains("qk-classic-search-results__row")).toBe(true);
     rows[1]?.click();
     await nextTick();
     expect(editor.state.pm.selection.from).toBe(9);

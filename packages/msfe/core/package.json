@@ -1,8 +1,16 @@
 {
   "name": "@quirekit/msfe-core",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "Source-first Markdown editor framework on CodeMirror: editor state, blocks, history and live presentation.",
   "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/quirekit/quirekit.git",
@@ -39,6 +47,7 @@
     "test": "vitest run src --passWithNoTests"
   },
   "dependencies": {
+    "@quirekit/extension-authoring": "workspace:*",
     "@lezer/common": "1.5.3",
     "@quirekit/cm-autocomplete": "workspace:*",
     "@quirekit/cm-commands": "workspace:*",

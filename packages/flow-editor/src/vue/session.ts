@@ -12,7 +12,7 @@ export function useFlowEditorSession(props: FlowEditorProps, container: Ref<HTML
   ready: (editor: FlowchartEditor) => void, changed: (count: number) => void, failed: (error: unknown) => void) {
   const { locale } = useFlowMessages();
   const editor = shallowRef<FlowchartEditor>(), loading = ref(true), dirty = ref(false), error = ref("");
-  const state = reactive<FlowchartEditorState>({ presenting: false, formatKind: null, paintingFormat: false, selectionLocked: false, selectedIds: [], selectedKind: null, selectedShapes: [], selectedStyle: { fontSize: null, bold: null, textAlign: null, verticalAlign: null, padding: null, nodeCount: 0, edgeCount: 0, fill: null, stroke: null, color: null,
+  const state = reactive<FlowchartEditorState>({ presenting: false, drawing: "standard", formatKind: null, paintingFormat: false, selectionLocked: false, selectedIds: [], selectedKind: null, selectedShapes: [], selectedStyle: { fontSize: null, bold: null, textAlign: null, verticalAlign: null, padding: null, nodeCount: 0, edgeCount: 0, fill: null, stroke: null, color: null,
     width: null, dashed: null, routing: null, connector: null, crossing: null, sourceArrow: null, targetArrow: null }, composing: false, readOnly: !!props.readOnly,
     canUndo: false, canRedo: false, scale: 1, x: 0, y: 0 });
   const contextPoint = shallowRef<FlowchartPoint>(), contentVersion = ref(0), imageEditId = ref<string>();

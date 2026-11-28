@@ -1,9 +1,11 @@
 import type { QuireEditorState } from "@quirekit/core";
+import type { QuireLayoutRegionRef, QuireLayoutRoot } from "@quirekit/layout/identity";
 import {
   collectQuireProseMirrorContainerBlockInputs,
   type QuireProseMirrorBlockInputOptions
 } from "../../prosemirror";
 import { layoutQuireBlockContainer } from "../../../layout/engine";
+import type { QuireLayoutContainer } from "../../../layout/engine/types";
 import {
   collectQuireInlineSourceLayoutAnchors
 } from "../../../layout/engine/inline/source-anchor";
@@ -20,7 +22,7 @@ import {
   createQuireDefaultViewRoot
 } from "../../../layout/view-graph";
 import type { QuireAuxiliaryStory, QuirePageModelProfile } from "../../../document-profile/types";
-import type { QuirePageBandStorySourceLayout } from "./types";
+import type { QuirePageBandStorySourceLayout, QuireStorySourceLayout } from "./types";
 
 /** Options for compiling page-band stories into canonical layout. */
 export interface CompileQuirePageBandStorySourcesOptions {
@@ -58,19 +60,16 @@ export function compileQuirePageBandStorySources(
     }
     sources.push({ storyId: story.id, kind: band, ...compileQuireStorySourceLayout(story, band, options) });
   }
-
+  for (const band of ["header", "footer"] as const) for (const hasStory of [true, false]) {
+    const node = options.pageModel.bandPadding?.(options.state.doc, band, hasStory);
+    const id = quirePageBandPaddingId(band, hasStory);
+    if (node) sources.push({ storyId: id, kind: band, ...compileQuireStorySourceLayout({ id, kind: band, node, from: 0, to: node.content.size, path: [] }, band, options) });
+  }
   return sources;
 }
 
-/** Measured layout, anchors and capabilities compiled for one auxiliary story. */
-export interface QuireStorySourceLayout {
-  /** Story-local measured layout with global document ranges. */
-  readonly layout: QuirePageBandStorySourceLayout["layout"];
-  /** Logical inline source anchors collected once from persisted story intent. */
-  readonly anchors: QuirePageBandStorySourceLayout["anchors"];
-  /** View capability sidecars paired with the logical story anchors. */
-  readonly sourceCapabilities: QuirePageBandStorySourceLayout["sourceCapabilities"];
-}
+/** @param band - Page band. @param hasStory - Whether the page shows a story in the band. @returns Source id of the band's measured padding. */
+export const quirePageBandPaddingId = (band: string, hasStory: boolean): string => `padding:${band}:${hasStory ? "story" : "empty"}`;
 
 /**
  * Compiles one auxiliary story once in story-local coordinates.
@@ -127,35 +126,34 @@ export function compileQuireStorySourceLayout(
     viewCapabilities: capabilities,
     providerExecutionLifecycle: options.providerExecutionLifecycle
   });
+  return finalizeQuireStorySourceLayout(baseLayout, viewRoot, viewRegion, "page-band-story-source-layout");
+}
+
+/**
+ * Gives a measured story one exact ownership record for text and embedded drawings.
+ * @param layout - Story-local geometry with document ranges.
+ * @param root - Canonical source root used during measurement.
+ * @param region - Exact story region.
+ * @param producerId - Layout producer recorded in diagnostics.
+ * @returns Source layout and its unprojected drawing inputs.
+ */
+export function finalizeQuireStorySourceLayout(layout: QuireLayoutContainer, root: QuireLayoutRoot,
+  region: QuireLayoutRegionRef, producerId: string): QuireStorySourceLayout {
+  const { source, capabilities } = root;
+  const regionId = region.regionId.value;
   const regionProducts = compileQuireRetainedRegionProductSet([{
-    producerId: "page-band-story-source-layout",
-    sourceKind: `${band}-story`,
+    producerId,
+    sourceKind: `${region.kind}-story`,
     source,
-    root: {
-      rootId: viewRoot.id.value,
-      kind: band,
-      source,
-      capabilities
-    },
-    regions: [{
-      regionId: viewRegion.regionId.value,
-      kind: band,
-      source,
-      rect: baseLayout.rect,
-      coordinateSpace: "document",
-      capabilities
-    }],
-    selectionPolicies: [{
-      policyId: `${namespace}:${story.id}:text`,
-      regionId: viewRegion.regionId.value,
-      kind: "delegate-to-text"
-    }]
+    root: { rootId: root.id.value, kind: root.kind, source, capabilities },
+    regions: [{ regionId, kind: region.kind, source, rect: layout.rect, coordinateSpace: "document", capabilities }],
+    selectionPolicies: [{ policyId: `${layout.id}:text`, regionId, kind: "delegate-to-text" }]
   }]);
 
-  const layoutOwner = { region: viewRegion, source, capabilities };
+  const layoutOwner = { region, source, capabilities };
   return {
-    layout: { ...baseLayout, regionProducts, layoutOwner },
-    anchors: collectQuireInlineSourceLayoutAnchors(baseLayout, layoutOwner),
-    sourceCapabilities: collectQuireInlineSourceCapabilitySidecars(baseLayout)
+    layout: { ...layout, regionProducts, layoutOwner },
+    anchors: collectQuireInlineSourceLayoutAnchors(layout, layoutOwner),
+    sourceCapabilities: collectQuireInlineSourceCapabilitySidecars(layout)
   };
 }

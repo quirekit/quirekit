@@ -1,5 +1,13 @@
 # @quirekit/extensions
 
+## 0.1.0
+
+### Patch Changes
+
+- Add Change Case to the OFD editor with Classic's seven modes. The selection, or the word at the caret, is rewritten with whole-paragraph word and sentence context; direct character formats, paragraph identities and the selection direction survive length-changing mappings, and cross-object ranges commit atomically as one undo step. The conversion now lives in the editor-neutral `@quirekit/renderer/text-case` entry, which `@quirekit/extensions` re-exports unchanged.
+
+  为 OFD 编辑器新增与 Classic 相同七种模式的“更改大小写”。选区或光标所在单词按整段的词首与句首上下文改写；即使映射改变文字长度，也保留直接字符格式、段落身份与选区方向；跨对象范围原子提交并只占一步撤销。转换算法移入不依赖编辑器的 `@quirekit/renderer/text-case` 入口，`@quirekit/extensions` 原样再导出。
+
 ## 0.0.3
 
 ## 0.0.2

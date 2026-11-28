@@ -1,4 +1,6 @@
-import { unzipSync } from "fflate";
+import { strToU8, unzipSync, zipSync } from "fflate";
+import { openOFDSource } from "../preservation";
+import { readOFDScene } from "../scene";
 import { describe, expect, it } from "vitest";
 import { OFDDocument } from "../document";
 
@@ -59,11 +61,19 @@ async function testCompositeSerialization(): Promise<void> {
   expect(documentRes).toContain("<ofd:CompositeGraphicUnit");
   expect(documentRes).toContain('Width="24"');
   expect(documentRes).toContain('Height="12"');
-  expect(documentRes).toContain("Thumbnail=");
+  // CT_VectorG: Thumbnail is an element before Content, and Content is a page block without ID or layers.
+  expect(documentRes).toMatch(/<ofd:CompositeGraphicUnit ID="\d+" Width="24" Height="12">\s*<ofd:Thumbnail>\d+<\/ofd:Thumbnail>\s*<ofd:Content>/u);
+  expect(documentRes).not.toMatch(/<ofd:Content ID=|<ofd:Layer/u);
   expect(documentRes).toContain("<ofd:PageBlock");
   expect(publicRes).toContain("<ofd:DrawParam");
   expect(pageXml).toContain("<ofd:CompositeObject");
   expect(pageXml).toContain("ResourceID=");
+  // The scene paints the unit's drawings, also from units that earlier versions wrapped in a layer.
+  const children = (bytes: Uint8Array) => readOFDScene(openOFDSource(bytes)).pages[0]!.graphics.find(item => item.kind === "group");
+  const written = children(zipSync(entries));
+  expect(written).toMatchObject({ kind: "group" });
+  const earlier = { ...entries, "Doc_0/DocumentRes.xml": strToU8(documentRes.replace(/<ofd:Content>([\s\S]*?)<\/ofd:Content>/u, '<ofd:Content ID="900"><ofd:Layer ID="901" Type="Body">$1</ofd:Layer></ofd:Content>')) };
+  expect(children(zipSync(earlier))).toEqual(written);
 }
 
 /** Verifies resource ownership and composite dimensions are validated. */

@@ -21,7 +21,8 @@ import { projectTextBlockBand } from "./text-leaf/geometry";
 import { projectQuireLayoutBoxViewProductsToPage } from "./visual-instance";
 import { splitQuireSubLayoutOwnerAcrossPages } from "./sub-layout";
 import type { QuirePageBodyProjection } from "../types";
-import { filterQuireContainerChildrenForProjections } from "../page";
+import { filterQuireContainerChildrenForProjections, filterQuireSpannedContainerChildren } from "../page";
+import { readQuireLayoutBoxSpans } from "../../../../spans";
 import { resolveQuireProjectionOccurrence } from "../occurrence";
 
 /**
@@ -178,17 +179,22 @@ function splitQuireLayoutContainerAcrossPages(
 
   // Children that cannot reach an active page contribute nothing; a long
   // container would otherwise offer each of them to every projected window.
+  // A spanned container finds the reachable ones by position and places only those.
+  const spans = readQuireLayoutBoxSpans(box);
   const buckets = bucketQuirePageContent({
     fragments: box.textFragments ?? [],
-    children: projectChildren(filterQuireContainerChildrenForProjections(box.children, projections), projections),
+    children: projectChildren(spans === undefined
+      ? filterQuireContainerChildrenForProjections(box.children, projections)
+      : filterQuireSpannedContainerChildren(spans, projections), projections),
     projections
   });
+  const fields = spans === undefined ? box : readQuireContainerFieldsWithoutChildren(box);
 
   return buckets.map((bucket) => {
     const range = unionQuireContentRange(bucket);
     const rect = unionQuireContentRect(bucket);
     const container: QuireLayoutContainer = {
-      ...box,
+      ...fields,
       id: `${box.id}#p${resolveQuireProjectionOccurrence(bucket.projection)}`,
       range,
       rect,
@@ -217,4 +223,23 @@ function splitQuireLayoutContainerAcrossPages(
 
     return container;
   });
+}
+
+/**
+ * Copies a spanned container's own fields except its children.
+ *
+ * Spreading the container would read `children` and place every child; each
+ * page-local container replaces that list anyway.
+ *
+ * @param box - Container whose children are held as spans.
+ * @returns Its other own enumerable fields.
+ */
+function readQuireContainerFieldsWithoutChildren(box: QuireLayoutContainer): Omit<QuireLayoutContainer, "children"> {
+  const fields: Record<PropertyKey, unknown> = {};
+  for (const key of Reflect.ownKeys(box)) {
+    if (key !== "children" && Object.prototype.propertyIsEnumerable.call(box, key)) {
+      fields[key] = (box as unknown as Record<PropertyKey, unknown>)[key];
+    }
+  }
+  return fields as unknown as Omit<QuireLayoutContainer, "children">;
 }

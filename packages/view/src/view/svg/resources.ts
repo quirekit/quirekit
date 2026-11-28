@@ -2,6 +2,7 @@ import type { QuireEditor } from "@quirekit/core";
 import {
   createQuireBrowserImageResourceDecoder,
   createQuireMountedImageResourceManager,
+  resolveQuireUnavailableImageCopy,
   type QuireMountedImageResourceManager
 } from "../shared";
 import { createQuireView, type QuireView } from "../facade";
@@ -73,8 +74,11 @@ export function createSvgMountedResources(
       : { resolver: runtime.mediaResolver }),
     decoder: runtime?.imageDecoder
       ?? createQuireBrowserImageResourceDecoder(options.ownerDocument),
+    unavailableImageCopy: runtime?.unavailableImageCopy ?? resolveQuireUnavailableImageCopy(options.ownerDocument),
     onStateChange: options.onImageStateChange
   });
+  // No page is mounted yet; the page stack reports which pages decode images once it commits.
+  imageResources.setDemandPages([]);
   const view = createQuireView({
     editor: options.editor
   });

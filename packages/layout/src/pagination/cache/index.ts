@@ -6,4 +6,4 @@ export {
   readQuirePreparedPaginationResult,
   writeQuirePreparedPaginationResult
 } from "./prepared-result";
-export type { QuirePaginationCheckpointStoreCounters } from "./checkpoint-store";
+export type { QuirePaginationCheckpointStoreCounters } from "./types";

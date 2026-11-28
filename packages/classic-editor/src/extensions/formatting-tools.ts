@@ -51,16 +51,9 @@ export const ClassicEditorFormattingTools = Formatting.extend({
    */
   addRibbonItems() {
     return [
-      createClassicEditorRibbonAction(
-        "ribbon.format-painter",
-        "home-history",
-        formatPainterAction
-      ),
-      createClassicEditorRibbonAction(
-        "ribbon.clear-formatting",
-        "home-history",
-        clearFormattingAction
-      )
+      // On a phone these join the Text panel while undo and redo stay in the top bar.
+      { ...createClassicEditorRibbonAction("ribbon.format-painter", "home-history", formatPainterAction), mobile: "text" },
+      { ...createClassicEditorRibbonAction("ribbon.clear-formatting", "home-history", clearFormattingAction), mobile: "text" }
     ];
   }
 });

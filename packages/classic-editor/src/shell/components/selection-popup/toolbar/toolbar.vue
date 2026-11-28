@@ -92,9 +92,11 @@ const overflowEntries = computed<QuireKitMenuEntry[]>(() => {
     const children = submenus.get(parent);
     if (children !== undefined) { children.push(row); continue; }
     submenus.set(parent, [row]);
-    entries.push({ kind: "submenu", value: `submenu:${item.id}`, label: parent, children: submenus.get(parent)! });
+    entries.push({ kind: "submenu", value: `submenu:${item.id}`, label: parent, icon: row.icon!, children: submenus.get(parent)! });
   }
-  return entries;
+  // The parent row carries a family's shared icon, so its rows stay text-only.
+  return entries.map(entry => entry.kind === "submenu" && entry.children!.every(child => child.icon === entry.icon)
+    ? { ...entry, children: entry.children!.map(({ icon: _icon, ...child }) => child) } : entry);
 });
 const rows = computed<readonly QuireKitToolbarRow[]>(() => ["primary", "secondary"].map(placement => {
   const items = props.items.flatMap(item => {
@@ -156,7 +158,7 @@ onBeforeUnmount(() => { disposed = true; observer?.disconnect(); });
     <MobileToolbar v-if="compact" :items="mobileItems" :label="model.locale === 'en' ? 'Selection actions' : '选区操作'"
       @execute="execute" @open-change="openChange" />
     <QuireToolbar v-else :rows="rows" :label="model.locale === 'en' ? 'Selection actions' : '选区操作'"
-      :renderers="classicToolbarRenderers" :context="adapter" :variant="embedded ? 'plain' : 'elevated'" align="start" preserve-focus
+      :renderers="classicToolbarRenderers" :context="adapter" :variant="embedded ? 'plain' : 'elevated'" align="start" sizing="units" preserve-focus
       @execute="execute" @open-change="openChange" />
     <Producer v-for="item in widgets" :key="item.id" :feature-key="item.id" :factory="item.toolbar"
       :context="model.context!" active :open="false" :parent-id="parentId" :portal-target="portalTarget"

@@ -1,3 +1,4 @@
+import { createQuireSubtreePredicate, visitQuireMatchingDescendants } from "@quirekit/core";
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
 import { resolveWordDefaultTabInterval } from "@quirekit/classic-paragraph-model";
 import { resolveWordParagraphStyleRegistry } from "@quirekit/classic-styles-model";
@@ -31,6 +32,36 @@ export function resolveWordNumberingMarkers(
   return markers;
 }
 
+/** Subtree tests for numbered paragraphs, per raw style registry attribute. */
+const numberedPredicates = new WeakMap<object, (node: ProseMirrorNode) => boolean>();
+
+/** Key of the subtree test used by documents without a style registry attribute. */
+const unstyledDocumentKey = {};
+
+/**
+ * Reads the subtree test for paragraphs that receive a marker.
+ *
+ * Whether a paragraph is numbered depends on its own attributes and the named
+ * styles, so the memoized test is kept per style registry attribute value.
+ *
+ * @param rawStyleRegistry - Document style registry attribute owning the memo.
+ * @param styleRegistry - Registry resolved from that attribute.
+ * @returns Whether a node or any of its descendants is a numbered paragraph.
+ */
+function readNumberedPredicate(
+  rawStyleRegistry: unknown,
+  styleRegistry: ReturnType<typeof resolveWordParagraphStyleRegistry>
+): (node: ProseMirrorNode) => boolean {
+  const key = typeof rawStyleRegistry === "object" && rawStyleRegistry !== null ? rawStyleRegistry : unstyledDocumentKey;
+  let predicate = numberedPredicates.get(key);
+  if (predicate === undefined) {
+    predicate = createQuireSubtreePredicate(node => node.isTextblock
+      && resolveWordEffectiveParagraphNumbering(node, styleRegistry) !== null);
+    numberedPredicates.set(key, predicate);
+  }
+  return predicate;
+}
+
 /** Resolved markers per immutable document. */
 const markersByDocument = new WeakMap<ProseMirrorNode, ReadonlyMap<number, ResolvedWordNumberingMarker>>();
 
@@ -54,7 +85,7 @@ function resolveDocumentMarkers(
 
   // Numbering is a document-order state machine. This traversal is the sole
   // counter authority; renderer backends receive only immutable marker records.
-  document.descendants((node, position) => {
+  visitQuireMatchingDescendants(document, readNumberedPredicate(document.attrs.wordStyleRegistry, styleRegistry), (node, position) => {
     if (!node.isTextblock) return true;
     const effective = resolveWordEffectiveParagraphNumbering(node, styleRegistry);
     if (effective === null) return false;

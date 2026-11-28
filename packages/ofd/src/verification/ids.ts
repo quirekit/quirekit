@@ -25,9 +25,7 @@ const standardUnitIdElementNames = new Set([
   "Annot"
 ]);
 
-const optionalNumericIdElementNames = new Set([
-  "Attachment"
-]);
+const optionalNumericIdElementNames = new Set(["Attachment"]);
 
 /**
  * Validates the document-global numeric ID domain and `MaxUnitID` lower bound.
@@ -43,17 +41,26 @@ export function verifyOFDPackageIds(
 ): void {
   const ids = new Map<string, string>();
   let maximumId = 0;
+
   for (const entry of entries.values()) {
-    visitXmlValue(entry.value, entry.path, undefined, ids, issues, (id) => {
+    visitXmlValue(entry.value, entry.path, undefined, ids, issues, id => {
       maximumId = Math.max(maximumId, Number(id));
     });
   }
-  if (!documentPath) return;
+  if (!documentPath) {
+    return;
+  }
+
   const documentEntry = entries.get(documentPath);
-  if (!documentEntry) return;
+
+  if (!documentEntry) {
+    return;
+  }
+
   const root = requireOFDPackageXmlRoot(documentEntry, "Document", issues);
   const commonData = root && getOFDPackageXmlChild(root, "CommonData");
   const maxUnitId = commonData && getOFDPackageXmlText(commonData.MaxUnitID);
+
   if (!maxUnitId) {
     issues.push({
       code: "max-unit-id-missing",
@@ -105,18 +112,21 @@ function visitXmlValue(
     }
     return;
   }
-  if (!isOFDPackageXmlRecord(value)) return;
-  const requiresNumericId = elementName !== undefined
-    && standardUnitIdElementNames.has(elementName);
-  const acceptsNumericId = elementName !== undefined
-    && optionalNumericIdElementNames.has(elementName);
-  const candidateId = requiresNumericId || acceptsNumericId
-    ? getOFDPackageXmlAttribute(value, "ID")
-    : undefined;
-  const id = candidateId !== undefined
-    && (requiresNumericId || isPositiveInteger(candidateId))
-    ? candidateId
-    : undefined;
+  if (!isOFDPackageXmlRecord(value)) {
+    return;
+  }
+
+  const requiresNumericId =
+    elementName !== undefined && standardUnitIdElementNames.has(elementName);
+  const acceptsNumericId =
+    elementName !== undefined && optionalNumericIdElementNames.has(elementName);
+  const candidateId =
+    requiresNumericId || acceptsNumericId ? getOFDPackageXmlAttribute(value, "ID") : undefined;
+  const id =
+    candidateId !== undefined && (requiresNumericId || isPositiveInteger(candidateId))
+      ? candidateId
+      : undefined;
+
   if (id !== undefined) {
     if (!isPositiveInteger(id)) {
       issues.push({
@@ -138,7 +148,9 @@ function visitXmlValue(
     }
   }
   for (const [childName, child] of Object.entries(value)) {
-    if (childName.startsWith("@_")) continue;
+    if (childName.startsWith("@_")) {
+      continue;
+    }
     visitXmlValue(child, entryPath, childName, ids, issues, onId);
   }
 }

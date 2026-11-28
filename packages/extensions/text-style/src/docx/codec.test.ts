@@ -12,6 +12,17 @@ import { resolveTextStyleCanvasStyle } from "../text-style/canvas-style";
 type QuireMark = NonNullable<QuireJSONContent["marks"]>[number];
 
 describe("textStyle DOCX codec", () => {
+  it("retains a native symbol's source alongside the font used for display", () => {
+    const source = { type: "textStyle", attrs: {
+      fontFamily: "Wingdings",
+      fontFamilyEastAsia: "Wingdings",
+      fontFamilyComplexScript: "Wingdings",
+      runSymbol: { font: "Wingdings", code: "F0E0" }
+    } };
+    const imported = textStyleDocxCodec.import!.convert(createImportContext(source))[0]!;
+    expect(imported.attrs?.fontFamilyLatin).toBe("Wingdings");
+    expect(textStyleDocxCodec.export!.convert(createExportContext(imported))).toEqual([source]);
+  });
   it.each([true, false])("preserves the independent character-grid switch: %s", snapToGrid => {
     const imported = textStyleDocxCodec.import!.convert(createImportContext({ type: "textStyle", attrs: { snapToGrid } }))[0]!;
     expect(imported).toMatchObject({ attrs: { characterGrid: snapToGrid } });

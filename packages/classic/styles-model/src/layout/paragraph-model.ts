@@ -1,6 +1,6 @@
 import { resolveWordDocumentStyleRegistry } from "../model/theme/context";
 import type { Node } from "@quirekit/pm";
-import { projectWordParagraphLayoutFormatting, resolveWordParagraphFormatting, resolveWordDefaultTabInterval } from "@quirekit/classic-paragraph-model";
+import { normalizeWordParagraphCompatibility, projectWordParagraphLayoutFormatting, resolveWordParagraphFormatting, resolveWordDefaultTabInterval } from "@quirekit/classic-paragraph-model";
 import { resolveWordStylesNodeTextStyle } from "../extension";
 import {
   resolveWordParagraphAppearance,
@@ -10,6 +10,7 @@ import type { WordParagraphStyleRegistry, WordTableStyleTextLayer } from "../mod
 import type { WordParagraphStyleContextToken, WordStylesParagraphModelSemantics } from "./types";
 import { containsParagraphTab } from "./tabs";
 import { wordStyleTextSignature } from "./text-signature";
+import { digestWordStyleRegistry } from "./registry-digest";
 import { resolveWordFontSelection } from "./font-selection";
 
 /**
@@ -29,25 +30,37 @@ export function createWordStylesParagraphModelSemantics(): WordStylesParagraphMo
       const registry = readRegistry(doc);
       const wordDocument = registry !== undefined || Object.prototype.hasOwnProperty.call(doc.attrs, "wordSettings");
       const defaultTabInterval = resolveWordDefaultTabInterval(doc.attrs.wordSettings);
+      const compatibility = normalizeWordParagraphCompatibility(doc.attrs.wordParagraphCompatibility);
+      const lineFit = { hangTrailingSpaces: compatibility.wrapTrailSpaces !== true,
+        compressPunctuation: compatibility.characterSpacingControl === "compressPunctuation"
+          || compatibility.characterSpacingControl === "compressPunctuationAndJapaneseKana" };
       return {
-        token: wordDocument ? { registry, defaultTabInterval } satisfies WordParagraphStyleContextToken : undefined,
-        signature: wordDocument ? `word-paragraph-styles:${JSON.stringify(registry)}|default-tab:${defaultTabInterval}` : null
+        token: wordDocument ? { registry, defaultTabInterval, lineFit } satisfies WordParagraphStyleContextToken : undefined,
+        signature: wordDocument ? `word-paragraph-styles:${digestWordStyleRegistry(registry)}|default-tab:${defaultTabInterval}|line-fit:${lineFit.hangTrailingSpaces}:${lineFit.compressPunctuation}` : null
       };
     },
-    resolveParagraph: (node, context, tableLayer) => {
+    resolveParagraph: (node, context, tableLayer, insideTableCell) => {
       const authority = context.token as WordParagraphStyleContextToken | undefined;
       const registry = authority?.registry;
       const layer = tableLayer as WordTableStyleTextLayer | undefined;
       const direct = resolveWordParagraphFormatting(node.attrs.wordParagraph);
-      const formatting = registry === undefined
+      const appearance = registry === undefined ? undefined : resolveWordParagraphAppearance(registry, direct, layer);
+      const resolved = appearance === undefined
         ? layer === undefined ? direct : resolveWordTableCellParagraphAppearance(null, direct, layer).paragraph
-        : resolveWordParagraphAppearance(registry, direct, layer).paragraph;
+        : appearance.paragraph;
+      // Word lays out a framed paragraph inside a table cell in the cell's flow.
+      const { frame: _cellFrame, ...unframed } = resolved;
+      const formatting = insideTableCell === true && resolved.frame !== undefined ? unframed : resolved;
       // PM node identity bounds rescans to changed paragraphs. Plain paragraphs
       // keep undefined tab geometry and remain eligible for retained tail reuse.
       let hasTab = authority === undefined ? false : tabPresence.get(node);
       if (hasTab === undefined) { hasTab = containsParagraphTab(node); tabPresence.set(node, hasTab); }
-      return projectWordParagraphLayoutFormatting(formatting, node.attrs.wordParagraph != null,
-        hasTab ? authority?.defaultTabInterval : undefined);
+      // Word paragraphs use document-owned metrics even without a direct delta.
+      // Generic paragraphs inside a Word section retain their host's line boxes.
+      const wordParagraph = Object.prototype.hasOwnProperty.call(node.attrs, "wordParagraph");
+      return projectWordParagraphLayoutFormatting(formatting, (wordParagraph && authority !== undefined) || node.attrs.wordParagraph != null,
+        hasTab ? authority?.defaultTabInterval : undefined, wordParagraph ? authority?.lineFit : undefined,
+        appearance?.namedStyle.style.id);
     },
     styleTextSignature: (node, context, tableLayer) => {
       const registry = (context.token as WordParagraphStyleContextToken | undefined)?.registry;

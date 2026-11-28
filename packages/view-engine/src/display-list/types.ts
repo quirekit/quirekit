@@ -57,12 +57,16 @@ export interface QuireSurfaceSelectionConfig {
 
 /** Visual configuration for selected object outlines and manipulation handles. */
 export interface QuireSurfaceObjectSelectionConfig {
-  /** Stroke style used for the selected object boundary and rotation stem. */
+  /** Stroke style used for the selected object boundary. */
   readonly outlineStrokeStyle?: string | undefined;
-  /** Fill style used inside resize and rotation handles. */
+  /** Fill style used inside resize handles, endpoints and the rotate button. */
   readonly handleFillStyle?: string | undefined;
-  /** Stroke style used around resize and rotation handles. */
+  /** Stroke style used around resize handles and endpoints. */
   readonly handleStrokeStyle?: string | undefined;
+  /** Neutral stroke style around the rotate button. */
+  readonly buttonStrokeStyle?: string | undefined;
+  /** Stroke style of the arrow inside the rotate button. */
+  readonly buttonIconStrokeStyle?: string | undefined;
 }
 
 /** Visual configuration for transient IME preedit surfaces. */

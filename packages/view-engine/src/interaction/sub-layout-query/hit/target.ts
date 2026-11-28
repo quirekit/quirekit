@@ -3,6 +3,7 @@ import type {
   QuireRect
 } from "@quirekit/renderer";
 import { containsQuireTargetPoint } from "@quirekit/renderer";
+import { toQuireProductPoint } from "@quirekit/layout/writing-mode";
 import type { QuireSubLayoutQueryProducts } from "../../../layout";
 import {
   findQuireSubLayoutSelectionRectForCaretStop,
@@ -30,18 +31,15 @@ export function findBestQuireSubLayoutHitTargetFromProducts(
 
   for (const products of productSets) {
     for (const target of products.hitTargets) {
+      const local = toQuireProductPoint(target, point);
       if (
-        !containsQuireTargetPoint(target.rect, target.hitArea, point) ||
+        !containsQuireTargetPoint(target.rect, target.hitArea, local) ||
         (requiredCaret !== undefined && !isQuireSubLayoutCaretInsideTarget(requiredCaret, target))
       ) {
         continue;
       }
 
-      const caretDistanceY = measureNearestQuireSubLayoutTargetCaretDistanceY(
-        products,
-        target,
-        point
-      );
+      const caretDistanceY = measureNearestQuireSubLayoutTargetCaretDistanceY(products, target, local);
       const area = measureQuireRectArea(target.rect);
 
       if (

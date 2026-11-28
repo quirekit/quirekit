@@ -36,6 +36,7 @@ export function useClassicEditorOutlineScrollFollow(
   let pausedUntil = 0;
   let scroller: Element | undefined;
   let stale = false;
+  let releaseLayoutWait: (() => void) | undefined;
   let editTimer: ReturnType<typeof setTimeout> | undefined;
   watch(visible, (shown) => {
     if (shown && stale) schedule();
@@ -55,6 +56,18 @@ export function useClassicEditorOutlineScrollFollow(
     frame = undefined;
     if (performance.now() < pausedUntil || mountedDom() === undefined) return;
     const view = editor.value.view;
+    // Querying geometry before the deferred first layout would force it early; measure after it.
+    if (view.initialRenderPending === true) {
+      releaseLayoutWait ??= view.onGeometryUpdate?.(() => {
+        releaseLayoutWait?.();
+        releaseLayoutWait = undefined;
+        // The scroll container only overflows once the pages exist.
+        const dom = mountedDom();
+        scroller ??= dom === undefined ? undefined : findScrollContainer(dom);
+        schedule();
+      });
+      return;
+    }
     const readingLine = (scroller?.getBoundingClientRect().top ?? 0) + readingLineOffset;
     // Geometry queries avoid page headers and inter-page gaps that a point hit test would land in.
     const id = findHeadingAtReadingLine(anchors.value, position => view.coordsAtPos(position + 1).top, readingLine);
@@ -93,6 +106,7 @@ export function useClassicEditorOutlineScrollFollow(
     clearTimeout(editTimer);
     document.removeEventListener("scroll", handleScroll, { capture: true });
     if (frame !== undefined) cancelAnimationFrame(frame);
+    releaseLayoutWait?.();
   });
 
   return {

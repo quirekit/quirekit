@@ -1,5 +1,6 @@
 import type { QuireDocumentRange, QuirePathCommand, QuirePathSegment } from "@quirekit/renderer";
 import type { QuireDecorationLine } from "../../decorations";
+import { resolveTextWaveCurves } from "@quirekit/renderer/text-decoration";
 
 /**
  * Creates a wavy text-decoration path command.
@@ -27,20 +28,9 @@ export function createWavyTextDecorationCommand(
   padding = 0
 ): QuirePathCommand {
   const segments: QuirePathSegment[] = [
-    { kind: "move-to", point: { x: fromX, y } }
+    { kind: "move-to", point: { x: fromX, y } },
+    ...resolveTextWaveCurves(fromX, toX, y, amplitude, step).map(curve => ({ kind: "quadratic-curve-to" as const, ...curve }))
   ];
-
-  for (let x = fromX; x < toX; x += step) {
-    const nextX = Math.min(x + step, toX);
-    const controlX = x + (nextX - x) / 2;
-    const controlY = y + (segments.length % 2 === 0 ? -amplitude : amplitude);
-
-    segments.push({
-      kind: "quadratic-curve-to",
-      control: { x: controlX, y: controlY },
-      point: { x: nextX, y }
-    });
-  }
 
   return {
     id: commandId,

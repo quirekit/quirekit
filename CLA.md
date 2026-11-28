@@ -1,8 +1,8 @@
 # QuireKit 贡献者许可协议 / Contributor License Agreement
 
-版本 1.0。本协议改编自 Apache 软件基金会《个人贡献者许可协议》（Individual Contributor
+版本 1.1。本协议改编自 Apache 软件基金会《个人贡献者许可协议》（Individual Contributor
 License Agreement）2.2 版，仅替换了协议主体、签署方式，并删去只适用于非营利基金会的条款，实质授权条款未作改动。
-Version 1.0. Adapted from the Apache Software Foundation Individual Contributor License
+Version 1.1. Adapted from the Apache Software Foundation Individual Contributor License
 Agreement v2.2. Only the parties and the signing method were changed, and a clause specific to a
 nonprofit foundation was removed; the substantive grants are unchanged.
 
@@ -17,10 +17,10 @@ agreement is for your protection as a Contributor as well as the protection of t
 the users of QuireKit. It does not change your rights to use your own Contributions for any other
 purpose.
 
-"Maintainer" means Wang Yishuai (王一帅), the QuireKit copyright holder, and their successors and
-assigns, including any legal entity to which the QuireKit copyright is transferred. QuireKit is
-distributed under open source licenses, including the MIT License and the GNU Affero General Public
-License version 3, and under the QuireKit Commercial License; the license you grant below allows
+"Maintainer" means Wang Yishuai (王一帅) and 上海轻书远行信息科技有限公司, the QuireKit
+copyright holders, and their successors and assigns, including any legal entity to which the
+QuireKit copyright is transferred. QuireKit is distributed under open source licenses, including
+the MIT License, and under the QuireKit Commercial License; the license you grant below allows
 the Maintainer to distribute Your Contributions under each of them.
 
 You accept this Agreement by confirming it through the CLA check on your pull request, or in
@@ -104,7 +104,7 @@ interest in and to Your Contributions.
 感谢你关注 QuireKit。为明确任何个人或实体随贡献授予的知识产权许可，维护者需要每位贡献者同意下列贡献者许可协议（"CLA"）。
 本协议既保护作为贡献者的你，也保护维护者和 QuireKit 的用户；它不改变你将自己的贡献用于任何其他目的的权利。
 
-"维护者"指 QuireKit 著作权人王一帅（Wang Yishuai）及其承继者与受让人，包括受让 QuireKit 著作权的法律主体。
+"维护者"指 QuireKit 著作权人王一帅（Wang Yishuai）与上海轻书远行信息科技有限公司及其承继者与受让人，包括受让 QuireKit 著作权的法律主体。
 QuireKit 以 MIT 许可证等开源许可证以及 QuireKit 商业许可证分发；你在下文授予的许可允许维护者在上述每一种许可下分发你的贡献。
 
 你通过 Pull Request 上的 CLA 检查确认本协议，或以维护者认可的其他书面形式确认，即表示接受本协议。届时会记录你的账号、邮箱与所接受的协议版本。

@@ -28,6 +28,8 @@ export interface ClassicEditorOperationFeedbackDetail {
   readonly title: string;
   /** Optional concise supporting detail. */
   readonly summary?: string | undefined;
+  /** Localized explanation or next step, shown without opening the technical report. */
+  readonly description?: string | undefined;
   /** Optional structured diagnostics. */
   readonly items?: readonly ClassicEditorOperationFeedbackItem[] | undefined;
   /** Optional positive delay before the shell dismisses this feedback. */

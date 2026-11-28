@@ -1,5 +1,5 @@
 import type { QuireRetainedRegionProducts } from "../../../region-products";
-import type { QuireInlinePlacementGap } from "../placement-reference";
+import type { QuireInlinePlacementGap } from "@quirekit/layout/inline";
 import type { QuireHitArea, QuireRect } from "@quirekit/renderer";
 
 /** Page-local coarse and exact geometry for one anchored object target. */

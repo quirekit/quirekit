@@ -47,10 +47,12 @@ export function hasFiniteOFDNumbers(values: readonly number[]): boolean {
  * @returns Whether the box is valid.
  */
 export function isValidOFDBox(box: OFDBox): boolean {
-  return Number.isFinite(box.x)
-    && Number.isFinite(box.y)
-    && isOFDPositiveFinite(box.width)
-    && isOFDPositiveFinite(box.height);
+  return (
+    Number.isFinite(box.x) &&
+    Number.isFinite(box.y) &&
+    isOFDPositiveFinite(box.width) &&
+    isOFDPositiveFinite(box.height)
+  );
 }
 
 /**
@@ -70,7 +72,7 @@ export function isValidOFDMatrix(matrix: OFDMatrix): boolean {
  * @returns Whether the pattern has at least one positive finite component.
  */
 export function isValidOFDDashPattern(pattern: readonly number[]): boolean {
-  return pattern.length > 0
-    && pattern.every(isOFDNonNegativeFinite)
-    && pattern.some((value) => value > 0);
+  return (
+    pattern.length > 0 && pattern.every(isOFDNonNegativeFinite) && pattern.some(value => value > 0)
+  );
 }

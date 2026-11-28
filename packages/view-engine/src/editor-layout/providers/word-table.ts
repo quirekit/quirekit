@@ -81,10 +81,6 @@ function layoutWordGridProvider(
   tableProductCache?: QuireTableProductCache,
   fitToWidth = false
 ): QuireLayoutProviderOutput {
-  const range = context.source.range;
-  if (range === undefined) {
-    throw new RangeError("Word grid provider requires an explicit source range.");
-  }
   const id = context.source.sourceId.replace(/^document-node:/u, "");
   const table = createQuireWordTableProviderInput({
     context,
@@ -98,7 +94,8 @@ function layoutWordGridProvider(
     x: context.constraints.origin.x,
     y: context.constraints.origin.y,
     width: context.constraints.inlineSize,
-    fitToWidth,
+    // Measure child text at the same width the parent cell can actually paint.
+    fitToWidth: fitToWidth || context.constraints.fitInlineSize === true,
     blockHeight: context.constraints.blockHeight,
     layoutBlockContainer: context.services.layoutBlockContainer,
     ...(tableProductCache === undefined ? {} : { tableProductCache })

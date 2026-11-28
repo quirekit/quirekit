@@ -1,6 +1,6 @@
 import type { QuireTextFragment } from "@quirekit/layout/text";
 import { doesQuireTextFragmentBaselineBelongToFlowBand } from "@quirekit/layout/pagination";
-import { readQuireLazyShiftedTextFragments, shiftQuireTextFragment } from "../../../lazy-text-fragments";
+import { readQuireLazyShiftedTextFragments, shiftQuireLazyTextFragment } from "../../../lazy-text-fragments";
 import { clipQuireSubLayoutTextLine } from "../../../sub-layout/text-line-clip";
 import { translateQuireTextFragment } from "../translate";
 import type { QuirePageBodyProjection } from "../types";
@@ -27,7 +27,7 @@ export function readProjectedSourceTextFragments(
           dy === 0 ? source : { ...source, baseline: source.baseline + dy }, options.flowClip
         );
     if (!inBand || (options.rectClip !== undefined && clipQuireSubLayoutTextLine(rect, options.rectClip) === null)) continue;
-    accepted.push(lazy === undefined ? source : shiftQuireTextFragment(source, dy, lazy.rangeDelta));
+    accepted.push(lazy === undefined ? source : shiftQuireLazyTextFragment(lazy, source));
   }
   return accepted;
 }

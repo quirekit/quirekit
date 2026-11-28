@@ -9,6 +9,14 @@ export interface ClassicEditorStagePage {
   readonly bodyRect?: QuireRect | undefined;
 }
 
+/** Horizontal placement of the paper stage inside the workspace. */
+export interface ClassicEditorStagePlacement {
+  /** Stage width in client CSS pixels: the paper plus its two gutters. */
+  readonly width: number;
+  /** Free space before the stage in client CSS pixels. */
+  readonly start: number;
+}
+
 /** Receives a measured reading percentage for a still-active automatic mode. */
 export type ClassicEditorFitZoomListener = (percent: number, mode: Exclude<ClassicEditorZoomMode, "manual">) => void;
 

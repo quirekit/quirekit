@@ -8,7 +8,7 @@ import type { QuireKitChatQuestionAnswer, QuireKitChatQuestionOpenDetails, Quire
 /** 一段内容的接收/终态；不与显示动画进度混用。 */
 export type QuireKitChatPartState = 'streaming' | 'complete' | 'stopped' | 'error';
 /** 工具执行状态的中立展示投影。 */
-export type QuireKitChatToolState = 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
+export type QuireKitChatToolState = 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'interrupted';
 
 /** Part 的身份与局部操作；不包含业务协议。 */
 export interface QuireKitChatPartBase {
@@ -193,6 +193,8 @@ export type QuireKitChatMessagePart = QuireKitChatTextPart | QuireKitChatReasoni
 export interface QuireKitChatMessagePartProps {
   /** 有稳定身份的展示单元。 */
   readonly part: QuireKitChatMessagePart;
+  /** 正文是否单独显示停止或错误提示；所属消息已经显示相同状态时可关闭。 */
+  readonly showTextStatus?: boolean;
   /** 所属消息的身份，独立使用时可省略。 */
   readonly messageId?: string | undefined;
   /** 受控展开状态；省略时组件按 Part 身份持有。 */

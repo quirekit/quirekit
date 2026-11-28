@@ -1,11 +1,15 @@
-import type { QuirePageColumnFragment, QuirePageFragment } from "@quirekit/layout/pagination";
+import {
+  type QuirePageColumnFragment,
+  type QuirePageFragment,
+  hasQuirePageMeasuredSourceFlowBand
+} from "@quirekit/layout/pagination";
 import type { QuireLayoutBox } from "../../../types";
 import {
   doesQuireRectIntersectAny,
   type QuireRect
 } from "@quirekit/renderer";
+import { readQuireTableBreakLead } from "@quirekit/layout/table";
 import { resolveQuirePageRepeatedHeaderHeight } from "../repeated-header/reservation";
-import { hasQuirePageMeasuredSourceFlowBand } from "../source-flow";
 import type { QuirePageBodyProjection } from "../types";
 
 /**
@@ -142,8 +146,8 @@ function createQuireMeasuredSourceFlowProjection(
   return {
     page,
     dx: page.bodyRect.x - sourceX,
-    dy: page.bodyRect.y +
-      resolveQuirePageRepeatedHeaderHeight(boxes, page) -
-      page.sourceFlowY
+    // A continued table may open the page with its outer border's space, as a repeated header opens it with the header.
+    dy: page.bodyRect.y + resolveQuirePageRepeatedHeaderHeight(boxes, page)
+      + readQuireTableBreakLead(page.endInfo.continuationState) - page.sourceFlowY
   };
 }

@@ -5,6 +5,7 @@ import { markdown } from "@quirekit/cm-lang-markdown";
 import { GFM } from "@quirekit/lezer-markdown";
 import { toggleSourceMark } from "./toggle";
 import { pendingMarkCleanup } from "./pending";
+import { deferredMarkInput, deferredMarkWrap } from "./deferred";
 import { querySourceInline } from "./context";
 
 const bold = { node: "StrongEmphasis", marker: "**", markerNode: "EmphasisMark" };
@@ -17,6 +18,31 @@ function selected(doc: string, text: string): EditorState {
 }
 
 describe("semantic inline formatting", () => {
+  it("holds a format on a line where an empty pair would form a divider or code fence, and writes it with the first text", () => {
+    /** @param doc - Source. @param offset - Caret. @returns State with the deferred input rule. */
+    const at = (doc: string, offset: number) => {
+      const state = EditorState.create({ doc, selection: EditorSelection.cursor(offset), extensions: [markdown({ extensions: GFM }), deferredMarkInput] });
+      ensureSyntaxTree(state, doc.length, 1000); return state;
+    };
+    const type = (state: EditorState, text: string) => state.update({ changes: { from: state.selection.main.head, insert: text }, selection: EditorSelection.cursor(state.selection.main.head + text.length), userEvent: "input.type" }).state;
+    for (const [format, marker] of [[bold, "**"], [strike, "~~"]] as const) {
+      const blank = at("前文\n\n", 4);
+      const held = blank.update(toggleSourceMark(format)(blank)!).state;
+      expect(held.doc.toString()).toBe("前文\n\n");
+      const typed = type(held, "重点");
+      expect([typed.doc.toString(), typed.selection.main.head]).toEqual([`前文\n\n${marker}重点${marker}`, 6 + marker.length]);
+      expect(held.update(toggleSourceMark(format)(held)!).state.doc.toString()).toBe("前文\n\n");
+      // Composition only extends the held range; its markers come once it is over, together with text typed right after.
+      const composed = held.update({ changes: { from: 4, insert: "重" }, selection: EditorSelection.cursor(5), userEvent: "input.type.compose" }).state;
+      expect(composed.doc.toString()).toBe("前文\n\n重");
+      expect(type(composed, "点").doc.toString()).toBe(`前文\n\n${marker}重点${marker}`);
+      const wrapped = composed.update(deferredMarkWrap(composed)!).state;
+      expect([wrapped.doc.toString(), wrapped.selection.main.head]).toEqual([`前文\n\n${marker}重${marker}`, 5 + marker.length]);
+    }
+    const prose = at("文字", 2), inline = prose.update(toggleSourceMark(bold)(prose)!).state;
+    expect([inline.doc.toString(), inline.selection.main.head]).toEqual(["文字****", 4]);
+  });
+
   it("stops a style at the end of its text for the text that follows, and removes it from inside", () => {
     const at = (doc: string, offset: number) => {
       const state = EditorState.create({ doc, selection: EditorSelection.cursor(offset), extensions: markdown({ extensions: GFM }) });
@@ -93,9 +119,10 @@ describe("semantic inline formatting", () => {
     expect(state.update(toggleSourceMark(bold)(state)!).state.doc.toString()).toBe("**com**plete text");
   });
   it("keeps empty prose seeds editable, but refuses empty code and table syntax", () => {
+    // An empty document would turn `****` into a divider, so the format waits for the first text.
     const empty = selected("", "");
     const next = empty.update(toggleSourceMark(bold)(empty)!).state;
-    expect(next.doc.toString()).toBe("****"); expect(next.selection.main.head).toBe(2);
+    expect(next.doc.toString()).toBe("");
     const code = selected("```\n\n```", "").update({ selection: { anchor: 4 } }).state;
     expect(toggleSourceMark(bold)(code)).toBeNull();
     const delimiter = selected("# heading", "#");

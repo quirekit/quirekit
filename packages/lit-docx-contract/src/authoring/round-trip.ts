@@ -6,6 +6,7 @@ import type {
 import type { LitAstNode } from "../core/contracts.js";
 import { metadataKey, optionalKey, readRoundTripMetadata, validateMetadata } from "../round-trip/metadata.js";
 import { budgetRoundTripMetadata } from "../round-trip/budget.js";
+import { markerPlacementAttrs, readMarkerPlacement } from "./marker-placement.js";
 
 /**
  * Creates tagged round-trip operations.
@@ -15,6 +16,8 @@ import { budgetRoundTripMetadata } from "../round-trip/budget.js";
 export function createDocxRoundTripApi(): DocxRoundTripApi {
   const api: DocxRoundTripApi = {
     budget: budgetRoundTripMetadata,
+    readMarkerPlacement,
+    markerPlacementAttrs,
     readMetadata: readRoundTripMetadata,
     matchTag: createTagSelector,
     taggedBlock: (options: DocxTaggedContainerOptions) =>

@@ -1,8 +1,4 @@
-import type {
-  OFDXmlAttributeValue,
-  OFDXmlElement,
-  OFDXmlNode
-} from "./types";
+import type { OFDXmlAttributeValue, OFDXmlElement, OFDXmlNode } from "./types";
 
 /**
  * Creates an immutable XML element.
@@ -40,26 +36,31 @@ export function renderOFDXmlDocument(root: OFDXmlElement): string {
 function renderElement(element: OFDXmlElement, depth: number): string {
   const indentation = "  ".repeat(depth);
   const attributes = Object.entries(element.attributes)
-    .filter((entry): entry is [
-      string,
-      Exclude<OFDXmlAttributeValue, undefined>
-    ] => entry[1] !== undefined)
+    .filter(
+      (entry): entry is [string, Exclude<OFDXmlAttributeValue, undefined>] => entry[1] !== undefined
+    )
     .map(([name, value]) => ` ${name}="${escapeAttribute(String(value))}"`)
     .join("");
+
   if (element.children.length === 0) {
     return `${indentation}<${element.name}${attributes}/>`;
   }
-  if (element.children.every((child) => typeof child === "string")) {
-    const text = element.children.map((child) => escapeText(String(child))).join("");
+  if (element.children.every(child => typeof child === "string")) {
+    const text = element.children.map(child => escapeText(String(child))).join("");
     return `${indentation}<${element.name}${attributes}>${text}</${element.name}>`;
   }
+
   const children = element.children
-    .map((child) => typeof child === "string"
-      ? `${"  ".repeat(depth + 1)}${escapeText(child)}`
-      : renderElement(child, depth + 1))
+    .map(child =>
+      typeof child === "string"
+        ? `${"  ".repeat(depth + 1)}${escapeText(child)}`
+        : renderElement(child, depth + 1)
+    )
     .join("\n");
-  return `${indentation}<${element.name}${attributes}>\n${children}\n`
-    + `${indentation}</${element.name}>`;
+  return (
+    `${indentation}<${element.name}${attributes}>\n${children}\n` +
+    `${indentation}</${element.name}>`
+  );
 }
 
 /**
@@ -82,9 +83,7 @@ function escapeText(value: string): string {
  * @returns Escaped attribute text.
  */
 function escapeAttribute(value: string): string {
-  return escapeText(value)
-    .replaceAll("\"", "&quot;")
-    .replaceAll("'", "&apos;");
+  return escapeText(value).replaceAll('"', "&quot;").replaceAll("'", "&apos;");
 }
 
 /**
@@ -97,15 +96,14 @@ function encodeInvalidXmlCharacters(value: string): string {
   let encoded = "";
   for (const character of value) {
     const codePoint = character.codePointAt(0)!;
-    const allowed = codePoint === 0x09
-      || codePoint === 0x0a
-      || codePoint === 0x0d
-      || (codePoint >= 0x20 && codePoint <= 0xd7ff)
-      || (codePoint >= 0xe000 && codePoint <= 0xfffd)
-      || (codePoint >= 0x10000 && codePoint <= 0x10ffff);
-    encoded += allowed
-      ? character
-      : `\\${codePoint.toString(16).padStart(4, "0")}`;
+    const allowed =
+      codePoint === 0x09 ||
+      codePoint === 0x0a ||
+      codePoint === 0x0d ||
+      (codePoint >= 0x20 && codePoint <= 0xd7ff) ||
+      (codePoint >= 0xe000 && codePoint <= 0xfffd) ||
+      (codePoint >= 0x10000 && codePoint <= 0x10ffff);
+    encoded += allowed ? character : `\\${codePoint.toString(16).padStart(4, "0")}`;
   }
   return encoded;
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { QuireListbox, type QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
-import type { QuireKitListboxItem } from "@quirekit/ui";
+import type { QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
+import { EditorHorizontalRuleGallery } from "@quirekit/editor-ui/vue/formatting";
 import type { ClassicEditorToolbarContributionState } from "@classic/types";
 import { horizontalRulePresets, type HorizontalRulePreset } from "@quirekit/extension-horizontal-rule";
 import { resolveBuiltinClassicEditorMessage, type BuiltinClassicEditorMessageKey } from "@classic/localization";
@@ -20,13 +20,7 @@ const presetMessageKeys: Readonly<Record<string, BuiltinClassicEditorMessageKey>
   dashed: "horizontalRuleDashed",
   shaded: "horizontalRuleShaded"
 };
-const galleryItems = computed<readonly QuireKitListboxItem[]>(() => (
-  horizontalRulePresets.map((preset) => ({
-    value: preset.id,
-    label: resolvePresetLabel(preset)
-  }))
-));
-
+const labels = computed(() => Object.fromEntries(horizontalRulePresets.map(preset => [preset.id, resolvePresetLabel(preset)])));
 /**
  * Resolves localized copy for one stable built-in preset.
  *
@@ -64,27 +58,5 @@ async function insertPresetByKey(key: string): Promise<void> {
 }
 </script>
 <template>
-  <QuireListbox
-    :label="galleryLabel"
-    hide-label
-    :items="galleryItems"
-    :disabled="!context.editor.isEditable"
-    class="qk-classic-editor__horizontal-rule-gallery"
-    @select="insertPresetByKey"
-  >
-    <template #item="{ item }">
-      <span class="qk-classic-editor__horizontal-rule-label">{{ item.label }}</span>
-      <span
-        class="qk-classic-editor__horizontal-rule-preview"
-        :data-variant="horizontalRulePresets.find(preset => preset.id === item.value)?.style.variant"
-        :style="{
-          '--qk-horizontal-rule-thickness': `${Math.max(
-            1,
-            (horizontalRulePresets.find(preset => preset.id === item.value)?.style.thicknessPt ?? 1) * 96 / 72
-          )}px`
-        }"
-        aria-hidden="true"
-      />
-    </template>
-  </QuireListbox>
+  <EditorHorizontalRuleGallery class="qk-classic-editor__horizontal-rule-gallery" :label="galleryLabel" :labels="labels" :disabled="!context.editor.isEditable" @select="insertPresetByKey" />
 </template>

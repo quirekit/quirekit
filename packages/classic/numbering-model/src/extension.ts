@@ -11,6 +11,7 @@ import { defaultWordNumberingParagraphTypes } from "./selection";
 import { createBuiltinWordNumberingPresets } from "./presets";
 import { splitWordParagraphNumbering } from "./model/split";
 import { wordNumberingAiCapabilities } from "./ai/facts";
+import { createWordNumberingClipboardPlugin } from "./clipboard/plugin";
 
 /** Options for Word numbering schema, commands, and input behavior. */
 export interface WordNumberingOptions {
@@ -69,6 +70,11 @@ export const WordNumbering = Extension.create<WordNumberingOptions>({
 
   addInputRules() {
     return createWordNumberingInputRules();
+  },
+
+  /** @returns Numbering-owned HTML for copied lists and for lists pasted from other applications. */
+  addProseMirrorPlugins() {
+    return [createWordNumberingClipboardPlugin(this.options.types)];
   },
 
   addKeyboardShortcuts() {

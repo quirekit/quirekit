@@ -111,10 +111,11 @@ export const toolbarShortcuts = [
   ["qk-toolbar__group--horizontal", "flex-row items-center", { layer: "qk-recipes" }],
   ["qk-toolbar__group--vertical", "flex-col items-stretch", { layer: "qk-recipes" }],
   ["qk-toolbar__field", ["inline-flex shrink-0 items-center [&>*]:w-full [&>*]:min-w-0", { height: variable.geometry.itemHeight }], { layer: "qk-recipes" }],
+  // Hover and press backgrounds need a hovering pointer; touch keeps only the on and open states.
   [
     "qk-toolbar__item",
     [
-      "inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap border-solid border-transparent bg-transparent font-inherit text-inherit transition-colors hover:bg-[var(--qk-toolbar-hover-background)] active:bg-[var(--qk-toolbar-active-background)] focus-visible:bg-[var(--qk-toolbar-hover-background)] data-[state=on]:bg-[var(--qk-toolbar-selected-background)] data-[state=open]:bg-[var(--qk-toolbar-selected-background)] aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:text-[var(--qk-toolbar-disabled-foreground)] aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent data-[kind=selector]:border-qk-border-default data-[kind=selector]:data-[state=open]:border-qk-border-strong data-[kind=selector]:aria-disabled:border-qk-border-disabled data-[kind=selector]:aria-disabled:bg-qk-surface-disabled data-[kind=selector]:justify-between data-[kind=selector]:bg-qk-surface-page data-[kind=selector]:hover:bg-qk-surface-hover data-[kind=selector]:data-[state=open]:bg-qk-surface-page [&[data-kind=selector]>.qk-toolbar\\_\\_label]:flex-1 [&[data-kind=selector]>.qk-toolbar\\_\\_label]:min-w-0 [&[data-kind=selector]>.qk-toolbar\\_\\_label]:text-start disabled:cursor-not-allowed disabled:bg-transparent disabled:text-[var(--qk-toolbar-disabled-foreground)] motion-reduce:transition-none",
+      "inline-flex shrink-0 cursor-pointer select-none items-center justify-center whitespace-nowrap [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [touch-action:manipulation] border-solid border-transparent bg-transparent font-inherit text-inherit transition-colors [@media(hover:hover)]:hover:bg-[var(--qk-toolbar-hover-background)] [@media(hover:hover)]:active:bg-[var(--qk-toolbar-active-background)] focus-visible:bg-[var(--qk-toolbar-hover-background)] data-[state=on]:bg-[var(--qk-toolbar-selected-background)] data-[state=open]:bg-[var(--qk-toolbar-selected-background)] aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:text-[var(--qk-toolbar-disabled-foreground)] aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent data-[kind=selector]:border-qk-border-default data-[kind=selector]:data-[state=open]:border-qk-border-strong data-[kind=selector]:aria-disabled:border-qk-border-disabled data-[kind=selector]:aria-disabled:bg-qk-surface-disabled data-[kind=selector]:justify-between data-[kind=selector]:bg-qk-surface-page data-[kind=selector]:hover:bg-qk-surface-hover data-[kind=selector]:data-[state=open]:bg-qk-surface-page [&[data-kind=selector]>.qk-toolbar\\_\\_label]:flex-1 [&[data-kind=selector]>.qk-toolbar\\_\\_label]:min-w-0 [&[data-kind=selector]>.qk-toolbar\\_\\_label]:text-start disabled:cursor-not-allowed disabled:bg-transparent disabled:text-[var(--qk-toolbar-disabled-foreground)] motion-reduce:transition-none",
       {
         "box-sizing": "border-box",
         height: variable.geometry.itemHeight,
@@ -156,7 +157,7 @@ export const toolbarShortcuts = [
   [
     "qk-toolbar__split",
     [
-      "inline-flex shrink-0 items-center gap-0 overflow-hidden bg-transparent transition-colors hover:bg-[var(--qk-toolbar-hover-background)] data-[state=open]:bg-[var(--qk-toolbar-hover-background)] motion-reduce:transition-none",
+      "inline-flex shrink-0 items-center gap-0 overflow-hidden bg-transparent transition-colors [@media(hover:hover)]:hover:bg-[var(--qk-toolbar-hover-background)] data-[state=open]:bg-[var(--qk-toolbar-hover-background)] motion-reduce:transition-none",
       {
         "border-radius": variable.geometry.itemRadius,
         "transition-duration": variable.feedbackDuration,
@@ -169,7 +170,7 @@ export const toolbarShortcuts = [
   [
     "qk-toolbar__split-target",
     [
-      "min-w-0 !rounded-e-none hover:bg-[var(--qk-toolbar-active-background)]",
+      "min-w-0 !rounded-e-none [@media(hover:hover)]:hover:bg-[var(--qk-toolbar-active-background)]",
       {
         width: "auto",
         "min-width": variable.geometry.itemHeight,
@@ -185,7 +186,7 @@ export const toolbarShortcuts = [
   [
     "qk-toolbar__split-disclosure",
     [
-      "!rounded-s-none [&&]:p-0 hover:bg-[var(--qk-toolbar-active-background)] data-[state=open]:bg-[var(--qk-toolbar-active-background)]",
+      "!rounded-s-none [&&]:p-0 [@media(hover:hover)]:hover:bg-[var(--qk-toolbar-active-background)] data-[state=open]:bg-[var(--qk-toolbar-active-background)]",
       {
         width: variable.geometry.splitDisclosureWidth,
         "min-width": variable.geometry.splitDisclosureWidth,

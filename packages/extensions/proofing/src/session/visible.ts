@@ -14,6 +14,8 @@ import type { ProofingRange } from "../types";
 export function resolveDefaultProofingVisibleRange(editor: QuireEditor): ProofingRange | null {
   try {
     const view = editor.view;
+    // Before the deferred first layout nothing is on screen; querying would force that layout early.
+    if (view.initialRenderPending === true) return null;
     const element = view.dom as HTMLElement;
     const rect = element.getBoundingClientRect();
     const height = element.ownerDocument.defaultView?.innerHeight ?? 0;

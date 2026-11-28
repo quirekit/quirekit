@@ -87,7 +87,7 @@ function download(): void {
   if (item?.status !== "ready" || !item.url) return;
   const link = props.themeRoot.ownerDocument.createElement("a");
   link.href = item.url;
-  link.download = item.label;
+  link.download = item.downloadName ?? item.label;
   link.click();
 }
 

@@ -14,7 +14,7 @@ import {
   type QuireSubLayoutProjection
 } from "../../../../sub-layout";
 import { projectQuireLayoutBoxToFlowClip } from "../../flow-clip-projector";
-import { createQuireProjectionSourceFlowClip } from "../../source-flow";
+import { createQuireProjectionSourceFlowClip } from "@quirekit/layout/pagination";
 import type { QuirePageBodyProjection } from "../../types";
 import { translateQuireRect } from "../../translate";
 import { projectQuireSubLayoutProjectionVisualInstance } from "../../sub-layout-visual-instance";

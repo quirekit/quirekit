@@ -8,7 +8,7 @@ import type {
 import type { QuireTableBorder } from "./types";
 import { resolveQuireTableBorderSegments } from "./border";
 import { mergeAdjacentQuireTableBorderPaints } from "./border/paint/merge";
-import { resolveHorizontalBandOffset } from "./border/paint/band";
+import { createHorizontalBandOffsetResolver } from "./border/paint/band";
 import { createPhysicalBorderPaint } from "./border/paint/physical";
 import { expandQuireTableBorderPaintStrokes } from "./border/paint/strokes";
 import {
@@ -17,9 +17,6 @@ import {
   resolveQuireTableBorderLineDash,
   resolveQuireTableBorderWidth
 } from "./border/style";
-
-const defaultTableFillStyle = "#ffffff";
-
 
 /** Line cap used by diagonal borders after endpoint insetting. */
 const tableDiagonalBorderLineCap = "butt";
@@ -38,20 +35,23 @@ type QuireTableDiagonalBorderSide = "tl2br" | "tr2bl";
 export function buildQuireTablePaintModel(
   snapshot: QuireTableGeometrySnapshot
 ): QuireTablePaintModel {
+  const bandOffset = createHorizontalBandOffsetResolver(snapshot);
   return {
     backgrounds: [
-      createTableBackground(snapshot),
+      ...createTableBackground(snapshot),
       ...createCellBackgrounds(snapshot)
     ],
+    // Word does not clip cell text sideways (a hanging marker may sit on the cell border); only the content band
+    // clips vertically, so the clip spans the table's width.
     contentClips: snapshot.cells.map((cell) => ({
       id: `${cell.id}:clip`,
       semanticCellId: cell.semanticCellId,
-      rect: cell.contentRect
+      rect: { ...cell.contentRect, x: Math.min(snapshot.rect.x, cell.rect.x), width: Math.max(snapshot.rect.x + snapshot.rect.width, cell.rect.x + cell.rect.width) - Math.min(snapshot.rect.x, cell.rect.x) }
     })),
     borders: [
       ...mergeAdjacentQuireTableBorderPaints(
         resolveQuireTableBorderSegments({ snapshot }).flatMap((segment) =>
-          createPhysicalBorderPaint(segment, resolveHorizontalBandOffset(snapshot, segment), (snapshot.cellSpacing ?? 0) <= 0)
+          createPhysicalBorderPaint(segment, bandOffset(segment), (snapshot.cellSpacing ?? 0) <= 0)
         )
       ),
       ...createDiagonalBorderPaints(snapshot)
@@ -60,20 +60,23 @@ export function buildQuireTablePaintModel(
 }
 
 /**
- * Creates the table-level background paint descriptor.
+ * Creates the table-level background paint descriptor. A table without its own color is transparent, as in Word,
+ * so the page color and behind-text drawings show through.
  *
  * @param snapshot - Table layout snapshot to inspect.
- * @returns Table background paint descriptor.
+ * @returns The table background, or nothing when the table has no color.
  */
 function createTableBackground(
   snapshot: QuireTableGeometrySnapshot
-): QuireTableBackgroundPaint {
-  return {
+): readonly QuireTableBackgroundPaint[] {
+  const fillStyle = snapshot.style.backgroundColor;
+  if (!fillStyle) return [];
+  return [{
     id: `${snapshot.geometryId}:background`,
     range: snapshot.tableRange,
     rect: snapshot.rect,
-    fillStyle: snapshot.style.backgroundColor ?? defaultTableFillStyle
-  };
+    fillStyle
+  }];
 }
 
 /**
@@ -218,7 +221,8 @@ function insetDiagonalBorderPaint(
  * @returns Paint color, or null when the cell has no concrete fill.
  */
 function resolveCellBackgroundFill(cell: QuireTableCellGeometry): string | null {
-  return resolveColorFill(cell.shading?.fill) ??
+  return resolveColorFill(cell.shading?.paintFill) ??
+    resolveColorFill(cell.shading?.fill) ??
     resolveColorFill(cell.backgroundColor ?? null);
 }
 

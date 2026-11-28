@@ -1,10 +1,25 @@
 import { readMindMapDetails, type MindMapTopicDetails } from "@quirekit/mind-map";
-export const simpleDetailsKeys = ["hyperlink", "note", "icon", "image", "imageSize", "imageTitle"] as const;
+// Kinds, properties and references travel under adapter keys; `tag` only displays them and is never read back.
+export const simpleDetailsKeys = ["hyperlink", "note", "icon", "image", "imageSize", "imageTitle", "_quirekitKind", "_quirekitProps", "_quirekitRef", "tag"] as const;
 
-/** @param details - Admitted canonical content. @returns Literal pinned fields consumed by native measurement. */
-export function toSimpleDetails(details: MindMapTopicDetails | undefined): Record<string, unknown> {
+/** Longest referenced-topic text shown in a reference tag. */
+const REFERENCE_TAG_LENGTH = 24;
+/** One neutral tag colour; the renderer draws tag text in white and otherwise colours each tag by its text. */
+const TAG_STYLE = Object.freeze({ fill: "#64748b" });
+
+/**
+ * @param details - Admitted canonical content.
+ * @param topicText - Reads the text of a topic in the same map, for reference tags; undefined when it no longer exists.
+ * @returns Literal pinned fields consumed by native measurement.
+ */
+export function toSimpleDetails(details: MindMapTopicDetails | undefined, topicText: (id: string) => string | undefined = () => undefined): Record<string, unknown> {
   if (!details) return {};
-  return { ...(details.link !== undefined ? { hyperlink: details.link } : {}), ...(details.note !== undefined ? { note: details.note } : {}),
+  const target = details.ref === undefined ? undefined : topicText(details.ref);
+  const reference = details.ref === undefined ? undefined
+    : target === undefined ? "↗ 引用已失效" : `↗ ${target.length > REFERENCE_TAG_LENGTH ? `${target.slice(0, REFERENCE_TAG_LENGTH)}…` : target}`;
+  const tags = [details.kind, reference].filter((tag): tag is string => tag !== undefined).map(text => ({ text, style: { ...TAG_STYLE } }));
+  return { ...(details.kind !== undefined ? { _quirekitKind: details.kind } : {}), ...(details.props !== undefined ? { _quirekitProps: { ...details.props } } : {}),
+    ...(details.ref !== undefined ? { _quirekitRef: details.ref } : {}), ...(tags.length ? { tag: tags } : {}), ...(details.link !== undefined ? { hyperlink: details.link } : {}), ...(details.note !== undefined ? { note: details.note } : {}),
     ...(details.marker ? { icon: [details.marker.replace("-", "_")] } : {}),
     ...(details.image ? { image: details.image.dataUrl, imageSize: { width: details.image.width, height: details.image.height, custom: true }, imageTitle: details.image.alt } : {}) };
 }
@@ -14,6 +29,9 @@ export function fromSimpleDetails(data: Record<string, unknown>): MindMapTopicDe
   const value: Record<string, unknown> = {};
   if (data.hyperlink !== undefined) value.link = data.hyperlink;
   if (data.note !== undefined) value.note = data.note;
+  if (data._quirekitKind !== undefined) value.kind = data._quirekitKind;
+  if (data._quirekitProps !== undefined) value.props = data._quirekitProps;
+  if (data._quirekitRef !== undefined) value.ref = data._quirekitRef;
   if (data.icon !== undefined) {
     if (!Array.isArray(data.icon) || data.icon.length !== 1 || !["priority_1", "priority_2", "priority_3"].includes(data.icon[0])) throw new TypeError("Unsupported mind map marker");
     value.marker = (data.icon[0] as string).replace("_", "-");

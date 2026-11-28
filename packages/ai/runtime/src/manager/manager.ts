@@ -2,7 +2,9 @@ import { createQuireAiTransformTool } from "./transform/tool";
 import type { QuireAiTransformRun } from "./transform/types";
 import { createQuireAiEditOperation } from "./edit/schema";
 import type { QuireEditor } from "@quirekit/core";
-import { createQuireDocumentSdk } from "../document-sdk";
+import { createQuireDocumentSdk, type QuireDocumentCaptureOptions, type QuireDocumentInvocation, type QuireDocumentInvocationOptions } from "../document-sdk";
+import { createSelectionReferenceSource } from "../selection/reference";
+import { readStructuredSelectionExcerpt } from "../selection/structured";
 import { createQuireAiBlockIdentity } from "./identity";
 import { describeQuireAiRequest } from "./context";
 import { createQuireAiEditTool } from "./edit/tool";
@@ -16,7 +18,7 @@ import { describeQuireAiChanges } from "./view/changes";
 import { describeQuireAiBlockReferences } from "./view/references";
 import { createQuireAiCommandActions } from "./edit/command-actions";
 import { compileQuireAiRegistry } from "./registry";
-import type { QuireAiManager, QuireAiRegistry } from "./types";
+import type { CapturedRequestContext, QuireAiManager, QuireAiRegistry } from "./types";
 
 const managers = new WeakMap<QuireEditor, QuireAiManager>();
 
@@ -71,24 +73,45 @@ export function getQuireAi(editor: QuireEditor): QuireAiManager {
         }
       });
       // Context is captured with the request so it matches the selection the user acted on.
-      const contexts = new Map<string, string>();
+      const contexts = new Map<string, CapturedRequestContext>();
       return Object.freeze({
         ...sdk,
-        captureRequest() {
+        selectionReference: createSelectionReferenceSource(() => editor.state.pm.selection, () => editor.state.doc,
+          (_from, to) => readStructuredSelectionExcerpt(editor.state.pm.selection.$from, to), listener => {
+            editor.on("transaction", listener);
+            return () => editor.off("transaction", listener);
+          }),
+        captureRequest(capture?: QuireDocumentCaptureOptions) {
           const request = sdk.captureRequest();
-          contexts.set(request.id, describeQuireAiRequest(editor, manager.registry, identity));
+          try {
+            contexts.set(request.id, { description: describeQuireAiRequest(editor, manager.registry, identity, capture),
+              lifetime: new AbortController(), signals: new WeakMap() });
+          } catch (error) { sdk.releaseRequest(request.id); throw error; }
           return request;
         },
+        /** @param invocation - Partial tool input. @param controls - Optional cancellation supplied by the caller. */
+        observeInput(invocation: QuireDocumentInvocation, controls?: QuireDocumentInvocationOptions): void {
+          const context = invocation.requestId === undefined ? undefined : contexts.get(invocation.requestId);
+          if (context === undefined) return sdk.observeInput(invocation, controls);
+          // A released request must also cancel paced deltas, including those sent without a caller signal.
+          const caller = controls?.signal;
+          let signal = context.lifetime.signal;
+          if (caller) {
+            signal = context.signals.get(caller) ?? AbortSignal.any([caller, signal]);
+            context.signals.set(caller, signal);
+          }
+          sdk.observeInput(invocation, { signal });
+        },
         releaseRequest(requestId: string) {
+          contexts.get(requestId)?.lifetime.abort();
           contexts.delete(requestId);
-          channel.clearAll();
           sdk.releaseRequest(requestId);
         },
-        describeRequest: (requestId: string) => contexts.get(requestId),
+        describeRequest: (requestId: string) => contexts.get(requestId)?.description,
         destroy() {
+          for (const context of contexts.values()) context.lifetime.abort();
           contexts.clear();
           unsubscribe();
-          channel.clearAll();
           sdk.destroy();
         }
       });

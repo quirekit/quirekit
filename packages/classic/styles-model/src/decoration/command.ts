@@ -2,7 +2,7 @@ import type { CommandSpec } from "@quirekit/core";
 import { closeHistory, Transaction } from "@quirekit/pm";
 import {
   applyWordParagraphDecoration, collectSelectedWordParagraphs,
-  isWordParagraphDecorationOperation, resolveWordParagraphFormatting,
+  isWordParagraphDecorationOperation, normalizeWordParagraphFormatting, resolveWordParagraphFormatting,
   type WordParagraphDecorationOperation
 } from "@quirekit/classic-paragraph-model";
 import { resolveWordParagraphAppearance, resolveWordParagraphStyleRegistry } from "../model";
@@ -49,12 +49,12 @@ export function createSetWordParagraphDecorationCommand(nodeNames: readonly stri
       return { ...target, direct, next };
     }).filter(target => JSON.stringify(target.direct) !== JSON.stringify(target.next));
     for (const target of updates) candidate.setNodeMarkup(target.position, undefined,
-      { ...target.node.attrs, wordParagraph: target.next });
+      { ...target.node.attrs, wordParagraph: normalizeWordParagraphFormatting(target.next) });
     if (!context.state.filterTransaction(candidate)) return false;
     if (context.dispatch && updates.length > 0) {
       if (options?.continueHistory !== true) closeHistory(context.tr);
       for (const target of updates) context.tr.setNodeMarkup(target.position, undefined,
-        { ...target.node.attrs, wordParagraph: target.next });
+        { ...target.node.attrs, wordParagraph: normalizeWordParagraphFormatting(target.next) });
       context.dispatch(context.tr);
     }
     return true;

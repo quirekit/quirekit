@@ -27,6 +27,8 @@ export interface MessageListScrollOptions {
 export interface MessageListScrollController extends QuireKitChatMessageListHandle {
   /** Whether new geometry should keep the viewport at its end. */
   readonly following: Ref<boolean>;
+  /** Whether the latest content is below the viewport, beyond the follow threshold. */
+  readonly latestBelow: Ref<boolean>;
   /** Item elements updated by Vue template refs. */
   readonly nodes: Map<string, HTMLElement>;
   /** Native viewport scroll handler. */

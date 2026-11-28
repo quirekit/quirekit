@@ -38,8 +38,10 @@ export function isOwnedOFDDrawParam(
   snapshot: OFDDocumentSnapshot,
   drawParam: OFDDrawParam
 ): boolean {
-  return drawParam.documentIdentity === snapshot.documentIdentity
-    && snapshot.drawParams.includes(drawParam);
+  return (
+    drawParam.documentIdentity === snapshot.documentIdentity &&
+    snapshot.drawParams.includes(drawParam)
+  );
 }
 
 /**
@@ -53,8 +55,10 @@ export function isOwnedOFDColorSpace(
   snapshot: OFDDocumentSnapshot,
   colorSpace: OFDColorSpace
 ): boolean {
-  return colorSpace.documentIdentity === snapshot.documentIdentity
-    && snapshot.colorSpaces.includes(colorSpace);
+  return (
+    colorSpace.documentIdentity === snapshot.documentIdentity &&
+    snapshot.colorSpaces.includes(colorSpace)
+  );
 }
 
 /**
@@ -69,19 +73,26 @@ function validateColorSpace(
 ): void {
   const componentCount = componentCounts[options.type];
   const bits = options.bitsPerComponent ?? 8;
+
   if (!componentCount) {
     issues.push({ code: "resource-invalid", message: "OFD color space has an invalid type." });
     return;
   }
   if (![1, 2, 4, 8, 16].includes(bits)) {
-    issues.push({ code: "invalid-number", message: "OFD color space has invalid BitsPerComponent." });
+    issues.push({
+      code: "invalid-number",
+      message: "OFD color space has invalid BitsPerComponent."
+    });
     return;
   }
+
   const maximum = 2 ** bits - 1;
+
   for (const color of options.palette ?? []) {
-    if (color.length !== componentCount || color.some((value) =>
-      !Number.isInteger(value) || value < 0 || value > maximum
-    )) {
+    if (
+      color.length !== componentCount ||
+      color.some(value => !Number.isInteger(value) || value < 0 || value > maximum)
+    ) {
       issues.push({
         code: "invalid-color",
         message: "OFD color-space palette has an invalid channel value."
@@ -103,15 +114,27 @@ function validateDrawParam(
   issues: OFDValidationIssue[]
 ): void {
   const options = drawParam.options;
+
   if (options.relative && !isOwnedOFDDrawParam(snapshot, options.relative)) {
-    issues.push({ code: "foreign-resource", message: "OFD DrawParam references a foreign base parameter." });
+    issues.push({
+      code: "foreign-resource",
+      message: "OFD DrawParam references a foreign base parameter."
+    });
   }
-  if ((options.lineWidth !== undefined && (!Number.isFinite(options.lineWidth) || options.lineWidth < 0))
-    || (options.dashOffset !== undefined && !Number.isFinite(options.dashOffset))
-    || (options.miterLimit !== undefined && (!Number.isFinite(options.miterLimit) || options.miterLimit <= 0))
-    || (options.dashPattern !== undefined && !isValidDashPattern(options.dashPattern))) {
-    issues.push({ code: "invalid-number", message: "OFD DrawParam has invalid stroke measurements." });
+  if (
+    (options.lineWidth !== undefined &&
+      (!Number.isFinite(options.lineWidth) || options.lineWidth < 0)) ||
+    (options.dashOffset !== undefined && !Number.isFinite(options.dashOffset)) ||
+    (options.miterLimit !== undefined &&
+      (!Number.isFinite(options.miterLimit) || options.miterLimit <= 0)) ||
+    (options.dashPattern !== undefined && !isValidDashPattern(options.dashPattern))
+  ) {
+    issues.push({
+      code: "invalid-number",
+      message: "OFD DrawParam has invalid stroke measurements."
+    });
   }
+
   validateDrawParamColor(snapshot, options.fillColor, issues);
   validateDrawParamColor(snapshot, options.strokeColor, issues);
 }
@@ -128,25 +151,47 @@ function validateDrawParamColor(
   color: OFDDrawParamColor | undefined,
   issues: OFDValidationIssue[]
 ): void {
-  if (!color) return;
-  if (color.alpha !== undefined && (!Number.isInteger(color.alpha) || color.alpha < 0 || color.alpha > 255)) {
+  if (!color) {
+    return;
+  }
+  if (
+    color.alpha !== undefined &&
+    (!Number.isInteger(color.alpha) || color.alpha < 0 || color.alpha > 255)
+  ) {
     issues.push({ code: "invalid-color", message: "OFD DrawParam color has invalid alpha." });
   }
   if (color.colorSpace && !isOwnedOFDColorSpace(snapshot, color.colorSpace)) {
-    issues.push({ code: "foreign-resource", message: "OFD DrawParam color references a foreign color space." });
+    issues.push({
+      code: "foreign-resource",
+      message: "OFD DrawParam color references a foreign color space."
+    });
     return;
   }
+
   const colorSpace = color.colorSpace?.options;
   const componentCount = componentCounts[colorSpace?.type ?? "DeviceRGB"];
   const maximum = 2 ** (colorSpace?.bitsPerComponent ?? 8) - 1;
-  if (color.value !== undefined && (color.index !== undefined || color.value.length !== componentCount
-    || color.value.some((value) => !Number.isInteger(value) || value < 0 || value > maximum))) {
+
+  if (
+    color.value !== undefined &&
+    (color.index !== undefined ||
+      color.value.length !== componentCount ||
+      color.value.some(value => !Number.isInteger(value) || value < 0 || value > maximum))
+  ) {
     issues.push({ code: "invalid-color", message: "OFD DrawParam color has invalid channels." });
   }
   if (color.index !== undefined) {
     const palette = colorSpace?.palette;
-    if (!Number.isInteger(color.index) || color.index < 0 || !palette || color.index >= palette.length) {
-      issues.push({ code: "invalid-color", message: "OFD DrawParam color has invalid palette index." });
+    if (
+      !Number.isInteger(color.index) ||
+      color.index < 0 ||
+      !palette ||
+      color.index >= palette.length
+    ) {
+      issues.push({
+        code: "invalid-color",
+        message: "OFD DrawParam color has invalid palette index."
+      });
     }
   }
 }
@@ -157,20 +202,29 @@ function validateDrawParamColor(
  * @param snapshot - Frozen standalone document snapshot.
  * @param issues - Mutable validation issue sink.
  */
-function validateDrawParamCycles(snapshot: OFDDocumentSnapshot, issues: OFDValidationIssue[]): void {
+function validateDrawParamCycles(
+  snapshot: OFDDocumentSnapshot,
+  issues: OFDValidationIssue[]
+): void {
   const complete = new Set<OFDDrawParam>();
   for (const drawParam of snapshot.drawParams) {
     const chain = new Set<OFDDrawParam>();
     let current: OFDDrawParam | undefined = drawParam;
+
     while (current && !complete.has(current)) {
       if (chain.has(current)) {
-        issues.push({ code: "resource-invalid", message: "OFD DrawParam inheritance cannot cycle." });
+        issues.push({
+          code: "resource-invalid",
+          message: "OFD DrawParam inheritance cannot cycle."
+        });
         break;
       }
       chain.add(current);
       current = current.options.relative;
     }
-    for (const visited of chain) complete.add(visited);
+    for (const visited of chain) {
+      complete.add(visited);
+    }
   }
 }
 
@@ -181,6 +235,9 @@ function validateDrawParamCycles(snapshot: OFDDocumentSnapshot, issues: OFDValid
  * @returns Whether all values are non-negative and at least one is positive.
  */
 function isValidDashPattern(pattern: readonly number[]): boolean {
-  return pattern.length > 0 && pattern.every((value) => Number.isFinite(value) && value >= 0)
-    && pattern.some((value) => value > 0);
+  return (
+    pattern.length > 0 &&
+    pattern.every(value => Number.isFinite(value) && value >= 0) &&
+    pattern.some(value => value > 0)
+  );
 }

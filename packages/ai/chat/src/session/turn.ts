@@ -1,38 +1,42 @@
 import { appendAiChatTextMessagePart, finalizeAiChatMessageParts, upsertAiChatTraceMessagePart } from "../message-parts/model";
-import { resolveAiChatSelectedModel } from "../model-selection";
-import type { AiChatWorkspaceOptions } from "../types";
-import { createChatId, publish, updateChatMessage } from "./state";
-import type { ChatState } from "./types";
+import type { AiChatSnapshot, AiChatWorkspaceOptions } from "../types";
+import { captureDraftTarget, queueRows, readDraftTurn } from "./queue";
+import { publish, updateChatMessage } from "./state";
+import type { ChatState, QueuedChatTurn } from "./types";
 
-/** Capture the exact target before the first asynchronous model operation.
+/** Execute a fresh draft or transfer a captured follow-up to the responder.
  * @param state - Retained conversation state.
  * @param options - Public document and persistent harness ports.
+ * @param queued - Accepted follow-up with its original document target.
+ * @param preferences - Idle selections to restore after the queue drains or pauses.
  * @returns Turn settlement, with failures retained as presentation state.
  */
-export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions): Promise<void> {
-  if (state.destroyed || state.snapshot.pending || !state.snapshot.draft.trim()) return Promise.resolve();
-  const prompt = state.snapshot.draft;
-  const id = createChatId("turn");
+export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions, queued?: QueuedChatTurn,
+  preferences: Pick<AiChatSnapshot, "selectedModelId" | "authorizationMode"> = {
+    selectedModelId: state.snapshot.selectedModelId, authorizationMode: state.snapshot.authorizationMode
+  }): Promise<void> {
+  const input = queued ?? readDraftTurn(state);
+  const { id, prompt, authorizationMode, model, selectionQuote } = input;
   const messageId = `${id}-assistant`;
   const controller = new AbortController();
-  const active = { controller, messageId, settled: undefined as Promise<void> | undefined };
+  // A synchronous subscriber can reset on the very first publication. Give that reset a settlement to await.
+  let settleWith!: (execution: Promise<void>) => void;
+  const settled = new Promise<void>(resolve => { settleWith = resolve; });
+  const active = { controller, messageId, settled };
   state.active = active;
+  let requestId = queued?.requestId;
+  let captureError: unknown;
+  if (queued) state.queue.delete(queued.id);
+  else {
+    try { requestId = captureDraftTarget(input, options); } catch (error) { captureError = error; }
+  }
   publish(state, {
-    draft: "", pending: true, errorCode: undefined,
+    ...(queued ? { queued: queueRows(state) } : { draft: "" }), pending: true, errorCode: undefined,
+    selectedModelId: model.id, authorizationMode,
     messages: [...state.snapshot.messages,
-      { id: `${id}-user`, role: "user", content: prompt, createdAt: new Date().toISOString(), status: "complete" },
+      { id: `${id}-user`, role: "user", content: prompt, selectionQuote, createdAt: new Date().toISOString(), status: "complete" },
       { id: messageId, role: "assistant", content: "", parts: [], createdAt: new Date().toISOString(), pending: true, status: "pending" }]
   });
-  const authorizationMode = state.snapshot.authorizationMode;
-  const model = resolveAiChatSelectedModel(state.snapshot.models, state.snapshot.selectedModelId);
-  let requestId: string | undefined;
-  try { requestId = options.document.captureRequest().id; }
-  catch (error) {
-    fail(error);
-    state.active = undefined;
-    publish(state, { pending: false });
-    return Promise.resolve();
-  }
   let sequence = 0;
   /** @returns Current assistant message. */
   const current = () => state.snapshot.messages.find(message => message.id === messageId)!;
@@ -50,10 +54,17 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
       parts: finalizeAiChatMessageParts(message?.parts ?? [], "", kind => `${messageId}:final:${kind}`)
     });
   }
-  active.settled = (async () => {
+  settleWith(execute());
+  return settled;
+
+  /** Keep document events attached to this message through its final review, then transfer ownership. */
+  async function execute(): Promise<void> {
+    let completed = false;
     try {
+      controller.signal.throwIfAborted();
+      if (requestId === undefined) throw captureError;
       const result = await options.responder.respond({
-        id, prompt, model, authorizationMode, document: options.document, requestId: requestId!, signal: controller.signal,
+        id, prompt, model, authorizationMode, document: options.document, requestId, signal: controller.signal,
         onContentDelta(content) {
           if (!live() || !content) return;
           updateChatMessage(state, messageId, { content: current().content + content, status: "streaming",
@@ -72,17 +83,26 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
       controller.signal.throwIfAborted();
       updateChatMessage(state, messageId, { content: result.content, pending: false, status: "complete",
         parts: finalizeAiChatMessageParts(current().parts ?? [], result.content, nextPart) });
+      completed = true;
     } catch (error) { fail(error); }
     finally {
       // Stopped and failed turns are reviewed too: what they already wrote stays pending, not lost.
-      if (!state.destroyed) {
-        try { options.document.reviewRequest(requestId!); } catch { /* Review is optional; the turn still settles. */ }
+      if (requestId !== undefined) {
+        if (!state.destroyed) {
+          try { options.document.reviewRequest(requestId); } catch { /* Review is optional; the turn still settles. */ }
+        }
+        try { options.document.releaseRequest(requestId); }
+        catch (error) { completed = false; fail(error); }
       }
-      options.document.releaseRequest(requestId!);
-      if (state.active === active) { state.active = undefined; publish(state, { pending: false }); }
+      state.active = undefined;
+      const next = state.queue.values().next().value;
+      if (next && completed && !controller.signal.aborted && !state.resetting && !state.destroyed) {
+        void submitChatTurn(state, options, next, preferences);
+      } else {
+        publish(state, { ...preferences, pending: state.resetting });
+      }
     }
-  })();
-  return active.settled;
+  }
 }
 
 /** Read only a stable machine category; arbitrary provider bodies never become user copy.

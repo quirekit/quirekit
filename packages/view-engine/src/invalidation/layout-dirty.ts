@@ -1,4 +1,3 @@
-import { getChangedRanges } from "@quirekit/core";
 import {
   type Node as ProseMirrorNode,
   type Transaction
@@ -8,6 +7,7 @@ import type { QuireResolvedDocumentProfile, QuireTableMap, QuireTableMapCell, Qu
 import { quireNeutralDocumentProfile } from "../document-profile/defaults";
 import { deriveQuireFloatingObjectDirtyClassification } from "./floating-object-dirty";
 import { createQuireDocumentNodeId } from "./identity";
+import { deriveQuireTransactionChange, type QuireTransactionChange } from "./transaction-change";
 import {
   deriveQuirePureTextReplaceStepInfo,
   isQuirePureTextReplaceStep,
@@ -67,7 +67,7 @@ export function deriveQuireLayoutDirtyRangeFromTransaction(
     return null;
   }
 
-  const changedRange = derivePostTransformChangedRange(transaction);
+  const changedRange = resolveChangedRange(deriveQuireTransactionChange(transaction), transaction.doc.content.size);
   const firstBlock = findFirstTopLevelBlockIntersectingRange(
     transaction.doc,
     changedRange
@@ -443,6 +443,9 @@ function derivePostTransformChangedRangeFromTransactionBatch(
   let changedRange: QuireDocumentRange | undefined;
   let textEdit: QuireLayoutTextEditHint | undefined;
   let textEditMergeable = true;
+  let structural = false;
+  let inPlace = false;
+  let unbounded = false;
 
   for (const transaction of transactions) {
     if (!transaction.docChanged) {
@@ -461,13 +464,15 @@ function derivePostTransformChangedRangeFromTransactionBatch(
       textEdit = mapTextEditHintThroughTransaction(textEdit, transaction);
     }
 
-    const transactionRange = derivePostTransformChangedRange(transaction);
+    const change = deriveQuireTransactionChange(transaction);
     const transactionTextEdit = deriveQuireLayoutTextEditHint(transaction);
 
-    changedRange =
-      changedRange === undefined
-        ? transactionRange
-        : mergeDocumentRanges([changedRange, transactionRange]);
+    structural ||= change.structural;
+    inPlace ||= change.inPlace;
+    unbounded ||= change.unbounded;
+    if (change.range !== undefined) {
+      changedRange = changedRange === undefined ? change.range : mergeDocumentRanges([changedRange, change.range]);
+    }
     if (textEditMergeable) {
       if (textEdit === undefined) {
         textEdit = transactionTextEdit;
@@ -480,12 +485,31 @@ function derivePostTransformChangedRangeFromTransactionBatch(
   }
 
   return {
-    changedRange: changedRange ?? {
-      from: 0,
-      to: transactions[transactions.length - 1]?.doc.content.size ?? 0
-    },
+    changedRange: resolveChangedRange(
+      { range: changedRange, structural, inPlace, unbounded },
+      transactions[transactions.length - 1]?.doc.content.size ?? 0
+    ),
     ...(textEdit === undefined || !textEditMergeable ? {} : { textEdit })
   };
+}
+
+/**
+ * Decides whether the ranges reported by one update bound everything it changed.
+ *
+ * A bounded range promises that layout and paint outside it only move. An
+ * attribute can change other nodes, list numbers for one, and the engine does
+ * not know which attributes do, so a node changed in place is trusted to bound
+ * its effect only next to a structural replacement: such an update refreshes
+ * paint broadly whatever its range. Without one, the update is unbounded.
+ *
+ * @param change - Ranges and kinds of change folded from the update's transactions.
+ * @param documentSize - Content size of the final document.
+ * @returns The bounded range, or the whole document.
+ */
+function resolveChangedRange(change: QuireTransactionChange, documentSize: number): QuireDocumentRange {
+  return change.range === undefined || change.unbounded || (change.inPlace && !change.structural)
+    ? { from: 0, to: documentSize }
+    : change.range;
 }
 
 /**
@@ -676,33 +700,6 @@ function normalizeDocumentRange(range: QuireDocumentRange): QuireDocumentRange {
  */
 function clampDocumentPosition(position: number, documentSize: number): number {
   return Math.max(0, Math.min(position, documentSize));
-}
-
-/**
- * Derives a single post-transform changed range from a transaction mapping.
- *
- * @param transaction - Transaction whose changed ranges should be merged.
- * @returns Merged changed range in the transaction's final document.
- */
-function derivePostTransformChangedRange(
-  transaction: Transaction
-): QuireDocumentRange {
-  const changes = getChangedRanges(transaction);
-
-  if (changes.length === 0) {
-    return { from: 0, to: transaction.doc.content.size };
-  }
-
-  return changes.reduce<QuireDocumentRange>(
-    (merged, change) => ({
-      from: Math.min(merged.from, change.newRange.from),
-      to: Math.max(merged.to, change.newRange.to)
-    }),
-    {
-      from: changes[0]!.newRange.from,
-      to: changes[0]!.newRange.to
-    }
-  );
 }
 
 /**

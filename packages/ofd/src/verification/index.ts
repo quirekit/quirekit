@@ -1,7 +1,4 @@
-export {
-  assertOFDPackage,
-  verifyOFDPackage
-} from "./verify";
+export { assertOFDPackage, verifyOFDPackage } from "./verify";
 export { OFDPackageVerificationError } from "./types";
 export type {
   OFDPackageVerificationIssue,

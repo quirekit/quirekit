@@ -1,3 +1,4 @@
+import type { CommandDescriptor } from "@quirekit/extension-authoring";
 import type { MsfeCommand } from "../state/types";
 import type { MsfeResult, MsfeTarget } from "../editor/types";
 import type { EditorState, TransactionSpec } from "@quirekit/cm-state";
@@ -97,41 +98,9 @@ export interface CommandExecutor {
 }
 
 /** Agent description of a source command; the AI core turns it into an editing operation. */
-export interface MsfeCommandDescriptor {
-  /** One-line description of what the command does. */
-  readonly description: string;
-  /** JSON Schema of the Agent parameters. */
-  readonly params?: Readonly<Record<string, unknown>> | undefined;
-  /** Target; default `document`. */
-  readonly target?: "document" | "block" | "text" | "annotation" | undefined;
+export interface MsfeCommandDescriptor extends CommandDescriptor<MsfeCommandAgentContext, "document" | "block" | "text" | "annotation"> {
   /** Block kinds a block or text target must be. */
   readonly kinds?: readonly string[] | undefined;
-  /** Parameter names counted from 1 by the Agent and from 0 by the command. */
-  readonly ordinals?: readonly string[] | undefined;
-  /** Side-effect class; `read` commands are not offered for editing. */
-  readonly risk?: "read" | "write" | "policy" | undefined;
-  /** Whether the command must be the only operation of its transaction. */
-  readonly standalone?: boolean | undefined;
-  /** Catalog group. */
-  readonly category?: string | undefined;
-  /**
-   * @param params - Agent parameters.
-   * @param context - Document facts of the target, as the AI core supplies them.
-   * @returns The command's argument, or null when nothing in the document matches.
-   */
-  readonly adapt?: ((params: unknown, context: MsfeCommandAgentContext) => unknown) | undefined;
-  /**
-   * @param params - Agent parameters.
-   * @param ports - Host resources.
-   * @returns Prepared value handed to `adapt`.
-   */
-  readonly prepare?: ((params: unknown, ports: Readonly<Record<string, unknown>>) => Promise<unknown>) | undefined;
-  /**
-   * @param params - Agent parameters.
-   * @param context - Document facts of the target.
-   * @returns Whether the requested state is already in place.
-   */
-  readonly satisfied?: ((params: unknown, context: MsfeCommandAgentContext) => boolean) | undefined;
 }
 
 /** Document facts an Agent command adapter receives. */

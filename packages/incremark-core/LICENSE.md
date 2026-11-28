@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Wang Yishuai (王一帅) and QuireKit contributors
+Copyright (c) 2026 Wang Yishuai (王一帅), 上海轻书远行信息科技有限公司 and QuireKit contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

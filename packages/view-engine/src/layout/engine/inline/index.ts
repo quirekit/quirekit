@@ -5,4 +5,4 @@ export {
   createQuireDrawingObjectSourceCapabilityResolver
 } from "./source-capability";
 export type { QuireInlineRetainedProductCompilation } from "./retained-product";
-export type { QuireInlinePlacementGap } from "./placement-reference";
+export type { QuireInlinePlacementGap } from "@quirekit/layout/inline";

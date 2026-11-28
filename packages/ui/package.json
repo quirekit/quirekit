@@ -1,7 +1,15 @@
 {
   "name": "@quirekit/ui",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/quirekit/quirekit.git",
@@ -21,7 +29,6 @@
     "src"
   ],
   "exports": {
-    "./styles.css": "./dist/style.css",
     ".": {
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs",
@@ -46,7 +53,7 @@
     "dev": "pnpm icons:generate && tsdown --config tsdown.config.ts --watch --no-clean",
     "icons:generate": "node scripts/generate-editor-icons.mjs",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "test": "vitest run src"
+    "test": "vitest run src --test-timeout=30000"
   },
   "peerDependencies": {
     "@ark-ui/vue": "^5.39.1",

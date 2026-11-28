@@ -4,7 +4,8 @@ import type { QuireLayoutNode } from "../../../layout";
 import { resolveDisplayListStyles } from "../../styles";
 import {
   appendParagraphBorderCommands,
-  appendParagraphShadingCommand
+  appendParagraphShadingCommand,
+  extendParagraphDecorationToGroup
 } from "./index";
 
 const styles = resolveDisplayListStyles({ textFillStyle: "#0F172A" });
@@ -176,3 +177,32 @@ function createNode(): QuireLayoutNode {
     }
   };
 }
+
+describe("paragraph border groups", () => {
+  const border = { style: "single", lineWidth: 1, space: 4 };
+  /**
+   * @param y - Paragraph top.
+   * @param decoration - Group flags and borders.
+   * @returns Paragraph node of height 20.
+   */
+  const paragraph = (y: number, decoration: object): QuireLayoutNode => ({ id: `p${y}`, kind: "block", range: { from: y, to: y + 5 },
+    rect: { x: 10, y, width: 100, height: 20 },
+    paragraphDecoration: { top: border, bottom: border, left: border, right: border, firstFragment: true, lastFragment: true, ...decoration }
+  }) as QuireLayoutNode;
+
+  // Word measurement: one box per group; sides and shading run through the space between paragraphs.
+  it("draws one box around a group, with the sides running through the gap", () => {
+    const first = paragraph(0, { joinsNext: true, fillStyle: "#FFF3C4" });
+    const second = paragraph(30, { joinsPrevious: true, fillStyle: "#FFF3C4" });
+    const commands: QuireDisplayCommand[] = [];
+    const extended = extendParagraphDecorationToGroup(first, second);
+    appendParagraphShadingCommand(commands, extended);
+    appendParagraphBorderCommands(commands, extended, styles);
+    appendParagraphBorderCommands(commands, second, styles);
+    const ids = commands.map(command => command.id);
+    expect(ids).toEqual(["p0:paragraph-shading", "p0:paragraph-border:top", "p0:paragraph-border:left", "p0:paragraph-border:right",
+      "p30:paragraph-border:bottom", "p30:paragraph-border:left", "p30:paragraph-border:right"]);
+    expect(commands[0]).toMatchObject({ rect: { y: -4, height: 34 } });
+    expect(commands.find(command => command.id === "p0:paragraph-border:left")).toMatchObject({ to: { y: 30 } });
+  });
+});

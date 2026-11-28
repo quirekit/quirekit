@@ -1,12 +1,15 @@
+import type { ClassicEditorStagePlacement } from "./types";
+
 const preferredStageGutterPixels = 48;
+const minimumStageGutterPixels = 16;
 const minimumRailWidthPixels = 240;
 const preferredRailWidthPixels = 340;
 
 /**
  * Resolves the document-scrolled review rail width from the space the paper leaves.
  *
- * Below the minimum it keeps a readable width. The rail can extend beyond
- * the viewport without changing the paper's default reading center.
+ * The paper keeps its minimum gutters first. Below the minimum the rail keeps a
+ * readable width and extends beyond the viewport instead.
  *
  * @param paperWidth - Scaled paper width in CSS pixels.
  * @param workspaceWidth - Available workspace width in CSS pixels.
@@ -16,7 +19,7 @@ export function calculateResponsiveRailWidth(
   paperWidth: number,
   workspaceWidth: number
 ): number {
-  const available = Math.floor(Math.max(0, workspaceWidth) - Math.max(0, paperWidth));
+  const available = Math.floor(Math.max(0, workspaceWidth) - Math.max(0, paperWidth) - minimumStageGutterPixels * 2);
   return Math.min(preferredRailWidthPixels, Math.max(minimumRailWidthPixels, available));
 }
 
@@ -38,6 +41,32 @@ export function calculateResponsiveStageWidth(
     safePaperWidth,
     Math.min(preferredWidth, safeWorkspaceWidth)
   );
+}
+
+/**
+ * Places the stage in the workspace, beside a trailing review rail when one is open.
+ *
+ * The paper stays centered while the rail fits after it. When only the centered
+ * position pushes the rail out of the workspace, the stage gives up its leading
+ * free space and then its gutters, down to the minimum, so the rail adds no
+ * horizontal scroll. A rail that cannot fit leaves the centered paper in place.
+ *
+ * @param paperWidth - Scaled paper width in CSS pixels.
+ * @param workspaceWidth - Workspace width in CSS pixels.
+ * @param railWidth - Trailing review rail width in CSS pixels; 0 without a rail.
+ * @returns Stage width and inline start in CSS pixels.
+ */
+export function placeResponsiveStage(
+  paperWidth: number,
+  workspaceWidth: number,
+  railWidth: number
+): ClassicEditorStagePlacement {
+  const width = calculateResponsiveStageWidth(paperWidth, workspaceWidth);
+  const start = Math.max(0, (workspaceWidth - width) / 2);
+  const room = workspaceWidth - Math.max(0, railWidth);
+  if (start + width <= room || room < Math.max(0, paperWidth) + minimumStageGutterPixels * 2) return { width, start };
+  const fitted = Math.min(width, room);
+  return { width: fitted, start: room - fitted };
 }
 
 /**

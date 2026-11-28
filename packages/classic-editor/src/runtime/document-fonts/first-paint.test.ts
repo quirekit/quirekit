@@ -32,6 +32,18 @@ describe("first-paint font gate", () => {
     expect(element.hasAttribute(classicEditorFontGateAttribute)).toBe(false);
   });
 
+  it("reports the waiting state once in each direction", () => {
+    const element = document.createElement("div");
+    const view = frames();
+    const onPendingChange = vi.fn();
+    const release = gateClassicEditorFirstPaint({ element, fonts: { status: "loaded" } as FontFaceSet,
+      onGeometryUpdate: view.onGeometryUpdate, onPendingChange });
+    expect(onPendingChange.mock.calls).toEqual([[true]]);
+    view.commit();
+    release();
+    expect(onPendingChange.mock.calls).toEqual([[true], [false]]);
+  });
+
   it("waits for loading fonts and the relayout they trigger", async () => {
     const element = document.createElement("div");
     const view = frames();

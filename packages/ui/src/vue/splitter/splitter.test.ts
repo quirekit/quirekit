@@ -65,3 +65,21 @@ describe("Splitter separator semantics and keyboard resizing", () => {
     expect(handle.tabIndex).toBe(-1);
   });
 });
+
+describe("Splitter frame", () => {
+  it("drops its own border and radius when embedded as an application shell", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const state = reactive({ bordered: true });
+    const app = createApp(defineComponent({
+      setup: () => () => h(Splitter, { label: "工作区", bordered: state.bordered, panels: [{ id: "a" }, { id: "b" }], defaultSize: [50, 50] })
+    }));
+    app.mount(host);
+    cleanups.push(() => { app.unmount(); host.remove(); });
+    await nextTick();
+    const root = host.querySelector(".qk-splitter")!;
+    expect(root.classList.contains("qk-splitter--borderless")).toBe(false);
+    state.bordered = false; await nextTick();
+    expect(root.classList.contains("qk-splitter--borderless")).toBe(true);
+  });
+});

@@ -2,6 +2,8 @@ import type { QuireLayoutOwnerFacts } from "@quirekit/layout/products";
 import type { QuireInlineSourceAnchor } from "@quirekit/layout/inline";
 import type { QuireLayoutBox } from "../../types";
 import type { QuireRect } from "@quirekit/renderer";
+import { visitQuireContributingChildBoxes } from "../../child-contributors";
+import { resolveQuireCellSquareWrapEnd } from "@quirekit/layout/inline";
 
 /** One logical source anchor paired with its exact geometry and owner authority. */
 export interface QuireInlineSourceOwnerProjection {
@@ -68,9 +70,7 @@ function collectRegularTree(
   const ownerRect = box.layoutOwner === undefined ? inheritedOwnerRect : box.rect;
   appendBoxSources(box, owner, ownerRect, false, records);
 
-  for (const child of readChildren(box)) {
-    collectRegularTree(child, owner, ownerRect, records);
-  }
+  visitQuireContributingChildBoxes(box, (child) => collectRegularTree(child, owner, ownerRect, records));
 }
 
 /**
@@ -84,6 +84,9 @@ function collectNestedFlows(
   box: QuireLayoutBox,
   records: Map<string, MutableProjectionRecord>
 ): void {
+  // The innermost retained flow owns its anchors. The first nested claim wins;
+  // logical reading order already comes from the regular tree.
+  visitQuireContributingChildBoxes(box, (child) => collectNestedFlows(child, records));
   for (const entry of box.subLayoutFragments ?? []) {
     const projection = entry.subLayout;
     const ownership = projection.view.root.ownership;
@@ -103,14 +106,11 @@ function collectNestedFlows(
           sourceBox,
           ownership.owner,
           projection.geometry.root.placement.rect,
-          records
+          records,
+          ownership.owner.region.kind === "table-cell" ? projection.geometry.root.placement.contentRect : undefined
         );
       }
     }
-  }
-
-  for (const child of readChildren(box)) {
-    collectNestedFlows(child, records);
   }
 }
 
@@ -121,17 +121,19 @@ function collectNestedFlows(
  * @param owner - Exact nested-flow owner facts.
  * @param ownerRect - Exact nested-flow root bounds.
  * @param records - Mutable projections keyed by logical source id.
+ * @param cellContent - Inner frame supplied by this cell for local square wrapping.
  * @returns Nothing.
  */
 function collectNestedSourceTree(
   box: QuireLayoutBox,
   owner: QuireLayoutOwnerFacts,
   ownerRect: QuireRect,
-  records: Map<string, MutableProjectionRecord>
+  records: Map<string, MutableProjectionRecord>,
+  cellContent?: QuireRect
 ): void {
-  appendBoxSources(box, owner, ownerRect, true, records);
+  appendBoxSources(box, owner, ownerRect, true, records, cellContent);
   for (const child of readChildren(box)) {
-    collectNestedSourceTree(child, owner, ownerRect, records);
+    collectNestedSourceTree(child, owner, ownerRect, records, cellContent);
   }
 }
 
@@ -143,6 +145,7 @@ function collectNestedSourceTree(
  * @param ownerRect - Exact bounds of the owner-establishing layout box.
  * @param nested - Whether this projection comes from a nested-flow root.
  * @param records - Mutable projections keyed by logical source id.
+ * @param cellContent - Optional cell content frame, scoped to its contained square floats.
  * @returns Nothing.
  */
 function appendBoxSources(
@@ -150,9 +153,13 @@ function appendBoxSources(
   owner: QuireLayoutOwnerFacts,
   ownerRect: QuireRect,
   nested: boolean,
-  records: Map<string, MutableProjectionRecord>
+  records: Map<string, MutableProjectionRecord>,
+  cellContent?: QuireRect
 ): void {
-  for (const source of box.sourceAnchors ?? []) {
+  if (!box.sourceAnchors?.length) return;
+  const contained = cellContent && box.sourceCapabilities?.length ? new Set(box.sourceCapabilities.flatMap(source =>
+    source.status === "resolved" && resolveQuireCellSquareWrapEnd(source.placement, cellContent.width) !== undefined ? [source.sourceAnchorId] : [])) : undefined;
+  for (const source of box.sourceAnchors) {
     const current = records.get(source.id);
     if (current !== undefined && (!nested || current.nested)) {
       continue;
@@ -160,7 +167,7 @@ function appendBoxSources(
     records.set(source.id, {
       index: current?.index ?? records.size,
       nested,
-      projection: { source, box, owner, ownerRect }
+      projection: { source, box, owner, ownerRect: cellContent && contained?.has(source.id) ? cellContent : ownerRect }
     });
   }
 }

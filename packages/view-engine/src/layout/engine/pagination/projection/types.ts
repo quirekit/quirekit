@@ -2,9 +2,11 @@ import type { QuireLayoutRegionRef } from "@quirekit/layout/identity";
 import type { QuireRetainedRegionProducts } from "../../../region-products";
 import type { QuireRect } from "@quirekit/renderer";
 import type { QuireLayoutTraceSink } from "@quirekit/layout/inline";
-import type { QuirePageFragment } from "@quirekit/layout/pagination";
+import {
+  type QuirePageFragment,
+  type QuireSourceFlowClip
+} from "@quirekit/layout/pagination";
 import type { QuireLayoutDocument } from "../../types";
-import type { QuireSourceFlowClip } from "./source-flow";
 
 /** Options used to project paginated layout boxes into page body coordinates. */
 export interface QuireLayoutDocumentPageProjectionOptions {

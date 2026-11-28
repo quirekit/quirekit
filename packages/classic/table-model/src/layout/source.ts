@@ -20,6 +20,7 @@ import {
   readQuireTableSourceCellSpacing,
   readQuireTableSourceCellVerticalAlign,
   readQuireTableSourceCellWidth,
+  readQuireTableSourceCellWritingMode,
   readQuireTableSourceGrid,
   readQuireTableSourceRowBorders,
   readQuireTableSourceRowHeight,
@@ -125,7 +126,9 @@ export function createQuireTableSourceFromWordMap(
       borderWidth: borderStyle?.width ?? 1
     },
     // Word and WPS size automatic rows by content alone, with no authoring floor.
-    contentSizedRows: true
+    contentSizedRows: true,
+    // Word adds the declared top and bottom cell margins outside an explicit row height.
+    rowHeightExcludesCellMargins: true
   };
   return options.legacyFloatingOrigin ? applyWordTableLegacyOrigin(source) : source;
 }
@@ -299,6 +302,7 @@ function createSourceCell(
     readQuireTableSourceCellShading(originNode)
   );
   const backgroundColor = readQuireTableSourceCellBackgroundColor(originNode);
+  const writingMode = readQuireTableSourceCellWritingMode(originNode);
   const directMargins = normalizeWordTableCellMargins(
     readQuireTableSourceCellMargins(originNode.attrs.cellMargins)
   );
@@ -332,6 +336,7 @@ function createSourceCell(
     noWrap: readQuireTableSourceCellNoWrap(originNode) ?? style?.noWrap ?? null,
     verticalAlign: readQuireTableSourceCellVerticalAlign(originNode)
       ?? style?.verticalAlign ?? null,
+    ...(writingMode === undefined ? {} : { writingMode }),
     formatted: readQuireTableFormattedCellFromPreservation(
       originNode.attrs.preservation
     )

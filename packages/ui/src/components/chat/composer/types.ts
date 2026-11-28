@@ -45,6 +45,8 @@ export interface QuireKitChatComposerContext {
   readonly readOnly: boolean;
   /** 是否正在处理。 */
   readonly busy: boolean;
+  /** 当前可用的键盘提交方式，供自定义输入沿用。 */
+  readonly submitMode: NonNullable<QuireKitChatComposerInputProps['submitMode']>;
   /** 文本或外部内容非空，且所有提交门禁允许。 */
   readonly canSubmit: boolean;
   /** 通知宿主更新草稿。 */

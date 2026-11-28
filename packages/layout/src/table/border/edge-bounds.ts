@@ -2,37 +2,137 @@ import type {
   QuireTableCellGeometry,
   QuireTableGeometrySnapshot
 } from "../types";
+import type {
+  QuireTableCellEdgeBounds,
+  QuireTableCellEdgeBoundsResolver
+} from "./types";
+
+/** Horizontal extent of the cells covering one source row. */
+interface RowExtent {
+  /** Leftmost cell edge on the row. */
+  left: number;
+  /** Rightmost cell edge on the row. */
+  right: number;
+}
 
 /**
- * Resolves visible cell-edge bounds for outside-border classification.
+ * Prepares outside-edge bounds for every cell of one table snapshot.
+ *
+ * The vertical bounds are the union of all visible cells; the horizontal bounds
+ * are the union of the cells sharing at least one source row with the inspected
+ * cell, falling back to all cells. Both are computed once per snapshot so border
+ * collection stays linear in the number of cells.
  *
  * @param snapshot - Table snapshot containing page-local cells and rows.
- * @param cell - Cell whose edge should be classified.
- * @returns Visible bounds used for the cell's outside-edge checks.
+ * @returns Resolver returning the bounds used for one cell's outside-edge checks.
  */
-export function resolveVisibleQuireTableCellEdgeBounds(
-  snapshot: QuireTableGeometrySnapshot,
-  cell: QuireTableCellGeometry
-): {
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-  readonly left: number;
-} {
-  const allCellBounds = unionTableCellRects(snapshot.cells);
-  const rowLocalCells = snapshot.cells.filter((candidate) =>
+export function createQuireTableCellEdgeBoundsResolver(
+  snapshot: QuireTableGeometrySnapshot
+): QuireTableCellEdgeBoundsResolver {
+  const cells = snapshot.cells;
+  const tableBounds = unionTableCellRects(cells);
+  const rowExtents = createRowExtents(cells);
+
+  return (cell) => {
+    const rowBounds = rowExtents === null
+      ? unionSharedRowCells(cells, cell, tableBounds)
+      : unionRowExtents(rowExtents, cell, tableBounds);
+
+    return {
+      top: tableBounds.top,
+      right: rowBounds.right,
+      bottom: tableBounds.bottom,
+      left: rowBounds.left
+    };
+  };
+}
+
+/**
+ * Indexes the horizontal extent of each integer source row.
+ *
+ * Two half-open integer row ranges overlap exactly when they share a row, so
+ * the per-row union answers every row-sharing query. Fractional or empty spans
+ * break that equivalence; those snapshots use the direct scan instead.
+ *
+ * @param cells - Visible cell fragments.
+ * @returns Row extents keyed by row index, or null when the index is not exact.
+ */
+function createRowExtents(
+  cells: readonly QuireTableCellGeometry[]
+): ReadonlyMap<number, RowExtent> | null {
+  const extents = new Map<number, RowExtent>();
+
+  for (const cell of cells) {
+    const { startRow, rowSpan } = cell.gridRect;
+    if (!Number.isInteger(startRow) || !Number.isInteger(rowSpan) || rowSpan <= 0) {
+      return null;
+    }
+
+    const left = cell.rect.x;
+    const right = cell.rect.x + cell.rect.width;
+    for (let row = startRow; row < startRow + rowSpan; row++) {
+      const extent = extents.get(row);
+      if (extent === undefined) {
+        extents.set(row, { left, right });
+      }
+      else {
+        extent.left = Math.min(extent.left, left);
+        extent.right = Math.max(extent.right, right);
+      }
+    }
+  }
+
+  return extents;
+}
+
+/**
+ * Unions the indexed extents of the rows a cell covers.
+ *
+ * @param extents - Row extents keyed by row index.
+ * @param cell - Cell whose rows are inspected.
+ * @param fallback - Whole-table bounds used when no row is covered.
+ * @returns Horizontal bounds of the row-sharing cells.
+ */
+function unionRowExtents(
+  extents: ReadonlyMap<number, RowExtent>,
+  cell: QuireTableCellGeometry,
+  fallback: QuireTableCellEdgeBounds
+): RowExtent {
+  const { startRow, rowSpan } = cell.gridRect;
+  let left = Number.POSITIVE_INFINITY;
+  let right = Number.NEGATIVE_INFINITY;
+  let found = false;
+
+  for (let row = startRow; row < startRow + rowSpan; row++) {
+    const extent = extents.get(row);
+    if (extent !== undefined) {
+      left = found ? Math.min(left, extent.left) : extent.left;
+      right = found ? Math.max(right, extent.right) : extent.right;
+      found = true;
+    }
+  }
+
+  return found ? { left, right } : { left: fallback.left, right: fallback.right };
+}
+
+/**
+ * Unions the cells sharing a source row by scanning every cell.
+ *
+ * @param cells - Visible cell fragments.
+ * @param cell - Cell whose rows are inspected.
+ * @param fallback - Whole-table bounds used when no cell shares a row.
+ * @returns Horizontal bounds of the row-sharing cells.
+ */
+function unionSharedRowCells(
+  cells: readonly QuireTableCellGeometry[],
+  cell: QuireTableCellGeometry,
+  fallback: QuireTableCellEdgeBounds
+): RowExtent {
+  const shared = cells.filter((candidate) =>
     doTableCellsCoverAnySharedRow(cell, candidate)
   );
-  const rowLocalBounds = unionTableCellRects(
-    rowLocalCells.length > 0 ? rowLocalCells : snapshot.cells
-  );
 
-  return {
-    top: allCellBounds.top,
-    right: rowLocalBounds.right,
-    bottom: allCellBounds.bottom,
-    left: rowLocalBounds.left
-  };
+  return shared.length > 0 ? unionTableCellRects(shared) : { left: fallback.left, right: fallback.right };
 }
 
 /**
@@ -43,12 +143,7 @@ export function resolveVisibleQuireTableCellEdgeBounds(
  */
 function unionTableCellRects(
   cells: readonly QuireTableCellGeometry[]
-): {
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-  readonly left: number;
-} {
+): QuireTableCellEdgeBounds {
   if (cells.length === 0) {
     return {
       top: 0,
@@ -58,12 +153,18 @@ function unionTableCellRects(
     };
   }
 
-  return {
-    top: Math.min(...cells.map((cell) => cell.rect.y)),
-    right: Math.max(...cells.map((cell) => cell.rect.x + cell.rect.width)),
-    bottom: Math.max(...cells.map((cell) => cell.rect.y + cell.rect.height)),
-    left: Math.min(...cells.map((cell) => cell.rect.x))
-  };
+  let top = Number.POSITIVE_INFINITY;
+  let right = Number.NEGATIVE_INFINITY;
+  let bottom = Number.NEGATIVE_INFINITY;
+  let left = Number.POSITIVE_INFINITY;
+  for (const cell of cells) {
+    top = Math.min(top, cell.rect.y);
+    right = Math.max(right, cell.rect.x + cell.rect.width);
+    bottom = Math.max(bottom, cell.rect.y + cell.rect.height);
+    left = Math.min(left, cell.rect.x);
+  }
+
+  return { top, right, bottom, left };
 }
 
 /**

@@ -1,3 +1,4 @@
+import { toQuireDocumentRect } from "@quirekit/layout/writing-mode";
 import {
   intersectQuireDocumentRanges,
   intersectQuireRects
@@ -55,11 +56,8 @@ export function buildQuireSubLayoutRangeGeometriesForNode(
       continue;
     }
 
-    const rect = resolveQuireSubLayoutSelectionRect(
-      products,
-      selectionRect,
-      overlap
-    );
+    const local = resolveQuireSubLayoutSelectionRect(products, selectionRect, overlap);
+    const rect = local === null ? null : toQuireDocumentRect(selectionRect, local);
     const clippedRect = rect === null ? null : intersectQuireRects(rect, visibleClip);
 
     if (clippedRect) {

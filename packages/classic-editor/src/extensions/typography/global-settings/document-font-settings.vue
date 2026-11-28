@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { QuireCombobox, QuireField } from "@quirekit/ui/vue";
+import { EditorUIFontInput } from "@quirekit/editor-ui/vue";
 import {
   resolveBuiltinClassicEditorMessage,
   type BuiltinClassicEditorMessageKey
@@ -31,46 +31,12 @@ function message(key: BuiltinClassicEditorMessageKey): string {
 
 <template>
   <div class="qk-classic-editor__document-font-settings">
-    <QuireField :label="message('eastAsianFont')" width="100%">
-      <template #default="{ controlProps }">
-        <QuireCombobox
-          v-bind="controlProps"
-          :label="message('eastAsianFont')"
-          :model-value="eastAsiaFamily"
-          :items="eastAsiaItems"
-          :disabled="!state.context.editor.isEditable || busyTarget !== null"
-          :loading="busyTarget === 'eastAsia'"
-          :clearable="false"
-          width="100%"
-          border="subtle"
-          @update:model-value="commitFamily('eastAsia', $event)"
-        >
-          <template #item="{ item }">
-            <span :style="{ fontFamily: item.value }">{{ item.label }}</span>
-          </template>
-        </QuireCombobox>
-      </template>
-    </QuireField>
-    <QuireField :label="message('latinFont')" width="100%">
-      <template #default="{ controlProps }">
-        <QuireCombobox
-          v-bind="controlProps"
-          :label="message('latinFont')"
-          :model-value="latinFamily"
-          :items="latinItems"
-          :disabled="!state.context.editor.isEditable || busyTarget !== null"
-          :loading="busyTarget === 'latin'"
-          :clearable="false"
-          width="100%"
-          border="subtle"
-          @update:model-value="commitFamily('latin', $event)"
-        >
-          <template #item="{ item }">
-            <span :style="{ fontFamily: item.value }">{{ item.label }}</span>
-          </template>
-        </QuireCombobox>
-      </template>
-    </QuireField>
+    <EditorUIFontInput :label="message('eastAsianFont')" :value="eastAsiaFamily" :options="eastAsiaItems"
+      :disabled="!state.context.editor.isEditable || (busyTarget !== null && busyTarget !== 'eastAsia')" :busy="busyTarget === 'eastAsia'"
+      @select="commitFamily('eastAsia', $event ?? undefined)" />
+    <EditorUIFontInput :label="message('latinFont')" :value="latinFamily" :options="latinItems"
+      :disabled="!state.context.editor.isEditable || (busyTarget !== null && busyTarget !== 'latin')" :busy="busyTarget === 'latin'"
+      @select="commitFamily('latin', $event ?? undefined)" />
     <p v-if="errorMessage" class="qk-classic-editor__document-font-settings-error" role="alert">
       {{ errorMessage }}
     </p>

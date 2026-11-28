@@ -48,6 +48,8 @@ export interface QuirePaginationPageRecord {
   readonly end: QuirePaginationCheckpoint | null;
   /** Last measured item accepted by this page. */
   readonly endItem?: QuirePaginationItemAnchor | undefined;
+  /** Last measured item behind this page that its break decision may have read. */
+  readonly lookahead?: QuirePaginationItemAnchor | undefined;
 }
 
 /** Retained stream state returned before an incremental pagination pass. */
@@ -86,6 +88,8 @@ export interface QuirePaginationCheckpointStoreWriteOptions {
   readonly suffixPagesReused: number;
   /** Whether the pass had a previous stream against which convergence was attempted. */
   readonly convergenceAttempted: boolean;
+  /** Boundaries verified against the previous stream and the page records read for it. */
+  readonly convergenceWork?: QuirePaginationConvergenceWork | undefined;
 }
 
 /** Internal retained store for one previous pagination checkpoint stream. */
@@ -124,4 +128,14 @@ export interface QuirePaginationCheckpointConvergence {
   readonly delta: QuirePaginationCheckpointDelta;
   /** Translated suffix records ready to append to the current stream. */
   readonly suffix: readonly QuirePaginationPageRecord[];
+}
+
+/** Work done while looking for a converged boundary in one pagination pass. */
+export interface QuirePaginationConvergenceWork {
+  /** Boundaries whose checkpoint matched the previous stream and whose suffix was verified. */
+  attempts: number;
+  /** Previous page records read while verifying those suffixes. */
+  checked: number;
+  /** Last record that failed verification and the translation it failed under. */
+  failure?: { readonly delta: QuirePaginationCheckpointDelta; readonly recordIndex: number } | undefined;
 }

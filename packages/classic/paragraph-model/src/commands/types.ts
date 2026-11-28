@@ -32,6 +32,12 @@ export interface SetWordParagraphLineSpacingOptions {
   readonly line: WordParagraphLineSpacing | null;
 }
 
+/** Direct contextual-spacing switch applied to every selected paragraph. */
+export interface SetWordParagraphContextualSpacingOptions {
+  /** Whether spacing toward a same-style neighbour is ignored, or null to inherit the style's value. */
+  readonly contextual: boolean | null;
+}
+
 /** Explicit measurement applied to one side of every selected paragraph. */
 export interface SetWordParagraphSpacingSideOptions {
   /** Side whose physical, line-relative and automatic fields are replaced together. */

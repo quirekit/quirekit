@@ -12,7 +12,7 @@ import {
   readQuireTextFragmentSource,
   type QuireTextFragment
 } from "@quirekit/layout/text";
-import { createQuireTablePaintModelCacheKey } from "../table/signature";
+import { createQuireTablePaintModelCacheKey } from "../../layout/engine/table/paint/signature";
 import {
   createTextFragmentCommandShiftSignature,
   createTextFragmentCommandShiftSignatureByKeyParts
@@ -119,8 +119,8 @@ export class QuireDisplayCommandCache {
   private readonly maxTextFragmentSignatureEntries = 4096;
   /** Maximum strong text-node command entries retained for reallocated nodes. */
   private readonly maxTextNodeSignatureEntries = 4096;
-  /** Maximum strong table paint entries retained for reallocated table snapshots. */
-  private readonly maxTablePaintModelSignatureEntries = 512;
+  /** Maximum strong table paint entries retained for reallocated table snapshots, a few pages' worth. */
+  private readonly maxTablePaintModelSignatureEntries = 64;
   /** Number of cache hits. */
   private hits = 0;
   /** Number of same-object exact-key hits. */
@@ -284,6 +284,13 @@ export class QuireDisplayCommandCache {
         this.storeTextFragmentCommandEntry(fragment, currentEntry);
       } else {
         this.storeTextFragmentCommandIdentityEntry(fragment, currentEntry);
+      }
+      // A block that changed its id keeps shifting the same retained source. Its
+      // commands are kept there under the current node id, so later frames find
+      // them through the source without building the value signature.
+      const source = readQuireTextFragmentSource(fragment);
+      if (source !== undefined) {
+        this.storeTextFragmentCommandIdentityEntry(source, currentEntry);
       }
       this.hits += 1;
       this.shiftSignatureHits += 1;

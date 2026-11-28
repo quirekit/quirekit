@@ -4,7 +4,7 @@ export interface SourcePackageRelationship {
   readonly id: string
   /** Opaque relationship type URI. */
   readonly type: string
-  /** Absolute part name or unchanged external URI. */
+  /** Absolute part name, local bookmark URI, or unchanged external URI. */
   readonly target: string
   /** External links are recorded without acquisition. */
   readonly external: boolean
@@ -30,6 +30,8 @@ export interface PreservedXmlRelationship extends SourcePackageRelationship {
   readonly token: string
   /** Original owning part, used for validation and diagnostics. */
   readonly sourcePart: string
+  /** Story-local dependencies whose IDs are referenced inside the target part. */
+  readonly implicitRelationships?: readonly SourcePackageRelationship[]
 }
 
 /** JSON-safe dependency graph for detached source XML. */

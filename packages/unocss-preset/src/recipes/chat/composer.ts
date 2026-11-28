@@ -33,6 +33,18 @@ export const composerStaticCss = `
 .qk-chat-composer[data-layout="inline"] .qk-chat-composer__leading { align-self: center; padding-block-start: 0; }
 .qk-chat-composer[data-layout="inline"] .qk-chat-composer__bar { flex: 0 1 auto; margin-inline-start: auto; }
 .qk-chat-composer[data-density="compact"] > .qk-chat-composer__surface { padding: var(--qk-space-inline); gap: var(--qk-space-inline-tight); border-radius: var(--qk-radius-group); }
+.qk-chat-composer[data-layout="panel"][data-variant="elevated"] > .qk-chat-composer__surface {
+  border-radius: var(--qk-radius-dialog); border-color: var(--qk-color-border-default);
+}
+.qk-chat-composer[data-layout="panel"][data-variant="elevated"][data-density="compact"] > .qk-chat-composer__surface {
+  padding: var(--qk-space-inline) var(--qk-space-surface-compact); row-gap: var(--qk-space-inline);
+}
+.qk-chat-composer[data-layout="panel"][data-variant="elevated"]:not([data-file-dragging]) > .qk-chat-composer__surface:focus-within {
+  outline-color: var(--qk-color-text-muted);
+}
+@media (forced-colors: active) {
+  .qk-chat-composer[data-layout="panel"][data-variant="elevated"]:not([data-file-dragging]) > .qk-chat-composer__surface:focus-within { outline-color: Highlight; }
+}
 .qk-chat-composer[data-disabled] > .qk-chat-composer__surface { border-color: var(--qk-color-border-disabled); background: var(--qk-color-surface-disabled); }
 .qk-chat-composer[data-readonly] > .qk-chat-composer__surface { background: var(--qk-color-surface-subtle); }
 .qk-candidate-list__item[data-active] { background: var(--qk-color-surface-subtle); }

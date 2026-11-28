@@ -4,6 +4,7 @@ import type {
 } from "../core/display-list";
 import type { QuireRect } from "../core/geometry";
 import type { QuireLayoutDomOverlay } from "../core/overlay";
+import type { QuireSyntheticBoldProbe } from "../core/font/synthetic-bold";
 
 /** Options used to serialize a display list into deterministic SVG markup. */
 export interface SvgSerializeOptions {
@@ -13,6 +14,11 @@ export interface SvgSerializeOptions {
   readonly domOverlays?: readonly QuireLayoutDomOverlay[];
   /** Optional viewport rectangle used to bound serialized commands. */
   readonly viewportRect?: QuireRect;
+  /**
+   * Synthesizes bold for families without a bold face as word processors do, as the live SVG surface does.
+   * Probing needs a document; without this option bold text is left to the viewer.
+   */
+  readonly syntheticBold?: QuireSyntheticBoldProbe;
 }
 
 /** Options used to synchronize a display list into an SVG element. */

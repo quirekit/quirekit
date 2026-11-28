@@ -1,4 +1,5 @@
 import { copyTextScale } from "../text-scale/value";
+import { copyTextPosition } from "../text-position/value";
 import {
   copyHexColor,
   copyNamedPointSize,
@@ -45,6 +46,7 @@ export function importLitAstTextStyleSnapshot(
   copyHexColor(source, "backgroundColor", builtIn, path);
   copyLetterSpacing(source, builtIn, path);
   copyTextScale(source, builtIn, path);
+  copyTextPosition(source, builtIn, path);
   copyDirectEmphasisOverride(source, "bold", builtIn, path);
   copyDirectEmphasisOverride(source, "italic", builtIn, path);
   copyBoolean(source, "allCaps", builtIn, "allCaps", path);
@@ -99,6 +101,7 @@ export function exportLitAstTextStyleSnapshot(
   copyHexColor(source, "backgroundColor", builtIn, path);
   copyLetterSpacing(source, builtIn, path);
   copyTextScale(source, builtIn, path);
+  copyTextPosition(source, builtIn, path);
   copyDirectEmphasisOverride(source, "bold", builtIn, path);
   copyDirectEmphasisOverride(source, "italic", builtIn, path);
   copyBoolean(source, "allCaps", builtIn, "allCaps", path);

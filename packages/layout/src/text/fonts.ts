@@ -1,4 +1,5 @@
 import type { QuireComplexScriptEmphasis } from "./types";
+import { applyQuireFontFaceWeight } from "./style/weight";
 
 /** CSS pixel density of point units. */
 const cssPixelsPerPoint = 96 / 72;
@@ -131,11 +132,13 @@ export function roundQuireCssPixelSize(value: number): number {
  *
  * @param font - Slot-specific CSS font shorthand.
  * @param emphasis - Complex-script weight/style override.
+ * @param faceWeight - Weight named by the slot's face name; defaults to the numeric weight already in the shorthand.
  * @returns Font shorthand retaining size, caps variant, and family order.
  */
 export function applyQuireComplexScriptEmphasis(
   font: string,
-  emphasis: QuireComplexScriptEmphasis
+  emphasis: QuireComplexScriptEmphasis,
+  faceWeight: number | undefined = readQuireNumericFontWeight(font)
 ): string {
   const sizeIndex = font.search(/\d+(?:\.\d+)?px/u);
   if (sizeIndex < 0) return font;
@@ -145,6 +148,7 @@ export function applyQuireComplexScriptEmphasis(
     && token !== "bold"
     && token !== "italic"
     && token !== "oblique"
+    && !/^[1-9]00$/u.test(token)
   ));
   if (emphasis.fontStyle === "italic") prefixes.unshift("italic");
   if (emphasis.fontWeight === "bold") prefixes.push("bold");
@@ -154,5 +158,18 @@ export function applyQuireComplexScriptEmphasis(
   const suffix = resolvedSize === null
     ? font.slice(sizeIndex)
     : replaceQuireFontSize(font.slice(sizeIndex), resolvedSize);
-  return prefixes.length === 0 ? suffix : `${prefixes.join(" ")} ${suffix}`;
+  const emphasized = prefixes.length === 0 ? suffix : `${prefixes.join(" ")} ${suffix}`;
+  return faceWeight === undefined ? emphasized : applyQuireFontFaceWeight(emphasized, faceWeight);
+}
+
+/**
+ * Reads the numeric weight a face name installed into a font shorthand.
+ *
+ * @param font - CSS font shorthand.
+ * @returns The `[1-9]00` weight before the size, or undefined when the shorthand only uses keywords.
+ */
+function readQuireNumericFontWeight(font: string): number | undefined {
+  const sizeIndex = font.search(/\d+(?:\.\d+)?px/u);
+  const token = font.slice(0, Math.max(sizeIndex, 0)).split(/\s+/u).find((part) => /^[1-9]00$/u.test(part));
+  return token === undefined ? undefined : Number(token);
 }

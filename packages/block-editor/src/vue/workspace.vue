@@ -148,7 +148,7 @@ onBeforeUnmount(() => { toaster.remove(); resize?.disconnect(); props.instance.u
       <section ref="shell" :lang="locale" class="qk-block-editor qk-type-body" :data-editable="editable" :class="{ 'is-full-width': fullWidth, 'is-focus-mode': focusMode }" @keydown="workspaceKey" :aria-label="t('Block Editor 文档工作区')">
         <header class="qk-block-editor__header">
           <div class="qk-block-editor__identity">
-            <QuireIconButton :label="t('切换目录')" variant="ghost" :aria-expanded="outlineOpen" @click="setOutlineOpen(!outlineOpen)"><QuireIcon name="listTree" /></QuireIconButton>
+            <QuireIconButton :label="t('切换目录')" variant="ghost" :aria-expanded="outlineOpen" @click="setOutlineOpen(!outlineOpen)"><QuireIcon name="documentOutline" /></QuireIconButton>
             <!-- QuireKit mark shared with Classic and the website: Q shell, ruled lines and quill on the brand tile. -->
             <span class="qk-block-editor__brand" aria-hidden="true"><svg viewBox="0 0 13 13" focusable="false">
               <g fill="none" stroke="currentColor" stroke-width=".5" stroke-linecap="round" opacity=".58"><line x1="4.15" y1="4.75" x2="7.45" y2="4.75" /><line x1="4.15" y1="6.75" x2="6.7" y2="6.75" /></g>

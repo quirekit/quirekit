@@ -4,7 +4,7 @@ import {
   createQuireTableCellSliceIdentity,
   type QuireTableCellSliceIdentity
 } from "../../../../table/sub-layout";
-import { createQuireFlowRectFromProjectedRect } from "../../source-flow";
+import { createQuireFlowRectFromProjectedRect } from "@quirekit/layout/pagination";
 import type { QuirePageBodyProjection } from "../../types";
 import { createQuireTableCellContentSourceClip } from "./clip";
 

@@ -43,6 +43,6 @@ export function resolveMountedDomCaretPlacement(
     top: caret.rect.y,
     width: Math.max(caret.rect.width, minDomCaretWidth),
     height: caret.rect.height,
-    color: styles.caretFillStyle
+    color: caret.textColor ?? styles.caretFillStyle
   };
 }

@@ -4,7 +4,7 @@ import {
   hasQuireRepeatedTableHeaderState,
   readQuireRepeatedTableHeaderState
 } from "../../repeated-table-headers";
-import { isQuireLayoutContainer } from "../guards";
+import { visitQuireContributingChildBoxes } from "../../../child-contributors";
 
 /**
  * Resolves the repeated table header height reserved before this page body.
@@ -54,17 +54,11 @@ function resolveQuirePageRepeatedHeaderHeightInBox(
     }
   }
 
-  if (!isQuireLayoutContainer(box)) {
-    return null;
-  }
+  // Only children that can hold a table are visited; plain leaves of a wide container cannot.
+  let found: number | null = null;
+  visitQuireContributingChildBoxes(box, (child) => {
+    found ??= resolveQuirePageRepeatedHeaderHeightInBox(child, page);
+  });
 
-  for (const child of box.children) {
-    const height = resolveQuirePageRepeatedHeaderHeightInBox(child, page);
-
-    if (height !== null) {
-      return height;
-    }
-  }
-
-  return null;
+  return found;
 }

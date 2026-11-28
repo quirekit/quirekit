@@ -42,7 +42,7 @@ import type { MdSlashSession } from "./slash/types";
 import type { MdEditorProps } from "./types";
 import type { MdEditableView, MdEditorView } from "../types";
 import MdProse from "./prose.vue";
-import { mdReadingComponents } from "./reading/components";
+import { expandedCodeComponents } from "@quirekit/incremark/vue";
 import Toolbar from "./toolbar/toolbar.vue";
 import FloatingToolbar from "./toolbar/floating.vue";
 import MobileDock from "./mobile/dock.vue";
@@ -109,6 +109,11 @@ function stickyTop(): number {
   if (!toolbar || toolbarMode.value !== "fixed" || narrow.value || props.layout !== "document") return 0;
   return (Number.parseFloat(getComputedStyle(toolbar).top) || 0) + toolbar.offsetHeight;
 }
+/** @returns Client y of the fixed toolbar's bottom edge right now, whether it sits in flow or sticks; 0 without one. */
+function chromeBottom(): number {
+  const toolbar = toolbarElement.value;
+  return toolbar && toolbarMode.value === "fixed" && !narrow.value ? toolbar.getBoundingClientRect().bottom : 0;
+}
 const blockInsert = shallowRef<MdBlockInsertionRequest>();
 const slashSession = shallowRef<MdSlashSession | null>(null), slashSurface = shallowRef<InstanceType<typeof SlashSurface>>();
 const slash = createMdSlashTrigger({
@@ -146,10 +151,10 @@ const { editor, host } = useMsfeEditor(parent, () => ({
       openInsertionMenu: value => { emptyControls.value = value; emptyMenu.value = true; },
     })] : []), ...(commentPlugin ? commentPlugin.extensions({ locale: props.locale, openDraft: openCommentDraft }) : []), ...(props.mentions ? [createMdMentionTrigger(request => {
       if (!props.mentions || intent.value || file.value || mention.value || blockInsert.value) return;
-      mention.value = { anchor: request.editor.captureAnchor(request.range), point: { x: request.x, y: request.y } };
+      mention.value = { anchor: request.editor.captureAnchor(request.range), point: { x: request.x, y: request.y, height: request.height } };
     })] : []), ...(props.documentLinks ? [createMdDocumentLinkTrigger(request => {
       if (!props.documentLinks || intent.value || file.value || mention.value || blockInsert.value) return;
-      mention.value = { anchor: request.editor.captureAnchor(request.range), point: { x: request.x, y: request.y }, kind: "document" };
+      mention.value = { anchor: request.editor.captureAnchor(request.range), point: { x: request.x, y: request.y, height: request.height }, kind: "document" };
     })] : [])],
   }, openPreviewEditor),
   codeLanguages: props.codeLanguages ?? mdCodeLanguages, onChange: event => emit("change", event),
@@ -210,7 +215,10 @@ provide(mdNarrowKey, narrow);
 provide(mdLocaleKey, computed(() => props.locale));
 provide(mdPreviewEditKey, openPreviewEditor);
 provide(mdImageEditKey, range => {
-  if (editor.value) edit("image", { ...editor.value.captureTarget(), selection: EditorSelection.single(range.from, range.to) });
+  if (!editor.value) return;
+  const image = editor.value.querySource("image", range).matches.find(match => match.from === range.from && match.to === range.to)?.attrs as { url?: string; alt?: string } | undefined;
+  if (image?.url && props.imageEdit?.({ url: image.url, alt: image.alt ?? "" })) return;
+  edit("image", { ...editor.value.captureTarget(), selection: EditorSelection.single(range.from, range.to) });
 });
 useRetainedSelection(editor, state);
 // Dialogs (data view, whiteboard, flowchart, mind map) mount their own app; they read the host theme through the editor element.
@@ -300,7 +308,7 @@ defineExpose({ editor, openFile, showComments: () => comments?.showList(), setCo
     </div>
     <div v-if="slots.header" class="md-editor__document md-editor__header"><slot name="header" /></div>
     <div v-show="!reading" ref="parent" class="md-editor__document" :data-has-header="!!slots.header || undefined" :data-has-footer="!!slots.footer || undefined" />
-    <div v-if="reading && state" ref="reader" tabindex="-1" class="md-editor__document md-editor__reading outline-none" data-md-reading><MdProse :state="state" :locale="locale" :components="mdReadingComponents" /></div>
+    <div v-if="reading && state" ref="reader" tabindex="-1" class="md-editor__document md-editor__reading outline-none" data-md-reading><MdProse :state="state" :locale="locale" :components="expandedCodeComponents" /></div>
     <div v-if="slots.footer" class="md-editor__document md-editor__footer"><slot name="footer" /></div>
     <component :is="comments.documentSection" v-if="comments?.documentSection && !reading" class="md-editor__document" />
     <aside v-if="editor && outlineLayout.mode.value !== 'none' && !outlineInToolbar" class="md-editor__outline" :aria-label="text.outline">
@@ -340,11 +348,11 @@ defineExpose({ editor, openFile, showComments: () => comments?.showList(), setCo
       <ObjectSurface v-if="editor && state" :editor="editor" :state="state" :locale="locale" :enabled="!intent && !file && !mention && !blockInsert && !libraryOpen" :sticky-top="stickyTop" />
       <FloatingToolbar v-if="(toolbarMode === 'floating' || toolbarMode === 'fixed' && props.selectionToolbar) && editor && state && !reading" :editor="editor" :state="state" :locale="locale" :mentions="mentions"
         :commentable="!!comments?.writable.value || !!props.selectionActions?.length" :selection-actions="props.selectionActions" :enabled="!narrow && !intent && !file && !mention && !blockInsert && !libraryOpen && !blockMenu && !emptyMenu && !slashSession && !comments?.drafting.value" @edit="edit" @file="openFile" :sticky-top="stickyTop" @comment="openCommentDraft" />
+      <SlashSurface v-if="slashSession" ref="slashSurface" :session="slashSession" :locale="locale" :mentions="!!mentions" :chrome-bottom="chromeBottom" @close="slash.dismiss" @insert="blockInsert = $event" />
+      <MentionSurface v-if="mention && editor && (mention.kind === 'document' ? documentLinks : mentions)" :editor="editor" :session="mention" :chrome-bottom="chromeBottom"
+        :source="(mention.kind === 'document' ? documentLinks?.search : mentions)!" :kind="mention.kind" :locale="locale" @close="mention = undefined" />
     </DocumentLayer>
     <OverlayHost @target="overlayTarget = $event">
-      <SlashSurface v-if="slashSession" ref="slashSurface" :session="slashSession" :locale="locale" :mentions="!!mentions" @close="slash.dismiss" @insert="blockInsert = $event" />
-      <MentionSurface v-if="mention && editor && (mention.kind === 'document' ? documentLinks : mentions)" :editor="editor" :session="mention"
-        :source="(mention.kind === 'document' ? documentLinks?.search : mentions)!" :kind="mention.kind" :locale="locale" @close="mention = undefined" />
       <BlockInsert v-if="blockInsert && state" :request="blockInsert" :state="state" :locale="locale" :mentions="mentions" @close="blockInsert = undefined" />
       <LinkContext v-if="editor" v-model:open="linkContextOpen" :editor="editor" :enabled="linkContextEnabled" :locale="locale" :narrow="narrow" @edit="edit('link', $event)" />
       <TextLinkCard v-if="editor && linkContextEnabled && !linkContextOpen" :editor="editor" :locale="locale" />

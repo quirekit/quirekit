@@ -16,8 +16,13 @@ export {
   isQuirePaginationItemAnchorAligned,
   rebaseQuirePaginationCheckpoint
 } from "./checkpoint";
-export { paginateQuireMeasuredContainer } from "./container";
-export { resolveQuirePageGeometryForIndex, createQuirePaginationGeometryKey, createQuirePaginatedDocumentRect } from "./geometry";
+export {
+  createQuireListedMeasuredContainer,
+  paginateQuireMeasuredContainer,
+  readQuireMeasuredItemList,
+  registerQuireMeasuredContainerNotes
+} from "./container";
+export { resolveQuirePageBorders, resolveQuirePageGeometryForIndex, translateQuirePageGeometry, createQuirePaginationGeometryKey, createQuirePaginatedDocumentRect } from "./geometry";
 export { groupQuireTextFragmentsIntoLines } from "./lines";
 export {
   findQuirePageBodyProjectionForRange,
@@ -54,6 +59,7 @@ export type {
   QuireMeasuredContainerBreakBefore,
   QuireMeasuredContainerDoneResult,
   QuireMeasuredContainerItem,
+  QuireMeasuredItemList,
   QuireMeasuredContainerPageLeadingBand,
   QuireMeasuredContainerPaginationOptions,
   QuireMeasuredContainerPaginationResult,
@@ -66,6 +72,8 @@ export type {
 } from "./container";
 export type {
   QuirePageBodyRectVariants,
+  QuirePageBorders,
+  QuirePagePaintedBorders,
   QuirePageColumn,
   QuirePageColumnTemplate,
   QuirePageGeometry,

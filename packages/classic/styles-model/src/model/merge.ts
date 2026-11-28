@@ -32,6 +32,8 @@ export function mergeWordParagraphFormatting(
     outlineLevel: readScalar(normalized.outlineLevel, inherited.outlineLevel),
     alignment: readScalar(normalized.alignment, inherited.alignment),
     direction: readScalar(normalized.direction, inherited.direction),
+    ...withTextAlignment(readScalar(normalized.textAlignment, inherited.textAlignment ?? null)),
+    ...withFrame(readScalar(normalized.frame, inherited.frame ?? null)),
     indentation: {
       start: readNested(
         normalized.indentation?.start,
@@ -63,7 +65,8 @@ export function mergeWordParagraphFormatting(
         normalized.spacing?.afterAutoSpacing,
         inherited.spacing.afterAutoSpacing
       ),
-      line: readNested(normalized.spacing?.line, inherited.spacing.line)
+      line: readNested(normalized.spacing?.line, inherited.spacing.line),
+      ...withContextual(readNested(normalized.spacing?.contextual, inherited.spacing.contextual ?? null))
     },
     pagination: {
       widowControl: readNested(
@@ -163,4 +166,28 @@ function readNested<Value>(
   inherited: Value | null
 ): Value | null {
   return value === null || value === undefined ? inherited : value;
+}
+
+/**
+ * @param contextual - Merged contextual-spacing state.
+ * @returns The field when it is explicit, so an absent field keeps meaning "inherited".
+ */
+function withContextual(contextual: boolean | null | undefined): { contextual?: boolean } {
+  return typeof contextual === "boolean" ? { contextual } : {};
+}
+
+/**
+ * @param textAlignment - Merged vertical character alignment.
+ * @returns The field when it is explicit, so an absent field keeps meaning "inherited".
+ */
+function withTextAlignment(textAlignment: WordParagraphFormatting["textAlignment"]): Pick<WordParagraphFormatting, "textAlignment"> {
+  return textAlignment === null || textAlignment === undefined ? {} : { textAlignment };
+}
+
+/**
+ * @param frame - Merged text frame; a frame is inherited as a whole.
+ * @returns The field when it is explicit, so an absent field keeps meaning "inherited".
+ */
+function withFrame(frame: WordParagraphFormatting["frame"]): Pick<WordParagraphFormatting, "frame"> {
+  return frame === null || frame === undefined ? {} : { frame };
 }

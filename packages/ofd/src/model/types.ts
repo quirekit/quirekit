@@ -1,9 +1,4 @@
-import type {
-  OFDCompositeGraphicUnit,
-  OFDDrawParam,
-  OFDFont,
-  OFDImage
-} from "../resources";
+import type { OFDCompositeGraphicUnit, OFDDrawParam, OFDFont, OFDImage } from "../resources";
 import type { OFDPageImage } from "../document/page-resources";
 import type { OFDAction } from "../action";
 
@@ -20,14 +15,7 @@ export interface OFDBox {
 }
 
 /** Six-value OFD affine transformation matrix. */
-export type OFDMatrix = readonly [
-  a: number,
-  b: number,
-  c: number,
-  d: number,
-  e: number,
-  f: number
-];
+export type OFDMatrix = readonly [a: number, b: number, c: number, d: number, e: number, f: number];
 
 /** Device color carried directly by one graphic object. */
 export interface OFDColor {
@@ -187,6 +175,13 @@ export interface OFDDrawTextOptions {
   readonly origin?: OFDTextOrigin;
   /** Optional font-derived letter spacing in millimetres. */
   readonly letterSpacing?: number;
+  /**
+   * Optional `Weight` attribute, 100 through 900 in steps of 100. Readers embolden the glyphs when the font face is
+   * lighter, so set it when the requested weight is heavier than the face the text is drawn with.
+   */
+  readonly weight?: number;
+  /** Optional `Italic` attribute; readers slant the glyphs when the font face is upright. */
+  readonly italic?: boolean;
   /** Optional fill color. */
   readonly fillColor?: OFDColor;
   /** Optional stroke color. */
@@ -221,6 +216,7 @@ export interface OFDDrawPathOptions {
   readonly lineCap?: "Butt" | "Round" | "Square";
   /** Optional line join style. */
   readonly lineJoin?: "Miter" | "Round" | "Bevel";
+  /** Maximum miter-to-width ratio for joined strokes. */ readonly miterLimit?: number;
   /** Optional fill rule. */
   readonly fillRule?: "NonZero" | "Even-Odd";
   /** Optional object alpha from 0 through 255. */
@@ -290,24 +286,24 @@ export interface OFDLayerOptions {
 /** Internal graphic object stored by the document builder. */
 export type OFDGraphicObjectState =
   | {
-    readonly type: "text";
-    readonly text: string;
-    readonly options: OFDResolvedDrawTextOptions;
-  }
+      readonly type: "text";
+      readonly text: string;
+      readonly options: OFDResolvedDrawTextOptions;
+    }
   | {
-    readonly type: "path";
-    readonly options: OFDDrawPathOptions;
-  }
+      readonly type: "path";
+      readonly options: OFDDrawPathOptions;
+    }
   | {
-    readonly type: "image";
-  readonly image: OFDImage | OFDPageImage;
-    readonly options: OFDDrawImageOptions;
-  }
+      readonly type: "image";
+      readonly image: OFDImage | OFDPageImage;
+      readonly options: OFDDrawImageOptions;
+    }
   | {
-    readonly type: "composite";
-    readonly composite: OFDCompositeGraphicUnit;
-    readonly options: OFDDrawCompositeOptions;
-  };
+      readonly type: "composite";
+      readonly composite: OFDCompositeGraphicUnit;
+      readonly options: OFDDrawCompositeOptions;
+    };
 
 /** Internal text options after explicit or font-derived placement is resolved. */
 type OFDResolvedDrawTextOptions = Omit<

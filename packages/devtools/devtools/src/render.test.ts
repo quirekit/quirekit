@@ -168,6 +168,8 @@ describe("canvas render devtools adapter", () => {
             convergenceHits: 1,
             convergenceMisses: 1,
             suffixPagesReused: 4,
+            convergenceAttempts: 0,
+            suffixPagesChecked: 0,
             pagesRecomputed: 3,
             stores: 3
           },
@@ -332,6 +334,8 @@ describe("canvas render devtools adapter", () => {
         convergenceHits: 3,
         convergenceMisses: 1,
         suffixPagesReused: 9,
+        convergenceAttempts: 0,
+        suffixPagesChecked: 0,
         pagesRecomputed: 7,
         stores: 7
       },
@@ -407,6 +411,8 @@ describe("canvas render devtools adapter", () => {
               convergenceHits: 2,
               convergenceMisses: 0,
               suffixPagesReused: 5,
+              convergenceAttempts: 0,
+              suffixPagesChecked: 0,
               pagesRecomputed: 4,
               stores: 4
             },
@@ -760,6 +766,8 @@ function createDefaultRenderCacheCounters(): NonNullable<
       convergenceHits: 1,
       convergenceMisses: 1,
       suffixPagesReused: 4,
+      convergenceAttempts: 0,
+      suffixPagesChecked: 0,
       pagesRecomputed: 3,
       stores: 3
     },

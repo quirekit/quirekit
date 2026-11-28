@@ -1,6 +1,6 @@
 import { defineCommand, type CommandProps, type MsfeEditor } from "@quirekit/msfe-core";
 import {
-  createFlowchartEmbed, editFlowchartDiagram, flowchartDiagramSchema, prepareFlowchartSave,
+  createFlowchartEmbed, editFlowchartDiagram, flowchartDiagramSchema, prepareFlowchartSave, readFlowchartEmbed,
   type FlowchartDiagramPatch, type FlowchartDocument, type FlowchartEmbed, type FlowchartRasterSnapshot
 } from "@quirekit/flowchart";
 import { v4 as uuidv4 } from "uuid";
@@ -25,23 +25,18 @@ export interface MsfeFlowchartAgentInput {
 }
 
 /**
- * @param ports - Host resources.
- * @returns The host renderer.
- */
-function rendererOf(ports: Readonly<Record<string, unknown>>): MsfeFlowchartRenderer {
-  const render = ports[msfeFlowchartRenderPort];
-  if (typeof render !== "function") throw new Error("this editor cannot draw flowcharts: the host provides no flowchart renderer");
-  return render as MsfeFlowchartRenderer;
-}
-
-/**
+ * Without a host renderer, such as in a headless agent session, the revision is written without a preview
+ * and editors with a renderer draw it when they show the flowchart.
  * @param current - Flowchart to change.
  * @param patch - Agent changes.
- * @param render - Host renderer.
- * @returns Next revision with its preview.
+ * @param ports - Host resources.
+ * @returns Next revision, with its preview when the host can render one.
  */
-async function nextFlowchart(current: FlowchartEmbed, patch: FlowchartDiagramPatch, render: MsfeFlowchartRenderer): Promise<FlowchartEmbed> {
-  return prepareFlowchartSave(current, await render(editFlowchartDiagram(current.document, patch)), patch.title ?? current.title);
+async function nextFlowchart(current: FlowchartEmbed, patch: FlowchartDiagramPatch, ports: Readonly<Record<string, unknown>>): Promise<FlowchartEmbed> {
+  const document = editFlowchartDiagram(current.document, patch), render = ports[msfeFlowchartRenderPort];
+  const title = patch.title ?? current.title;
+  if (typeof render !== "function") return readFlowchartEmbed({ ...current, title, document: { ...document, revision: document.revision + 1 }, preview: null });
+  return prepareFlowchartSave(current, await (render as MsfeFlowchartRenderer)(document), title);
 }
 
 /**
@@ -75,7 +70,7 @@ export function createMsfeFlowchartAgentCommands(editor: () => MsfeEditor) {
       params: { ...flowchartDiagramSchema, required: ["nodes"], properties: { ...flowchartDiagramSchema.properties, before: { type: "boolean" } } },
       prepare: async (value, ports) => {
         const { before: _before, ...patch } = value as FlowchartDiagramPatch & { before?: boolean };
-        return nextFlowchart(createFlowchartEmbed(uuidv4(), patch.title), patch, rendererOf(ports));
+        return nextFlowchart(createFlowchartEmbed(uuidv4(), patch.title), patch, ports);
       },
       adapt: (value, { block, after, prepared }) => {
         if (block === null || prepared === undefined) return null;
@@ -94,7 +89,7 @@ export function createMsfeFlowchartAgentCommands(editor: () => MsfeEditor) {
         const { id, revision, ...patch } = value as FlowchartDiagramPatch & { id: string; revision: number };
         const current = findFlowchart(editor(), id);
         if (current.document.revision !== revision) throw new Error("the flowchart changed since it was read (revision conflict); read it again");
-        return { flow: await nextFlowchart(current, patch, rendererOf(ports)), expected: flowchartMarkdown(current) };
+        return { flow: await nextFlowchart(current, patch, ports), expected: flowchartMarkdown(current) };
       },
       adapt: (_value, { block, selected, prepared }) => {
         const change = prepared as { flow: FlowchartEmbed; expected: string } | undefined;

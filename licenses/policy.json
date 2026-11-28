@@ -41,5 +41,16 @@
     "packages/cm/legacy-modes/LICENSE": "05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07",
     "packages/lezer-markdown/LICENSE": "54bd812a6d334e0c438b78a43cea74b67e882739fd3450115ddc7c52be5706c1"
   },
+  "unreleased": [],
+  "authorship": {
+    "author": {
+      "name": "Wang Yishuai (王一帅)"
+    },
+    "contributors": [
+      {
+        "name": "上海轻书远行信息科技有限公司"
+      }
+    ]
+  },
   "noticeFile": "THIRD_PARTY_NOTICES.md"
 }

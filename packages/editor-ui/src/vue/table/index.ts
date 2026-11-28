@@ -10,4 +10,13 @@ export { useTableResizeHover } from "./rail/hit/hover";
 export * from "./types";
 export * from "./constraints";
 export { default as EditorUITableChrome } from "./chrome.vue";
+export { default as EditorUITableSplitPanel } from "./split/panel.vue";
+export type { EditorUITableSplitPanelProps } from "./split/types";
 export { createEditorUITableRailBackground } from "./rail/background";
+export { default as EditorUITableBorderPanel } from "./borders/panel.vue";
+export { createEditorUIBorderWidthInput, isValidEditorUIBorderWidth } from "./borders/width";
+export type { EditorUIBorderLabels, EditorUITableBorderPanelProps, EditorUIBorderWidthInput } from "./borders/types";
+
+export { default as EditorUITableStylePanel } from "./styles/panel.vue";
+export { default as EditorUITableStylePreview } from "./styles/preview.vue";
+export type { EditorUITableStylePreview as EditorUITableStylePreviewModel, EditorUITableStylePreviewCell, EditorUITableStylePreviewBorder, EditorUITableStyleChoice, EditorUITableStyleOption, EditorUITableStylePanelProps } from "./styles/types";

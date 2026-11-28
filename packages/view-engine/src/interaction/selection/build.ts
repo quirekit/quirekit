@@ -64,17 +64,12 @@ export function buildQuireSelectionGeometry(
     );
 
     return {
-      carets: caret === null
-        ? []
-        : [
-            {
-              position: caret.position,
-              rect: caret.rect,
-              ...(caret.queryOwner === undefined
-                ? {}
-                : { queryOwner: caret.queryOwner })
-            }
-          ],
+      carets: caret === null ? [] : [{
+        position: caret.position,
+        rect: caret.rect,
+        ...(caret.textColor === undefined ? {} : { textColor: caret.textColor }),
+        ...(caret.queryOwner === undefined ? {} : { queryOwner: caret.queryOwner })
+      }],
       ranges: []
     };
   }

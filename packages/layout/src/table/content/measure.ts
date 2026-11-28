@@ -1,3 +1,4 @@
+import { resolveQuireCellSquareWrapEnd } from "../../inline/placement-reference/cell";
 import type { QuireBlockFlowInput } from "../../block-flow";
 import type {
   MeasureQuireTableCellBlockFlowOptions,
@@ -32,8 +33,15 @@ export function measureQuireTableCellBlockFlow<
     children
   });
 
-  return {
-    height: measured.rect.height,
-    children
-  };
+  // Wrap slots can span several paragraphs. Their bottom edge expands the cell
+  // after ordinary content is placed, without adding advance to any one paragraph.
+  let height = measured.rect.height;
+  for (const block of measured.children ?? []) {
+    for (const source of block.sourceCapabilities ?? []) {
+      if (source.status !== "resolved") continue;
+      const end = resolveQuireCellSquareWrapEnd(source.placement, measured.rect.width);
+      if (end !== undefined) height = Math.max(height, block.rect.y - measured.rect.y + end);
+    }
+  }
+  return { height, children };
 }

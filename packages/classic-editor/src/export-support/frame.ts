@@ -3,6 +3,7 @@ import {
   createQuireViewEngineRuntime
 } from "@quirekit/view-engine";
 import { ClassicEditorFixedLayoutFrameError } from "./error";
+import { expandClassicEditorSmallCaps } from "./small-caps";
 import type {
   BuildClassicEditorFixedLayoutFrameOptions,
   ClassicEditorFixedLayoutFrame
@@ -44,16 +45,23 @@ export function buildClassicEditorFixedLayoutFrame(
     );
   }
 
+  // Body rectangles come from the same layout pass, so adapters can describe each page's content area.
+  const bodyRects = new Map((result.layoutSnapshot.pages ?? []).map(page => [page.pageIndex, page.bodyRect]));
   const pages = [...chunks]
     .sort((left, right) => left.pageIndex - right.pageIndex)
-    .map((chunk) => Object.freeze({
-      pageIndex: chunk.pageIndex,
-      pageRect: Object.freeze({ ...chunk.pageRect }),
-      contentDisplayList: chunk.contentDisplayList
-    }));
+    .map((chunk) => {
+      const bodyRect = bodyRects.get(chunk.pageIndex);
+      return Object.freeze({
+        pageIndex: chunk.pageIndex,
+        pageRect: Object.freeze({ ...chunk.pageRect }),
+        ...(bodyRect ? { bodyRect: Object.freeze({ ...bodyRect }) } : {}),
+        contentDisplayList: expandClassicEditorSmallCaps(chunk.contentDisplayList, options.textMeasurer)
+      });
+    });
 
   return Object.freeze({
     pages: Object.freeze(pages),
-    textMeasurer: options.textMeasurer
+    textMeasurer: options.textMeasurer,
+    layoutRoot: result.layoutSnapshot.root
   });
 }

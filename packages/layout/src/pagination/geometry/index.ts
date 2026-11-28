@@ -1,4 +1,6 @@
 export { resolveQuirePageGeometryForIndex } from "./resolve";
+export { translateQuirePageGeometry } from "./translate";
 export { createQuirePaginationGeometryKey } from "./key";
 export { createQuirePaginatedDocumentRect } from "./bounds";
-export type { QuirePageBodyRectVariants, QuirePageColumn, QuirePageColumnTemplate, QuirePageGeometry, QuireResolvedPageGeometry, QuirePaginationGeometryKeyOptions } from "./types";
+export { resolveQuirePageBorders } from "./borders";
+export type { QuirePageBorders, QuirePagePaintedBorders, QuirePageBodyRectVariants, QuirePageColumn, QuirePageColumnTemplate, QuirePageGeometry, QuireResolvedPageGeometry, QuirePaginationGeometryKeyOptions } from "./types";

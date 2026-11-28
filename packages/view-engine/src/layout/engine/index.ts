@@ -9,7 +9,7 @@ export {
 export {
   createQuireSubLayoutProjection
 } from "./sub-layout";
-export { layoutQuireSinglePageTable } from "./table";
+export { createQuireTablePaintModelStore, layoutQuireSinglePageTable } from "./table";
 export type {
   QuireBlockContainerLayoutOptions,
   QuireBlockLayoutInput
@@ -22,6 +22,7 @@ export type {
   QuireTableCellFragment,
   QuireTableHitTarget,
   QuireTableLayoutSnapshot,
+  QuireTablePaintModelStore,
   QuireTableRowFragment
 } from "./table";
 export type {

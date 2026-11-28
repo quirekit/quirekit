@@ -15,6 +15,9 @@ import type {
   ReplaceMountedPaginatedSurfacePagesOptions
 } from "./types";
 
+/** Pages on each side of the viewport whose papers keep a loading indicator ready. */
+const NEAR_PAPER_BUFFER_PAGES = 2;
+
 /**
  * Creates the canonical viewport and mounted-page lifetime for one paginated view.
  *
@@ -81,6 +84,18 @@ export function createMountedPaginatedSurfaceLifecycle<Surface>(
   };
 
   /**
+   * Shows loading indicators on the papers in or next to the viewport only.
+   *
+   * It runs on the scroll notification itself, ahead of the deferred viewport
+   * transition, so a paper scrolled into view shows loading before its surface mounts.
+   */
+  const markNearPapers = (): void => {
+    placeholders.markNear(resolveMountedVisiblePageIndices({
+      coordinator, pageRects, bufferPages: NEAR_PAPER_BUFFER_PAGES
+    }).flatMap((index) => pages[index] === undefined ? [] : [pages[index].pageIndex]));
+  };
+
+  /**
    * Synchronizes the sparse page stack for one known visible set.
    *
    * @param visiblePageIndices - Buffered visible page indices.
@@ -95,6 +110,7 @@ export function createMountedPaginatedSurfaceLifecycle<Surface>(
       geometryEpoch: options.readGeometryEpoch()
     });
     placeholders.retain(frames, mountedThisSync);
+    markNearPapers();
 
     return {
       frames,
@@ -157,7 +173,10 @@ export function createMountedPaginatedSurfaceLifecycle<Surface>(
     handleViewportTransition(next);
     return !destroyed && next.length < buffered.length;
   });
-  const unsubscribe = coordinator.subscribe(() => viewportTask.request());
+  const unsubscribe = coordinator.subscribe(() => {
+    if (!destroyed) markNearPapers();
+    viewportTask.request();
+  });
 
   return {
     getVisibleRegion() {

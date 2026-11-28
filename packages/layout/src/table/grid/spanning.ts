@@ -118,7 +118,7 @@ function resolveSpanningDonorSlack(
  * @param donorSlack - Mutable candidate donor capacities.
  * @param constraints - All semantic cell constraints.
  */
-function clampDonorSlackBySpans(
+export function clampDonorSlackBySpans(
   widths: readonly number[],
   donorSlack: number[],
   constraints: readonly QuireTableGridCellConstraint[]
@@ -157,7 +157,7 @@ function resolveConstraintTarget(
 ): number {
   return Math.max(
     normalizeIntrinsicWidth(constraint.minWidth),
-    normalizeIntrinsicWidth(constraint.maxWidth)
+    normalizeIntrinsicWidth(constraint.preferredWidth ?? constraint.maxWidth)
   );
 }
 

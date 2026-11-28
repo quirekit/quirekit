@@ -6,11 +6,13 @@ import { createTableResizeHitTest } from "./geometry";
  * Discovers document-edge resize handles independently of the caret's column.
  * @param fragment - Existing mounted View geometry in client coordinates.
  * @param workspace - Active table's scrolling workspace.
+ * @param documentRoot - Optional authored-document surface for a non-Classic renderer.
  * @returns The one pointer-owned boundary, without adding selection decoration.
  */
 export function useTableResizeHover(
   fragment: () => QuireMountedTableChromeFragment,
-  workspace: () => HTMLElement
+  workspace: () => HTMLElement,
+  documentRoot?: () => HTMLElement | undefined
 ) {
   const boundaryId = ref<string | null>(null);
   let documentPointer: readonly [number, number] | null = null;
@@ -43,7 +45,8 @@ export function useTableResizeHover(
         boundaryId.value = handle.getAttribute("data-table-resize-id");
         return;
       }
-      if (!target.closest(".qk-canvas-editor, .qk-svg-editor, .qk-html-editor")) {
+      const surface = documentRoot?.();
+      if (surface ? !surface.contains(target) : !target.closest(".qk-canvas-editor, .qk-svg-editor, .qk-html-editor")) {
         clear();
         return;
       }

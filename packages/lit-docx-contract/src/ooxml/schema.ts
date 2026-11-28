@@ -16,7 +16,7 @@
 // ============================================================
 
 /** 属性类型 */
-export type AttrType = 'string' | 'number' | 'boolean' | 'onoff'
+export type AttrType = 'string' | 'number' | 'boolean' | 'onoff' | 'measure'
 
 /** 属性定义 */
 export interface AttrDef {
@@ -28,6 +28,8 @@ export interface AttrDef {
   required?: boolean
   /** 默认值 */
   defaultValue?: any
+  /** `measure` 属性的基本单位每英寸的数量（缇 1440、半磅 144），用于换算 ST_UniversalMeasure */
+  unitsPerInch?: number
   /** 中文描述（来自 XSD annotation） */
   doc?: string
 }
@@ -84,6 +86,18 @@ export function stringAttr(xmlName: string, options?: { required?: boolean; doc?
 /** 定义一个数字属性 */
 export function numberAttr(xmlName: string, options?: { required?: boolean; doc?: string }): AttrDef {
   return { xmlName, type: 'number', ...options }
+}
+
+/**
+ * 定义一个度量属性：整数值按基本单位读取，ISO/IEC 29500-1 §22.9.2.15 ST_UniversalMeasure
+ * （如 `2cm`、`12pt`）换算为基本单位并取整，无法读取的值视为缺省。
+ * @param xmlName - 属性名。
+ * @param unit - 基本单位：`twip`（ST_TwipsMeasure 系列）或 `halfPoint`（ST_HpsMeasure 系列）。
+ * @param options - 是否必需与说明。
+ * @returns 属性定义。
+ */
+export function measureAttr(xmlName: string, unit: 'twip' | 'halfPoint', options?: { required?: boolean; doc?: string }): AttrDef {
+  return { xmlName, type: 'measure', unitsPerInch: unit === 'twip' ? 1440 : 144, ...options }
 }
 
 /** 定义一个布尔属性 */

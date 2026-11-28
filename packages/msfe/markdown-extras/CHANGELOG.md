@@ -1,5 +1,17 @@
 # @quirekit/msfe-markdown-extras
 
+## 0.1.0
+
+### Patch Changes
+
+- Agents edit Markdown documents more reliably: every operation of a `document_edit` call resolves against the blocks the model read, so a block can be replaced and then appended to or inserted after in the same call, and several `replace_all` operations apply together; `replace` takes `through` to overwrite a range of blocks; reads and edit results name the blocks others changed since the model last saw the document; a block keeps its id when someone types at its start. Containers written as `:::warning` without a space are recognized, `insertPicture` accepts site-relative image addresses such as `/assets/a.png`, and text diagrams sanitize correctly in headless hosts.
+
+  智能体编辑 Markdown 文档更可靠：`document_edit` 一次调用中的所有操作都按模型读到的块解析，同一调用里可以先替换某块再追加或在其后插入，多个 `replace_all` 能一起生效；`replace` 支持 `through` 覆盖一段连续的块；读取和编辑结果会列出自上次查看后被他人修改的块；有人在块首输入时块 ID 保持不变。冒号后不加空格的 `:::warning` 也能识别为提示框，`insertPicture` 接受 `/assets/a.png` 这类站内图片地址，文本图表在无界面环境中也能正确净化。
+
+- The Markdown document assistant now knows the editor's blocks beyond plain Markdown: callouts, collapsible blocks, highlight blocks, definition lists, formulas and footnotes are listed with their syntax, and agents use them where the content calls for them. Flowcharts and mind maps can be written by headless agents without a renderer; editors draw a missing preview when they show the figure.
+
+  Markdown 文档助手现在了解编辑器在普通 Markdown 之外的块：提示框、折叠块、高亮块、定义列表、公式和脚注都附带写法说明，Agent 会按内容选用。没有渲染器的无头 Agent 也能写入流程图和思维导图，编辑器显示时会现场画出缺少的预览图。
+
 ## 0.0.3
 
 ### Patch Changes

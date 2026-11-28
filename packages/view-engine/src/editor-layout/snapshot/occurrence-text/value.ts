@@ -9,8 +9,8 @@ export function resolveQuirePaginationTextValue(recipe: QuireInlineSourceOccurre
   const value = recipe.kind === "section-page-number" ? (section ? model.firstPageNumber(section) : 1) + facts.pageIndex
     : recipe.kind === "document-page-count" ? facts.pageCount
       : recipe.kind === "section-number" ? facts.sectionNumber : facts.sectionPageCount;
-  // Legacy neutral consumers retain their numbering formatter. New source-owned
-  // tokens deliberately distinguish page-number defaults from count defaults.
+  // Requests without a source-owned token retain their existing numbering formatter.
   if (recipe.formatToken === undefined) return section ? model.formatPageNumber(section, value) : String(value);
-  return model.formatPaginationText?.(section, value, recipe.formatToken, facts.documentNode, facts.reference) ?? (model.formatPaginationText ? null : String(value));
+  return model.formatPaginationText?.(section, value, recipe.formatToken, facts.documentNode, facts.reference, facts.bodyRanges, facts)
+    ?? (model.formatPaginationText ? null : String(value));
 }

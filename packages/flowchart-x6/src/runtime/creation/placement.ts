@@ -1,3 +1,4 @@
+import { openCaption } from "../text/caption";
 import { createFlowchartNode, type FlowchartShape } from "@quirekit/flowchart";
 import type { FlowchartEditor } from "../../types";
 import { requireIdle } from "../commands";
@@ -84,7 +85,8 @@ export function createNodePlacement(runtime: FlowRuntime, text: FlowTextInput, c
         const point = active && !cancelled && valid() ? preview?.update({ x: release.clientX, y: release.clientY }) : null;
         if (active) { release.preventDefault(); release.stopPropagation(); }
         cleanup(true);
-        if (point) try { commands.addNode(shape, point); commands.focus(); } catch (error) { runtime.fail(error); }
+        // A dropped shape opens its caption at once so the author can type its name, as after any other creation gesture.
+        if (point) try { const id = commands.addNode(shape, point); commands.focus(); openCaption(runtime, text, id); } catch (error) { runtime.fail(error); }
       }
       /** @param press - Escape belongs to the active placement, not its enclosing document dialog. */
       function key(press: KeyboardEvent): void {

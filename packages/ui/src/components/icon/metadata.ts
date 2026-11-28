@@ -280,6 +280,10 @@ export const quireKitEditorIconGroups = [
         "upstream": "file-text"
       },
       {
+        "name": "markdown",
+        "upstream": "custom"
+      },
+      {
         "name": "files",
         "upstream": "files"
       },
@@ -1135,6 +1139,10 @@ export const quireKitEditorIconGroups = [
     "scope": "general",
     "icons": [
       {
+        "name": "stop",
+        "upstream": "custom"
+      },
+      {
         "name": "triangleUp",
         "upstream": "custom"
       },
@@ -1267,6 +1275,10 @@ export const quireKitEditorIconGroups = [
       {
         "name": "heading6",
         "upstream": "heading-6"
+      },
+      {
+        "name": "documentOutline",
+        "upstream": "custom"
       },
       {
         "name": "textQuote",

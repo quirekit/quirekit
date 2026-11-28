@@ -1,7 +1,15 @@
 {
   "name": "@quirekit/renderer",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/quirekit/quirekit.git",
@@ -24,6 +32,30 @@
     "tsconfig.json"
   ],
   "exports": {
+    "./text-fonts": {
+      "types": "./dist/text-fonts/index.d.mts",
+      "import": "./dist/text-fonts/index.mjs"
+    },
+    "./text-decoration": {
+      "types": "./dist/text-decoration/index.d.mts",
+      "import": "./dist/text-decoration/index.mjs"
+    },
+    "./text-line-box": {
+      "types": "./dist/text-line-box/index.d.mts",
+      "import": "./dist/text-line-box/index.mjs"
+    },
+    "./text-counters": {
+      "types": "./dist/text-counters/index.d.mts",
+      "import": "./dist/text-counters/index.mjs"
+    },
+    "./text-case": {
+      "types": "./dist/text-case/index.d.mts",
+      "import": "./dist/text-case/index.mjs"
+    },
+    "./text-spacing": {
+      "types": "./dist/text-spacing/index.d.mts",
+      "import": "./dist/text-spacing/index.mjs"
+    },
     ".": {
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
@@ -31,7 +63,7 @@
   },
   "types": "./dist/index.d.mts",
   "scripts": {
-    "build": "tsdown src/index.ts --format esm --dts --clean --out-dir dist",
+    "build": "tsdown src/index.ts src/text-spacing/index.ts src/text-fonts/index.ts src/text-case/index.ts src/text-decoration/index.ts src/text-counters/index.ts src/text-line-box/index.ts --format esm --dts --clean --out-dir dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run src"
   },

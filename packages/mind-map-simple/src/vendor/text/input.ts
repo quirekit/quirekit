@@ -1,8 +1,9 @@
-import type { SimpleInstance } from "../types";
+import type { SimpleInstance, SimpleTextRect } from "../types";
+import { alignSimpleInputText } from "./align";
 import { readSimplePlainInput } from "./value";
 
 /**
- * Normalizes the pinned plain input seam without replacing native editing or geometry.
+ * Normalizes the pinned plain input seam and aligns it over the canvas text, keeping native editing.
  * @param instance - Private runtime owned for its complete adapter lifetime.
  */
 export function installSimplePlainInput(instance: SimpleInstance): void {
@@ -21,5 +22,7 @@ export function installSimplePlainInput(instance: SimpleInstance): void {
     // A source ending in LF already has a meaningful terminal BR. Append its
     // caret placeholder without replacing children or resetting native selection.
     if (input?.lastChild?.nodeName === "BR") input.appendChild(input.ownerDocument.createElement("br"));
+    const rect = (options as { rect?: SimpleTextRect } | undefined)?.rect;
+    if (input && rect) alignSimpleInputText(input, rect);
   };
 }

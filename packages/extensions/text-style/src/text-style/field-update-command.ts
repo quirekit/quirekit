@@ -1,4 +1,5 @@
 import { isTextScale, writeTextScale } from "../text-scale/value";
+import { isTextPosition, writeTextPosition } from "../text-position/value";
 import {
   setQuireTransactionOrigin,
   type CommandSpec
@@ -78,7 +79,9 @@ function isTextStyleResolvedFieldUpdateList(
       || !isTextStyleField(candidate.field)
       || fields.has(candidate.field)
       || (candidate.field === "characterGrid" && candidate.value !== null && typeof candidate.value !== "boolean")
-      || !(candidate.field === "textScale" ? candidate.value === null || isTextScale(candidate.value) : isTextStyleFieldValue(candidate.value))) return false;
+      || !(candidate.field === "textScale" ? candidate.value === null || isTextScale(candidate.value)
+        : candidate.field === "position" ? candidate.value === null || isTextPosition(candidate.value)
+          : isTextStyleFieldValue(candidate.value))) return false;
     fields.add(candidate.field);
     return true;
   });
@@ -120,6 +123,7 @@ function applyFieldValue(
   value: TextStyleFieldValue
 ): void {
   if (field === "textScale") writeTextScale(attributes, value as number | null);
+  else if (field === "position") writeTextPosition(attributes, value as number | null);
   else attributes[field] = value;
 }
 
@@ -127,7 +131,7 @@ const textStyleFields = new Set<TextStyleField>([
   "characterGrid",
   "bold", "fontFamily", "fontFamilyLatin", "fontFamilyEastAsia",
   "fontFamilyComplexScript", "fontSize", "fontSizeComplexScript", "color",
-  "backgroundColor", "letterSpacing", "textScale", "allCaps", "smallCaps", "boldCs",
+  "backgroundColor", "letterSpacing", "textScale", "position", "allCaps", "smallCaps", "boldCs",
   "italicCs", "rightToLeft", "hidden", "outline", "shadow", "emboss",
   "imprint", "emphasisMark", "languageLatin", "languageEastAsia",
   "languageComplexScript"

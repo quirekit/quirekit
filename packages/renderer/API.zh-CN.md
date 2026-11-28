@@ -2,8 +2,8 @@
 
 [English](./API.md) | 简体中文
 
-本文说明 `@quirekit/renderer` 从 package root 导出的公共 API。除非未来版本明确声明稳定 subpath exports，
-否则都应从 package root 导入。
+本文说明 `@quirekit/renderer` 的公共 API。绘制与组件 API 从 package root 导入；
+无绘制后端的文字间距算法从正式子入口 `@quirekit/renderer/text-spacing` 导入。
 
 ```ts
 import {
@@ -51,7 +51,18 @@ import {
 Canvas 2D 不可用时返回 `undefined`，由宿主决定报错或采用显式 fallback。它不读取全局
 `document`，不监听字体加载，不依赖 mounted View。`measureText(text, font)` 返回 CSS px
 宽度、可用的字体盒 ascent/descent，以及脚本相关的 `normal` 行高，不使用当前字形墨迹高度。
-`clear()` 用于字体变化后或生命周期结束时清空缓存；默认每缓存最多 2048 项。
+`clear()` 用于字体变化后或生命周期结束时清空缓存；默认最多缓存 32768 项。
+
+`QuireBrowserTextMetricsCache<V>` 是上述测量器使用的分代缓存，按“字体串、文本”两级取值：`get(font, text)`、
+`set(font, text, value)`、`clear()`，构造参数是最多保留的条目数。自带测量方式的宿主（如 SVG 视图）可复用它。
+
+`readQuireNormalLineHeightSamples(text)` 返回测量 `text` 时行高探测会用到的样本字形，每种文字一个。
+在排版前预加载网页字体的宿主把它们并入要加载的字符，避免排版时再触发字体下载。
+
+`resolveQuireSyntheticBold(font, { ownerDocument?, pixelRatio })` 判断粗体字体串的家族是否没有粗体字形
+（加粗不改变字宽，且墨量不超过真粗体）：是则返回常规字重的字体串与描边宽度 `lineWidth`，否则返回 `undefined`。
+`resolveQuireSyntheticBoldLineWidth(size)` 给出 Word 合成粗体的描边宽度（CSS 像素：0.16 加字号的 1/50）。
+Canvas、SVG 绘制与 SVG 序列化都按它们合成粗体，见[合成粗体](../../docs/implementation/canvas-synthetic-bold.zh-CN.md)。
 
 `QuireTextCommand` / `QuireGlyphRunCommand` 的可选 `trailingSpacing` 是包含在 `rect.width`
 中的布局尾部推进，不是作者字距，也不是字形横向缩放。原生文本拟合须从占位宽度扣除它；
@@ -166,7 +177,7 @@ Canvas display-list adapter。
 | `serializeSvgDisplayListToSvg(options)` | 把 display list 转成 SVG 字符串。 | 必须传 `options.displayList`。可选 overlays 和 viewport 会影响生成的分组和 viewbox。 |
 | `syncSvgDisplayListToSvg(options)` | 用 content、overlay 和 DOM-overlay groups 替换 live SVG host。 | 适合已挂载浏览器视图。Host element 会被更新到当前 display list 状态。 |
 | `createSvgSvgDrawSurface(options)` | 创建一个会追加 SVG elements 的 `QuireDrawSurface`。 | 自定义 serializer 想复用标准 command dispatcher 时使用。 |
-| `SvgSerializeOptions` | Display list，以及可选 overlays 和 viewport。 | 传给 SVG serialization。 |
+| `SvgSerializeOptions` | Display list，以及可选 overlays、viewport 和 `syntheticBold`。 | 传给 SVG serialization。提供 `syntheticBold`（探测用文档与像素比）时，没有粗体字形的加粗文字按 Word 的方式合成。 |
 | `SvgSyncOptions` | SVG host，以及 display list、overlays 和 viewport。 | 传给 live DOM sync。 |
 | `SvgDrawSurfaceOptions` | SVG parent 和可选 `defs`。 | 传给 SVG draw-surface creation。 |
 
@@ -344,3 +355,29 @@ import {
 ```
 
 避免导入 `@quirekit/renderer/src/svg/sync` 这类私有源码路径。Root export 才是公共兼容边界。
+
+## 断行后的字间位置分配
+
+```ts
+import { expandTextSlotAdvances } from "@quirekit/renderer/text-spacing";
+const advances = [10, 10, 10, 10];
+const changed = expandTextSlotAdvances(
+  ["甲", "乙", "丙", "丁"].map(text => ({ text })), advances, 100, "distribute"
+); // advances = [30, 30, 30, 10]
+```
+
+输入字素与推进量须一一对应，完整字素不能拆开；推进量是可变的本次排版副本，不能传入整形缓存本体。
+第五参数可提供 `(left, right) => boolean` 来禁止必要连字内部扩展；它消费完整的调用方字素类型。
+返回索引到增量的只读 Map，供 native 绘制片段切分。缩进、断行和末行策略由调用方先决定，所有距离必须使用同一未缩放坐标系。
+支持普通词间空格和 CJK 字间两端对齐，以及安全非连写字素间的分散对齐；Tab、RTL 与替身行保留自然推进量。
+`canDistributeGrapheme` 可用于单字素居中准入。此入口不会修改作者字距、字形尺度或源偏移。
+
+## Unicode 字体槽
+
+从 `@quirekit/renderer/text-fonts` 导入 `classifyTextFontSlot(character)`，得到 `latin`、`eastAsia` 或 `complexScript`。普通空格属于 Latin，全角字符和 CJK 标点属于 East Asian。`isTextFontContinuation(character)` 指示组合符、变体选择符与连接符应保留前一字符的字体槽。两者不加载字体，也不替代文档特有分类规则。
+
+从 `@quirekit/renderer/text-case` 导入 `convertTextCaseUnits(units, mode)`，按 `sentence`、`lower`、`upper`、`capitalize`、`toggle`、`halfwidth` 或 `fullwidth` 改写一个文本块。每个单元含一个码点、调用方定义的位置（-1 表示词分隔）以及是否选中；词首与句首以整块为上下文判断，只改写选中单元。`mapTextWidth(character, mode)` 在半角与全角之间映射单个字符。
+
+从 `@quirekit/renderer/text-decoration` 导入 `resolveTextUnderlineGeometry(style, fontSize, minimumUnit)`，按标准 Word 线型得到 `unit`、`width`、基线下 `offset`、线数、`gap`，以及可选的 `dash` 与 `wave`；`none` 返回 undefined，`words` 使用单线几何。`resolveTextWaveCurves(fromX, toX, y, amplitude, step)` 返回从 `(fromX, y)` 起交替的二次曲线段。
+
+从 `@quirekit/renderer/text-counters` 导入 `formatTextCounter(format, value, options)`，按 `decimal`、`lowerLetter`、`upperRoman`、`chineseCounting`、`decimalEnclosedCircleChinese` 等与 Word 兼容的格式输出一个正整数计数；`options.language` 选择与语言相关的文字，`options.customFormat` 提供自定义表达式。

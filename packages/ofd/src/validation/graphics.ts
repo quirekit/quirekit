@@ -25,12 +25,7 @@ export function validateOFDPageBlockChildren(
   let nextIndex = objectIndex;
   for (const child of children) {
     if (child.type === "page-block") {
-      nextIndex = validateOFDPageBlockChildren(
-        child.children,
-        pageIndex,
-        nextIndex,
-        issues
-      );
+      nextIndex = validateOFDPageBlockChildren(child.children, pageIndex, nextIndex, issues);
       continue;
     }
     validateOFDGraphic(child, pageIndex, nextIndex, issues);

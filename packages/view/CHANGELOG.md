@@ -1,5 +1,69 @@
 # @quirekit/view
 
+## 0.1.0
+
+### Patch Changes
+
+- A click on text that lies over a picture or shape behind the text now places the caret in the text instead of selecting the drawing, as in Word; the drawing is still selected where no text covers it. Dragging a text selection across such a drawing keeps selecting text.
+
+  压在“衬于文字下方”图片或形状上的文字，点击时定位到文字而不是选中图形，与 Word 一致；没有文字的地方仍可选中图形。拖选文字经过这类图形时也继续选择文字。
+
+- The canvas caret now takes the color of the text it sits in, so it stays visible in light text on dark text boxes, shaded cells and paragraphs. Text without its own color keeps the default caret color.
+
+  画布光标改为跟随所在文字的颜色，在深色文本框、深色底纹单元格和段落里的浅色文字中也能看清。没有单独设置颜色的文字仍用默认光标色。
+
+- Fix Classic production ruler styles, SVG formula images in PDF, derived fields in protected documents, page-relative picture wrapping and body dragging, HTML list paste with atomic numbering resources, reset-crop action availability, viewport stability while editing picture dimensions, OFD link fragment ranges and per-command font fallback order, and title-cased English spelling suggestions. Keep inherited Word paragraph metrics stable across DOCX/DOTX round trips, share neutral placement geometry through Layout, and preserve rich-paste transform order.
+
+  修复 Classic 生产标尺样式、PDF 中的 SVG 公式、受保护文档的派生域显示、页面相对图片环绕与主体拖动、带原子编号资源的 HTML 列表粘贴、重置裁剪动作可用性、图片尺寸编辑时的视口稳定性、OFD 链接片段范围与逐命令字体兜底顺序，以及英文首字母大写词的拼写建议。继承 Word 段落指标在 DOCX/DOTX 往返中保持一致，中立放置几何统一归于 Layout，富文本粘贴转换保持既有顺序。
+
+- Keep the selected shape's toolbar clickable beside the block handle in Classic. Paste a copied shape next to the selected one, with its own editable text and a single undo step.
+
+  Classic 选中形状时，工具栏和左侧块手柄各自保持可操作。粘贴会在所选形状旁生成带独立可编辑文字的副本，并可一次撤销。
+
+- Classic shows a placeholder page in the workspace while the document waits for its first layout, both when the page opens and while switching between Canvas and SVG, instead of an empty grey area. Switching to SVG no longer reflows the whole document twice afterwards, so the page responds right after the switch: SVG text measurement skips the inline-object placeholder character and keeps a cache as large as Canvas. Dragging or resizing a drawing in SVG keeps its image in the preview. `@quirekit/renderer` exports `QuireBrowserTextMetricsCache`.
+
+  Classic 在文档等待第一次排版时，于工作区显示一张页面骨架，打开页面和在 Canvas 与 SVG 之间切换时都是如此，不再是一片空白的灰色区域。切换到 SVG 后不再紧接着整篇重排两次，切换完成即可正常操作：SVG 测宽跳过行内对象的占位字符，测宽缓存与 Canvas 一样大。在 SVG 下拖动或缩放绘图对象时，预览中的图片不再消失。`@quirekit/renderer` 导出 `QuireBrowserTextMetricsCache`。
+
+- The selected-object toolbar folds inside the object's top edge when there is no room above it, so objects at the top of the first page no longer leave it hidden under the ruler.
+
+  选中对象的工具栏在上方放不下时折叠到对象内部，贴着上边缘显示，首页顶部的对象不会再把工具栏藏到标尺下面。
+
+- Importing a document no longer shows it in fallback fonts first and then reflows it. Import services can await `context.prepareDocument(document)` before committing; Classic uses it to load the web-font faces covering the document's text, within three seconds, so the first layout already measures with the final fonts. Views now relayout on a font `loadingdone` only when new faces actually finished loading, and `refreshFontMetrics({ relayout: false })` resets measurements without scheduling a relayout.
+
+  导入文档时不再先用替代字体显示、再整篇重排。导入服务可以在提交前等待 `context.prepareDocument(document)`；Classic 借此在三秒内加载覆盖文档文字的网页字体，首次排版就用最终字体测量。视图收到字体 `loadingdone` 时，只有确实有新字体加载完成才重排；`refreshFontMetrics({ relayout: false })` 只重置测量、不安排重排。
+
+- Selected pictures, shapes and text boxes share the editors' selection look: a thin outline in the theme colour, round white handles ringed in it, and a round rotate button with an arrow above the frame that turns the object freely. Object toolbars open above the rotate button so it stays within reach. Hosts colour the button through the new `buttonStrokeStyle` and `buttonIconStrokeStyle` object-selection roles, and chrome that opens above a drawing keeps clear of it with `quireDrawingRotationButtonReach` or a target's `controlClearance`.
+
+  选中的图片、形状和文本框改用各编辑器统一的选中样式：主题色细边框、主题色描边的白色圆形手柄，以及框上方带箭头的圆形旋转按钮，可自由旋转对象。对象工具栏改在旋转按钮上方弹出，不再挡住按钮。宿主可通过新增的 `buttonStrokeStyle` 与 `buttonIconStrokeStyle` 选中颜色角色设置按钮颜色；在绘图上方弹出的界面可用 `quireDrawingRotationButtonReach` 或对象目标的 `controlClearance` 让开按钮。
+
+- Only page placeholders in or next to the viewport show a loading indicator. A long document used to animate one spinner per page on every frame, typing or idle. In a 341-page document a keystroke now costs about 37 ms of main-thread time in Chromium instead of 49–55 ms, and in Safari the idle page no longer keeps the window server compositing hundreds of animations.
+
+  只有视口内及其附近的页面占位显示加载指示。此前长文档里每一页都有一个一直在转的加载指示，打字和空闲时每一帧都要为它们付出开销。341 页的文档里，Chromium 中一次按键的主线程耗时由 49–55 ms 降到约 37 ms；Safari 中空闲的页面不再让窗口服务持续合成几百个动画。
+
+- Wrap overwide auto-fitting text boxes at the containing flow width and position their contextual toolbar using the visible page bounds. Preserve editable lines and physical page sizes when exporting positioned OFD text to DOCX.
+
+  超宽自动贴合文本框按所属正文宽度换行，工具条根据页内可见范围定位。OFD 定位文字导出 DOCX 时保留可编辑的源换行和物理纸张尺寸。
+
+- Opening a page with Classic no longer shows the document in substitute fonts and then reflows it. The editor loads the web fonts the initial document needs before its first layout, so the page appears once in its final fonts. Views accept `deferInitialRender` and expose `releaseInitialRender()` and `initialRenderPending`; geometry queries made before the release lay the document out at once. Fonts that load later only trigger a relayout when they belong to a family the layout has measured, so interface font previews no longer reflow the document. `@quirekit/renderer` exports `readQuireNormalLineHeightSamples` for hosts that preload fonts.
+
+  打开 Classic 页面时，不再先用替代字体显示文档、再整篇重排。编辑器在第一次排版前加载初始文档需要的网页字体，页面直接以最终字体出现一次。视图新增 `deferInitialRender` 选项以及 `releaseInitialRender()` 与 `initialRenderPending`；解除前的几何查询会立即完成排版。之后才加载的字体只有属于排版测量过的字体家族时才触发重排，界面里的字体预览不再让文档重排。`@quirekit/renderer` 导出 `readQuireNormalLineHeightSamples`，供预加载字体的宿主使用。
+
+- The SVG view now decodes images only for the pages it has mounted, as the Canvas view does. Opening or switching to SVG no longer decodes every image in the document at once; pictures on other pages show a loading placeholder until their page scrolls into the mounted window.
+
+  SVG 视图与 Canvas 一样，只为已挂载的页面解码图片。打开或切换到 SVG 时不再一次解码整篇文档的图片，其他页面的图片在该页滚入挂载范围前显示加载占位。
+
+- Table gridline guides no longer rebuild border paint for every page of a long table after each edit. Chrome reuses the paint model the display list already resolved, and unchanged page fragments keep their model across edits.
+
+  长表格编辑后，表格虚框不再为每一页重算边框绘制。虚框直接使用显示列表已算好的绘制模型，未变化的页片段在编辑之间沿用原模型。
+
+- Hovering a phonetic guide, an inline equation or a field result now shows the text cursor instead of the move cursor. Pictures and shapes keep the move cursor.
+
+  鼠标悬停在拼音指南、行内公式或域结果上时显示文字光标，不再显示移动光标；图片和形状仍显示移动光标。
+
+- Pictures whose content cannot be displayed now show a designed placeholder that states the reason — the image file is missing, its format is not supported, or it could not be read — in the interface language, instead of a gray "preserved object" box. Imported Word pictures keep their size, position and description; images that fail to load at run time use the same placeholder, and PDF export draws it without a caption. Image commands gain an optional `unavailable` reason, and hosts can supply their own captions through `unavailableImageCopy`.
+
+  无法显示内容的图片现在显示专门设计的默认图，并按界面语言说明原因：图片资源缺失、图片格式不受支持或图片无法读取，不再是写着“已保留的对象”的灰框。导入的 Word 图片保留原尺寸、位置与描述；运行时加载失败的图片使用同一默认图，PDF 导出画不带文字的默认图。图片命令新增可选的 `unavailable` 原因，宿主可通过 `unavailableImageCopy` 提供自己的文案。
+
 ## 0.0.3
 
 ## 0.0.2

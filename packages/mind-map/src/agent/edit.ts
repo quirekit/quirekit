@@ -26,6 +26,10 @@ export function editMindMapDiagram(document: MindMapDocument, patch: MindMapDiag
     map = removeMindMapTopics(map, patch.remove);
   }
   for (const topic of patch.topics ?? []) map = putTopic(map, topic);
+  // References are checked after every topic is in place, so one edit can create a target and refer to it.
+  for (const topic of patch.topics ?? []) {
+    if (topic.ref && !findTopic(map, topic.ref)) throw new Error(`主题 ${topic.id} 引用的主题不存在：${topic.ref}`);
+  }
   return patch.layout ? setMindMapLayout(map, patch.layout) : map;
 }
 
@@ -57,7 +61,12 @@ function putTopic(map: MindMapDocument, patch: MindMapDiagramTopicPatch): MindMa
         : { ...node, ...(patch.text === undefined ? {} : { text: patch.text }), ...(patch.collapsed === undefined ? {} : { collapsed: patch.collapsed }) });
     }
   }
-  const details = Object.fromEntries((["note", "link", "marker"] as const).filter(key => patch[key] !== undefined).map(key => [key, patch[key]]));
+  const details: Record<string, unknown> = Object.fromEntries((["note", "link", "marker", "kind", "ref"] as const).filter(key => patch[key] !== undefined).map(key => [key, patch[key]]));
+  if (patch.props !== undefined) {
+    const props: Record<string, string> = { ...findTopic(map, patch.id)?.details?.props };
+    for (const [key, value] of Object.entries(patch.props)) { if (value === null) delete props[key]; else props[key] = value; }
+    details.props = Object.keys(props).length ? props : null;
+  }
   return Object.keys(details).length ? setMindMapTopicDetails(map, [patch.id], details as MindMapDetailsPatch) : readMindMapDocument(map);
 }
 

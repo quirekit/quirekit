@@ -53,6 +53,7 @@ export function projectClassicToolbarControl(
     ...(icon === undefined ? {} : { icon }),
     ...(iconData === undefined ? {} : { iconData }),
     ...(showsClassicEditorControlLabel(control) ? { text: label } : {}),
+    ...(control.mobile === false ? { mobile: false } : {}),
     ...(interaction === "toggle" ? { pressed: state.active } : {}),
     ...(interaction === "disclosure" ? { expanded: state.active, popup: false } : {})
   };

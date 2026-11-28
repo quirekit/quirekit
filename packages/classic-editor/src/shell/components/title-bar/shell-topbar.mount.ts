@@ -37,12 +37,14 @@ describe("Classic shell topbar mounts", () => {
 
     const title = host.querySelector('[data-qk-shell-row="identity"]');
     const tasks = host.querySelector('[data-qk-shell-row="tasks"]');
-    const status = host.querySelector('[role="status"]');
+    const status = host.querySelector('footer [role="status"]');
     expect(title).not.toBeNull();
     expect(tasks).not.toBeNull();
     expect(status?.getAttribute("aria-label")).toBe("文档状态");
     expect(tasks?.querySelector(".qk-classic-editor__task-left")?.contains(title!)).toBe(true);
-    expect(host.querySelector(".qk-classic-editor__header")?.children).toHaveLength(2);
+    const headerRows = [...host.querySelector(".qk-classic-editor__header")!.children]
+      .filter((row) => !row.classList.contains("qk-classic-editor__sr-only"));
+    expect(headerRows).toHaveLength(2);
     expect(title?.querySelector("[role=tablist]")).toBeNull();
     expect(title?.querySelector(".qk-classic-editor__product-switches")).toBeNull();
     expect(host.querySelector('[data-qk-developer-workspace="true"]')).toBeNull();

@@ -2,7 +2,7 @@ import { qkView, type QuireViewNode } from "@quirekit/renderer";
 import type { QuireDrawingControlPoint } from "../../../../drawing/control-points";
 import type { QuireDrawingSelectedObjectViewOptions } from "../types";
 import { createSelectedDrawingNodeId, createManipulationEvents, handleHitSize,
-  selectionHandleHitRadius, selectionColor } from "./shared";
+  selectionHandleHitRadius, selectionColor, controlFillColor, handleStrokeWidth } from "./shared";
 
 /**
  * Compiles a semantic control as a marker with an independent pointer hit region.
@@ -26,7 +26,7 @@ export function createGeometryControl(control: QuireDrawingControlPoint,
       ref.kind === "endpoint"
         ? qkView.positioned({ left: 4, top: 4, child: qkView.surface({ id: `${id}-visual`, width: 8, height: 8,
             interaction: { pointerEvents: "none" },
-            style: { fill: selectionColor, stroke: { color: "#ffffff", width: 2 }, borderRadius: 4 } }) })
+            style: { fill: controlFillColor, stroke: { color: selectionColor, width: handleStrokeWidth }, borderRadius: 4 } }) })
         : qkView.customPaint({ id: `${id}-visual`, width: handleHitSize, height: handleHitSize,
             interaction: { pointerEvents: "none" },
             paint: (rect, paintId) => [{ id: paintId, kind: "path", rect, fillStyle: "#f3b52b", strokeStyle: "#ffffff", lineWidth: 1.5,

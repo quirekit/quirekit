@@ -33,6 +33,8 @@ export interface ClassicEditorObjectTarget {
   readonly label: ClassicEditorText;
   /** Canonical client projection produced from retained View geometry. */
   readonly anchor: EditorUIClientAnchorResolution;
+  /** Height the object's own selection controls take above the anchor, such as a rotate button; object chrome opens above it. */
+  readonly controlClearance?: number | undefined;
 }
 
 /** Exact revalidation result returned by the feature owner. */

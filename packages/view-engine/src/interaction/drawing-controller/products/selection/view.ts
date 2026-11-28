@@ -1,7 +1,7 @@
 import { createLineMoveTargets } from "./line";
 import { qkView, type QuireViewNode } from "@quirekit/renderer";
 import type { QuireDrawingSelectedObjectViewOptions } from "../types";
-import { selectionColor, createSelectedDrawingNodeId } from "./shared";
+import { selectionColor, outlineWidth, createSelectedDrawingNodeId } from "./shared";
 import { createTextEntryTarget } from "./text";
 import { createMoveBands } from "./move";
 import { selectionHandles, createSelectionHandle } from "./resize";
@@ -37,7 +37,7 @@ export function createQuireDrawingSelectedObjectView(
         width: width + outlineOffset * 2,
         height: height + outlineOffset * 2,
         interaction: { pointerEvents: "none" },
-        style: { stroke: { color: selectionColor, width: outlineOffset > 0 ? 1 : 2,
+        style: { stroke: { color: selectionColor, width: outlineWidth,
           ...(outlineOffset > 0 ? { lineDash: [3, 3] } : {}) } }
       }) })]),
       ...createTextEntryTarget(options),

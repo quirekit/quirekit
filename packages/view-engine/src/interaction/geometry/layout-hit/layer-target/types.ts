@@ -22,6 +22,8 @@ export interface QuireLayoutLayerTargetHitOptions {
   readonly snapshot: QuireLayoutSnapshot;
   /** Document-space point to test against retained targets. */
   readonly point: QuirePoint;
+  /** Whether the point lands on text, which wins over drawings behind the text, as in Word. */
+  readonly isTextAtPoint?: (() => boolean) | undefined;
 }
 
 /** Layer hit-test result plus the retained diagnostic chains it observed. */

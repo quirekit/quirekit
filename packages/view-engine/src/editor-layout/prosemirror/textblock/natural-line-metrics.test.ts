@@ -29,6 +29,25 @@ describe("Word natural run line metrics", () => {
     expect(measureText.mock.calls.map(([text]) => text)).toEqual(["Hg", "Hg"]);
   });
 
+  it("lets a document rule replace one face box and its normal line height", () => {
+    const measurer: QuireTextMeasurer = {
+      measureText: (_text, font) => font.includes("SimSun")
+        ? { width: 10, ascent: 14, descent: 2, lineHeight: 19 }
+        : { width: 10, ascent: 12, descent: 4, lineHeight: 18 }
+    };
+    const rule = vi.fn((font: string, face: { ascent: number; descent: number }) => font.includes("SimSun")
+      ? { ascent: face.ascent + 2.4, descent: face.descent + 2.4 } : null);
+
+    const metrics = resolveQuireNaturalRunGlyphMetrics(
+      [createTextRun("16px SimSun"), createTextRun("16px Arial")], "16px Arial", measurer, undefined, rule
+    );
+    expect(metrics.ascent).toBeCloseTo(16.4);
+    expect(metrics.descent).toBeCloseTo(4.4);
+    expect(metrics.lineHeight).toBeCloseTo(20.8);
+    expect(metrics.baselineOffset).toBeCloseTo(16.4);
+    expect(rule).toHaveBeenCalledWith("16px SimSun", { ascent: 14, descent: 2 });
+  });
+
   it("falls back to the effective font size when vertical metrics are absent", () => {
     const measurer: QuireTextMeasurer = {
       measureText: () => ({ width: 10 })

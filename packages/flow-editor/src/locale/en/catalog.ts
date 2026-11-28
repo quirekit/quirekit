@@ -58,6 +58,8 @@ export const catalog = {
   "右方括号": "Right bracket",
   "大括号": "Brace",
   "搜索图形": "Search shapes",
+  "收起图形库": "Collapse shape library",
+  "展开图形库": "Expand shape library",
   "没有匹配的图形": "No matching shapes",
   "选择图表模板": "Choose a diagram template",
   "流程、组织、关系与分析，选择一个起点继续编辑。": "Choose a starting point for workflows, organization, relationships or analysis.",

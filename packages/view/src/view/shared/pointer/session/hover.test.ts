@@ -10,6 +10,7 @@ it("uses the accepted object hit for hover without another geometry query or sel
   surface.width = 320;
   surface.height = 180;
   let overObject = true;
+  let textObject = false;
   let editable = true;
   let creationActive = false;
   let targetCursor: string | undefined;
@@ -23,7 +24,8 @@ it("uses the accepted object hit for hover without another geometry query or sel
       rect: { x: 20, y: 20, width: 2, height: 20 } },
     interactionTarget: { domain: overObject ? "object" : "text",
       commandTarget: overObject ? "object" : "editable-text", hitKind: overObject ? "object" : "position",
-      pointerPolicy: { kind: "select", shouldFocusEditor: true, shouldPreventDefault: true } }
+      pointerPolicy: { kind: "select", shouldFocusEditor: true, shouldPreventDefault: true },
+      ...(overObject && textObject ? { interactionHit: { kind: "object", objectId: "guide", role: "text" } } : {}) }
   }));
   const destroy = bindMountedPointerSession({
     mountedView: { status: "primary", get editable() { return editable; },
@@ -49,6 +51,10 @@ it("uses the accepted object hit for hover without another geometry query or sel
   }
   hover();
   expect(surface.style.cursor).toBe("move");
+  textObject = true;
+  hover();
+  expect(surface.style.cursor).toBe("text");
+  textObject = false;
   overObject = false;
   hover();
   expect(surface.style.cursor).toBe("text");
@@ -67,7 +73,7 @@ it("uses the accepted object hit for hover without another geometry query or sel
   creationActive = false;
   root.dispatchEvent({ type: "pointerleave" } as PointerEvent);
   expect(surface.style.cursor).toBe("");
-  expect(hitTestPointer).toHaveBeenCalledTimes(5);
+  expect(hitTestPointer).toHaveBeenCalledTimes(6);
   expect(dispatch).not.toHaveBeenCalled();
   expect(renderSelection).not.toHaveBeenCalled();
   expect(setInteractionTarget).not.toHaveBeenCalled();

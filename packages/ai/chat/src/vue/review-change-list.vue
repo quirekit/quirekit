@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { QuireDocumentChange } from "@quirekit/ai-runtime";
+import { QuireCollapsible } from "@quirekit/ui/vue";
 import type { AiChatImage } from "../types";
 import { describeFormatChange, trimKeptText } from "./review-changes";
 import ReviewObjects from "./review-objects.vue";
@@ -18,6 +19,14 @@ const emit = defineEmits<{
   /** Asks the host to show one change in the document. */
   locate: [change: QuireDocumentChange];
 }>();
+
+/** Keep the only explanation of a formatting-only edit visible.
+ * @param change - Changes to one block in document order.
+ * @returns Whether the text preview already describes an edit apart from its formatting.
+ */
+function hasTextChange(change: QuireDocumentChange): boolean {
+  return change.kind !== "edited" || !!change.text?.some(piece => piece.kind !== "same");
+}
 </script>
 
 <template>
@@ -35,14 +44,24 @@ const emit = defineEmits<{
         <span v-if="change.text" class="qk-ai-review__what">
           <template v-for="(piece, pieceIndex) in trimKeptText(change.text)" :key="pieceIndex">
             <del v-if="piece.kind === 'removed'" class="qk-ai-review__text">{{ piece.text }}</del>
-            <ins v-else-if="piece.kind === 'inserted'" class="qk-ai-review__text">{{ piece.text }}</ins>
+            <template v-else-if="piece.kind === 'inserted'">
+              <span v-if="change.text[pieceIndex - 1]?.kind === 'removed'" class="qk-ai-review__replacement" aria-hidden="true">→</span>
+              <ins class="qk-ai-review__text">{{ piece.text }}</ins>
+            </template>
             <span v-else>{{ piece.text }}</span>
           </template>
         </span>
-        <span v-if="change.formats.length" class="qk-ai-review__what qk-ai-review__formats">
-          {{ change.formats.map(format => describeFormatChange(format, locale)).join(locale === 'zh-CN' ? '；' : '; ') }}
+        <span v-if="change.formats.length && (!hasTextChange(change) || change.formats.length === 1)" class="qk-ai-review__formats">
+          <span v-for="(format, i) in change.formats" :key="i">{{ describeFormatChange(format, locale) }}</span>
         </span>
       </component>
+      <QuireCollapsible v-if="change.formats.length > 1 && hasTextChange(change)" variant="plain" size="sm" trigger-variant="text" indicator-placement="inline"
+        :title="locale === 'zh-CN' ? `${change.formats.length} 项格式调整` : `${change.formats.length} formatting changes`" lazy-mount>
+        <template #trigger><span class="qk-ai-review__format-label">{{ locale === 'zh-CN' ? `${change.formats.length} 项格式调整` : `${change.formats.length} formatting changes` }}</span></template>
+        <div class="qk-ai-review__formats">
+          <span v-for="(format, i) in change.formats" :key="i">{{ describeFormatChange(format, locale) }}</span>
+        </div>
+      </QuireCollapsible>
       <ReviewObjects v-if="resolveImage && change.objects?.length" :objects="change.objects" :locale="locale" :resolve-image="resolveImage" />
     </li>
   </ol>

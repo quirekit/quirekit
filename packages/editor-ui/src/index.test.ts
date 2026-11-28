@@ -178,7 +178,10 @@ describe("@quirekit/editor-ui public surface", () => {
       "prepareEditorBlockMenu",
       "registerEditorBlockMenuProvider",
       "createEditorFontSizeOptions", "resolveEditorFontSizeControlValue", "createEditorFontSizeCustomOption", "resolveEditorFontSizeSelection", "normalizeEditorFontSizeInput",
-      "editorUnderlineStyleLabels", "editorUnderlineStyleLabel"
+      "editorUnderlineStyleLabels", "editorUnderlineStyleLabel",
+      "editorLineSpacingMultiples", "editorLineSpacingShortcuts",
+      "editorSymbolGroups",
+      "readDrawingPreviewBoundsPoints", "createDrawingShapePreview"
     ]);
     expect(DragSession).toBeTypeOf("function");
     expect(createEditorUIBlockDropIndicator).toBeTypeOf("function");
@@ -192,6 +195,14 @@ describe("@quirekit/editor-ui public surface", () => {
     expect(resolveEditorUIBlockDropTarget).toBeTypeOf("function");
     expect(resolveEditorUIDragThreshold).toBeTypeOf("function");
     expect(SuggestionController).toBeTypeOf("function");
+  });
+
+  it("offers formatting data, object controls and the floating panel as subpaths that need no editor core", async () => {
+    expect(Object.keys(await import("./formatting/index"))).toEqual(["createEditorFontSizeOptions", "resolveEditorFontSizeControlValue",
+      "createEditorFontSizeCustomOption", "resolveEditorFontSizeSelection", "normalizeEditorFontSizeInput", "editorUnderlineStyleLabels",
+      "editorUnderlineStyleLabel", "editorLineSpacingMultiples", "editorLineSpacingShortcuts", "editorSymbolGroups"]);
+    expect(Object.keys(await import("./vue/object/index"))).toEqual(["EditorUIObjectToolbar", "EditorUIObjectFrame"]);
+    expect(Object.keys(await import("./vue/floating-panel/index"))).toEqual(["EditorUIFloatingPanel"]);
   });
 
   it("retains every named suggestion contract at the package root", () => {

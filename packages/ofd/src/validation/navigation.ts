@@ -1,9 +1,5 @@
 import type { OFDDocumentSnapshot } from "../document/state";
-import type {
-  OFDDestination,
-  OFDOutlineOptions,
-  OFDValidationIssue
-} from "../document/types";
+import type { OFDDestination, OFDOutlineOptions, OFDValidationIssue } from "../document/types";
 
 const minimumOFDZoom = 0.1;
 const maximumOFDZoom = 64;
@@ -47,6 +43,24 @@ export function isValidOFDestinationType(type: string | undefined): boolean {
 }
 
 /**
+ * Tests whether a destination names every coordinate its type needs: `FitR` targets the rectangle given by Left, Top,
+ * Right and Bottom (GB/T 33190-2016 table 54).
+ *
+ * @param destination - Candidate destination.
+ * @returns Whether no required coordinate is missing.
+ */
+export function hasOFDDestinationArea(
+  destination: Pick<OFDDestination, "type" | "left" | "top" | "right" | "bottom">
+): boolean {
+  return (
+    destination.type !== "FitR" ||
+    [destination.left, destination.top, destination.right, destination.bottom].every(
+      value => value !== undefined
+    )
+  );
+}
+
+/**
  * Validates one owned-page destination and its target coordinates.
  *
  * @param snapshot - Owning document snapshot.
@@ -58,10 +72,10 @@ function validateOFDDestination(
   destination: OFDDestination,
   issues: OFDValidationIssue[]
 ): void {
-  const owned = destination.page.documentIdentity === snapshot.documentIdentity
-    && snapshot.pages.some((page) =>
-      page.pageIdentity === destination.page.pageIdentity
-    );
+  const owned =
+    destination.page.documentIdentity === snapshot.documentIdentity &&
+    snapshot.pages.some(page => page.pageIdentity === destination.page.pageIdentity);
+
   if (!owned) {
     issues.push({
       code: "foreign-page",
@@ -75,8 +89,12 @@ function validateOFDDestination(
       message: "An OFD destination has an invalid type."
     });
   }
-  if (![destination.left, destination.right, destination.top, destination.bottom]
-    .every((value) => value === undefined || Number.isFinite(value))) {
+  if (
+    ![destination.left, destination.right, destination.top, destination.bottom].every(
+      value => value === undefined || Number.isFinite(value)
+    ) ||
+    !hasOFDDestinationArea(destination)
+  ) {
     issues.push({
       code: "invalid-destination",
       message: "An OFD destination has invalid target coordinates."
@@ -102,7 +120,9 @@ function validateOFDOutline(
   outline: OFDOutlineOptions,
   issues: OFDValidationIssue[]
 ): void {
-  if (outline.destination) validateOFDDestination(snapshot, outline.destination, issues);
+  if (outline.destination) {
+    validateOFDDestination(snapshot, outline.destination, issues);
+  }
   for (const child of outline.children ?? []) {
     validateOFDOutline(snapshot, child, issues);
   }

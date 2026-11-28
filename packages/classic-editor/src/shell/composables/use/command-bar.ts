@@ -38,6 +38,8 @@ export function useClassicEditorCommandBar(
   const semantic = shallowRef<ClassicEditorUiSemanticSnapshot>();
   let unsubscribeSemantic: (() => void) | undefined;
   const ribbonGroups = computed(() => select("ribbon-group"));
+  // Selected on its own so the tab lists below recompute only when tabs or groups change.
+  const visibleTabs = computed(() => select("ribbon-tab"));
   const ribbonItems = computed(() => selectRibbonItems());
   const ribbonActions = computed(() => select("ribbon-action-control"));
   const commandBarGroups = computed(() => resolveClassicEditorCommandBarGroups(
@@ -53,11 +55,11 @@ export function useClassicEditorCommandBar(
   const preview = computed(() => model.value.options.commandBar?.preview === true);
   const targetKind = computed(() => resolveCommandTargetKind(semantic.value));
   const previewTabs = computed(() => resolveClassicEditorCommandTabs(
-    select("ribbon-tab"),
+    visibleTabs.value,
     commandStripGroups.value,
     targetKind.value
   ));
-  const legacyTabs = computed(() => select("ribbon-tab").filter((tab) => (
+  const legacyTabs = computed(() => visibleTabs.value.filter((tab) => (
     tab.contextualFor === undefined
     && commandBarGroups.value.some((group) => group.tabId === tab.id)
   )));

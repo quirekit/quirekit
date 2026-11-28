@@ -4,7 +4,7 @@ import type {
   ClassicEditorContribution,
   ClassicEditorRenderContext
 } from "../../types";
-import { filterVisibleClassicEditorContributions } from "./visibility";
+import { filterVisibleClassicEditorContributions, selectVisibleClassicEditorContributions } from "./visibility";
 
 describe("Classic Editor mounted contribution visibility", () => {
   it("distinguishes missing capability from a temporarily disabled command", () => {
@@ -81,5 +81,29 @@ describe("Classic Editor mounted contribution visibility", () => {
 
     expect(filterVisibleClassicEditorContributions(contributions, context)
       .map((contribution) => contribution.id)).toEqual(["json.import"]);
+  });
+
+  it("returns the same list while the visible contributions are unchanged", () => {
+    let extraVisible = false;
+    const contributions: readonly ClassicEditorContribution[] = [
+      { kind: "status-item", id: "always", render: () => null },
+      { kind: "status-item", id: "sometimes", when: () => extraVisible, render: () => null },
+      { kind: "ribbon-tab", id: "home", label: "Home" }
+    ];
+    /** @returns A fresh context, as published for every accepted editor state. */
+    const context = () => ({ instance: { isContributionAvailable: () => true } }) as unknown as ClassicEditorRenderContext;
+
+    const all = filterVisibleClassicEditorContributions(contributions, context());
+    const status = selectVisibleClassicEditorContributions(contributions, context(), "status-item");
+    expect(filterVisibleClassicEditorContributions(contributions, context())).toBe(all);
+    expect(selectVisibleClassicEditorContributions(contributions, context(), "status-item")).toBe(status);
+    expect(selectVisibleClassicEditorContributions(contributions, context(), "ribbon-tab")).not.toBe(status);
+
+    extraVisible = true;
+    const widened = selectVisibleClassicEditorContributions(contributions, context(), "status-item");
+    expect(widened).not.toBe(status);
+    expect(widened.map(item => item.id)).toEqual(["always", "sometimes"]);
+    expect(filterVisibleClassicEditorContributions(contributions, context()).map(item => item.id)).toEqual(["always", "sometimes", "home"]);
+    expect(selectVisibleClassicEditorContributions(contributions, context(), "status-item")).toBe(widened);
   });
 });

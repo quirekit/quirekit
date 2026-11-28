@@ -24,6 +24,7 @@ export function gateClassicEditorFirstPaint(options: GateClassicEditorFirstPaint
   let frameWaiters: (() => void)[] = [];
   const timer = view.setTimeout(() => reveal(), options.timeoutMs ?? classicEditorFontGateTimeoutMs);
   element.setAttribute(classicEditorFontGateAttribute, "pending");
+  options.onPendingChange?.(true);
 
   /** Removes the gate and every pending wait exactly once. */
   function reveal(): void {
@@ -33,6 +34,7 @@ export function gateClassicEditorFirstPaint(options: GateClassicEditorFirstPaint
     unsubscribe?.();
     frameWaiters = [];
     element.removeAttribute(classicEditorFontGateAttribute);
+    options.onPendingChange?.(false);
   }
 
   /** @returns Promise settled by the next committed frame, or after two animation frames without one. */

@@ -14,6 +14,7 @@ import type { OFDPackageVerificationIssue } from "./types";
 import {
   getOFDPackageXmlChild,
   getOFDPackageXmlText,
+  getOFDPackageXmlTexts,
   requireOFDPackageXmlRoot,
   type OFDPackageXmlEntry
 } from "./xml";
@@ -50,28 +51,55 @@ export function verifyOFDPackageReferences(
   const imageIds = new Set<string>();
   const compositeIds = new Set<string>();
   const entryPoint = requireOFDPackageXmlEntry("OFD.xml", xmlEntries, issues);
-  if (!entryPoint) return createReferenceGraph(undefined, [], fontIds, imageIds, compositeIds);
+
+  if (!entryPoint) {
+    return createReferenceGraph(undefined, [], fontIds, imageIds, compositeIds);
+  }
+
   const ofd = requireOFDPackageXmlRoot(entryPoint, "OFD", issues);
   const docBody = ofd && getOFDPackageXmlChild(ofd, "DocBody");
   const docRoot = docBody && getOFDPackageXmlText(docBody.DocRoot);
   const documentPath = docRoot
     ? requireOFDPackageLocation(entryPoint.path, docRoot, entries, issues, "DocRoot")
     : undefined;
+
   if (!documentPath) {
-    if (!docRoot) addMissingDocRootIssue(entryPoint.path, issues);
+    if (!docRoot) {
+      addMissingDocRootIssue(entryPoint.path, issues);
+    }
     return createReferenceGraph(undefined, [], fontIds, imageIds, compositeIds);
   }
+
   const documentEntry = requireOFDPackageXmlEntry(documentPath, xmlEntries, issues);
   const document = documentEntry && requireOFDPackageXmlRoot(documentEntry, "Document", issues);
+
   if (!documentEntry || !document) {
     return createReferenceGraph(documentPath, [], fontIds, imageIds, compositeIds);
   }
 
   verifyOFDDocumentOpenActions(documentEntry, document, issues);
-  collectDocumentResources(documentEntry, document, entries, xmlEntries, fontIds, imageIds, compositeIds, issues);
+  collectDocumentResources(
+    documentEntry,
+    document,
+    entries,
+    xmlEntries,
+    fontIds,
+    imageIds,
+    compositeIds,
+    issues
+  );
   const pagePaths = collectOFDPageLocations(documentEntry, document, entries, issues);
+
   for (const pagePath of pagePaths) {
-    verifyOFDPageObjectReferences(pagePath, xmlEntries, entries, fontIds, imageIds, compositeIds, issues);
+    verifyOFDPageObjectReferences(
+      pagePath,
+      xmlEntries,
+      entries,
+      fontIds,
+      imageIds,
+      compositeIds,
+      issues
+    );
   }
   return createReferenceGraph(documentPath, pagePaths, fontIds, imageIds, compositeIds);
 }
@@ -98,39 +126,30 @@ function collectDocumentResources(
   issues: OFDPackageVerificationIssue[]
 ): void {
   const commonData = getOFDPackageXmlChild(document, "CommonData");
-  const publicRes = commonData && getOFDPackageXmlText(commonData.PublicRes);
-  const documentRes = commonData && getOFDPackageXmlText(commonData.DocumentRes);
-  if (publicRes) {
-    const path = requireOFDPackageLocation(
-      documentEntry.path,
-      publicRes,
-      entries,
-      issues,
-      "PublicRes"
-    );
-    if (path) collectOFDFontReferences(path, xmlEntries, entries, fontIds, issues);
+  const paths = ["PublicRes", "DocumentRes"].flatMap(name =>
+    getOFDPackageXmlTexts(commonData?.[name]).flatMap(location => {
+      const path = requireOFDPackageLocation(documentEntry.path, location, entries, issues, name);
+      return path ? [path] : [];
+    })
+  );
+  // All declared resource dictionaries contribute before composite references are verified.
+  for (const path of paths) {
+    collectOFDFontReferences(path, xmlEntries, entries, fontIds, issues);
+    collectOFDImageReferences(path, xmlEntries, entries, imageIds, compositeIds, issues);
   }
-  if (documentRes) {
-    const path = requireOFDPackageLocation(
-      documentEntry.path,
-      documentRes,
-      entries,
-      issues,
-      "DocumentRes"
+  for (const path of paths) {
+    verifyOFDCompositeResourceObjectReferences(
+      path,
+      xmlEntries,
+      fontIds,
+      imageIds,
+      compositeIds,
+      issues
     );
-    if (path) {
-      collectOFDImageReferences(path, xmlEntries, entries, imageIds, compositeIds, issues);
-      verifyOFDCompositeResourceObjectReferences(
-        path,
-        xmlEntries,
-        fontIds,
-        imageIds,
-        compositeIds,
-        issues
-      );
-    }
   }
+
   const attachments = getOFDPackageXmlText(document.Attachments);
+
   if (attachments) {
     const path = requireOFDPackageLocation(
       documentEntry.path,
@@ -139,7 +158,9 @@ function collectDocumentResources(
       issues,
       "Attachments"
     );
-    if (path) verifyOFDAttachmentReferences(path, xmlEntries, entries, issues);
+    if (path) {
+      verifyOFDAttachmentReferences(path, xmlEntries, entries, issues);
+    }
   }
 }
 
@@ -149,10 +170,7 @@ function collectDocumentResources(
  * @param entryPath - OFD entry-point XML path.
  * @param issues - Mutable issue sink.
  */
-function addMissingDocRootIssue(
-  entryPath: string,
-  issues: OFDPackageVerificationIssue[]
-): void {
+function addMissingDocRootIssue(entryPath: string, issues: OFDPackageVerificationIssue[]): void {
   issues.push({
     code: "required-entry-missing",
     message: "OFD.xml must contain DocBody/DocRoot.",
@@ -173,8 +191,8 @@ function createReferenceGraph(
   documentPath: string | undefined,
   pagePaths: readonly string[],
   fontIds: ReadonlySet<string>,
-  imageIds: ReadonlySet<string>
-  , compositeIds: ReadonlySet<string>
+  imageIds: ReadonlySet<string>,
+  compositeIds: ReadonlySet<string>
 ): OFDPackageReferenceGraph {
   return Object.freeze({
     ...(documentPath ? { documentPath } : {}),

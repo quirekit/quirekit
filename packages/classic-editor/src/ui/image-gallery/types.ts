@@ -19,6 +19,8 @@ export interface ClassicEditorImageGalleryItem {
   readonly altText: string;
   /** Human-readable item name shown in the gallery footer. */
   readonly label: string;
+  /** File name of the media bytes when it differs from the display label. */
+  readonly downloadName?: string | undefined;
   /** Optional color behind transparent areas, for images drawn on a white page. */
   readonly background?: string | undefined;
 }

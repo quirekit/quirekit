@@ -66,6 +66,25 @@ describe("document_edit streaming preview", () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
 
+  it("releases only the captured request's preview and drops its remaining paced delta", () => {
+    const editor = createEditor();
+    const { manager, sdk, requestId } = open(editor, approveFirst);
+    const queued = sdk.captureRequest();
+    for (const replace of ["基本", "基本达成"]) {
+      sdk.observeInput({ requestId, operationId: "active", toolName: "document_edit",
+        input: { operations: [{ op: "replace_text", block: "b2", find: "全部达成", replace }] } });
+    }
+    const visible = manager.previews.current;
+    expect(visible).not.toBeNull();
+    sdk.releaseRequest(queued.id);
+    expect(manager.previews.current).toBe(visible);
+    sdk.releaseRequest(requestId);
+    expect(manager.previews.current).toBeNull();
+    vi.advanceTimersByTime(1000);
+    expect(manager.previews.current).toBeNull();
+    sdk.destroy(); editor.destroy();
+  });
+
   it("plans only the latest of deltas that arrive faster than the pace", () => {
     const editor = createEditor();
     const { manager, sdk, requestId, controller } = open(editor);
@@ -103,6 +122,9 @@ describe("document_edit streaming preview", () => {
     send("review", live.signal, [{ op: "delete", blocks: ["b1"] }, { op: "delete", blocks: ["b2"] }]);
     const pending = invoke("review", [{ op: "delete", blocks: ["b3"] }]);
     await vi.waitFor(() => expect(manager.previews.current?.review).toBeDefined());
+    const review = manager.previews.current?.review;
+    sdk.releaseRequest(sdk.captureRequest().id);
+    expect(manager.previews.current?.review).toBe(review);
     vi.advanceTimersByTime(1000);
     expect(roles(manager.previews.current)).toEqual(["removed:第三段"]);
     manager.previews.current?.review?.reject();

@@ -3,10 +3,13 @@ export {
   createWordParagraphDxaMeasurement,
   defaultWordParagraphCharacterPitchTwips,
   defaultWordParagraphFormatting,
+  isWordParagraphTextAlignment,
   resolveWordParagraphFormatting,
   resolveWordParagraphIndentation,
   wordParagraphMeasurementToTwips
 } from "./measurement";
+export { normalizeWordParagraphFormatting } from "./normalize";
+export { equalWordParagraphFrames, resolveWordParagraphFrame } from "./frame";
 export {
   resolveWordParagraphBlockSpacing,
   resolveWordParagraphLineMetrics
@@ -23,3 +26,4 @@ export {
   wordHeadingCanvasFontScales
 } from "./heading";
 export type { WordHeadingLevel } from "./heading";
+export * from "./drop-cap";

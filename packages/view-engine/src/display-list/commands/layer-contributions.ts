@@ -10,10 +10,8 @@ import type {
   QuireSurfaceConfig
 } from "../types";
 import { isQuireRetainedLayerContributionActive } from "../../editor-layout/layer-contribution/activation";
-import { resolveQuireLayerContributionProductId } from "../../layout/region-products/layer-contribution/identity";
 import { resolveQuireViewLayerPlaneDescriptor } from "../../view-graph";
-import { applyQuireDisplayCommandOpacity } from "../ownership";
-import { applyQuireObjectSelectionSurfaceConfig } from "./object-selection";
+import { appendQuireLayerContributionBatch, compareQuireLayerContributionPaintOrder } from "./contribution-paint";
 
 /** Predicate used to route retained contributions into display-list phases. */
 export type QuireLayerContributionDisplayFilter = (
@@ -23,7 +21,8 @@ export type QuireLayerContributionDisplayFilter = (
 /** Appends content that must paint immediately after one retained contribution. */
 export type QuireLayerContributionDisplayFollower = (
   contribution: NonNullable<QuireLayoutSnapshot["layerContributions"]>[number],
-  retainedPaintOrder: number
+  retainedPaintOrder: number,
+  paintStep: number
 ) => void;
 
 /** Resolves transient presentation opacity for one retained contribution. */
@@ -132,70 +131,26 @@ function appendMatchingQuireLayerContributionCommands(
   appendFollower?: QuireLayerContributionDisplayFollower | undefined
 ): void {
   const contributions = (snapshot.layerContributions ?? [])
-    .map((contribution, index) => ({ contribution, index }))
-    .filter(({ contribution }) =>
+    .filter(contribution =>
       contribution.paintSurface === paintSurface
       && accepts(contribution)
       && isQuireRetainedLayerContributionActive(contribution, snapshot.state)
       && intersectsAnyClip(contribution.visualBounds ?? contribution.rect, clipRects)
     )
-    .sort((left, right) => compareQuireLayerContributionPaintOrder(
-      left.contribution,
-      right.contribution,
-      left.index,
-      right.index
-    ));
+    .sort(compareQuireLayerContributionPaintOrder);
   for (let orderIndex = 0; orderIndex < contributions.length; orderIndex += 1) {
-    const { contribution } = contributions[orderIndex]!;
-    if (
-      contribution.paintSurface !== paintSurface
-    ) {
-      continue;
-    }
+    const contribution = contributions[orderIndex]!;
     const paintOrders = resolveQuireLayerContributionRetainedPaintOrders(
       contribution,
       paintSurface,
       orderIndex,
       contributions.length
     );
-    const contributionCommands = applyQuireDisplayCommandOpacity(
-      applyQuireObjectSelectionSurfaceConfig(
-        contribution.commands,
-        surfaceConfig?.objectSelection
-      ),
+    appendQuireLayerContributionBatch(commands, contribution, paintOrders.contribution, ownerCommandCollector, surfaceConfig,
       resolveOpacity(contribution)
     );
-    commands.push(...contributionCommands);
-    ownerCommandCollector?.append({
-      productId: resolveQuireLayerContributionProductId(contribution),
-      paintScope: paintSurface === "content" ? "layer-content" : "layer-overlay",
-      paintOrder: paintOrders.contribution,
-      commands: contributionCommands
-    });
-    appendFollower?.(contribution, paintOrders.follower);
+    appendFollower?.(contribution, paintOrders.follower, paintOrders.follower - paintOrders.contribution);
   }
-}
-
-/**
- * Compares retained contributions from back to front using the canonical stack.
- *
- * @param left - First contribution.
- * @param right - Second contribution.
- * @param leftIndex - Stable source index of the first contribution.
- * @param rightIndex - Stable source index of the second contribution.
- * @returns Negative when the first contribution must paint first.
- */
-function compareQuireLayerContributionPaintOrder(
-  left: NonNullable<QuireLayoutSnapshot["layerContributions"]>[number],
-  right: NonNullable<QuireLayoutSnapshot["layerContributions"]>[number],
-  leftIndex: number,
-  rightIndex: number
-): number {
-  return resolveQuireViewLayerPlaneDescriptor(left.layer.plane).displayOrder
-      - resolveQuireViewLayerPlaneDescriptor(right.layer.plane).displayOrder
-    || (left.layer.zIndex ?? 0) - (right.layer.zIndex ?? 0)
-    || (left.layer.priority ?? 0) - (right.layer.priority ?? 0)
-    || leftIndex - rightIndex;
 }
 
 /**

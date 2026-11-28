@@ -32,8 +32,8 @@ describe("mounted image resource manager", () => {
     });
 
     expect(manager.transformDisplayList(createImageList()).commands[0]).toMatchObject({
-      kind: "fill-rect",
-      fillStyle: "#f3f4f6"
+      kind: "clip",
+      commands: expect.arrayContaining([expect.objectContaining({ kind: "path", fillStyle: "#F4F5F7" })])
     });
     expect(manager.readState(resourceKey)).toEqual({
       key: resourceKey,

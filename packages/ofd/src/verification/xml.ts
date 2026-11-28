@@ -42,9 +42,13 @@ export function parseOFDPackageXmlEntries(
 ): ReadonlyMap<string, OFDPackageXmlEntry> {
   const parsed = new Map<string, OFDPackageXmlEntry>();
   for (const [path, bytes] of entries) {
-    if (!path.endsWith(".xml")) continue;
+    if (!path.endsWith(".xml")) {
+      continue;
+    }
+
     const source = decoder.decode(bytes);
     const structuralValidation = XMLValidator.validate(source);
+
     if (structuralValidation !== true) {
       issues.push({
         code: "xml-invalid",
@@ -141,8 +145,22 @@ export function getOFDPackageXmlText(value: unknown): string | undefined {
     const text = String(value).trim();
     return text.length > 0 ? text : undefined;
   }
-  if (!isRecord(value)) return undefined;
+  if (!isRecord(value)) {
+    return undefined;
+  }
   return getOFDPackageXmlText(value["#text"]);
+}
+
+/**
+ * Reads every scalar location from a repeatable standard XML element.
+ * @param value - One parsed location or a parser-owned array of locations.
+ * @returns Ordered nonempty location strings.
+ */
+export function getOFDPackageXmlTexts(value: unknown): readonly string[] {
+  return (Array.isArray(value) ? value : [value]).flatMap(item => {
+    const text = getOFDPackageXmlText(item);
+    return text === undefined ? [] : [text];
+  });
 }
 
 /**
@@ -157,9 +175,7 @@ export function getOFDPackageXmlAttribute(
   name: string
 ): string | undefined {
   const value = element[`@_${name}`];
-  return typeof value === "string" || typeof value === "number"
-    ? String(value)
-    : undefined;
+  return typeof value === "string" || typeof value === "number" ? String(value) : undefined;
 }
 
 /**
@@ -168,9 +184,7 @@ export function getOFDPackageXmlAttribute(
  * @param value - Parsed XML value.
  * @returns Whether the value is an XML element object.
  */
-export function isOFDPackageXmlRecord(
-  value: unknown
-): value is Record<string, unknown> {
+export function isOFDPackageXmlRecord(value: unknown): value is Record<string, unknown> {
   return isRecord(value);
 }
 

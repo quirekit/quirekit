@@ -1,5 +1,5 @@
 import type { ComputedRef, InjectionKey, ShallowRef } from "vue";
-import type { QuireKitToolbarOrientation } from "../../components/toolbar/types";
+import type { QuireKitToolbarOrientation, QuireKitToolbarSizing } from "../../components/toolbar/types";
 
 /** One mounted toolbar control registered with its nearest root. */
 export interface QuireKitToolbarItemRegistration {
@@ -42,7 +42,10 @@ export const toolbarSplitDisclosureDisabledKey = Symbol(
 /** Width model chosen by the nearest Toolbar root. */
 export const toolbarSizingKey = Symbol(
   "QuireKitToolbarSizing"
-) as InjectionKey<ComputedRef<"natural" | "units">>;
+) as InjectionKey<ComputedRef<QuireKitToolbarSizing>>;
+
+/** Whether second-level surfaces open as bottom sheets instead of anchored popups. */
+export const toolbarSheetKey = Symbol("ToolbarSheet") as InjectionKey<ComputedRef<boolean>>;
 
 /** Touch presentation inherited by every built-in control, including Tooltip and overflow. */
 export const toolbarMobileKey = Symbol("ToolbarMobile") as InjectionKey<ComputedRef<boolean>>;

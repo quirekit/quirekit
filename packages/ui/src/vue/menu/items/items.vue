@@ -43,6 +43,12 @@ const emit = defineEmits<{ /** Enabled leaf activation, once per request. */ sel
         <template v-if="$slots.leading" #leading="scope"><slot name="leading" v-bind="scope" /></template>
       </QuireMenuItems>
     </QuireMenuSubmenu>
+    <!-- A disabled submenu keeps its disclosure mark so it still reads as a submenu, not as a dead label. -->
+    <QuireMenuItem v-else-if="item.kind === 'submenu'" :inset="items.some(entry => !!entry.icon)" :value="item.value" disabled :tone="item.tone ?? 'neutral'" :title="item.reason">
+      <template v-if="$slots.leading || item.icon" #leading><slot name="leading" :item="item"><QuireIcon v-if="item.icon" :name="item.icon" /></slot></template>
+      {{ item.label }}
+      <template #trailing><span class="qk-menu__disclosure"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3.5 4.5 4.5L6 12.5" /></svg></span></template>
+    </QuireMenuItem>
     <QuireMenuRadioGroup v-else-if="item.kind === 'radio-group'" :label="item.label" :model-value="item.selectedValue ?? ''" @update:model-value="emit('select', $event)">
       <QuireMenuRadioItem v-for="option in item.children ?? []" :key="option.value" :value="option.value" :disabled="item.disabled || option.disabled || false" :shortcut="option.shortcut ?? ''" :close-on-select="option.closeOnSelect ?? false"
         :inset="(item.children ?? []).some(entry => !!entry.icon)" :title="option.reason">

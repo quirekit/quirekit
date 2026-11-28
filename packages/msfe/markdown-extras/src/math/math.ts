@@ -2,6 +2,7 @@ import type { PreviewOptions } from "../shared/types";
 import { previewTarget } from "../shared/target";
 import { Node, defineSource, componentView, type ProjectionDecoration } from "@quirekit/msfe-core";
 import { mathSyntax } from "./syntax";
+import { mathAiCapabilities } from "../ai/facts";
 import { createMathRenderer } from "./renderer";
 import { delimitedBody } from "../shared/source";
 import { previewContainer } from "../shared/container";
@@ -9,6 +10,8 @@ import { mapPreviewProps } from "../shared/mapping";
 
 /** Optional inline and display formulas; the source remains directly editable. */
 export const Math = Node.create<PreviewOptions>({ name: "math",
+  /** @returns Display formulas listed in the AI block catalog. */
+  addAiCapabilities: () => mathAiCapabilities,
   /** @returns Product-neutral rendering defaults. */
   addOptions: () => ({}),
   /** @returns The canonical dollar-delimited grammar. */

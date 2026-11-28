@@ -50,7 +50,8 @@ function testGraphicNumbers(): void {
       }
     ],
     dashPattern: [0, 0],
-    lineWidth: 0
+    lineWidth: 0,
+    miterLimit: 0
   });
   page.drawImage(image, {
     boundary: { x: 0, y: 0, width: 10, height: 10 },
@@ -69,6 +70,7 @@ function testGraphicNumbers(): void {
     "Page 0 object 1 has an invalid path coordinate.",
     "Page 0 object 1 has an invalid LineWidth.",
     "Page 0 object 1 has an invalid DashPattern.",
+    "Page 0 object 1 has an invalid MiterLimit.",
     "Page 0 object 2 has an invalid image border."
   ]));
 }

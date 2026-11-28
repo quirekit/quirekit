@@ -53,7 +53,7 @@ function dispatchMore(value: string): void {
 <template>
   <LocaleScope v-slot="{ dir }">
   <div ref="root" v-chat-focus-recovery v-bind="$attrs" class="qk-chat-actions" :dir="dir" :data-reveal="reveal || undefined" tabindex="-1">
-    <QuireClipboard v-if="copyText !== undefined && !active" :value="copyText" mode="icon" variant="text"
+    <QuireClipboard v-if="copyText && !active" :value="copyText" mode="icon" variant="text"
       @status-change="emit('copy')" @copy-error="emit('copyError', $event)">
       <template #control="control"><QuireChatMessageAction
         :action="{ id: 'copy', label: control.error ? labels.copyError : control.copied ? labels.copied : labels.copy, icon: control.copied ? 'check' : 'copy', disabled: control.disabled }"

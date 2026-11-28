@@ -22,7 +22,7 @@ import type {
   QuirePageBodyProjection
 } from "./types";
 import { traceQuireLayoutPhase } from "../../trace";
-import { hasQuirePageMeasuredSourceFlowBand } from "./source-flow";
+import { hasQuirePageMeasuredSourceFlowBand } from "@quirekit/layout/pagination";
 import { resolveQuireProjectionOccurrence } from "./occurrence";
 import { containsQuireFloatingTable } from "./translate/floating-table";
 

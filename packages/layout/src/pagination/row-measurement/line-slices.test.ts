@@ -54,4 +54,12 @@ describe("measured row line slices", () => {
       }
     ]);
   });
+
+  it("counts only the part below the row top of a line that starts in an earlier row", () => {
+    const spanning = { from: 12, to: 16, top: -40, bottom: 30 };
+    const next = { from: 22, to: 26, top: 40, bottom: 52 };
+
+    expect(createQuireMeasuredRowLineSlices(row, [next, spanning].reverse()).map(({ top, bottom }) => ({ top, bottom })))
+      .toEqual([{ top: 10, bottom: 30 }, { top: 40, bottom: 70 }]);
+  });
 });

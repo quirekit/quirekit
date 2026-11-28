@@ -41,14 +41,6 @@ function projectCommand(
     return commands === command.commands ? command : { ...command, commands };
   }
   if (
-    command.kind === "fill-rect"
-    && command.id.includes(selectedDrawingCommandPrefix)
-    && command.id.includes(":rotation-stem")
-    && config.outlineStrokeStyle !== undefined
-  ) {
-    return { ...command, fillStyle: config.outlineStrokeStyle };
-  }
-  if (
     command.kind !== "path"
     || !command.id.includes(selectedDrawingCommandPrefix)
   ) return command;
@@ -58,18 +50,17 @@ function projectCommand(
       ? command
       : { ...command, strokeStyle: config.outlineStrokeStyle };
   }
-  if (
-    !command.id.includes(":resize-")
-    && !command.id.includes(":rotation-handle")
-    && !command.id.includes(":endpoint-")
-  ) return command;
+  if (command.id.includes(":rotation-icon")) {
+    return config.buttonIconStrokeStyle === undefined ? command : { ...command, strokeStyle: config.buttonIconStrokeStyle };
+  }
+  const button = command.id.includes(":rotation-button");
+  if (!button && !command.id.includes(":resize-") && !command.id.includes(":endpoint-")) return command;
+  const stroke = button ? config.buttonStrokeStyle : config.handleStrokeStyle;
   return {
     ...command,
     ...(config.handleFillStyle === undefined || command.fillStyle === undefined
       ? {}
       : { fillStyle: config.handleFillStyle }),
-    ...(config.handleStrokeStyle === undefined || command.strokeStyle === undefined
-      ? {}
-      : { strokeStyle: config.handleStrokeStyle })
+    ...(stroke === undefined || command.strokeStyle === undefined ? {} : { strokeStyle: stroke })
   };
 }

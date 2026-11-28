@@ -32,6 +32,8 @@ interface Props {
   readonly handleVariant?: QuireKitSplitterHandleVariant;
   /** 是否禁止全部调整柄交互。 */
   readonly disabled?: boolean;
+  /** 是否绘制外框与圆角；作为应用外壳铺满窗口时关闭。 */
+  readonly bordered?: boolean;
   /** Splitter 的可访问名称。 */
   readonly label: string;
 }
@@ -64,7 +66,8 @@ const props = withDefaults(defineProps<Props>(), {
   keyboardResizeBy: 10,
   handleSize: "sm",
   handleVariant: "line",
-  disabled: false
+  disabled: false,
+  bordered: true
 });
 const sizes = defineModel<number[] | undefined>("size");
 const emit = defineEmits<Emits>();
@@ -214,7 +217,7 @@ defineExpose<QuireKitSplitterHandle>({
     <Splitter.RootProvider
       :value="splitter"
       :aria-label="label"
-      :class="['qk-splitter', `qk-splitter--${orientation}`]"
+      :class="['qk-splitter', `qk-splitter--${orientation}`, { 'qk-splitter--borderless': !bordered }]"
     >
       <template v-for="(panel, index) in panels" :key="panel.id">
         <Splitter.Panel :id="panel.id" class="qk-splitter__panel">

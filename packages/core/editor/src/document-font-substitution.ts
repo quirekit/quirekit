@@ -6,6 +6,7 @@ import type {
   QuireFontSubstitutionRule,
   ResolveQuireFontSubstitutionCandidatesOptions
 } from "./types";
+import { parseQuireFontFaceName } from "./font-face-name";
 
 /**
  * Known open metric-compatible and product-approved family substitutions.
@@ -161,19 +162,41 @@ function resolveCandidates(
   if (requestedFamily === undefined) {
     return [];
   }
-  const requestedKey = normalizeFamilyKey(requestedFamily);
-  const entry = table?.fonts.find(
-    (font) => normalizeFamilyKey(font.family) === requestedKey
-  );
-  const rule = rules.find(
-    (candidate) => normalizeFamilyKey(candidate.requestedFamily) === requestedKey
-  );
   const result: QuireFontSubstitutionCandidate[] = [];
   const seen = new Set<string>();
-  appendCandidates(result, seen, [requestedFamily], "requested");
-  appendCandidates(result, seen, entry?.alternates ?? [], "document-alternate");
-  appendCandidates(result, seen, rule?.substitutes ?? [], "metric-compatible");
+  appendFamilyCandidates(result, seen, requestedFamily, "requested", table, rules);
+  // A missing weight face (`Noto Sans SC Light`) approximates through its typographic family.
+  const face = parseQuireFontFaceName(requestedFamily);
+  if (face !== null) {
+    appendFamilyCandidates(result, seen, face.family, "typographic-family", table, rules);
+  }
   return result;
+}
+
+/**
+ * Adds one family followed by its document alternates and host substitutes.
+ *
+ * @param target - Mutable ordered candidate list.
+ * @param seen - Case-insensitive family identities already present.
+ * @param family - Family whose substitution chain is appended.
+ * @param source - Authority assigned to the family itself.
+ * @param table - Normalized document font table.
+ * @param rules - Host substitution policy.
+ */
+function appendFamilyCandidates(
+  target: QuireFontSubstitutionCandidate[],
+  seen: Set<string>,
+  family: string,
+  source: QuireFontSubstitutionCandidateSource,
+  table: QuireDocumentFontTable | null,
+  rules: readonly QuireFontSubstitutionRule[]
+): void {
+  const key = normalizeFamilyKey(family);
+  const entry = table?.fonts.find((font) => normalizeFamilyKey(font.family) === key);
+  const rule = rules.find((candidate) => normalizeFamilyKey(candidate.requestedFamily) === key);
+  appendCandidates(target, seen, [family], source);
+  appendCandidates(target, seen, entry?.alternates ?? [], "document-alternate");
+  appendCandidates(target, seen, rule?.substitutes ?? [], "metric-compatible");
 }
 
 /**

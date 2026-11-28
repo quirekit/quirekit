@@ -37,5 +37,6 @@ export * from "./types";
 export type { QuireMountedCaretRect, QuireMountedTextRangeRect } from "./mounted-geometry/types";
 export * from "./document-font-theme";
 export * from "./document-font-substitution";
+export * from "./font-face-name";
 export * from "./utilities";
 export * from "./block-interaction";

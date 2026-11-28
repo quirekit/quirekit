@@ -32,8 +32,6 @@ export interface QuireAiPreviewChannel {
    * @param review - Decision port.
    */
   attachReview(operationId: string, review: QuireAiPreviewReview): void;
-  /** Clears any preview. */
-  clearAll(): void;
   /** Stops following the editor. */
   destroy(): void;
 }
@@ -94,10 +92,6 @@ export function createQuireAiPreviewChannel(editor: QuireEditor): QuireAiPreview
     },
     clear(operationId) {
       if (active?.operationId !== operationId) return;
-      active = null;
-      publish(null);
-    },
-    clearAll() {
       active = null;
       publish(null);
     },

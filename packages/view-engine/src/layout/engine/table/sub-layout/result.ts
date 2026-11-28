@@ -1,3 +1,4 @@
+import { attachQuireWritingModeFrame, resolveQuireContentWritingModeFrame } from "@quirekit/layout/writing-mode";
 import {
   createQuireChildFlowResult,
   type QuireChildFlowFragment
@@ -53,6 +54,8 @@ function createQuireSinglePageTableCellSubLayoutProjection(options: {
   readonly contentLayout: QuireLayoutContainer;
 }): QuireSubLayoutProjection {
   const contentRect = options.cell.contentLayoutRect ?? options.cell.contentRect;
+  // Vertical content keeps logical geometry; its products carry the frame that projects it.
+  const frame = resolveQuireContentWritingModeFrame(options.cell.contentRect, options.cell.writingMode);
   const fragments = createQuireSinglePageTableCellSubLayoutFragments(
     options.contentLayout.children,
     contentRect
@@ -82,7 +85,7 @@ function createQuireSinglePageTableCellSubLayoutProjection(options: {
       width: contentRect.width,
       height: contentRect.height
     },
-    writingMode: "horizontal-tb" as const,
+    writingMode: options.cell.writingMode ?? ("horizontal-tb" as const),
     dependencySignature,
     metadata: {
       tableId: options.input.tableId,
@@ -99,7 +102,7 @@ function createQuireSinglePageTableCellSubLayoutProjection(options: {
     localToResult: { x: contentRect.x, y: contentRect.y },
     coordinateSpace: "document",
     contentClip: contentRect,
-    interactionClip: options.cell.contentRect,
+    interactionClip: frame?.logical ?? options.cell.contentRect,
     continuation: null,
     dependencySignature
   });
@@ -111,11 +114,8 @@ function createQuireSinglePageTableCellSubLayoutProjection(options: {
       sourceBox: options.contentLayout
     },
     fragmentSources,
-    queryProducts: createQuireSubLayoutQueryProducts(
-      fragments,
-      options.cell.contentRect,
-      fragmentSources
-    )
+    queryProducts: attachQuireWritingModeFrame(
+      createQuireSubLayoutQueryProducts(fragments, frame?.logical ?? options.cell.contentRect, fragmentSources), frame)
   });
 }
 

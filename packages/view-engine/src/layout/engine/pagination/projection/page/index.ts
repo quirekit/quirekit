@@ -10,3 +10,5 @@ export {
   findQuirePageBodyProjectionForProjectedChild,
   findQuirePageBodyProjectionForTextFragment
 } from "./ownership";
+
+export { filterQuireSpannedContainerChildren } from "./span-children";

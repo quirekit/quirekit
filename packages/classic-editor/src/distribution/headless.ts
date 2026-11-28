@@ -4,15 +4,20 @@ export { defineClassicEditorPlugin } from "../plugin/define";
 export {
   buildClassicEditorFixedLayoutFrame,
   ClassicEditorFixedLayoutFrameError,
+  createClassicEditorParagraphPaginationReader,
+  createClassicEditorParagraphFormattingReader,
   defaultClassicEditorFixedLayoutPageGeometry,
   resolveClassicEditorFixedLayoutGeometry,
+  readClassicEditorStylesheetFontFaces,
   tryCreateClassicEditorDetachedCanvasTextMeasurer
 } from "../export-support";
 export {
   classicEditorDocumentServiceReportEvent
 } from "../service/events";
+export { resolveClassicDocumentOutlineLevel } from "../preset/builtin/outline/model";
 export type {
   ClassicEditorDocumentServiceDiagnostic,
+  ClassicEditorDocumentServiceImpact,
   ClassicEditorDocumentServiceReportDetail,
   ClassicEditorDocumentServiceWarning
 } from "../service/events";
@@ -21,7 +26,12 @@ export type {
   ClassicEditorFixedLayoutFrame,
   ClassicEditorFixedLayoutFrameErrorCode,
   ClassicEditorFixedLayoutFramePage,
-  ClassicEditorFixedLayoutGeometry
+  ClassicEditorFixedLayoutGeometry,
+  ClassicEditorParagraphFormatting,
+  ClassicEditorStylesheetFontFace,
+  ClassicStylesheetFontFetch,
+  ClassicStylesheetFontOwner,
+  ClassicStylesheetRule
 } from "../export-support";
 export type {
   ClassicEditorPlugin,

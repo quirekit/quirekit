@@ -17,7 +17,7 @@ function describeOFDPageResources(): void {
 /** Verifies PageRes ordering, IDs, locations, and image resource closure. */
 async function testPageResources(): Promise<void> {
   const document = OFDDocument.create();
-  const page = document.addPage({ width: 210, height: 297 });
+  const page = document.addPage({ width: 210, height: 297, contentBox: { x: 20, y: 20, width: 170, height: 257 } });
   const localImage = page.resources().addImage(pngBytes);
   page.drawImage(localImage, {
     boundary: { x: 20, y: 30, width: 40, height: 20 }
@@ -27,8 +27,9 @@ async function testPageResources(): Promise<void> {
   const content = readEntry(entries, "Doc_0/Pages/Page_0/Content.xml");
   const pageRes = readEntry(entries, "Doc_0/Pages/Page_0/PageRes.xml");
 
-  expect(content.indexOf("<ofd:Area")).toBeLessThan(content.indexOf("<ofd:PageRes"));
-  expect(content.indexOf("<ofd:PageRes")).toBeLessThan(content.indexOf("<ofd:Content"));
+  // Page.xsd: Template*, PageRes*, Area?, Content?.
+  expect(content.indexOf("<ofd:PageRes")).toBeLessThan(content.indexOf("<ofd:Area"));
+  expect(content.indexOf("<ofd:Area")).toBeLessThan(content.indexOf("<ofd:Content"));
   expect(content).toMatch(/<ofd:ImageObject[^>]*ResourceID="\d+"/u);
   expect(pageRes).toMatch(/<ofd:MultiMedia[^>]*ID="\d+"/u);
   expect(pageRes).toContain("page-image-0.png");

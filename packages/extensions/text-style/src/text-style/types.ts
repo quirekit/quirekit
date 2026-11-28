@@ -12,6 +12,7 @@ export type TextStyleField =
   | "backgroundColor"
   | "letterSpacing"
   | "textScale"
+  | "position"
   | "allCaps"
   | "smallCaps"
   | "boldCs"

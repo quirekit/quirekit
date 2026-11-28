@@ -27,7 +27,7 @@ export const imagePreviewShortcuts: StaticShortcut[] = [
   ['qk-image-preview__tools', 'flex flex-wrap items-center justify-center gap-3 px-3 py-2 rounded-qk-control max-w-full', { layer: 'qk-recipes' }],
   ['qk-image-preview__scale', ['tabular-nums min-w-[4ch]', { '--qk-button-md-padding-inline': '0px' }], { layer: 'qk-recipes' }],
   ['qk-image-preview__divider', 'h-4 w-px shrink-0 bg-qk-border-subtle mx-1', { layer: 'qk-recipes' }],
-  ['qk-image-preview__thumbnails', 'flex max-w-full gap-2 overflow-x-auto p-1', { layer: 'qk-recipes' }],
+  ['qk-image-preview__thumbnails', 'flex max-w-full gap-2 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', { layer: 'qk-recipes' }],
   ['qk-image-preview__thumbnail', 'relative shrink-0 w-16 h-12 overflow-hidden rounded-qk-control border border-solid border-qk-border-subtle bg-qk-surface-subtle p-0 cursor-pointer [outline:none] focus-visible:[filter:brightness(0.85)]', { layer: 'qk-recipes' }]
 ];
 /** Public anatomy included in standalone CSS. */

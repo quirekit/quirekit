@@ -2,6 +2,7 @@ import type { ShapedRunData } from "../shaping";
 import type { QuireTextLayoutOptions, QuireTextLineMetricContribution } from "../types";
 import type { LineRun } from "../wrap";
 import type { TextLineExtents, TextLineVerticalMetrics } from "./types";
+import { resolveTextLineBox } from "../../../text-line-box/resolve";
 
 /**
  * Prepares natural run metrics once, then resolves only participants of each line.
@@ -61,23 +62,7 @@ export function createLineSpacingResolver(
     }
     if (!hasText) text = fallback;
     content = unionExtents(content, options.lineMetricContributions?.[index]);
-    const naturalHeight = content.ascent + content.descent;
-    const policy = options.lineSpacing!;
-    const height = policy.mode === "multiple"
-      ? naturalHeight + (text.ascent + text.descent) * (policy.value - 1)
-      : policy.mode === "at-least" ? Math.max(naturalHeight, policy.value) : policy.value;
-    const extra = height - naturalHeight;
-    // Automatic leading belongs after the current line; compressed automatic
-    // lines advance their baseline upward. Fixed boxes keep their clipping rule.
-    // A profile may anchor a fixed box independently from font extents. Resolve
-    // it here so paint, caret and selection retain the same baseline authority.
-    const ascent = policy.mode === "exact" && policy.exactBaselineRatio !== undefined
-      ? height * policy.exactBaselineRatio
-      : content.ascent + (
-          policy.mode === "multiple" ? Math.min(0, extra)
-            : policy.mode === "exact" && extra < 0 ? extra : extra / 2
-        );
-    return { height, ascent, descent: height - ascent };
+    return resolveTextLineBox(content, text, options.lineSpacing!);
   };
 }
 

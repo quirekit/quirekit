@@ -38,6 +38,10 @@ describe("Classic fixed-layout frame compilation", () => {
     expect(Object.isFrozen(frame)).toBe(true);
     expect(Object.isFrozen(frame.pages)).toBe(true);
     expect(frame.textMeasurer).toBe(textMeasurer);
+    // Each page reports its body area: the configured body, offset by the page's own position.
+    for (const page of frame.pages) {
+      expect(page.bodyRect).toEqual({ x: page.pageRect.x + 10, y: page.pageRect.y + 10, width: 280, height: 32 });
+    }
 
     const commands = frame.pages.flatMap((page) =>
       flattenCommands(page.contentDisplayList.commands)

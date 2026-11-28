@@ -31,7 +31,7 @@ export function buildQuireTableChromeModel(
     node.table?.tableRange.from === options.tablePos
   )?.table;
   const fragments = tableNodes.map((node) =>
-    createQuireTableChromeFragment(node.table!)
+    createQuireTableChromeFragment(node.table!, options.paintModels)
   );
 
   return {

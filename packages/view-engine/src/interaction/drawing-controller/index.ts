@@ -12,7 +12,10 @@ export {
   createQuireDrawingSelectedObjectView,
   quireDrawingEnterTextHandlerId,
   quireDrawingManipulationHandlerId,
+  quireDrawingRotationButtonRadius,
+  quireDrawingRotationButtonReach,
   quireDrawingSelectionHandleHitRadius,
+  resolveQuireDrawingRotationButtonCenter,
   transformQuireDrawingSelectionProducts
 } from "./products";
 export type {

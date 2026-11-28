@@ -219,6 +219,22 @@ describe("canvas text fragments", () => {
     expect(reads).toBe(1);
   });
 
+  it("shares one caret-stop getter across clones and adds it as the last property", () => {
+    const source = createTextFragmentForLazyClone([{ position: { pos: 1, bias: 1 }, localX: 0 }]);
+    const clone = (dx: number): QuireTextFragment => cloneQuireTextFragmentWithLazyCaretStops({
+      source, id: `fragment-${dx}`, range: source.range,
+      rect: { ...source.rect, x: source.rect.x + dx }, baseline: source.baseline
+    });
+    const first = clone(1);
+    const second = clone(2);
+
+    // A per-object getter, or redefining an existing field, turns V8 objects into dictionaries.
+    expect(Object.getOwnPropertyDescriptor(first, "caretStops")?.get)
+      .toBe(Object.getOwnPropertyDescriptor(second, "caretStops")?.get);
+    expect(Object.keys(first).at(-1)).toBe("caretStops");
+    expect({ ...second }.caretStops).toEqual([{ position: { pos: 1, bias: 1 }, localX: 0 }]);
+  });
+
   it("composes lazy caret-stop shifts through clone chains", () => {
     const stops: QuireTextFragment["caretStops"] = [
       { position: { pos: 1, bias: 1 }, localX: 0 },

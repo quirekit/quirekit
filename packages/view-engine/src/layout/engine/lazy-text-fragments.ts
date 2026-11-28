@@ -5,6 +5,7 @@ import {
 } from "@quirekit/layout/text";
 import type { QuireLayoutBox } from "./types";
 import { markQuireTextFragmentsSortedByLineTop } from "@quirekit/layout/text";
+import { rebaseQuireBlockOwnedId } from "../cache/block/relocation/identity";
 
 /** Metadata for a layout box whose text fragments are shifted lazily. */
 export interface QuireLazyShiftedTextFragments {
@@ -14,6 +15,10 @@ export interface QuireLazyShiftedTextFragments {
   readonly dy: number;
   /** Accumulated document-position shift from source ranges to current ranges. */
   readonly rangeDelta: number;
+  /** Block id the source fragment ids are prefixed by, when the box now has another id. */
+  readonly fromId?: string | undefined;
+  /** Current block id replacing `fromId` in the fragment ids. */
+  readonly toId?: string | undefined;
 }
 
 /** Non-enumerable layout-box slot used to avoid opening lazy text fragments. */
@@ -84,8 +89,28 @@ export function materializeQuireLazyShiftedTextFragments(
   metadata: QuireLazyShiftedTextFragments
 ): readonly QuireTextFragment[] {
   return markQuireTextFragmentsSortedByLineTop(metadata.sourceFragments.map((fragment) =>
-    shiftQuireTextFragment(fragment, metadata.dy, metadata.rangeDelta)
+    shiftQuireLazyTextFragment(metadata, fragment)
   ));
+}
+
+/**
+ * Moves one source fragment of a lazy box to the box's current position and id.
+ *
+ * @param metadata - Accumulated shift and identity of the box.
+ * @param fragment - One of its source fragments.
+ * @returns The fragment as the box carries it.
+ */
+export function shiftQuireLazyTextFragment(
+  metadata: QuireLazyShiftedTextFragments,
+  fragment: QuireTextFragment
+): QuireTextFragment {
+  return shiftQuireTextFragment(
+    fragment,
+    metadata.dy,
+    metadata.rangeDelta,
+    metadata.fromId === undefined || metadata.toId === undefined
+      ? fragment.id : rebaseQuireBlockOwnedId(fragment.id, metadata.fromId, metadata.toId)
+  );
 }
 
 /**
@@ -94,16 +119,18 @@ export function materializeQuireLazyShiftedTextFragments(
  * @param fragment - Source text fragment.
  * @param dy - Vertical offset to add.
  * @param rangeDelta - Document offset to add.
+ * @param id - Id of the shifted fragment; defaults to the source id.
  * @returns Shifted text fragment.
  */
 export function shiftQuireTextFragment(
   fragment: QuireTextFragment,
   dy: number,
-  rangeDelta: number
+  rangeDelta: number,
+  id = fragment.id
 ): QuireTextFragment {
   return cloneQuireTextFragmentWithLazyCaretStops({
     source: fragment,
-    id: fragment.id,
+    id,
     range: shiftQuireDocumentRange(fragment.range, rangeDelta),
     rect: dy === 0
       ? fragment.rect

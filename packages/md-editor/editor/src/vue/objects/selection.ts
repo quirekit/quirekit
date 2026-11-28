@@ -4,7 +4,7 @@ import { EditorSelection } from "@quirekit/cm-state";
 import type { MsfeEditor, MsfeSourceRange } from "@quirekit/msfe-core";
 import { projectMdLayerRect } from "../overlays/context";
 import { mdObjectFrame, mdObjectSelector, resolveMdObject } from "./resolve";
-import type { MdObjectRect, MdObjectSelection } from "./types";
+import type { MdObjectHit, MdObjectRect, MdObjectSelection } from "./types";
 
 /** Host inputs for the object selection controller. */
 export interface MdObjectSelectionOptions {
@@ -111,11 +111,15 @@ export function useMdObjectSelection(options: MdObjectSelectionOptions): MdObjec
       // Read-only images have no actions to offer; a click opens the shared gallery directly.
       if (hit.kind === "image" && (editor!.state.readOnly || editor!.mode === "locked")) { clear(); options.preview(root!, hit.range); return; }
       if (selected.value?.element === root) return;
-      clear();
-      selected.value = { kind: hit.kind, anchor: editor!.captureAnchor(hit.range), element: root! };
+      select(root!, hit);
       if (!root!.hasAttribute("tabindex")) root!.tabIndex = -1;
       // The following mousedown is held below, so native focus does not move and keys reach the object at once.
       root!.focus({ preventScroll: true });
+    }
+    /** @param root - Object root taking the selection. @param hit - Its resolved kind and source. */
+    function select(root: HTMLElement, hit: MdObjectHit): void {
+      clear();
+      selected.value = { kind: hit.kind, anchor: editor!.captureAnchor(hit.range), element: root };
       schedule();
     }
     /** @param event - Mouse press inside a selected object; block previews let CM handle their output, which would move focus to the text. */
@@ -126,7 +130,15 @@ export function useMdObjectSelection(options: MdObjectSelectionOptions): MdObjec
     /** @param event - Press outside the editor; overlays keep the selection. */
     function outside(event: PointerEvent): void { if (!element.contains(event.target as Node) && !owned(event.target)) clear(); }
     /** @param event - Focus moving elsewhere, such as Tab into the text. */
-    function focus(event: FocusEvent): void { if (selected.value && !owned(event.target)) clear(); }
+    function focus(event: FocusEvent): void {
+      const target = event.target as HTMLElement | null;
+      // Focus returned to an object, such as by a closing dialog, selects it again so its ring shows.
+      if (target?.matches?.(mdObjectSelector) && element.contains(target) && selected.value?.element !== target && !editor!.state.readOnly && editor!.mode !== "locked") {
+        const view = EditorView.findFromDOM(element), hit = view ? resolveMdObject(view, editor!, target) : null;
+        if (hit) { select(target, hit); return; }
+      }
+      if (selected.value && !owned(event.target)) clear();
+    }
     /** @param event - Keys pressed while the object holds focus. */
     function key(event: KeyboardEvent): void {
       if (selected.value?.element.dataset.qkDataView === "inline" && event.target !== selected.value.element) return;

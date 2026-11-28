@@ -19,7 +19,7 @@ it("keeps all admitted tasks reachable with registered semantic glyphs", () => {
   for (const value of ["add-child", "add-sibling", "add-free", "add-parent", "edit-text", "remove", "indent", "outdent",
     "move-up", "move-down", "expand-selected", "collapse-selected", "expand-all", "collapse-all", "find", "format",
     "detail:image", "detail:link", "detail:note", "detail:marker", "annotation:relation", "annotation:summary", "annotation:boundary",
-    "details", "annotations", "files", "export-png", "export-svg", "export-json", "export-xmind", "export-markdown", "export-outline", "export-pdf", "print"])
+    "annotations", "files", "export-png", "export-svg", "export-json", "export-xmind", "export-markdown", "export-outline", "export-pdf", "print"])
     expect(items.some(item => item.value === value), value).toBe(true);
 });
 it("keeps invalid root operations disabled while permitting a child", () => {
@@ -37,7 +37,8 @@ it("shares hierarchy labels, shortcuts and availability with the context menu", 
 });
 it("distinguishes layout from folding without changing the toolbar label", () => {
   const item = command("layout", { ...state, layout: "logical-left" }) as QuireKitToolbarEntry;
-  expect(item.text).toBe("布局");
+  expect(item.label).toBe("布局");
+  expect(item.text).toBeUndefined();
   expect(item.items?.[0]?.selectedValue).toBe("layout:logical-left");
   expect(command("layout:logical-left")?.label).toBe("逻辑图（向左）");
   expect(command("collapse-all")?.label).toBe("全部折叠");
@@ -55,15 +56,15 @@ it("uses selection-specific insert guards without disabling the whole menu", () 
   expect(command("annotation:relation")?.disabled).toBe(true);
 });
 it("blocks composition and readonly mutations while allowing navigation and export", () => {
-  expect(command("export", { ...state, composing: true })?.disabled).toBe(true);
+  expect(command("file-menu", { ...state, composing: true })?.disabled).toBe(true);
   const readOnly = { ...state, readOnly: true };
   for (const value of ["add-child", "detail:image", "annotation:boundary", "collapse-all", "layout"])
     expect(command(value, readOnly)?.disabled, value).toBe(true);
-  for (const value of ["export", "find", "view", "format"])
-    expect(command(value, readOnly)?.disabled, value).toBe(false);
+  for (const value of ["file-menu", "export", "find", "view", "format"])
+    expect(command(value, readOnly)?.disabled ?? false, value).toBe(false);
 });
 it("keeps task order stable through empty and multiple selections", () => {
   const order = mindEditorToolbar(state, true).filter(item => item.kind !== "separator").map(item => item.value);
-  expect(order).toEqual(["files", "history", "add-child", "add-sibling", "insert", "edit", "format", "layout", "view", "export"]);
+  expect(order).toEqual(["file-menu", "history", "add-child", "add-sibling", "insert", "edit", "format", "layout", "view"]);
   expect(mindEditorToolbar({ ...state, selectedCount: 0 }, true).filter(item => item.kind !== "separator").map(item => item.value)).toEqual(order);
 });

@@ -9,6 +9,8 @@ export interface WordParagraphStyleContextToken {
   readonly registry: WordParagraphStyleRegistry | undefined;
   /** Effective positive Word interval before unit projection. */
   readonly defaultTabInterval: number;
+  /** Document line-edge policies applied only to Word textblocks. */
+  readonly lineFit: NonNullable<WordParagraphModelFormatting["lineFit"]>;
 }
 
 /** Document-wide named-style authority shaped for a layout engine. */
@@ -30,8 +32,8 @@ export interface WordStylesParagraphModelSemantics {
   readonly fontSelection: QuireFontSelectionResolver;
   /** Resolves the document's named-style authority once per snapshot. */
   readonly styleContext: (doc: Node) => WordStylesParagraphStyleContext;
-  /** Resolves effective paragraph formatting from styles, a table-style layer and direct formatting. */
-  readonly resolveParagraph: (node: Node, context: WordStylesParagraphStyleContext, tableLayer: unknown) =>
+  /** Resolves effective paragraph formatting from styles, a table-style layer and direct formatting; frames do not apply in table cells. */
+  readonly resolveParagraph: (node: Node, context: WordStylesParagraphStyleContext, tableLayer: unknown, insideTableCell?: boolean) =>
     WordParagraphModelFormatting;
   /** Creates cache identity for named-style typography affecting one paragraph. */
   readonly styleTextSignature: (node: Node, context: WordStylesParagraphStyleContext, tableLayer: unknown) => string;

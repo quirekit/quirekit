@@ -26,7 +26,7 @@ export function copyMindMapTopics(document: MindMapDocument, ids: readonly strin
   const source = readMindMapDocument(document);
   visit(source.root); source.floatingTopics?.forEach(topic => visit(topic.root));
   const included = mindMapTopicIds(topics);
-  return readMindMapClipboard({ version: source.version >= 5 ? 4 : source.version >= 4 ? 3 : source.version === 3 ? 2 : 1, topics,
+  return readMindMapClipboard({ version: source.version >= 7 ? 5 : source.version >= 5 ? 4 : source.version >= 4 ? 3 : source.version === 3 ? 2 : 1, topics,
     ...(source.annotations ? { annotations: source.annotations.filter(item => mindMapAnnotationTopics(item).every(id => included.has(id))) } : {}) });
 }
 
@@ -41,7 +41,7 @@ export function copyMindMapTopics(document: MindMapDocument, ids: readonly strin
 export function pasteMindMapTopics(document: MindMapDocument, clipboard: MindMapClipboard,
   destination: string | MindMapPoint, createId: () => string): MindMapPasteResult {
   const original = readMindMapDocument(document), fragment = readMindMapClipboard(clipboard);
-  const version = Math.max(original.version, fragment.version === 1 ? 1 : fragment.version + 1);
+  const version = Math.max(original.version, fragment.version === 5 ? 7 : fragment.version === 1 ? 1 : fragment.version + 1);
   const source = readMindMapDocument({ ...original, version,
     ...(version >= 2 ? { floatingTopics: original.floatingTopics ?? [] } : {}),
     ...(version >= 4 ? { annotations: original.annotations ?? [] } : {}) });
@@ -51,7 +51,10 @@ export function pasteMindMapTopics(document: MindMapDocument, clipboard: MindMap
     const id = createId(); identities.set(node.id, id);
     return { ...node, id, children: node.children.map(clone) };
   }
-  const topics = fragment.topics.map(clone);
+  // References inside the fragment follow the copied topics; references to topics outside it keep their target.
+  const retarget = (node: MindMapNode): MindMapNode => ({ ...node, children: node.children.map(retarget),
+    ...(node.details?.ref && identities.has(node.details.ref) ? { details: { ...node.details, ref: identities.get(node.details.ref)! } } : {}) });
+  const topics = fragment.topics.map(clone).map(retarget);
   let candidate: MindMapDocument;
   if (typeof destination !== "string") {
     candidate = { ...source, version: Math.max(2, source.version) as MindMapDocument["version"], floatingTopics: [...(source.floatingTopics ?? []),

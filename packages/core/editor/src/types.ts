@@ -233,12 +233,14 @@ export interface QuireClipboardResource {
 
 /** Immutable inputs supplied to one feature-owned clipboard resource importer. */
 export interface QuireClipboardResourcePasteContext {
-  /** Editor receiving the private clipboard transfer. */
+  /** Editor receiving the clipboard transfer. */
   readonly editor: QuireEditor;
   /** Slice after earlier resource owners have applied identity remapping. */
   readonly slice: Slice;
   /** Validated resources carried beside the private clipboard slice. */
   readonly resources: readonly QuireClipboardResource[];
+  /** Sanitized external HTML chosen by rich paste; absent for private transfers and plain text. */
+  readonly html?: string | undefined;
 }
 
 /** One feature-owned contribution to a composed private-resource paste. */
@@ -252,6 +254,24 @@ export interface QuireClipboardResourcePasteContribution {
    * @returns Nothing.
    */
   readonly apply: (transaction: Transaction) => void;
+}
+
+/** One copied non-text node and the DOM serialized for that occurrence. */
+export interface QuireClipboardHtmlNode {
+  /** Copied node; a node instance shared by several positions appears once per occurrence. */
+  readonly node: PMNode;
+  /** Outer DOM produced by the node's `toDOM`, before marks wrap it. */
+  readonly dom: Node;
+}
+
+/** Serialized copy HTML handed to feature owners before it is written to `text/html`. */
+export interface QuireClipboardHtmlContext {
+  /** Slice the HTML was serialized from, after copy transforms. */
+  readonly slice: Slice;
+  /** Detached container holding the serialized HTML; owners edit it in place. */
+  readonly container: HTMLElement;
+  /** Every non-text node with its DOM, in document order. */
+  readonly nodes: readonly QuireClipboardHtmlNode[];
 }
 
 /** ProseMirror-style editor props supported by QuireKit core. */
@@ -286,6 +306,16 @@ export interface QuireEditorProps<This = unknown> extends PMEditorProps<This> {
     slice: Slice,
     view: QuireMountedEditorView
   ) => readonly QuireClipboardResource[];
+  /**
+   * Rewrites copied HTML for other applications, such as list structure or embedded pictures.
+   *
+   * Every owner runs in plugin order on the same detached DOM; the private slice payload is unaffected.
+   */
+  readonly quireClipboardHtml?: (
+    this: This,
+    context: QuireClipboardHtmlContext,
+    view: QuireMountedEditorView
+  ) => void;
   /**
    * Imports feature-owned resources into one composed private clipboard paste.
    *
@@ -664,6 +694,8 @@ export interface QuireMarkCanvasStyle {
   readonly highlightColor?: string | null;
   /** Baseline shift in final-font em units; positive values move the run upward. */
   readonly baselineShiftEm?: number;
+  /** Signed absolute baseline offset in CSS pt or px, added to the em shift; unlike it, it also grows the line. */
+  readonly baselineOffset?: string;
   /** Glyph color applied to the marked text. */
   readonly color?: string;
   /** Background fill painted behind the marked text run. */
@@ -2705,7 +2737,16 @@ export interface QuireFontSubstitutionRule {
 export type QuireFontSubstitutionCandidateSource =
   | "requested"
   | "document-alternate"
-  | "metric-compatible";
+  | "metric-compatible"
+  | "typographic-family";
+
+/** Typographic family and CSS weight encoded by a legacy weight face name. */
+export interface QuireFontFaceName {
+  /** Family name without the weight suffix, e.g. `Noto Sans SC`. */
+  readonly family: string;
+  /** CSS weight named by the suffix, a multiple of 100 from 100 to 900. */
+  readonly weight: number;
+}
 
 /** One exact family candidate in substitution precedence order. */
 export interface QuireFontSubstitutionCandidate {
@@ -3261,6 +3302,11 @@ export interface QuireMountedTableChromeModel {
 export interface QuireFontMetricsRefreshOptions {
   /** Skip the refresh when the loaded font faces match those of the last measurement reset. */
   readonly onlyIfFontSetChanged?: boolean | undefined;
+  /**
+   * `false` resets measurements without scheduling a relayout, for a caller that
+   * replaces the document right after, which lays out with the reset measurer anyway.
+   */
+  readonly relayout?: boolean | undefined;
 }
 
 /** Mounted view instance owned by an editor session. */
@@ -3396,6 +3442,10 @@ export interface QuireMountedEditorView {
    * @param options - Refresh policy; by default the refresh always relayouts.
    */
   refreshFontMetrics?(options?: QuireFontMetricsRefreshOptions): void;
+  /** Runs a first render the view was mounted to defer; later calls do nothing. */
+  releaseInitialRender?(): void;
+  /** Whether a deferred first render has not run yet; geometry queries meanwhile run it at once. */
+  readonly initialRenderPending?: boolean;
   /**
    * Routes a DOM event through ProseMirror-style direct and plugin event props.
    *

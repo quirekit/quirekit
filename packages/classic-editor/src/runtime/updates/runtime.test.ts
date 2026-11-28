@@ -21,6 +21,9 @@ const observations = vi.hoisted(() => ({
 
 vi.mock("../document-fonts", () => ({
   gateClassicEditorFirstPaint: () => () => undefined,
+  preloadClassicDocumentFonts: async () => undefined,
+  startClassicDocumentFontPreload: () => undefined,
+  classicMountFontPreloadTimeoutMs: 2500,
   createClassicEditorDocumentFontReadiness: (options: CreateClassicEditorDocumentFontReadinessOptions) => {
     observations.fontCreate(options);
     return {

@@ -2,12 +2,15 @@ export { layoutQuireInlineTextFragmentsFromQuireLayout } from "./quire-fragments
 export { sliceQuireInlineTextRunsToRange } from "./run-slice";
 export {
   compileQuireInlineFlowRegions,
+  resolveQuireInlineExclusionGeometry,
   quireZeroInlineSourceClearance,
   subtractQuireInlineExclusionGeometries,
   subtractQuireInlineRectangles,
   translateQuireInlineExclusionGeometry
 } from "./flow-region";
 export type {
+  QuireFontLineExtents,
+  QuireFontLineExtentsResolver,
   QuireInlineLayoutOptions,
   QuireInlineReplacement,
   QuireInlineTextRun,
@@ -71,3 +74,5 @@ export type {
   QuireInlineSourcePlacementDeclaration
 } from "./source-placement";
 export * from "./source-capability";
+
+export * from "./placement-reference";

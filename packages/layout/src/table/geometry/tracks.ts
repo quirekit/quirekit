@@ -1,4 +1,4 @@
-import { resolveQuireTableGridTracks } from "../grid";
+import { resolveQuireTableGridTracks, resolveQuireTableWidthToCssPixels } from "../grid";
 import { resolveQuireTableCellInsets } from "../metrics";
 import { resolveQuireTableCellSpacing, resolveQuireTableCellSpacingOverride } from "../spacing";
 import type {
@@ -40,26 +40,31 @@ export function resolveQuireTableTrackLayout(
     input,
     placement.width
   );
-  const tracks = resolveTableGridTracks(input, {
-    columns: input.source.columns,
-    x: placement.x,
-    availableWidth: placement.width,
-    cellSpacing,
-    layoutMode: input.source.layoutMode,
-    cellConstraints,
-    fitToWidth: input.constraints.fitToWidth
-  });
-  const rowTracks = input.source.rows.map((_, index) =>
-    resolveTableGridTracks(input, {
+  // Cache the resolved solver inputs so cell property edits cannot reuse
+  // stale tracks when the measured text itself has not changed.
+  const inlineMetricsSignature = cellConstraints.length === 0
+    ? input.inlineMetricsSignature ?? null
+    : JSON.stringify([input.inlineMetricsSignature, cellConstraints]);
+  // Rows differ only in cell spacing, and most share one value, so each
+  // distinct spacing resolves its tracks once instead of once per row.
+  const tracksBySpacing = new Map<number | undefined, readonly QuireTableGridTrack[]>();
+  const resolveForSpacing = (spacing: number | undefined): readonly QuireTableGridTrack[] => {
+    const retained = tracksBySpacing.get(spacing);
+    if (retained !== undefined) return retained;
+    const resolved = resolveTableGridTracks(input, {
       columns: input.source.columns,
       x: placement.x,
       availableWidth: placement.width,
-      cellSpacing: rowCellSpacings[index],
+      cellSpacing: spacing,
       layoutMode: input.source.layoutMode,
       cellConstraints,
       fitToWidth: input.constraints.fitToWidth
-    })
-  );
+    }, inlineMetricsSignature);
+    tracksBySpacing.set(spacing, resolved);
+    return resolved;
+  };
+  const tracks = resolveForSpacing(cellSpacing);
+  const rowTracks = input.source.rows.map((_, index) => resolveForSpacing(rowCellSpacings[index]));
 
   return { cellSpacing, rowCellSpacings, tracks, rowTracks };
 }
@@ -85,11 +90,13 @@ export function readQuireTableCellRowTracks(
  *
  * @param input - Table input carrying the optional retained resolver.
  * @param request - Normalized columns and exact table geometry.
+ * @param inlineMetricsSignature - Resolved solver and caller dependencies.
  * @returns Physical tracks in source column order.
  */
 function resolveTableGridTracks(
   input: QuireTableLayoutInput,
-  request: Parameters<typeof resolveQuireTableGridTracks>[0]
+  request: Parameters<typeof resolveQuireTableGridTracks>[0],
+  inlineMetricsSignature: string | null
 ): readonly QuireTableGridTrack[] {
   return input.resolveGridTracks?.({
     columns: request.columns,
@@ -98,7 +105,7 @@ function resolveTableGridTracks(
     cellSpacing: request.cellSpacing ?? 0,
     layoutMode: request.layoutMode ?? null,
     cellConstraints: request.cellConstraints ?? [],
-    inlineMetricsSignature: input.inlineMetricsSignature ?? null,
+    inlineMetricsSignature,
     fitToWidth: request.fitToWidth
   }) ?? resolveQuireTableGridTracks(request);
 }
@@ -133,6 +140,7 @@ function createQuireTableGridCellConstraints(
       metrics.minContentWidth,
       metrics.maxContentWidth
     );
+    const preferredWidth = resolveQuireTableWidthToCssPixels(cell.preferredWidth, tableWidth) ?? undefined;
 
     constraints.push({
       id: cell.id,
@@ -140,7 +148,8 @@ function createQuireTableGridCellConstraints(
       columnSpan: cell.gridRect.columnSpan,
       minWidth: (cell.noWrap ? maxContentWidth : metrics.minContentWidth)
         + horizontalInsets,
-      maxWidth: maxContentWidth + horizontalInsets
+      maxWidth: maxContentWidth + horizontalInsets,
+      preferredWidth
     });
   }
 

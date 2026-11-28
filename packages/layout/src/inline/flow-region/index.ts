@@ -1,3 +1,4 @@
+export { resolveQuireInlineExclusionGeometry } from "./placement";
 export { compileQuireInlineFlowRegions } from "./compile";
 export {
   quireZeroInlineSourceClearance,

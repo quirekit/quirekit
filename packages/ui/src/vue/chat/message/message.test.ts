@@ -65,7 +65,7 @@ it('keeps time and actions in one historical footer', () => {
     const footer = host.querySelector('.qk-chat-message__footer[data-reveal]');
     expect(footer).not.toBeNull();
     expect(footer?.textContent).toContain('09:30');
-    expect(footer?.querySelector('button[aria-label="复制回复"]')).not.toBeNull();
+    expect(footer?.querySelector('button[aria-label="复制消息"]')).not.toBeNull();
   } finally { app.unmount(); }
 });
 

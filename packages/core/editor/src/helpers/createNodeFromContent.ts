@@ -7,6 +7,7 @@ import {
 } from "@quirekit/pm";
 import type { QuireContent, QuireJSONContent } from "../types";
 import { elementFromString } from "../utilities/elementFromString";
+import { createSharedNodeFromJSON } from "./createSharedNodeFromJSON";
 
 /** Options used while creating a ProseMirror node or fragment from content. */
 export interface CreateNodeFromContentOptions {
@@ -73,9 +74,11 @@ function createNodeFromJSONContent(
   options: CreateNodeFromContentOptions
 ): PMNode | Fragment {
   try {
+    // Equal nodes of this document share attributes and marks; see createSharedNodeFromJSON.
+    const nodeFromJSON = createSharedNodeFromJSON(schema);
     if (Array.isArray(content)) {
       const fragment = Fragment.fromArray(
-        content.map((item) => schema.nodeFromJSON(item))
+        content.map((item) => nodeFromJSON(item))
       );
 
       if (options.errorOnInvalidContent) {
@@ -85,7 +88,7 @@ function createNodeFromJSONContent(
       return fragment;
     }
 
-    const node = schema.nodeFromJSON(content);
+    const node = nodeFromJSON(content);
 
     if (options.errorOnInvalidContent) {
       node.check();

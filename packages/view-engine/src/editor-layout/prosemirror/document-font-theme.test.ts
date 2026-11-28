@@ -93,6 +93,27 @@ describe("document font slot itemization", () => {
     })[0]?.font).toBe(`16px ${requested}, "${substitute}", sans-serif`);
   });
 
+  it("renders a weight face name through its typographic family at that weight", () => {
+    const runs = splitQuireDocumentFontRuns({
+      text: "Ab中",
+      font: "16px sans-serif",
+      fontSet: { latin: "Calibri Light", eastAsia: "Noto Serif SC Black" }
+    });
+
+    expect(runs.map(({ font }) => font)).toEqual([
+      '300 16px "Calibri Light", Calibri, Carlito, sans-serif',
+      '900 16px "Noto Serif SC Black", "Noto Serif SC", sans-serif'
+    ]);
+  });
+
+  it("makes a bold weight face one step bolder", () => {
+    expect(splitQuireDocumentFontRuns({
+      text: "中",
+      font: "italic bold 16px sans-serif",
+      fontSet: { eastAsia: "Noto Sans SC Medium" }
+    })[0]?.font).toBe('italic 700 16px "Noto Sans SC Medium", "Noto Sans SC", sans-serif');
+  });
+
   it("inherits the base font when the selected script slot is absent", () => {
     expect(splitQuireDocumentFontRuns({
       text: "中",

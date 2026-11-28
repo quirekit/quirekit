@@ -4,7 +4,7 @@ import type { MindMapEditor, MindMapEditorState } from "@quirekit/mind-map-simpl
 /** One explicit insertion request; object identity distinguishes repeated requests. */
 export interface MindEditorDetailRequest {
   /** Property that should receive focus or open its file chooser. */
-  readonly field: "image" | "link" | "note" | "marker";
+  readonly field: "image" | "link" | "note" | "marker" | "kind" | "ref" | "props";
 }
 
 /** On-demand topic content editor. */

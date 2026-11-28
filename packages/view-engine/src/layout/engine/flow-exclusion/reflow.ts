@@ -1,18 +1,14 @@
 import type { QuireRect } from "@quirekit/renderer";
 import { translateQuireInlineExclusionGeometry } from "@quirekit/layout/inline";
-import type {
-  QuireBlockFlowExclusion,
-  QuireBlockLayoutInput
-} from "../block-types";
-import {
-  createQuireBlockFlowSlotSignature,
-  resolveQuireBlockFlowRowSlots
-} from "./slots";
+import type { QuireBlockFlowExclusion, QuireBlockLayoutInput } from "../block-types";
+import { createQuireBlockFlowSlotSignature, resolveQuireBlockFlowRowSlots } from "./slots";
 
 /** One accepted exclusion translated into the current sibling-flow scope. */
 export interface QuireActiveBlockFlowExclusion extends QuireBlockFlowExclusion {
-  /** Clearance-expanded rectangle in the sibling container's local coordinates. */
+  /** Clearance-expanded rectangle in the sibling container's local coordinates, clipped to its page band. */
   readonly rect: QuireRect;
+  /** Unclipped rectangle top, which pins the object's own placement. */
+  readonly placementY?: number | undefined;
 }
 
 /**
@@ -20,33 +16,23 @@ export interface QuireActiveBlockFlowExclusion extends QuireBlockFlowExclusion {
  *
  * @param exclusions - Textblock-local accepted exclusions.
  * @param blockY - Current textblock origin inside the sibling flow.
- * @param fragmentBlockSize - Optional page/body fragment extent.
- * @returns Active exclusions clipped to their owning fragment occurrence.
+ * @returns Active exclusions clipped to the page band of their occurrence, when pagination supplied one.
  */
 export function createOwnedActiveExclusions(
   exclusions: readonly QuireBlockFlowExclusion[],
-  blockY: number,
-  fragmentBlockSize: number | undefined
+  blockY: number
 ): readonly QuireActiveBlockFlowExclusion[] {
   return exclusions.flatMap((exclusion) => {
-    const rect = {
-      ...exclusion.rect,
-      y: exclusion.rect.y + blockY
-    };
-    const clipped = clipExclusionToFragment(
-      rect,
-      blockY,
-      fragmentBlockSize
-    );
+    const y = exclusion.rect.y + blockY, band = exclusion.pageBand;
+    // A page band keeps the exclusion off the preceding and following pages.
+    const start = band === undefined ? y : Math.max(y, y + band.start);
+    const end = Math.min(y + exclusion.rect.height, band === undefined ? Infinity : y + band.end);
 
-    return clipped.height <= 0 ? [] : [{
+    return end <= start ? [] : [{
       ...exclusion,
-      rect: clipped,
-      geometry: translateQuireInlineExclusionGeometry(
-        exclusion.geometry,
-        0,
-        blockY
-      )
+      rect: { ...exclusion.rect, y: start, height: end - start },
+      ...(start === y ? {} : { placementY: y }),
+      geometry: translateQuireInlineExclusionGeometry(exclusion.geometry, 0, blockY)
     }];
   });
 }
@@ -76,37 +62,23 @@ export function reflowInputAgainstActiveExclusions(
     return rect.y + rect.height <= 0 ? [] : [{
       ...exclusion,
       rect,
-      geometry: translateQuireInlineExclusionGeometry(
-        exclusion.geometry,
-        0,
-        -blockY
-      )
+      geometry: translateQuireInlineExclusionGeometry(exclusion.geometry, 0, -blockY)
     }];
   });
   if (localExclusions.length === 0) {
     return input;
   }
 
-  const lastRow = Math.max(
-    0,
-    ...localExclusions.map((exclusion) =>
-      Math.ceil((exclusion.rect.y + exclusion.rect.height) / reflow.lineHeight) - 1
-    )
-  );
+  const lastRow = Math.max(0, ...localExclusions.map((exclusion) =>
+    Math.ceil((exclusion.rect.y + exclusion.rect.height) / reflow.lineHeight) - 1));
   const lineSlots = Array.from({ length: lastRow + 1 }, (_, rowIndex) =>
-    resolveQuireBlockFlowRowSlots(
-      width,
-      reflow.lineHeight,
-      rowIndex,
-      localExclusions
-    )
-  );
+    resolveQuireBlockFlowRowSlots(width, reflow.lineHeight, rowIndex, localExclusions));
   if (!hasConstrainedFlowSlot(lineSlots, width)) {
     return input;
   }
 
   const slotSignature = createQuireBlockFlowSlotSignature(lineSlots);
-  const result = reflow.reflow(lineSlots, slotSignature);
+  const result = reflow.reflow(lineSlots, slotSignature, { from: input.range.from, id: input.id });
 
   return {
     ...input,
@@ -130,35 +102,6 @@ function hasConstrainedFlowSlot(
   return lineSlots.some((slots) =>
     slots.length !== 1 || slots[0]?.x !== 0 || slots[0]?.width !== width
   );
-}
-
-/**
- * Clips one active exclusion to the page/body fragment containing its origin.
- *
- * @param rect - Sibling-flow exclusion rectangle.
- * @param ownerBlockY - Sibling-flow origin of the anchor-owning block.
- * @param fragmentBlockSize - Optional fragment extent.
- * @returns Rectangle that cannot remove space from the next fragment occurrence.
- */
-function clipExclusionToFragment(
-  rect: QuireRect,
-  ownerBlockY: number,
-  fragmentBlockSize: number | undefined
-): QuireRect {
-  if (fragmentBlockSize === undefined || fragmentBlockSize <= 0) {
-    return rect;
-  }
-
-  const fragmentIndex = Math.max(0, Math.floor(ownerBlockY / fragmentBlockSize));
-  const fragmentStart = fragmentIndex * fragmentBlockSize;
-  const fragmentEnd = (fragmentIndex + 1) * fragmentBlockSize;
-  const clippedStart = Math.max(rect.y, fragmentStart);
-  const clippedEnd = Math.min(rect.y + rect.height, fragmentEnd);
-  return {
-    ...rect,
-    y: clippedStart,
-    height: Math.max(0, clippedEnd - clippedStart)
-  };
 }
 
 /**

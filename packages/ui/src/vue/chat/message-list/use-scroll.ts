@@ -8,6 +8,7 @@ import type { MessageListScrollController, MessageListScrollOptions, ReadingAnch
  */
 export function useMessageListScroll(options: MessageListScrollOptions): MessageListScrollController {
   const following = ref(true);
+  const latestBelow = ref(false);
   const nodes = new Map<string, HTMLElement>();
   let anchors: ReadingAnchor[] = [];
   let observer: ResizeObserver | undefined;
@@ -23,10 +24,12 @@ export function useMessageListScroll(options: MessageListScrollOptions): Message
     following.value = value; options.onFollowingChange(value);
   }
 
-  /** Preserve identity and offsets after a deliberate viewport movement. */
-  function capture(): void {
-    const viewport = options.viewport();
-    if (viewport) anchors = captureAnchors(options.keys(), nodes, viewport);
+  /** Record the actual reading position after scrolling or a content resize.
+   * @param viewport - The same native viewport used for anchor corrections.
+   */
+  function capture(viewport: HTMLElement): void {
+    latestBelow.value = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop > 24;
+    anchors = captureAnchors(options.keys(), nodes, viewport);
   }
 
   /** Process real user/native scrolling without interpreting our own correction as intent. */
@@ -38,8 +41,8 @@ export function useMessageListScroll(options: MessageListScrollOptions): Message
     // Reconcile already captured this correction. A delayed scroll event may arrive after
     // another image resize; recapturing here would accept its displacement as user intent.
     if (corrected) return;
-    setFollowing(viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 24);
-    capture();
+    capture(viewport);
+    setFollowing(!latestBelow.value);
   }
 
   /** Apply one geometry correction per frame, then refresh the surviving anchor. */
@@ -51,7 +54,7 @@ export function useMessageListScroll(options: MessageListScrollOptions): Message
     if (following.value) viewport.scrollTop = viewport.scrollHeight;
     else restoreAnchor(anchors, nodes, viewport);
     if (viewport.scrollTop !== before) writtenTop = viewport.scrollTop;
-    capture();
+    capture(viewport);
   }
 
   /** Coalesce content, viewport and key updates into the same layout pass. */
@@ -76,7 +79,7 @@ export function useMessageListScroll(options: MessageListScrollOptions): Message
     setFollowing(false);
     viewport.scrollTop += node.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
     writtenTop = viewport.scrollTop;
-    capture(); return true;
+    capture(viewport); return true;
   }
 
   onMounted(() => {
@@ -98,5 +101,5 @@ export function useMessageListScroll(options: MessageListScrollOptions): Message
     if (frame !== undefined) view?.cancelAnimationFrame(frame);
     nodes.clear();
   });
-  return { following, nodes, onScroll, scrollToLatest, scrollToMessage };
+  return { following, latestBelow, nodes, onScroll, scrollToLatest, scrollToMessage };
 }

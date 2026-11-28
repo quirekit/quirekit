@@ -1,8 +1,4 @@
-import type {
-  OFDDrawImageOptions,
-  OFDDrawPathOptions,
-  OFDDrawTextOptions
-} from "../model";
+import type { OFDDrawImageOptions, OFDDrawPathOptions, OFDDrawTextOptions } from "../model";
 import type { OFDImage } from "../resources";
 import { OFDAnnotationAppearance } from "./appearance";
 import type { OFDAnnotationSnapshot } from "./state";
@@ -23,10 +19,7 @@ export class OFDAnnotation {
     documentIdentity: object,
     private readonly options: Readonly<OFDAnnotationOptions>
   ) {
-    this.appearance = new OFDAnnotationAppearance(
-      documentIdentity,
-      options.boundary
-    );
+    this.appearance = new OFDAnnotationAppearance(documentIdentity, options.boundary);
   }
 
   /**
