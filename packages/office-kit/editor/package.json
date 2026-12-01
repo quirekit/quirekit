@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/office-kit-pptx-editor",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Maintained source of the three-way deck merge and animation player from Office Kit's PPTX editor.",
   "license": "MIT",
   "repository": {

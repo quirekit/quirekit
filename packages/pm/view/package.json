@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/pm-view",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "QuireKit vendored ProseMirror DOM view boundary.",
   "license": "MIT",
   "repository": {

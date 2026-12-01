@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-mind-map",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Editable mind map blocks stored as Markdown fences in the MSFE source editor.",
   "license": "MIT",
   "author": {

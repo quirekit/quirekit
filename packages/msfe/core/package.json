@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-core",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Source-first Markdown editor framework on CodeMirror: editor state, blocks, history and live presentation.",
   "license": "MIT",
   "author": {

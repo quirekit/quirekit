@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/pm-gapcursor",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "QuireKit vendored ProseMirror gap cursor boundary.",
   "license": "MIT",
   "repository": {

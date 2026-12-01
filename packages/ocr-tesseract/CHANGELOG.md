@@ -1,5 +1,7 @@
 # @quirekit/ocr-tesseract
 
+## 0.2.1
+
 ## 0.2.0
 
 ### Patch Changes

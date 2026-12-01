@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/pm-decoration",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "DOM-free ProseMirror decoration data structures under the QuireKit scope.",
   "license": "MIT",
   "repository": {

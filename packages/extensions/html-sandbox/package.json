@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/extension-html-sandbox",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Tiptap-compatible node for embedding isolated, sandboxed HTML snippets in QuireKit documents.",
   "license": "MIT",
   "author": {
