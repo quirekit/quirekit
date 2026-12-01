@@ -16,7 +16,8 @@ type DocumentNode = Parameters<QuireAiDocumentSettingCapability["read"]>[0];
  */
 export function createWordStyleDefinitionAiCapabilities(): readonly QuireAiCapability[] {
   return [
-    { kind: "document-setting", name: "paragraph-styles", order: 30, read: readStyleSettings }
+    { kind: "document-setting", name: "paragraph-styles", order: 30, read: readStyleSettings },
+    { kind: "document-setting", name: "character-styles", order: 31, read: readCharacterStyleSettings }
   ];
 }
 
@@ -42,21 +43,56 @@ function readStyleSettings(doc: DocumentNode): QuireAiDocumentSettingEntry[] {
 }
 
 /**
+ * Lists every character style text uses, in first-use order.
+ * @param doc - Document root.
+ * @returns One entry per character style.
+ */
+function readCharacterStyleSettings(doc: DocumentNode): QuireAiDocumentSettingEntry[] {
+  const registry = resolveWordDocumentStyleRegistry(doc.attrs);
+  const used: string[] = [];
+  doc.descendants(node => {
+    for (const mark of node.marks) {
+      const id = mark.type.name === "wordCharacterStyle" ? mark.attrs.styleId : undefined;
+      if (typeof id === "string" && !used.includes(id)) used.push(id);
+    }
+    return true;
+  });
+  return used.flatMap(id => {
+    const style = registry.characterStyles?.[id];
+    return style === undefined ? [] : [{ label: `字符样式“${style.name}”`, value: formatValues(textValues(style.text)) }];
+  });
+}
+
+/**
  * @param style - Style definition.
  * @returns Record such as `{fontFamily:"宋体", fontSize:"12pt", align:"justify"}`.
  */
 function describeStyle(style: WordNamedParagraphStyle): string {
-  const values: [string, unknown][] = [];
-  const family = style.text.fontFamily ?? style.text.fontFamilyLatin;
-  if (family !== undefined) values.push(["fontFamily", family]);
-  if (style.text.fontSize !== undefined) values.push(["fontSize", style.text.fontSize]);
-  else if (style.text.fontScale !== undefined) values.push(["fontSize", `${Math.round(style.text.fontScale * wordStyleAgentBasePoints * 10) / 10}pt`]);
-  if (style.text.fontWeight !== undefined) values.push(["bold", style.text.fontWeight === "bold"]);
-  if (style.text.fontStyle !== undefined) values.push(["italic", style.text.fontStyle === "italic"]);
+  const values = textValues(style.text);
   const formatting = resolveWordParagraphFormatting(style.paragraph);
   for (const name of wordStyleAgentParagraphValues) {
     const value = readWordParagraphAiValue(formatting, name);
     if (value !== undefined) values.push([name, value]);
   }
+  return formatValues(values);
+}
+
+/**
+ * @param text - Character properties of a style.
+ * @returns Its values in the notation of character formats.
+ */
+function textValues(text: WordNamedParagraphStyle["text"]): [string, unknown][] {
+  const values: [string, unknown][] = [];
+  const family = text.fontFamily ?? text.fontFamilyLatin;
+  if (family !== undefined) values.push(["fontFamily", family]);
+  if (text.fontSize !== undefined) values.push(["fontSize", text.fontSize]);
+  else if (text.fontScale !== undefined) values.push(["fontSize", `${Math.round(text.fontScale * wordStyleAgentBasePoints * 10) / 10}pt`]);
+  if (text.fontWeight !== undefined) values.push(["bold", text.fontWeight === "bold"]);
+  if (text.fontStyle !== undefined) values.push(["italic", text.fontStyle === "italic"]);
+  return values;
+}
+
+/** @param values - Named values. @returns Record such as `{fontFamily:"黑体", bold:true}`. */
+function formatValues(values: readonly [string, unknown][]): string {
   return `{${values.map(([name, value]) => `${name}:${JSON.stringify(value)}`).join(", ")}}`;
 }

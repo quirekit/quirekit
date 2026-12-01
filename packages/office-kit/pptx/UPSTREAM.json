@@ -1,0 +1,23 @@
+{
+  "name": "@office-kit/pptx",
+  "version": "0.30.0",
+  "commit": "7a1cd937aff40115eeb99b00a46a269ee195f1d3",
+  "repository": "https://github.com/office-kit/pptx",
+  "integrity": "sha512-Y5wzeiHCYVuRfXE8cPhlgbHeTgmUsbwF61xCPRnmwfCCkVhsgBj9niYVFkO1EU+FUGdFrRkRKLVR8KneTrDyrA==",
+  "tarball": "https://registry.npmjs.org/@office-kit/pptx/-/pptx-0.30.0.tgz",
+  "license": "MIT",
+  "upstreamFiles": [
+    "src"
+  ],
+  "sourceDirectory": "src",
+  "sourceSha256": "bae90566076abbd97a01f443f67a6755e8f3b472d427acd6850fdaff756d0bc7",
+  "sourceDigest": "SHA-256 of `git ls-tree -r <commit> -- <upstreamFiles>`: mode, blob hash and path of each upstream source file taken.",
+  "licenseSha256": "04c19e133e48dab0970673da2ae83eed4ebbd7b511a5ff380fc184b8d8368ba0",
+  "localChanges": [
+    "Package name @quirekit/office-kit-pptx; build, type and test configuration adapted from upstream's root tsdown, tsconfig and vitest files; the build reports the upstream version from UPSTREAM.json.",
+    "src/api/fn/_helpers.ts parseReadOnlyXml and src/api/fn/shape-slide-read.ts getSlideLayoutReadOnly: read-only paths (color map, style theme, fill, stroke, gradient, effects, run and paragraph defaults, bodyPr) share one parsed master/layout tree per part bytes; writing a part replaces its bytes, so the next read parses again. Rendered output is unchanged.",
+    "src/internal/bounds.ts newGuid: GUIDs come from the uuid package's v4 instead of crypto.randomUUID, so authoring works outside a secure context; the {UPPERCASE} format is unchanged.",
+    "test/: upstream tests that need only this source and the sibling preview source; tests that need the ECMA-376 schema submodule, the DSL, editor or site packages, or the Node rasterizer are not taken. text-layout, preview-svg-text-modes and table-cell-paragraph-format expectations follow the preview's single line spacing by font. test/read-only-layout-cache.test.ts is added."
+  ],
+  "sourceEntry": "src/index.ts"
+}

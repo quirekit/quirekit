@@ -688,7 +688,7 @@ export interface DocxStylesApi {
  * Where a zero-width range marker stood outside the paragraph that now holds it: beside
  * that paragraph, between the cells of a row, or between the rows of a table.
  */
-export type DocxMarkerPlacement = "before" | "after" | "row-before" | "row-after" | "table-before" | "table-after";
+export type DocxMarkerPlacement = "before" | "after" | "row-before" | "row-after" | "table-before" | "table-after" | "field-code";
 
 /** Reversible tagged-container operation family. */
 export interface DocxRoundTripApi {

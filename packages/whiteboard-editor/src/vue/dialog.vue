@@ -52,7 +52,7 @@ onBeforeUnmount(() => { alive = false; lifetime.abort(); });
 <template>
   <QuireThemeProvider :theme="theme"><QuireIconProvider :registry="quireIconRegistry">
     <QuireDialogRoot :open="true" :close-on-escape="false" :close-on-interact-outside="false" @update:open="open => { if (!open) requestClose(); }">
-      <QuireDialogContent :title="text.editBoard" size="large" class="qk-whiteboard-dialog" :show-close="!busy" :busy="busy" :error-text="error ? failure(error) : ''">
+      <QuireDialogContent :title="text.editBoard" size="max" class="qk-whiteboard-dialog" :show-close="!busy" :busy="busy" :error-text="error ? failure(error) : ''">
         <div class="qk-whiteboard-dialog__workspace"><WhiteboardEditor ref="editor" :document="request.document" :drafts="drafts" :theme="theme" :read-only="busy || confirming" embedded @ready="ready = true" @change="dirty = true" @draft-pending="draftPending = $event" /></div>
         <template #footer>
           <div v-if="confirming" class="qk-whiteboard-dialog__confirm" role="alert">

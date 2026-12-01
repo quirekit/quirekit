@@ -1,1 +1,1 @@
-export type { QuireKitDialogRole, QuireKitDialogSize } from "./types";
+export type { QuireKitDialogLength, QuireKitDialogRole, QuireKitDialogSize } from "./types";

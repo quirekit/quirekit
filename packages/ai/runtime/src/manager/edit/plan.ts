@@ -7,7 +7,7 @@ import { QuireDocumentSdkError } from "../../document-sdk/error";
 import type { QuireAiBlockIdentity, QuireAiRegistry } from "../types";
 import { collectQuireAiSections } from "../view/collect";
 import { parseQuireAiInline } from "./markup";
-import { describeOperationMismatch, dropUnusedActionTarget, operationName } from "./operation-check";
+import { acceptSingleBlock, describeOperationMismatch, dropUnusedActionTarget, operationName } from "./operation-check";
 import { listQuireAiBlockCreations, listQuireAiEditableFormats, quireAiEditOperationLimit, type QuireAiEditOperationSchema } from "./schema";
 import { createParagraph, groupContiguous, liftQuireAiNestedMarkup, planDeletion, settleRefilledContainers, type PlanBlock } from "./blocks";
 import { planQuireAiMove, resolveQuireAiBoundary } from "./move";
@@ -52,7 +52,7 @@ export function planQuireAiEdit(operations: readonly unknown[], context: PlanCon
   const planned: QuireAiPlannedOperation[] = [];
   const failures: QuireAiEditFailure[] = [];
   operations.slice(0, quireAiEditOperationLimit).forEach((original, index) => {
-    const candidate = dropUnusedActionTarget(original, context.registry);
+    const candidate = acceptSingleBlock(dropUnusedActionTarget(original, context.registry));
     const name = operationName(candidate);
     const fail = (message: string, code = "invalid-input"): never => {
       throw new QuireDocumentSdkError(code, `Operation ${index + 1} (${name}): ${message}`);

@@ -44,9 +44,10 @@ test("right-click selects its topic, wraps a parent once and keeps keyboard edit
 
 test("semantic creation glyphs and complete context rows fit narrow and dark workspaces", async ({ page }, info) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "插入", exact: true }).click();
-  const buttons = [page.getByRole("button", { name: "新增子主题", exact: true }), page.getByRole("button", { name: "新增同级主题", exact: true }), page.getByRole("menuitem", { name: "自由主题", exact: true })];
-  const glyphs = await Promise.all(buttons.map(button => button.locator("svg").innerHTML()));
+  const buttons = [page.getByRole("button", { name: "新增子主题", exact: true }), page.getByRole("button", { name: "新增同级主题", exact: true })];
+  const glyphs = await Promise.all(buttons.map(button => button.locator("svg").first().innerHTML()));
+  await page.getByRole("button", { name: "更多主题", exact: true }).click();
+  glyphs.push(await page.getByRole("menuitem", { name: "自由主题", exact: true }).locator("svg").first().innerHTML());
   expect(new Set(glyphs).size).toBe(3);
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 740, height: 650 });

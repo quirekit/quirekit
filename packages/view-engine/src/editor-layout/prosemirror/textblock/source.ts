@@ -137,7 +137,7 @@ export function resolveQuireTextblockShapingSource(
     textBaselineOffset: naturalMetrics.baselineOffset,
     nodeStyle,
     characterGrid: options.characterGrid,
-    hiddenTextViewMode: options.hiddenTextViewMode ?? "normal",
+    hiddenTextViewMode: options.hiddenTextViewMode ?? "normal", splitPageBreakMark: styleContext.splitPageBreakMark === true || styleContext.finalTextblock === options.node,
     ...(options.documentFontTheme === undefined
       ? {}
       : {

@@ -1,7 +1,7 @@
 import { extendQuireTableFragmentAtBreaks, readQuireTableBreakLead, resolveQuireTableFragmentTrailing } from "@quirekit/layout/table";
 import type { QuireTableLayoutSnapshot } from "../../../table";
 import { readQuireRepeatedTableHeaderState } from "../../repeated-table-headers";
-import { unionQuireRects } from "../geometry";
+import { unionQuireRects } from "@quirekit/layout/pagination";
 import {
   createQuireRepeatedHeaderCells,
   createQuireRepeatedHeaderHitTargets,

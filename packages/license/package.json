@@ -1,7 +1,14 @@
 {
   "name": "@quirekit/license",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quirekit/quirekit.git",
+    "directory": "packages/license"
+  },
+  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/license#readme",
+  "bugs": "https://github.com/quirekit/quirekit/issues",
   "author": {
     "name": "Wang Yishuai (王一帅)"
   },

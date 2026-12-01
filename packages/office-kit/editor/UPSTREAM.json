@@ -1,0 +1,23 @@
+{
+  "name": "@office-kit/pptx-editor",
+  "version": "0.3.2",
+  "commit": "7a1cd937aff40115eeb99b00a46a269ee195f1d3",
+  "repository": "https://github.com/office-kit/pptx",
+  "integrity": "sha512-bDeyGno2IE4f8KbkksMLBxAM1ASIFa26GItTLae+ASFB7ZZLgHhmTwrseJondLt9PRrX8QgYSnfJYkEg+TZgvw==",
+  "tarball": "https://registry.npmjs.org/@office-kit/pptx-editor/-/pptx-editor-0.3.2.tgz",
+  "license": "MIT",
+  "upstreamFiles": [
+    "packages/editor/src/merge.ts",
+    "packages/editor/src/merge/deck-merge.ts",
+    "packages/editor/src/internal-animation-player.ts",
+    "packages/editor/src/core/animation-player.ts"
+  ],
+  "sourceDirectory": "src",
+  "sourceSha256": "098fdfa1230d53f3c53932e27f695bdd508a732a9570b23d24e3a33518c95651",
+  "sourceDigest": "SHA-256 of `git ls-tree -r <commit> -- <upstreamFiles>`: mode, blob hash and path of each upstream source file taken.",
+  "licenseSha256": "04c19e133e48dab0970673da2ae83eed4ebbd7b511a5ff380fc184b8d8368ba0",
+  "localChanges": [
+    "Package name @quirekit/office-kit-pptx-editor; only the merge and internal/animation-player entries are maintained, without the Svelte editor. Imports of @office-kit/pptx are rewritten to @quirekit/office-kit-pptx, and deck-merge.ts reaches the core's OPC/XML internals in ../pptx/src instead of the upstream repository root."
+  ],
+  "sourceEntry": "src/merge.ts"
+}

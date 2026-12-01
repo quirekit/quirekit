@@ -81,6 +81,8 @@ interface ItemSlotProps {
 interface Slots {
   /** 替换选项的可见内容，保留可访问名称。 */
   readonly item?: (props: ItemSlotProps) => unknown;
+  /** 触发器中值文字前的内容，例如所选项的图标。 */
+  readonly leading?: () => unknown;
 }
 
 const portal = useQuireOverlayHost();
@@ -185,6 +187,7 @@ function updateValue(values: string[]): void {
         style="width: 100%"
         :class="['qk-select__trigger', `qk-select__trigger--${size}`]"
       >
+        <span v-if="$slots.leading" class="qk-select__leading" aria-hidden="true"><slot name="leading" /></span>
         <Select.ValueText :placeholder="placeholder ?? text.placeholder" class="qk-select__value" />
         <Select.Indicator class="qk-select__indicator">
           <QuireIcon name="chevronDown" :size="16" />

@@ -1,5 +1,85 @@
 # @quirekit/ui
 
+## 0.2.0
+
+### Patch Changes
+
+- AI settings are rebuilt around providers. A settings dialog lists each provider on one line with its mark and status; a provider is added by picking it from a list with logos, signing in where the provider allows it or pasting a key, and its address, protocol and models sit under collapsed custom settings. A QuireKit AI Host is added the same way. Each provider saves on its own and the application reconnects once when the dialog closes. Provider plugins can carry a `logo`, and `QuireSelect` gains a `leading` slot for an icon before the value. The model menu becomes two levels: it shows the model and thinking level, and opens a searchable model list or the levels in place.
+
+  AI 设置改为按服务商组织：设置弹窗里每个服务商一行，显示标志和状态；添加时从带标志的列表选择服务商，可登录的直接登录，否则填写密钥，接口地址、类型和模型收在“自定义设置”里；QuireKit AI Host 也用同样方式添加。每个服务商单独保存，关闭弹窗时才重新连接一次。服务商插件可以带 `logo`，`QuireSelect` 新增 `leading` 插槽，用来在值前显示图标。模型菜单改为两级：第一级显示模型和思考强度，点开后在原位置显示可搜索的模型列表或思考档位。
+
+- Dialogs now keep a fixed size by default, so switching tabs, revealing sections or loading results no longer makes them grow; extra content scrolls inside the body. `size` offers four fixed presets (`mini` 360 × 240, `small` 480 × 360, `medium` 640 × 480 as the default, `large` 880 × 640) plus `auto`. `width` and `height` override one dimension, and `height="auto"` keeps a preset's width while the height follows the content, which suits confirmations and short forms. The editors' dialogs were reviewed and given the size that fits their content.
+
+  对话框默认固定大小：切换选项卡、展开区块或加载结果时不再变高，多出的内容在正文内滚动。`size` 提供四档固定尺寸（`mini` 360 × 240、`small` 480 × 360、默认 `medium` 640 × 480、`large` 880 × 640）和 `auto`；`width`、`height` 可单独覆盖一维，`height="auto"` 保留预设宽度、高度随内容，适合确认和短表单。各编辑器的对话框已逐个调整到合适的尺寸。
+
+- Dialogs gain a `max` size that fills the viewport and leaves a 32px margin on every side. Mind maps, whiteboards, flowcharts, data views and text diagrams opened from a document now use it, so their editors take the whole dialog.
+
+  对话框新增 `max` 尺寸：占满视口，四周各留 32px。从文档中打开的思维导图、白板、流程图、多维表格和文本图表改用它，编辑区占满整个弹窗。
+
+- The icon catalog adds `animation` (an object with a motion trail), `animationEntrance`, `animationEmphasis` and `animationExit` (an arrow into a box, a box with rays, an arrow out of a box), `slideTransition` (one slide in front of another), `freehand` (a drawn curve) and `editPoints` (an outline with its vertices) for presentation editors.
+
+  图标库新增 `animation`（带运动尾迹的对象）、`animationEntrance`、`animationEmphasis`、`animationExit`（箭头进框、方块加光芒、箭头出框）、`slideTransition`（前后叠放的两张幻灯片）、`freehand`（手绘曲线）与 `editPoints`（标出顶点的轮廓），供演示文稿编辑器使用。
+
+- The icon catalog adds `chartScatter`, `chartRadar` (a data polygon inside a pentagon grid) and `qrCode`, so chart menus can mark every chart kind and editors can offer QR codes.
+
+  图标库新增 `chartScatter`（散点图）、`chartRadar`（五边形网格中的数据多边形）与 `qrCode`（二维码），图表菜单可为每种图表配图标，编辑器可提供二维码入口。
+
+- Adds the `designTheme` icon for theme galleries.
+
+  新增用于主题库的 `designTheme` 图标。
+
+- Adds object tool icons for shape, picture and text styling, table cell margins and chart tools.
+
+  新增对象工具图标：形状、图片与文字的样式和效果，单元格边距与图表工具。
+
+- Adds presentation icons: color scheme, background style, slide size, slide sorter, notes page, gridlines, guides, presenter view, laser pointer, pen, highlighter, eraser and export.
+
+  新增演示类图标：配色方案、背景样式、幻灯片大小、幻灯片浏览、备注页、网格线、参考线、演讲者视图、激光笔、画笔、荧光笔、橡皮擦与导出。
+
+- Adds the `textAutoFit` icon for text box autofit menus.
+
+  新增用于文本框自动调整菜单的 `textAutoFit` 图标。
+
+- Adds the `textBoxVertical` and `textDirectionVertical` icons for vertical text boxes and text direction menus.
+
+  新增 `textBoxVertical` 与 `textDirectionVertical` 图标，用于竖向文本框和文字方向菜单。
+
+- Sections can show line numbers and place their text vertically on the page as in Word: line numbers restart on each page or section or run through the document, show every Nth line from any start and can be left out for single paragraphs; text can be centered, bottom-aligned or justified between the margins. Both paint in Canvas and SVG, are set from the Page tab, the paragraph settings or the AI, and round-trip through DOCX.
+
+  分节可以像 Word 一样显示行号并设置页面垂直对齐：行号可每页、每节重新编号或全文连续，可从任意数字开始、每隔几行显示，并可让单个段落不参与编号；正文可在上下页边距之间居中、底端对齐或两端对齐。两者在 Canvas 与 SVG 中显示，可从“页面”功能区、段落设置或 AI 设置，并经 DOCX 往返。
+
+- The mind map toolbar lays out its frequent actions as labelled buttons in the order people work — topic, subtopic (with parent and floating topics in its menu), relationship, summary, boundary, image, link, note, priority, style and structure — while the file menu, undo and redo stay icon-only like the other editors. A Pan / Select switch (H / V) chooses what dragging empty canvas does, "New from template…" and "Import…" are separate file menu items with import opening the file picker directly, editing commands live in the context menu, and narrow toolbars drop the text. New icons cover the mind map actions and marquee selection.
+
+  思维导图工具栏把常用操作按使用顺序平铺成带文字的按钮：主题、子主题（父主题和自由主题在它的下拉里）、关联线、概要、外框、图片、链接、备注、优先级、样式、结构；文件菜单和撤销、重做与其他编辑器一致，只用图标。新增“拖动画布 / 框选”开关（快捷键 H / V），决定在空白处拖动时做什么；“从模板新建…”和“导入…”拆成文件菜单里的两项，导入直接打开选择文件的窗口；编辑类操作放在右键菜单；工具栏变窄时自动只显示图标。新增一组思维导图操作和框选图标。
+
+- The expand and collapse branch icons use a boxed plus and minus, readable at toolbar size.
+
+  展开、折叠分支图标改为方框加号与方框减号，在工具栏尺寸下清晰可辨。
+
+- Mind map relationships can be drawn by selecting one topic, choosing Relationship and clicking the other topic. A panned canvas no longer jumps back when the drag is interrupted, the outline stays beside the canvas and collapses to a floating button, the toolbar has a single Select mode switch, and branch folding uses its own expand and collapse icons.
+
+  思维导图选中一个主题后点“关联线”，再点击另一个主题即可连线；拖动画布被打断时不再跳回原位；大纲常驻画布左侧，可收起为左上角的浮动按钮；工具栏合并为一个“框选模式”开关；展开、折叠分支改用专门的图标。
+
+- `QuireSlider` takes `hideLabel` for sliders placed under a field name of their own: the label stays as the thumb's accessible name but is not shown, and the header row disappears when the value is hidden too.
+
+  `QuireSlider` 新增 `hideLabel`，用于外层已有字段名的滑块：标签仍作为滑块的无障碍名称，但不再显示；同时隐藏数值时不再占用表头行。
+
+- A Splitter with `bordered` set to false also drops its page fill, on the root and its panels, so an application shell keeps its own surfaces. Bordered splitters look as before.
+
+  `bordered` 设为 false 的 Splitter 同时去掉根与面板的底色，应用外壳保留自己的外观；带外框的 Splitter 外观不变。
+
+- Toolbar now patches only the entries that changed: entries a host keeps by identity are skipped on re-render, and plain actions and toggles no longer redraw when only the context changes.
+
+  工具栏只更新有变化的条目：宿主沿用原对象的条目在重渲染时跳过，普通按钮和开关在只有上下文变化时也不再重绘。
+
+- A pressed toolbar split button now shows its pressed background across the whole button, arrow included.
+
+  工具栏拆分按钮按下时，整个按钮（含下拉箭头）都显示按下背景。
+
+- Vertical scroll areas fit their content to the viewport width, so long rows truncate instead of being cut off without a scrollbar.
+
+  纵向滚动区域的内容宽度跟随视口，过长的行会省略显示，不再被截断且无法横向滚动。
+
 ## 0.1.0
 
 ### Patch Changes

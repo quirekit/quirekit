@@ -1,11 +1,35 @@
 import type { QuireJSONContent } from "@quirekit/core";
 import {
   createLitAstNodePreservation,
+  defineDocxCodecServiceKey,
   docx,
-  readLitAstNodePreservation
+  readLitAstNodePreservation,
+  type LitAstNode
 } from "@quirekit/lit-docx-contract";
 
 type QuireMark = NonNullable<QuireJSONContent["marks"]>[number];
+
+/** Host-owned code-block fields, such as tracked paragraph-style changes, added around the local codec. */
+export interface CodeBlockDocxService {
+  /**
+   * Reads host-owned attributes of one imported code block.
+   *
+   * @param node - Source LitAST code block.
+   * @param path - Stable structural source path for carrier identity.
+   * @returns Attributes merged into the canonical code block.
+   */
+  readonly importAttrs: (node: LitAstNode, path: string) => Readonly<Record<string, unknown>>;
+  /**
+   * Writes host-owned LitAST attributes of one exported code block.
+   *
+   * @param node - Canonical code block.
+   * @returns Attributes merged into the LitAST code block.
+   */
+  readonly exportAttrs: (node: QuireJSONContent) => Readonly<Record<string, unknown>>;
+}
+
+/** Typed host-service key consumed by the code-block codec. */
+export const codeBlockDocxServiceKey = defineDocxCodecServiceKey<CodeBlockDocxService>("quirekit.code-block.codec");
 
 /** Bidirectional DOCX codec owned by the code-block node extension. */
 export const codeBlockDocxCodec = docx.codec.node<
@@ -17,7 +41,7 @@ export const codeBlockDocxCodec = docx.codec.node<
   import: {
     from: "codeBlock",
     childContentKind: "inline",
-    convert: ({ node, convertChildren, report }) => {
+    convert: ({ node, path, convertChildren, report, resolveService }) => {
       const children = convertChildren(node.children ?? []);
       if (children.some(hasSchemaIncompatibleCodeBlockFormatting)) {
         report({
@@ -34,17 +58,23 @@ export const codeBlockDocxCodec = docx.codec.node<
         type: "codeBlock",
         attrs: {
           language: readLanguage(node.attrs?.language),
-          litAstNodePreservation: createLitAstNodePreservation(node)
+          litAstNodePreservation: createLitAstNodePreservation(node),
+          ...resolveService(codeBlockDocxServiceKey)?.importAttrs(node, path)
         },
         content: [...normalizeCodeBlockDocxContent(children)]
       }];
     }
   },
   export: {
-    convert: ({ node, convertChildren }) => [{
-      ...exportCodeBlock(node),
-      children: [...convertChildren(node.content ?? [])]
-    }]
+    convert: ({ node, convertChildren, resolveService }) => {
+      const exported = exportCodeBlock(node);
+      const host = resolveService(codeBlockDocxServiceKey)?.exportAttrs(node);
+      return [{
+        ...exported,
+        ...(host === undefined || Object.keys(host).length === 0 ? {} : { attrs: { ...exported.attrs, ...host } }),
+        children: [...convertChildren(node.content ?? [])]
+      }];
+    }
   },
   capabilities: {
     fields: [

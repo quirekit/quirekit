@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/ofd",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -15,8 +15,20 @@
     "url": "git+https://github.com/quirekit/quirekit.git",
     "directory": "packages/ofd"
   },
-  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/ofd#readme",
+  "homepage": "https://ofd.quirekit.com/en/",
   "bugs": "https://github.com/quirekit/quirekit/issues",
+  "keywords": [
+    "quirekit",
+    "ofd",
+    "ofd-writer",
+    "ofd-parser",
+    "ofd-signature",
+    "fixed-layout",
+    "document-format",
+    "browser",
+    "nodejs",
+    "typescript"
+  ],
   "description": "Standalone write-first OFD authoring library for browsers and Node.",
   "type": "module",
   "sideEffects": false,

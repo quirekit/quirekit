@@ -22,7 +22,7 @@ function download(): void {
 </script>
 <template>
   <QuireDialogRoot :open="state.status === 'recovery' || state.status === 'conflict'" :close-on-escape="false" :close-on-interact-outside="false" :final-focus-el="finalFocusEl">
-    <QuireDialogContent :title="t(state.status === 'conflict' ? 'draftConflictTitle' : 'draftRecoveryTitle')" size="small" :show-close="false" :busy="busy">
+    <QuireDialogContent :title="t(state.status === 'conflict' ? 'draftConflictTitle' : 'draftRecoveryTitle')" size="small" height="auto" :show-close="false" :busy="busy">
       <p>{{ t(state.status === 'conflict' ? 'draftConflictHelp' : 'draftRecoveryHelp') }}</p>
       <p v-if="state.candidate">{{ t('draftSavedAt', { time: new Date(state.candidate.updatedAt).toLocaleString(locale) }) }}</p>
       <template #footer>

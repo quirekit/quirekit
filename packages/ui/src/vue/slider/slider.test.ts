@@ -50,3 +50,16 @@ describe("Slider native form state", () => {
     expect(new FormData(form).getAll("pages[]")).toEqual(["20", "80"]);
   });
 });
+
+describe("Slider label", () => {
+  it("keeps a hidden label as the thumb's name and drops the header row when nothing in it shows", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const app = createApp(defineComponent({ setup: () => () => h(Slider, { label: "Duration", hideLabel: true, showValue: false, modelValue: [1] }) }));
+    app.mount(host);
+    cleanups.push(() => { app.unmount(); host.remove(); });
+    await nextTick();
+    expect(host.querySelector(".qk-slider__header")).toBeNull();
+    expect(host.querySelector("[role=slider]")?.getAttribute("aria-label")).toBe("Duration");
+  });
+});

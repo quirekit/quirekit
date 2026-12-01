@@ -8,6 +8,7 @@ export interface MindEditorFilesProps {
   /** Owned editor lifetime. */ readonly editor: MindMapEditor;
   /** Current permission and input state. */ readonly state: MindMapEditorState;
   /** Same semantic theme used by the active editor. */ readonly theme: QuireKitTheme;
+  /** File the user picked to import; absent opens the template gallery. */ readonly importFile?: File | null;
 }
 
 /** Static complete snapshot; a shared queue owns temporary rendering. */

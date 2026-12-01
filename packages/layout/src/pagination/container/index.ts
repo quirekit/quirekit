@@ -1,4 +1,5 @@
 export { findQuireMeasuredBreakReadEnd } from "./break-read-end";
+export { areQuireMeasuredItemsMovable, placeQuireMeasuredItem } from "./movable";
 export { createQuireListedMeasuredContainer, readQuireMeasuredItemList } from "./item-list";
 export { registerQuireMeasuredContainerNotes } from "./notes";
 export { paginateQuireMeasuredContainer } from "./paginate";

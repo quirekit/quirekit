@@ -27,6 +27,8 @@ interface Props {
   readonly origin?: QuireKitSliderOrigin;
   /** 是否显示当前值文字。 */
   readonly showValue?: boolean;
+  /** 只为辅助技术保留名称，不显示标签；外层已有字段名时使用。 */
+  readonly hideLabel?: boolean;
   /** 当前值之后显示的单位。 */
   readonly unit?: string;
   /** 原生表单字段名。 */
@@ -90,8 +92,8 @@ function updateValues(nextValues: number[]): void {
     :class="['qk-slider', `qk-slider--${orientation}`]"
     @update:model-value="updateValues"
   >
-    <div class="qk-slider__header">
-      <span class="qk-slider__label">{{ label }}</span>
+    <div v-if="!hideLabel || showValue" class="qk-slider__header">
+      <span :class="['qk-slider__label', hideLabel && 'sr-only']">{{ label }}</span>
       <Slider.ValueText v-if="showValue" class="qk-slider__value">
         {{ currentValues.join(" – ") }}{{ unit }}
       </Slider.ValueText>

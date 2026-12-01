@@ -10,3 +10,7 @@ export type {
   QuireAiSourceBlockPresentation, QuireAiSourceCapability, QuireAiSourceCommandContext, QuireAiSourceCommandDescriptor,
   QuireAiSourceCommandTarget, QuireAiSourceRange
 } from "./source";
+export type {
+  QuireAiSlidesBuildStep, QuireAiSlidesCommandInfo, QuireAiSlidesCommandTarget, QuireAiSlidesDesignFact, QuireAiSlidesElement, QuireAiSlidesShapeKind, QuireAiSlidesSlideDesign,
+  QuireAiSlidesStructure
+} from "./slides";

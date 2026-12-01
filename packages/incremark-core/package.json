@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/incremark-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Framework-neutral incremental Markdown parsing and semantic reading.",
   "type": "module",
   "license": "MIT",
@@ -17,8 +17,20 @@
     "url": "git+https://github.com/quirekit/quirekit.git",
     "directory": "packages/incremark-core"
   },
-  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/incremark-core#readme",
+  "homepage": "https://markdown.quirekit.com/en/",
   "bugs": "https://github.com/quirekit/quirekit/issues",
+  "keywords": [
+    "quirekit",
+    "incremark",
+    "markdown",
+    "streaming-markdown",
+    "incremental-parser",
+    "lezer",
+    "llm",
+    "ai-chat",
+    "markdown-parser",
+    "typescript"
+  ],
   "sideEffects": false,
   "files": [
     "LICENSE.md",

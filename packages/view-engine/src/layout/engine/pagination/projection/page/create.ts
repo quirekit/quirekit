@@ -10,6 +10,7 @@ import {
 } from "@quirekit/renderer";
 import { readQuireTableBreakLead } from "@quirekit/layout/table";
 import { resolveQuirePageRepeatedHeaderHeight } from "../repeated-header/reservation";
+import type { QuirePageVerticalShift } from "@quirekit/layout/pagination";
 import type { QuirePageBodyProjection } from "../types";
 
 /**
@@ -19,13 +20,15 @@ import type { QuirePageBodyProjection } from "../types";
  * @param pages - Page fragments derived from those boxes.
  * @param sourceX - Horizontal origin of the source flow before page projection.
  * @param clipRects - Optional document-space rectangles limiting page projection work.
+ * @param verticalShifts - Optional vertical alignment shift per physical page index.
  * @returns Page projections that can move owned flow geometry into page bodies.
  */
 export function createQuirePageBodyProjections(
   boxes: readonly QuireLayoutBox[],
   pages: readonly QuirePageFragment[],
   sourceX: number,
-  clipRects?: readonly QuireRect[] | undefined
+  clipRects?: readonly QuireRect[] | undefined,
+  verticalShifts?: ReadonlyMap<number, QuirePageVerticalShift> | undefined
 ): readonly QuirePageBodyProjection[] {
   const projections: QuirePageBodyProjection[] = [];
 
@@ -36,7 +39,9 @@ export function createQuirePageBodyProjections(
       continue;
     }
 
-    const pageProjections = createQuirePageBodyProjection(boxes, page, sourceX);
+    const shift = verticalShifts?.get(page.pageIndex);
+    const pageProjections = createQuirePageBodyProjection(boxes, page, sourceX).map(projection => shift === undefined ? projection
+      : { ...projection, dy: projection.dy + shift.dy, ...(shift.blocks === undefined ? {} : { blockShifts: shift.blocks }) });
 
     for (
       let projectionIndex = 0;

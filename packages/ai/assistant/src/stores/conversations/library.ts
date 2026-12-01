@@ -1,0 +1,26 @@
+import type { AiChatConversationLibrary, AiChatConversationRecord, AiChatConversationSummary } from "@quirekit/ai-chat";
+import { conversationStore, type QuireAiConversationDatabase } from "./database";
+
+/**
+ * Keeps displayed conversations in the browser, one record per conversation.
+ * @param database - Conversation database.
+ * @returns Conversation library.
+ */
+export function createQuireAiIndexedDbConversationLibrary(database: QuireAiConversationDatabase): AiChatConversationLibrary {
+  return {
+    async list(documentKey) {
+      const records = await database.run<AiChatConversationRecord[]>(conversationStore, "readonly", store => store.index("documentKey").getAll(documentKey));
+      return records.map(({ conversation: _conversation, sessionId: _sessionId, context: _context, ...summary }): AiChatConversationSummary => summary);
+    },
+    async get(id) {
+      return (await database.run<AiChatConversationRecord | undefined>(conversationStore, "readonly", store => store.get(id))) ?? null;
+    },
+    async put(record) {
+      // Records are plain data; cloning drops anything a structured clone would refuse, such as frozen proxies.
+      await database.run(conversationStore, "readwrite", store => store.put(JSON.parse(JSON.stringify(record)) as AiChatConversationRecord));
+    },
+    async remove(id) {
+      await database.run(conversationStore, "readwrite", store => store.delete(id));
+    }
+  };
+}

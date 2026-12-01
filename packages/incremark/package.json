@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/incremark",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Streaming Markdown sessions and extensible Vue reading with QuireKit Lezer.",
   "type": "module",
   "license": "MIT",
@@ -17,8 +17,21 @@
     "url": "git+https://github.com/quirekit/quirekit.git",
     "directory": "packages/incremark"
   },
-  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/incremark#readme",
+  "homepage": "https://markdown.quirekit.com/en/",
   "bugs": "https://github.com/quirekit/quirekit/issues",
+  "keywords": [
+    "quirekit",
+    "incremark",
+    "vue",
+    "vue3",
+    "markdown",
+    "streaming-markdown",
+    "llm",
+    "ai-chat",
+    "markdown-renderer",
+    "lezer",
+    "typescript"
+  ],
   "sideEffects": [
     "**/*.css"
   ],

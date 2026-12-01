@@ -34,6 +34,8 @@ export interface QuireProseMirrorInlineSourceOptions {
   readonly documentFontTable?: QuireDocumentFontTable | undefined;
   /** Hidden-text presentation policy selected by the owning layout pass. */
   readonly hiddenTextViewMode?: QuireHiddenTextViewMode | undefined;
+  /** Whether a closing page break leaves the paragraph mark to its own line, instead of ending the paragraph's line. */
+  readonly splitPageBreakMark?: boolean | undefined;
   /** Internal exact-node-type registry that compiles clone-safe source capabilities. */
   readonly sourceCapabilityRegistry?: QuireInlineSourceCapabilityRegistry | undefined;
 }

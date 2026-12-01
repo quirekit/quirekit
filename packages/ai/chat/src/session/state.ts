@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
-import type { AiChatMessage, AiChatMessagePart, AiChatSnapshot, AiChatDocumentEvent } from "../types";
+import type { AiChatMessage, AiChatMessagePart, AiChatRestoredConversation, AiChatSnapshot, AiChatDocumentEvent } from "../types";
 import type { ChatState } from "./types";
 
 /** Allocate a product identity independently of provider or document IDs.
@@ -43,6 +43,11 @@ export function acceptDocumentEvent(state: ChatState, event: AiChatDocumentEvent
   const knownOwner = operationId === undefined ? undefined : state.snapshot.operationMessageIds[operationId]
     ?? state.snapshot.messages.find(message => message.parts?.some(part => part.kind === "trace" && part.entry.operationId === operationId))?.id;
   const messageId = knownOwner ?? state.active?.messageId;
+  const active = state.active;
+  if (active && active.messageId === messageId && event.type === "operation" && event.operation.toolName === "document_edit") {
+    if (event.operation.committed) active.previewExpired = false;
+    else if (event.operation.error?.code === "stale-preview") active.previewExpired = true;
+  }
   const operationMessageIds = operationId !== undefined && messageId !== undefined
     ? { ...state.snapshot.operationMessageIds, [operationId]: messageId } : state.snapshot.operationMessageIds;
   let reviews = state.snapshot.reviews;
@@ -69,3 +74,18 @@ export function acceptDocumentEvent(state: ChatState, event: AiChatDocumentEvent
     && !(event.type === "progress" && previous.type === "progress" && previous.operationId === event.operationId));
   publish(state, { messages, reviews, operationMessageIds, documentEvents: [...events, event] });
 }
+
+/**
+ * Settles what an earlier controller left open: unfinished messages count as stopped and undecided reviews as expired.
+ * @param restore - Earlier displayed conversation.
+ * @returns Snapshot fields to continue from.
+ */
+export function restoredConversation(restore: AiChatRestoredConversation): Partial<AiChatSnapshot> {
+  return {
+    ...restore,
+    messages: restore.messages.map(message => message.pending || message.status === "pending" || message.status === "streaming"
+      ? { ...message, pending: false, status: "stopped" as const } : message),
+    reviews: restore.reviews.map(review => review.state === "pending" ? { ...review, state: "expired" as const } : review)
+  };
+}
+

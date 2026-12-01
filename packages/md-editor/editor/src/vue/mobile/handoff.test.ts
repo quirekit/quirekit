@@ -5,6 +5,7 @@ import { EditorSelection } from "@quirekit/cm-state";
 import type { DataViewEditRequest } from "@quirekit/data-view";
 import MdEditor from "../editor.vue";
 import type { MdEditorInstance } from "../types";
+import { MOBILE_PRESENTATION_QUERY } from "../../presentation/mobile/query";
 
 const workspace = vi.hoisted(() => ({ request: null as DataViewEditRequest | null, closed: false }));
 vi.mock("../data-view/open", () => ({
@@ -31,7 +32,7 @@ it("hands a mobile adjacent insertion to the product workspace without canceling
   const originalMatchMedia = window.matchMedia.bind(window);
   vi.spyOn(window, "matchMedia").mockImplementation(query => {
     const media = originalMatchMedia(query);
-    Object.defineProperty(media, "matches", { value: query === "(max-width: 767px)" });
+    Object.defineProperty(media, "matches", { value: query === MOBILE_PRESENTATION_QUERY });
     return media;
   });
   Object.defineProperty(document, "fonts", { configurable: true, value: Object.assign(new EventTarget(), { ready: Promise.resolve(), load: () => Promise.resolve([]) }) });

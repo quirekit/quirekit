@@ -1,4 +1,5 @@
 import type { MindMapEditorCommand } from "../../types";
+import { MIND_MAP_OVERLAY_ATTRIBUTE } from "../overlay/layer";
 import type { SimpleInstance } from "../../vendor/types";
 import type { MindMapInputBinding } from "../types";
 import { navigateMindMap } from "./navigation";
@@ -31,6 +32,8 @@ export function bindMindMapInput(mount: HTMLElement, instance: SimpleInstance,
   }
   /** @param event - Keyboard event originating inside the owned surface. */
   function keydown(event: KeyboardEvent): void {
+    // Controls in the canvas overlay (caption field, selection toolbar) handle their own keys.
+    if ((event.target as Element).closest(`[${MIND_MAP_OVERLAY_ATTRIBUTE}]`)) return;
     if ((event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) && !ime.isComposing()
       && !(event.target as Element).closest("[contenteditable]")) return;
     // The outer document editor must not interpret keys used by its embedded editor.

@@ -55,7 +55,7 @@ export const toolbarShortcuts = [
     [toolbarCssVariableNames.geometry.iconSize]: "20px",
     [toolbarCssVariableNames.geometry.itemPaddingInline]: "8px"
   }, "[&_[data-qk-toolbar-item]]:min-w-44px"], { layer: "qk-recipes" }],
-  ["qk-toolbar--overflow-sheet", "w-full [&_[data-qk-toolbar-item]]:justify-start [&_.qk-toolbar__group]:items-stretch", { layer: "qk-recipes" }],
+  ["qk-toolbar--overflow-sheet", "w-full [&_[data-qk-toolbar-item]]:justify-start [&_.qk-toolbar\\_\\_group]:items-stretch", { layer: "qk-recipes" }],
   ["qk-toolbar--plain", "[&.qk-toolbar]:bg-transparent", { layer: "qk-recipes" }],
   ["qk-toolbar--outlined", "rounded-qk-overlay border border-solid border-qk-border-subtle bg-qk-surface-page p-qk-inline", { layer: "qk-recipes" }],
   ["qk-toolbar--elevated", "rounded-qk-overlay border-0 p-qk-inline [&.qk-toolbar]:bg-qk-surface-overlay [&.qk-toolbar]:[box-shadow:0_0_0_1px_var(--qk-color-border-subtle),var(--qk-elevation-raised)]", { layer: "qk-recipes" }],
@@ -94,7 +94,7 @@ export const toolbarShortcuts = [
   ["qk-toolbar__slot", ["inline-flex shrink-0 items-center [&>*]:flex-1 [&>*]:min-w-0", {
     "inline-size": `calc(var(--qk-toolbar-span) * ${variable.geometry.itemHeight} + (var(--qk-toolbar-span) - 1) * ${variable.geometry.toolbarGap})`
   }], { layer: "qk-recipes" }],
-  ["qk-toolbar--wrap", ["[&_.qk-toolbar__content]:w-auto [&_.qk-toolbar__content]:flex-wrap [&_.qk-toolbar__row]:min-w-0 [&_.qk-toolbar__row]:flex-wrap [&_.qk-toolbar__content]:max-w-[var(--qk-toolbar-capacity)] [&_.qk-toolbar__row]:max-w-[var(--qk-toolbar-capacity)]", {
+  ["qk-toolbar--wrap", ["[&_.qk-toolbar\\_\\_content]:w-auto [&_.qk-toolbar\\_\\_content]:flex-wrap [&_.qk-toolbar\\_\\_row]:min-w-0 [&_.qk-toolbar\\_\\_row]:flex-wrap [&_.qk-toolbar\\_\\_content]:max-w-[var(--qk-toolbar-capacity)] [&_.qk-toolbar\\_\\_row]:max-w-[var(--qk-toolbar-capacity)]", {
     "--qk-toolbar-capacity": `calc(var(--qk-toolbar-units-per-row) * ${variable.geometry.itemHeight} + (var(--qk-toolbar-units-per-row) - 1) * ${variable.geometry.toolbarGap})`
   }], { layer: "qk-recipes" }],
   // Collapse measures against the full container width, so the root fills it instead of hugging content.
@@ -157,7 +157,7 @@ export const toolbarShortcuts = [
   [
     "qk-toolbar__split",
     [
-      "inline-flex shrink-0 items-center gap-0 overflow-hidden bg-transparent transition-colors [@media(hover:hover)]:hover:bg-[var(--qk-toolbar-hover-background)] data-[state=open]:bg-[var(--qk-toolbar-hover-background)] motion-reduce:transition-none",
+      "inline-flex shrink-0 items-center gap-0 overflow-hidden bg-transparent transition-colors [@media(hover:hover)]:hover:bg-[var(--qk-toolbar-hover-background)] data-[state=open]:bg-[var(--qk-toolbar-hover-background)] data-[pressed]:bg-[var(--qk-toolbar-selected-background)] motion-reduce:transition-none",
       {
         "border-radius": variable.geometry.itemRadius,
         "transition-duration": variable.feedbackDuration,

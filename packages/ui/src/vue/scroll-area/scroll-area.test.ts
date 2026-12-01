@@ -51,3 +51,13 @@ it('syncs the thumb once per frame without re-rendering slot content or writing 
   app.unmount(); host.remove();
   globalThis.ResizeObserver = NativeObserver; globalThis.requestAnimationFrame = nativeFrame;
 });
+
+it('lets vertical content take the viewport width, so long rows truncate instead of being clipped', () => {
+  const host = document.createElement('div'); document.body.append(host);
+  const app = createApp({ render: () => [h(ScrollArea, { label: '纵向' }, () => '正文'), h(ScrollArea, { label: '横向', axis: 'horizontal' }, () => '正文')] });
+  app.mount(host);
+  const [vertical, horizontal] = [...host.querySelectorAll<HTMLElement>('.qk-scroll-area__content')];
+  expect(vertical!.style.minWidth).toBe('');
+  expect(horizontal!.style.minWidth).toBe('fit-content');
+  app.unmount(); host.remove();
+});

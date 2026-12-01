@@ -58,6 +58,7 @@ export function createProjectedLayoutBoxesSignature(
     signature += `\u0000${projection.page.range.to}`;
     signature += `\u0000${projection.dx}`;
     signature += `\u0000${projection.dy}`;
+    for (const shift of projection.blockShifts ?? []) signature += `\u0001${shift.from}:${shift.dy}`;
     signature += `\u0000${projection.page.pageRect.x}`;
     signature += `\u0000${projection.page.pageRect.y}`;
     signature += `\u0000${projection.page.pageRect.width}`;

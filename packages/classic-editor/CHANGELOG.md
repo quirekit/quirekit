@@ -1,5 +1,17 @@
 # @quirekit/classic-editor
 
+## 0.2.0
+
+### Patch Changes
+
+- Import and export results list only records with a visible effect in the technical report, and an object kept without a preview is reported as an unavailable preview instead of a general request to check the file.
+
+  导入导出结果的技术报告只列有实际影响的记录；没有预览的保留对象提示为“部分图像或预览不可用”，不再笼统提示“建议核对文件内容”。
+
+- Applying inline code or changing a character style while tracking changes is now recorded as a formatting revision and round-trips through DOCX; in Classic, inline code combines with other formatting as Word's code style does.
+
+  修订模式下套用行内代码或更换字符样式会记为格式修订，并能经 DOCX 往返；Classic 中的行内代码与 Word 的代码样式一样可以叠加其他格式。
+
 ## 0.1.0
 
 ### Patch Changes

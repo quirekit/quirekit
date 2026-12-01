@@ -3,7 +3,8 @@ import type {
   QuireFillRectCommand,
   QuireLineCommand,
   QuirePathCommand,
-  QuireRect
+  QuireRect,
+  QuireTextCommand
 } from "@quirekit/renderer";
 import type { QuireLayoutPage } from "../../layout/types";
 import type { QuireDisplayListStyles } from "../types";
@@ -44,6 +45,10 @@ export function appendPageRuleCommands(
   for (const page of pages) {
     appendPageColumnSeparatorCommands(commands, page);
     appendPageBorderCommands(commands, page, "front");
+    page.lineNumbers?.forEach((number, index) => commands.push({
+      id: `page-${page.pageIndex}:line-number-${index}`, kind: "text", range: page.range, geometryRole: "decoration",
+      rect: number.rect, origin: number.origin, text: number.text, font: number.font, fillStyle: number.color
+    } satisfies QuireTextCommand));
     page.noteSeparators?.forEach((rule, index) => commands.push({
       id: `page-${page.pageIndex}:note-separator-${index}`,
       kind: "fill-rect",

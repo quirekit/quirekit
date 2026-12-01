@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/renderer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -15,8 +15,19 @@
     "url": "git+https://github.com/quirekit/quirekit.git",
     "directory": "packages/renderer"
   },
-  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/renderer#readme",
+  "homepage": "https://docs.quirekit.com/en/",
   "bugs": "https://github.com/quirekit/quirekit/issues",
+  "keywords": [
+    "quirekit",
+    "quire-render",
+    "canvas",
+    "canvas-2d",
+    "svg",
+    "display-list",
+    "rendering-engine",
+    "document-renderer",
+    "typescript"
+  ],
   "description": "Quire Render core: declarative qkView, neutral display lists, Canvas 2D and SVG backends.",
   "type": "module",
   "sideEffects": false,

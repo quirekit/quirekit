@@ -37,7 +37,7 @@ export function encodeQuireAiSegment(node: Node, block: string, number: number, 
   let objects = 0;
   const visit = (parent: Node): void => parent.forEach(child => {
     if (child.isText) {
-      const values = readQuireAiFormats(formats, format => format.read({ level: "character", marks: child.marks }));
+      const values = readQuireAiFormats(formats, format => format.read({ level: "character", marks: child.marks, doc }));
       const key = formatQuireAiProperties(values);
       const last = runs.at(-1);
       if (last !== undefined && last.values !== null && last.key === key) last.text += child.text ?? "";

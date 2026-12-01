@@ -204,7 +204,7 @@ function hasFormatValue(doc: Node, range: QuireAiEditRange, value: QuireAiFormat
     }
     if (value.format.level === "character" && node.isText) {
       seen = true;
-      all = matches(value.format.read({ level: "character", marks: node.marks }));
+      all = matches(value.format.read({ level: "character", marks: node.marks, doc }));
     }
     return true;
   });

@@ -25,7 +25,7 @@ watch(templates, items => { if (!items.some(item => item.id === selected.value))
 </script>
 
 <template>
-  <QuireDialogContent :title="t('选择图表模板')" :description="t('流程、组织、关系与分析，选择一个起点继续编辑。')" size="large" class="qk-flow-templates">
+  <QuireDialogContent :title="t('选择图表模板')" :description="t('流程、组织、关系与分析，选择一个起点继续编辑。')" size="large" :width="1100" class="qk-flow-templates">
     <div v-show="!enlarged" class="qk-flow-templates__filters">
       <div role="group" :aria-label="t('模板分类')" class="qk-flow-templates__categories">
         <QuireButton v-for="item in categories" :key="item.id" size="sm" :variant="category === item.id ? 'soft' : 'ghost'"

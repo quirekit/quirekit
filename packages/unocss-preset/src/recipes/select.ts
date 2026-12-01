@@ -11,6 +11,7 @@ export const selectRecipeCatalog = Object.freeze([
   "qk-select__trigger--md",
   "qk-select__trigger--lg",
   "qk-select__trigger--xl",
+  "qk-select__leading",
   "qk-select__value",
   "qk-select__indicator",
   "qk-select__positioner",
@@ -45,6 +46,7 @@ export const selectShortcuts = [
     { layer: "qk-recipes" }
   ],
   ...controlSizeShortcuts("qk-select__trigger"),
+  ["qk-select__leading", "inline-flex shrink-0 items-center", { layer: "qk-recipes" }],
   ["qk-select__value", "min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-start", { layer: "qk-recipes" }],
   ["qk-select__indicator", "inline-flex size-[16px] shrink-0 items-center justify-center text-qk-text-secondary data-[state=open]:rotate-180 transition-transform", { layer: "qk-recipes" }],
   [

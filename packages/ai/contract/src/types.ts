@@ -325,6 +325,8 @@ export type QuireAiFormatTarget =
       readonly level: "character";
       /** Marks on one text run. */
       readonly marks: readonly Mark[];
+      /** Document root, for marks that name entries of document-level registries such as character styles. */
+      readonly doc?: Node | undefined;
     }
   | {
       /** Paragraph-level target discriminator. */

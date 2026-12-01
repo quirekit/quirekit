@@ -3,6 +3,9 @@ import type { SectionLayoutContext, SectionLayoutProduct, SectionLayoutSource } 
 import type { QuireLayoutProduct } from "./reuse/types";
 import type { QuireRetainedBlockLayoutGraph } from "../../layout/retained-block";
 import { projectQuireLayoutDocumentToPages } from "../../layout/engine/pagination/projection";
+import { createQuirePageBodyProjections } from "../../layout/engine/pagination/projection/page";
+import { attachQuirePageLineNumbers, resolveQuirePageVerticalShifts, type QuireLineNumberPlan, type QuirePageVerticalShift } from "@quirekit/layout/pagination";
+import { resolveQuireSectionLineNumbers } from "./line-numbers";
 import { captureQuireLayoutProjectionSignature } from "./reuse/inputs";
 import { compileQuireInfiniteLayoutDocument } from "./document";
 import { traceQuireLayoutStage } from "./trace";
@@ -50,6 +53,17 @@ export function bindLayoutPart(source: SectionLayoutSource, sectionContext?: Sec
   const { state } = resolvedOptions;
   const { document, pageBandSources, wordDrawingTextSources, footnoteSources, endnoteSources, textMeasurer, viewGraphOptions } = source.compilation;
 
+  let pageVerticalShifts: ReadonlyMap<number, QuirePageVerticalShift> | undefined;
+  /** @returns Vertical alignment shift per page, resolved once from the complete source pages. */
+  const resolvePageVerticalShifts = () => pageVerticalShifts ??= paginationPageGeometry === undefined ? new Map()
+    : resolveQuirePageVerticalShifts(paginatedDocument.pages, paginatedDocument.children, paginationPageGeometry, box => box.table !== undefined);
+  let lineNumberPlan: QuireLineNumberPlan | undefined;
+  /** @returns Line numbers of the section's complete pages, counted once from the previous section's state. */
+  const resolveLineNumbers = (): QuireLineNumberPlan => lineNumberPlan ??= resolveQuireSectionLineNumbers(
+    paginationPageGeometry === undefined || (sectionContext?.section ?? leadingSection) === null ? null
+      : pageModel.lineNumbering?.((sectionContext?.section ?? leadingSection)!, state.doc) ?? null,
+    paginatedDocument, () => createQuirePageBodyProjections(paginatedDocument.children, paginatedDocument.pages, document.rect.x, undefined,
+      resolvePageVerticalShifts()), resolvedOptions, textMeasurer, sectionContext?.lineNumberCarry?.());
   /**
    * Reprojects complete page facts before attaching page-local Story occurrences.
    *
@@ -62,14 +76,16 @@ export function bindLayoutPart(source: SectionLayoutSource, sectionContext?: Sec
         document: paginatedDocument,
         sourceFlowX: document.rect.x,
         projectionClipRects: projectionOptions.snapshotClipRects,
-        trace: projectionOptions.trace
+        trace: projectionOptions.trace,
+        pageVerticalShifts: resolvePageVerticalShifts()
       }));
+    const numberedDocument = attachQuirePageLineNumbers(projectedDocument, resolveLineNumbers());
     const storyDocument = traceQuireLayoutStage(
       projectionOptions.trace,
       "layout:page-band-instances",
       () => attachQuirePageBandInstances({
         documentNode: state.doc,
-        layoutDocument: projectedDocument,
+        layoutDocument: numberedDocument,
         sources: pageBandSources,
         textMeasurer,
         sectionContext,
@@ -122,6 +138,6 @@ export function bindLayoutPart(source: SectionLayoutSource, sectionContext?: Sec
     document: paginatedDocument, sourceDocument: document,
     paginationTextSources: [{ physicalPageOffset: sectionContext?.pageIndexOffset ?? 0, section: sectionContext?.section ?? leadingSection, sectionNumber: sectionContext?.sectionNumber ?? 1, sourceDocument: document, paginatedDocument }],
     projectionSignature: captureQuireLayoutProjectionSignature(resolvedOptions),
-    projectDocument, viewGraphOptions
+    projectDocument, viewGraphOptions, lineNumberEnd: () => resolveLineNumbers().carry
   };
 }

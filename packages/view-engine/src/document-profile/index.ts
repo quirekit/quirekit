@@ -6,7 +6,7 @@ export type {
 } from "../layout/engine/inline/source-capability/types";
 export type {
   QuireAuxiliaryStory, QuireDocumentLayoutProfile, QuireDrawingModelProfile, QuireDrawingObject, QuireDrawingPicture, QuireDocumentProfileFacetName,
-  QuireInlineSourceProfileContext, QuireInlineSourceProfileFactory, QuireLineGrid, QuireListMarker,
+  QuireInlineSourceProfileContext, QuireInlineSourceProfileFactory, QuireLineGrid, QuireListMarker, QuirePageLineNumbering,
   QuireListMarkerTarget, QuireListMarkerTypography, QuirePageBand, QuirePageBandStoryInput, QuirePageEndnote, QuirePageFootnote, QuirePageNoteSeparator,
   QuirePageModelProfile, QuirePageSection, QuireParagraphAlignment, QuireParagraphBorder, QuireParagraphFormatting,
   QuireParagraphModelProfile, QuireParagraphStyleContext, QuireTableMap, QuireTableMapCell, QuireTableModelProfile,

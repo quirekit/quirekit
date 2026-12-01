@@ -130,7 +130,12 @@ packages:
   - packages/msfe/starter-kit
   - packages/msfe/vue
   - packages/msfe/whiteboard
+  - packages/ocr
+  - packages/ocr-tesseract
   - packages/ofd
+  - packages/office-kit/editor
+  - packages/office-kit/pptx
+  - packages/office-kit/preview
   - packages/pm/collab
   - packages/pm/commands
   - packages/pm/decoration

@@ -23,7 +23,7 @@ function save():void {
 </script>
 <template>
   <QuireDialogRoot open :restore-focus="false" @update:open="!$event&&emit('close')">
-    <QuireDialogContent :title="t('分栏布局')" size="small" :error-text="t(error||failure)">
+    <QuireDialogContent :title="t('分栏布局')" size="mini" height="auto" :error-text="t(error||failure)">
       <QuirePresetGallery v-model="value" :items="localize(presets)" :label="t('栏数与比例')" :max-columns="3" min-item-width="96px">
         <template #preview="{item}"><div class="qk-rich-column-preview"><i v-for="(width,i) in presets.find(p=>p.value===item.value)!.widths" :key="i" :style="{flex:width}" /></div></template>
       </QuirePresetGallery>

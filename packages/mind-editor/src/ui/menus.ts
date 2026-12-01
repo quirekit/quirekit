@@ -1,55 +1,65 @@
 import { mindEditorTranslator } from "../locale/resolve";
 import type { MindEditorTranslate } from "../locale/types";
-import type { QuireKitMenuEntry } from "@quirekit/ui";
+import type { QuireKitMenuEntry, QuireKitToolbarEntry } from "@quirekit/ui";
 import type { MindMapEditorState } from "@quirekit/mind-map-simple";
 import { mindEditorActionIcons } from "./icons";
-import { mindEditorBranchItems, mindEditorHierarchyItems, mindEditorStructureItem } from "./structure";
+import { mindEditorBranchItems, mindEditorStructureItem } from "./structure";
 
-/** @param state - Current small selection state. @param ready - Mount availability. @param t - Scoped workspace translator. @returns Discoverable insert actions with truthful selection requirements. */
-export function mindEditorInsertItems(state: MindMapEditorState, ready: boolean, t: MindEditorTranslate = mindEditorTranslator()): readonly QuireKitMenuEntry[] {
+/** @param state - Small command state. @param ready - Mount availability. @param t - Scoped translator. @returns Why authoring is unavailable, if it is. */
+function unavailableReason(state: MindMapEditorState, ready: boolean, t: MindEditorTranslate): string | undefined {
+  return !ready || state.busy ? t("processing") : state.composing ? t("finishInput") : state.readOnly ? t("readOnlyReason") : undefined;
+}
+
+/** @param state - Selection state. @param ready - Mount availability. @param t - Scoped translator. @returns Less frequent topic kinds behind the subtopic button. */
+export function mindEditorMoreTopicItems(state: MindMapEditorState, ready: boolean, t: MindEditorTranslate = mindEditorTranslator()): readonly QuireKitMenuEntry[] {
   const disabled = !ready || state.busy || state.composing || state.readOnly;
-  const single = disabled || state.selectedCount !== 1, any = disabled || !state.selectedCount;
-  const unavailableReason = !ready || state.busy ? t("processing") : state.composing ? t("finishInput") : state.readOnly ? t("readOnlyReason") : undefined;
-  const singleReason = single ? unavailableReason ?? t("selectOne") : undefined;
-  const anyReason = any ? unavailableReason ?? t("selectTopics") : undefined;
   return [
     mindEditorStructureItem("add-parent", state, ready, t),
     { value: "add-free", label: t("floatingTopic"), icon: mindEditorActionIcons["add-free"], disabled },
-    { value: "insert-content", label: "", kind: "separator" },
-    { value: "detail:image", label: t("imageMenu"), icon: "image", disabled: single, reason: singleReason },
-    { value: "detail:link", label: t("linkMenu"), icon: "link", disabled: single, reason: singleReason },
-    { value: "detail:note", label: t("noteMenu"), icon: "notebook", disabled: single, reason: singleReason },
-    { value: "detail:marker", label: t("priorityMenu"), icon: "flag", disabled: any, reason: anyReason },
-    { value: "insert-relations", label: "", kind: "separator" },
-    { value: "annotation:relation", label: t("relationship"), icon: "spline", disabled: disabled || state.selectedCount !== 2,
-      reason: disabled || state.selectedCount !== 2 ? unavailableReason ?? t("selectTwo") : undefined },
-    { value: "annotation:summary", label: t("summary"), icon: "textQuote", disabled: any, reason: anyReason },
-    { value: "annotation:boundary", label: t("boundary"), icon: "group", disabled: any, reason: anyReason },
   ];
 }
-/** @param state - Selection and history state. @param ready - Mount availability. @param t - Scoped workspace translator. @returns Text, hierarchy and existing object editing. */
-export function mindEditorEditItems(state: MindMapEditorState, ready: boolean, t: MindEditorTranslate = mindEditorTranslator()): readonly QuireKitMenuEntry[] {
-  const unavailable = !ready || state.busy || state.composing, disabled = unavailable || state.readOnly;
-  return [
-    { value: "edit-text", label: t("editText"), icon: "edit", shortcut: ["F2"], disabled: disabled || state.selectedCount !== 1 },
-    { value: "edit-order", label: "", kind: "separator" },
-    ...mindEditorHierarchyItems(state, ready, t),
-    { value: "edit-properties", label: "", kind: "separator" },
-    { value: "annotations", label: t("annotationsMenu"), icon: "group", disabled: unavailable },
-    { value: "edit-delete", label: "", kind: "separator" },
-    { value: "remove", label: t("remove"), icon: "trash", tone: "danger", shortcut: ["Delete"], disabled: disabled || !state.selectedCount || (state.selectedCount === 1 && state.selectedIsRoot) },
-  ];
+
+/**
+ * Toolbar buttons that relate topics and enrich one topic. They stay visible without a selection
+ * so users can see what the map supports; the disabled reason says what to select first.
+ * @param state - Selection state. @param ready - Mount availability. @param t - Scoped translator. @param labels - Whether buttons show text.
+ * @returns Relationship, summary and boundary, then image, link, note and priority.
+ */
+export function mindEditorAnnotateEntries(state: MindMapEditorState, ready: boolean, t: MindEditorTranslate = mindEditorTranslator(), labels = true): {
+  readonly relations: readonly QuireKitToolbarEntry[]; readonly content: readonly QuireKitToolbarEntry[];
+} {
+  const disabled = !ready || state.busy || state.composing || state.readOnly;
+  const blocked = unavailableReason(state, ready, t);
+  const single = disabled || state.selectedCount !== 1, any = disabled || !state.selectedCount, pair = disabled || state.selectedCount < 1 || state.selectedCount > 2;
+  /** @param value - Intent. @param label - Accessible name. @param text - Visible label. @param icon - Glyph. @param off - Unavailable. @param reason - Why unavailable. @returns Entry. */
+  const button = (value: string, label: string, text: string, icon: string, off: boolean, reason: string): QuireKitToolbarEntry => ({
+    value, label, icon, disabled: off, ...(labels ? { text } : {}), ...(off ? { disabledReason: blocked ?? reason } : {}),
+  });
+  return {
+    relations: [
+      { ...button("annotation:relation", t("relationship"), t("relationship"), "mindRelation", pair, t("selectTwo")), tooltip: t("relationHint") },
+      button("annotation:summary", t("summary"), t("summary"), "mindSummary", any, t("selectTopics")),
+      button("annotation:boundary", t("boundary"), t("boundary"), "mindBoundary", any, t("selectTopics")),
+    ],
+    content: [
+      button("detail:image", t("imageMenu"), t("imageShort"), "image", single, t("selectOne")),
+      button("detail:link", t("linkMenu"), t("linkShort"), "link", single, t("selectOne")),
+      button("detail:note", t("noteMenu"), t("noteShort"), "notebook", single, t("selectOne")),
+      button("detail:marker", t("priorityMenu"), t("priorityShort"), "flag", any, t("selectTopics")),
+    ],
+  };
 }
-/** @param state - Selection and permission state. @param ready - Mount availability. @param navigationOpen - Visible outline panel. @param t - Scoped workspace translator. @param overviewOpen - Visible navigation overview. @returns Viewing actions separated from layout mutations. */
-export function mindEditorViewItems(state: MindMapEditorState, ready: boolean, navigationOpen: boolean, t: MindEditorTranslate = mindEditorTranslator(), overviewOpen = false): readonly QuireKitMenuEntry[] {
+
+/** @param state - Selection and permission state. @param ready - Mount availability. @param t - Scoped workspace translator. @param overviewOpen - Visible navigation overview. @returns Viewing actions separated from layout mutations. */
+export function mindEditorViewItems(state: MindMapEditorState, ready: boolean, t: MindEditorTranslate = mindEditorTranslator(), overviewOpen = false): readonly QuireKitMenuEntry[] {
   const unavailable = !ready || state.busy || state.composing;
   return [
-    { value: "find", label: t("find"), icon: "search", shortcut: ["Ctrl/⌘", "F"], checked: navigationOpen,
-      closeOnSelect: true, disabled: unavailable },
     { value: "overview", label: t("overview"), icon: "network", checked: overviewOpen, closeOnSelect: true, disabled: unavailable },
     { value: "fit-selection", label: t("fitSelection"), icon: "scan", disabled: unavailable || !state.selectedCount },
     { value: "focus-branch", label: t("focusBranch"), icon: "listFilter", disabled: unavailable || state.readOnly || state.selectedCount !== 1,
       reason: state.readOnly ? t("readOnlyReason") : state.selectedCount !== 1 ? t("selectOne") : undefined },
+    { value: "view-annotations", label: "", kind: "separator" },
+    { value: "annotations", label: t("annotationsMenu"), icon: "mindRelation", disabled: unavailable },
     { value: "view-branches", label: "", kind: "separator" },
     ...mindEditorBranchItems(state, ready, t),
   ];

@@ -16,6 +16,15 @@ const skillParameters = Type.Object({
 }, { additionalProperties: false });
 
 /**
+ * What the model reads when a person picks a skill from the slash menu: the skill to read with the skill tool and follow.
+ * @param skill - Picked skill.
+ * @returns Model-visible request text.
+ */
+export function formatQuireAiSkillRequest(skill: Pick<QuireAiSkillEntry, "id" | "name">): string {
+  return `[Use the skill "${skill.name}" (id: ${skill.id}): read it with ${QUIRE_AI_SKILL_READ_TOOL_NAME} and follow it for this request.]`;
+}
+
+/**
  * Creates the skill reading tool: the catalog of enabled skills is in its description,
  * and a skill's instructions and files are read when the model decides to use it.
  * @param library - Skill library.

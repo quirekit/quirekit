@@ -37,6 +37,12 @@
       "@quirekit/ofd/medical": [
         "packages/ofd/src/medical/index.ts"
       ],
+      "@quirekit/ocr": [
+        "packages/ocr/src/index.ts"
+      ],
+      "@quirekit/ocr-tesseract": [
+        "packages/ocr-tesseract/src/index.ts"
+      ],
       "@quirekit/data-view-editor": [
         "packages/data-view-editor/src/index.ts"
       ],
@@ -277,11 +283,20 @@
       "@quirekit/ai-runtime": [
         "packages/ai/runtime/src/index.ts"
       ],
+      "@quirekit/ai-runtime/source": [
+        "packages/ai/runtime/src/source/index.ts"
+      ],
+      "@quirekit/ai-runtime/slides": [
+        "packages/ai/runtime/src/slides/index.ts"
+      ],
       "@quirekit/ai-contract": [
         "packages/ai/contract/src/index.ts"
       ],
       "@quirekit/ai-orchestrator-pi": [
         "packages/ai/orchestrator-pi/src/index.ts"
+      ],
+      "@quirekit/ai-orchestrator-pi/worker-client": [
+        "packages/ai/orchestrator-pi/dist/worker-client.d.mts"
       ],
       "@quirekit/ai-chat": [
         "packages/ai/chat/src/index.ts"

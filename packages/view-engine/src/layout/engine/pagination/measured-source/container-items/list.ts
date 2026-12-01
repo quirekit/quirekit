@@ -1,6 +1,6 @@
 import type { QuireMeasuredContainerItem, QuireMeasuredItemList } from "@quirekit/layout/pagination";
 import { shiftQuireDocumentNodeIdIndex } from "../../../../../invalidation/identity";
-import { placeQuireMeasuredItem } from "./place";
+import { placeQuireMeasuredItem } from "@quirekit/layout/pagination";
 import { findQuireMeasuredItemRun } from "./runs";
 import type { QuireMeasuredItemRun, QuireMeasuredItemRuns, QuireSpannedContainerItemWork } from "./types";
 

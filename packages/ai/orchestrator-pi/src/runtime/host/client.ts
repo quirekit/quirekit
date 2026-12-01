@@ -9,6 +9,7 @@ import type { QuireAiPiModelRuntime } from "../../types";
 import type { QuireAiPiHostRuntimeOptions } from "../types";
 import { resolveQuireAiPiHostEndpoint } from "./endpoint";
 import { bindPiRequestPolicy } from "../request-policy";
+import { streamsThroughWorker } from "../worker/provider";
 
 /**
  * Creates one native Pi messages client runtime.
@@ -32,6 +33,8 @@ export function createQuireAiPiHostRuntime(
     contextWindow: options.profile.contextWindowTokens ?? 128_000,
     maxTokens: options.profile.maxOutputTokens ?? 8_000
   };
+  // A fetch function cannot move to a Worker, so a runtime given one requests on the page.
+  const worker = options.fetch === undefined ? options.streamWorker : undefined;
   const provider = createProvider({
     id: model.provider,
     name: "QuireKit Pi Provider Host",
@@ -51,7 +54,8 @@ export function createQuireAiPiHostRuntime(
       }
     },
     models: [model],
-    api: bindPiRequestPolicy(piMessagesApi(), options)
+    // Requests run in the stream Worker when there is one, below authentication and the request policy.
+    api: bindPiRequestPolicy(worker === undefined ? piMessagesApi() : streamsThroughWorker("pi-messages", piMessagesApi(), worker), options)
   });
   const models = createModels();
   models.setProvider(provider);

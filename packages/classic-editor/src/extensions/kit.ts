@@ -3,6 +3,7 @@ import { StarterKit } from "@quirekit/starter-kit";
 import { BlockInteraction } from "@quirekit/extensions";
 import { ClassicEditorClipboard } from "./clipboard";
 import { ClassicEditorFormatting } from "./formatting";
+import { ClassicEditorCode } from "./formatting/code";
 import { ClassicEditorFormattingTools } from "./formatting-tools";
 import { ClassicEditorHistoryControls, ClassicEditorUndoRedo } from "./history";
 import { ClassicEditorHorizontalRule } from "./horizontal-rule";
@@ -32,12 +33,15 @@ export const ClassicEditorKit = Extension.create<ClassicEditorKitOptions>({
     const extensions: QuireAnyExtension[] = [StarterKit.configure({
       ...this.options,
       bold: false,
+      code: false,
       horizontalRule: false,
       italic: false,
       strike: false,
       underline: false,
       undoRedo: false
     })];
+
+    if (this.options.code !== false) extensions.push(ClassicEditorCode.configure(this.options.code ?? {}));
 
     if (
       this.options.bold !== false

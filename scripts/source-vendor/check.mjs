@@ -12,7 +12,7 @@ import { readWorkspace } from "../licensing/workspace.mjs";
  */
 export function validateUpstream(upstream, license) {
   const errors = [];
-  if (!/^@(codemirror|lezer)\/[\w-]+$/.test(upstream.name ?? "")) errors.push("upstream name");
+  if (!/^@(codemirror|lezer|office-kit)\/[\w-]+$/.test(upstream.name ?? "")) errors.push("upstream name");
   if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(upstream.version ?? "")) errors.push("upstream version");
   if (!/^[a-f0-9]{40}$/.test(upstream.commit ?? "")) errors.push("upstream commit");
   if (!/^https:\/\/(?:github\.com|code\.haverbeke\.berlin)\//.test(upstream.repository ?? "")) errors.push("upstream repository");
@@ -25,12 +25,12 @@ export function validateUpstream(upstream, license) {
 }
 
 /**
- * Identifies official packages that cannot share an MSFE extension graph.
+ * Identifies official packages that a maintained source package replaces.
  * @param {string} name - Dependency name or source import.
  * @returns {boolean} Whether the import introduces an official editor identity.
  */
 export function isOfficialEditor(name) {
-  return name.startsWith("@codemirror/") || name === "@lezer/markdown";
+  return name.startsWith("@codemirror/") || name === "@lezer/markdown" || name.startsWith("@office-kit/");
 }
 
 /**
@@ -47,7 +47,8 @@ export function checkVendors(root) {
     if (!existsSync(directory)) return;
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const file = join(directory, entry.name);
-      if (entry.isDirectory()) { if (!ignored.has(entry.name)) scan(file); continue; }
+      // Dot directories hold local scratch output, not package source.
+      if (entry.isDirectory()) { if (!ignored.has(entry.name) && !entry.name.startsWith(".")) scan(file); continue; }
       if (!/\.(?:[cm]?[jt]sx?|vue)$/.test(entry.name)) continue;
       const source = readFileSync(file, "utf8");
       const imports = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'](@[^"']+)["']/g;
@@ -57,7 +58,8 @@ export function checkVendors(root) {
     }
   }
   for (const { directory, manifest } of entries) {
-    const vendor = manifest.name.startsWith("@quirekit/cm-") || manifest.name === "@quirekit/lezer-markdown";
+    const vendor = manifest.name.startsWith("@quirekit/cm-") || manifest.name === "@quirekit/lezer-markdown"
+      || manifest.name.startsWith("@quirekit/office-kit-");
     for (const section of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
       for (const name of Object.keys(manifest[section] ?? {})) if (isOfficialEditor(name)) {
         problems.push(`${manifest.name}: ${section} reintroduces ${name}`);
@@ -76,17 +78,17 @@ export function checkVendors(root) {
     }
     // The graph gate covers every manifest; inspect source only for this product
     // family so unrelated applications do not add unbounded scan work here.
-    if (vendor || /^(packages\/(?:msfe\/|md-editor\/)|apps\/msfe-)/.test(directory + "/")) {
+    if (vendor || /^(packages\/(?:msfe\/|md-editor\/|pptx-editor\/)|apps\/(?:msfe-|pptx-editor\/))/.test(directory + "/")) {
       scan(join(root, directory));
     }
   }
   const workspace = readFileSync(join(root, "pnpm-workspace.yaml"), "utf8");
-  if (/patches\/@(?:codemirror__view|lezer__markdown)/.test(workspace)) problems.push("retired dist patch remains configured");
+  if (/patches\/@(?:codemirror__view|lezer__markdown|office-kit__)/.test(workspace)) problems.push("retired dist patch remains configured");
   return problems;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const problems = checkVendors(resolve(import.meta.dirname, "../.."));
   if (problems.length) { console.error(problems.join("\n")); process.exitCode = 1; }
-  else console.log("MSFE source provenance, preserved licenses and editor identities verified.");
+  else console.log("Maintained source provenance, preserved licenses and editor identities verified.");
 }

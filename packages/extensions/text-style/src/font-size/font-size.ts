@@ -10,6 +10,7 @@ import {
   setValidatedComplexScriptFontSizeCommand,
   setValidatedFontSizeCommand
 } from "./commands";
+import { describeComplexScriptFontSizeCommand, describeComplexScriptUnsetCommand } from "../complex-script/descriptors";
 
 /** Options for the fontSize extension. */
 export type FontSizeOptions = TextStyleAttributeExtensionOptions;
@@ -35,10 +36,10 @@ export const FontSize = FontSizeAttribute.extend({
     return {
       setFontSize: setValidatedFontSizeCommand(),
       unsetFontSize: unsetTextStyleAttributeCommand("fontSize"),
-      setComplexScriptFontSize: setValidatedComplexScriptFontSizeCommand(),
-      unsetComplexScriptFontSize: unsetTextStyleAttributeCommand(
+      setComplexScriptFontSize: describeComplexScriptFontSizeCommand(setValidatedComplexScriptFontSizeCommand()),
+      unsetComplexScriptFontSize: describeComplexScriptUnsetCommand(unsetTextStyleAttributeCommand(
         "fontSizeComplexScript"
-      ),
+      ), "font size"),
       increaseFontSize: changeFontSizeCommand(true),
       decreaseFontSize: changeFontSizeCommand(false)
     };

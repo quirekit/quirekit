@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/html-sandbox",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -15,8 +15,18 @@
     "url": "git+https://github.com/quirekit/quirekit.git",
     "directory": "packages/html-sandbox"
   },
-  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/html-sandbox#readme",
+  "homepage": "https://msfe.quirekit.com/en/",
   "bugs": "https://github.com/quirekit/quirekit/issues",
+  "keywords": [
+    "quirekit",
+    "html-sandbox",
+    "iframe-sandbox",
+    "html-preview",
+    "ai-artifacts",
+    "csp",
+    "security",
+    "typescript"
+  ],
   "description": "Framework-neutral isolated HTML execution with explicit lifecycle and resource policy.",
   "type": "module",
   "sideEffects": false,

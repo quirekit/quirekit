@@ -25,7 +25,8 @@
     "src/input.ts: end a composition whose compositionend the browser never sent when a new composition, focus loss, a non-composing key or a pointer press arrives with no composed DOM or after its composition events have stopped for 300ms.",
     "src/input.ts: leave paste during composition to the browser outside Android.",
     "src/docview.ts: mark the Firefox caret moved into an adjacent text node as imprecise so reading the selection back keeps the state caret.",
-    "src/buildtile.ts: keep DOM beside a composition in place: skip the empty tail after it so a widget starting at its end is preserved, walk zero-length tiles at an inserted composition unless the composed text sits before a widget buffer (Chromium), reuse the widget buffer walked last at the composition, and other buffers first-in, first-out."
+    "src/buildtile.ts: keep DOM beside a composition in place: skip the empty tail after it so a widget starting at its end is preserved, walk zero-length tiles at an inserted composition unless the composed text sits before a widget buffer (Chromium), reuse the widget buffer walked last at the composition, and other buffers first-in, first-out.",
+    "src/layer.ts: remeasure layer markers when a scroller inside the content, such as a wide table, scrolls, so carets and selections move with the text."
   ],
   "sourceEntry": "src/index.ts"
 }

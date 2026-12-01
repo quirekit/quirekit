@@ -1,5 +1,6 @@
 import { toggleMindPreviewTheme } from "./preferences/testing";
 import { expect, test, type Page } from "@playwright/test";
+import { chooseExport, chooseFileMenu } from "./toolbar-actions";
 import { fileURLToPath } from "node:url";
 
 const base = `/@fs${fileURLToPath(new URL("../../../", import.meta.url))}`;
@@ -83,7 +84,7 @@ test("gallery searches, filters, previews the actual styled source and returns t
   await page.routeWebSocket("**", () => {});
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
-  await page.getByRole("button", { name: "模板与导入", exact: true }).click();
+  await chooseFileMenu(page, "从模板新建…");
   await expect(page.locator(".qk-mind-editor__templates button")).toHaveCount(20); await visiblePreviews(page);
   await page.screenshot({ path: info.outputPath("gallery-light.png") });
   await page.getByRole("combobox", { name: "模板分类", exact: true }).click();
@@ -104,7 +105,7 @@ test("gallery searches, filters, previews the actual styled source and returns t
   await toggleMindPreviewTheme(page);
   await expect(preview).toBeVisible();
   await page.getByRole("button", { name: "使用此画布", exact: true }).click();
-  await expect(page.getByRole("complementary", { name: "模板与导入", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("complementary", { name: "从模板新建", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: /保存到本机/ }).click();
   await expect(page.getByRole("button", { name: "已保存到本机", exact: true })).toBeVisible();
   const saved = await page.evaluate(async base => {
@@ -112,8 +113,7 @@ test("gallery searches, filters, previews the actual styled source and returns t
     return { actual: JSON.parse(localStorage.getItem("quirekit-mind-editor-preview-v1")!), expected: createMindMapTemplate("swot") };
   }, base);
   expect(saved.actual).toEqual(saved.expected);
-  await page.getByRole("button", { name: "导出", exact: true }).click();
-  const download = page.waitForEvent("download"); await page.getByRole("menuitem", { name: "矢量图（SVG）", exact: true }).click();
+  const download = page.waitForEvent("download"); await chooseExport(page, "矢量图（SVG）");
   const { readFile } = await import("node:fs/promises");
   const exported = await readFile((await (await download).path())!, "utf8");
   // IDs and placement within the viewport can differ; natural SVG geometry and
@@ -129,14 +129,14 @@ test("gallery searches, filters, previews the actual styled source and returns t
 test("narrow gallery keeps selection review and return accessible, and closing cancels previews", async ({ page }, info) => {
   await page.setViewportSize({ width: 640, height: 820 });
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
-  await page.getByRole("button", { name: "模板与导入", exact: true }).click(); await visiblePreviews(page);
+  await chooseFileMenu(page, "从模板新建…"); await visiblePreviews(page);
   await page.getByRole("button", { name: "项目推进", exact: true }).click();
   await expect(page.locator(".qk-mind-editor__file-detail img")).toBeVisible();
   await expect(page.getByRole("region", { name: "模板库", exact: true })).not.toBeVisible();
   await page.screenshot({ path: info.outputPath("gallery-narrow.png") });
   await page.getByRole("button", { name: "返回模板", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "搜索模板", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "关闭模板与导入", exact: true }).click();
+  await page.getByRole("complementary", { name: "从模板新建", exact: true }).getByRole("button", { name: "关闭", exact: true }).click();
   await expect(page.locator("[data-mind-map-preview-renderer]")).toHaveCount(0);
   await expect(page.locator(".smm-node")).toHaveCount(14);
   await expect(page.locator(".qk-mind-editor__canvas")).not.toHaveAttribute("inert");

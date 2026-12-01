@@ -72,9 +72,7 @@ test("a delayed host response cannot mark newer native text as saved", async ({ 
 test("a saved source does not clear unapplied property fields arriving before host acceptance", async ({ page }) => {
   await mount(page); const workspace = page.locator("#save-acceptance");
   await page.evaluate(() => (window as unknown as { mindSaveAcceptance: SaveAcceptanceBridge }).mindSaveAcceptance.capture());
-  await workspace.getByRole("button", { name: "编辑", exact: true }).click();
-  // Public menus portal to the owning document, outside the mounted fixture.
-  await page.getByRole("menuitem", { name: "图片、链接与备注…", exact: true }).click();
+  await workspace.getByRole("button", { name: "备注…", exact: true }).click();
   const note = workspace.getByRole("textbox", { name: "主题备注", exact: true });
   await note.fill("宿主确认前的未应用备注");
   await expect.poll(async () => JSON.stringify((await observe(page)).record)).toContain("宿主确认前的未应用备注");

@@ -5,7 +5,7 @@ import { simpleLayouts, toSimpleTree } from "../codec/mapping";
 import type { MindMapEditor, SimpleMindMapOptions } from "../types";
 import { createMindMapController } from "./controller";
 import { settleMindMapLayout } from "./layout";
-import { projectMindMapAppearance } from "./appearance";
+import { projectMindMapAppearance, projectMindMapFoldControl } from "./appearance";
 import { installSimpleForest } from "../vendor/forest";
 import type { SimpleInstance, SimpleNode } from "../vendor/types";
 import { prepareMindMapImages } from "./images";
@@ -31,7 +31,9 @@ export async function createSimpleMindMapEditor(options: SimpleMindMapOptions): 
   if (!container.isConnected || rect.width <= 0 || rect.height <= 0) throw new Error("Mind map container must have positive dimensions");
   const mount = document.createElement("div");
   mount.dataset.quirekitMindMap = "";
-  mount.style.cssText = "width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;position:relative;overscroll-behavior:contain;";
+  // WebKit rounds SVG glyph advances on high-density screens; geometric precision keeps the canvas
+  // text as wide as the text overlay and the wrap measurement. Inherited by both.
+  mount.style.cssText = "width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;position:relative;overscroll-behavior:contain;text-rendering:geometricPrecision;";
   mount.lang = options.locale ?? "zh-CN";
   mount.tabIndex = 0; mount.setAttribute("role", "application");
   mount.setAttribute("aria-label", options.label ?? text.canvas);
@@ -43,6 +45,7 @@ export async function createSimpleMindMapEditor(options: SimpleMindMapOptions): 
     if (mountRect.width <= 0 || mountRect.height <= 0) throw new Error("Mind map content area must have positive dimensions");
     instance = new MindMap({ el: mount, data: toSimpleTree(source), layout: simpleLayouts[source.layout],
       ...(options.appearance ? { themeConfig: projectMindMapAppearance(options.appearance), hoverRectColor: options.appearance.primary } : {}),
+      ...projectMindMapFoldControl(options.appearance),
       readonly: options.readOnly ?? false, fit: true, customInnerElsAppendTo: mount,
       /** Keeps external navigation behind the host's explicit link action. */
       customHyperlinkJump: () => {},
@@ -52,6 +55,8 @@ export async function createSimpleMindMapEditor(options: SimpleMindMapOptions): 
       },
       customCheckEnableShortcut: () => false, enableAutoEnterTextEditWhenKeydown: false,
       openRealtimeRenderOnNodeTextEdit: true, enableDragModifyNodeWidth: false,
+      // The runtime's own quick-add handles replace the renderer's leaf "+" button.
+      isShowCreateChildBtnIcon: false,
       addHistoryOnInit: false, addHistoryTime: 0, maxHistoryCount: 100,
       defaultInsertSecondLevelNodeText: text.branch, defaultInsertBelowSecondLevelNodeText: text.child,
       selectTextOnEnterEditText: true,
@@ -71,13 +76,31 @@ export async function createSimpleMindMapEditor(options: SimpleMindMapOptions): 
       },
     });
     installSimpleForest(instance);
+    mount.append(createMindMapEditStyle(document));
     await settleMindMapLayout(instance);
     if (!mount.isConnected) throw new Error("Mind map container was detached during initialization");
-    instance.command.originAddHistory();
+    // The renderer records the undo baseline only in edit mode. Seed it for a read-only start too: otherwise
+    // enabling editing records it then, reported as a document change that leaves an empty recovery draft.
+    const readonly = instance.opt.readonly;
+    instance.opt.readonly = false;
+    try { instance.command.originAddHistory(); } finally { instance.opt.readonly = readonly; }
     options.signal?.throwIfAborted();
     return createMindMapController(instance, mount, source, options);
   } catch (error) {
     try { instance?.destroy(); } finally { mount.remove(); }
     throw error;
   }
+}
+
+/**
+ * The default text selection disappears on topics filled with the highlight color, such as the
+ * blue main topic; tint it with the topic's own text color so it shows on every fill.
+ * @param owner - Document of the mount.
+ * @returns Style element scoped to mind map text overlays.
+ */
+function createMindMapEditStyle(owner: Document): HTMLStyleElement {
+  const style = owner.createElement("style");
+  style.textContent = "[data-quirekit-mind-map] .smm-node-edit-wrap::selection,[data-quirekit-mind-map] .smm-node-edit-wrap ::selection"
+    + "{background:color-mix(in srgb,currentColor 35%,transparent);color:inherit}";
+  return style;
 }

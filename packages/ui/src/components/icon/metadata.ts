@@ -1045,6 +1045,18 @@ export const quireKitEditorIconGroups = [
         "upstream": "chart-bar"
       },
       {
+        "name": "chartScatter",
+        "upstream": "chart-scatter"
+      },
+      {
+        "name": "chartRadar",
+        "upstream": "custom"
+      },
+      {
+        "name": "qrCode",
+        "upstream": "qr-code"
+      },
+      {
         "name": "chartArea",
         "upstream": "chart-area"
       },
@@ -1356,6 +1368,10 @@ export const quireKitEditorIconGroups = [
         "upstream": "custom"
       },
       {
+        "name": "lineNumbers",
+        "upstream": "custom"
+      },
+      {
         "name": "paragraph",
         "upstream": "pilcrow"
       },
@@ -1369,6 +1385,10 @@ export const quireKitEditorIconGroups = [
       },
       {
         "name": "textDirectionRtl",
+        "upstream": "custom"
+      },
+      {
+        "name": "textDirectionVertical",
         "upstream": "custom"
       },
       {
@@ -1393,6 +1413,10 @@ export const quireKitEditorIconGroups = [
       {
         "name": "textBox",
         "upstream": "text-select"
+      },
+      {
+        "name": "textBoxVertical",
+        "upstream": "custom"
       },
       {
         "name": "textCursor",
@@ -1456,6 +1480,34 @@ export const quireKitEditorIconGroups = [
       },
       {
         "name": "mindMap",
+        "upstream": "custom"
+      },
+      {
+        "name": "animation",
+        "upstream": "custom"
+      },
+      {
+        "name": "animationEntrance",
+        "upstream": "custom"
+      },
+      {
+        "name": "animationEmphasis",
+        "upstream": "custom"
+      },
+      {
+        "name": "animationExit",
+        "upstream": "custom"
+      },
+      {
+        "name": "slideTransition",
+        "upstream": "custom"
+      },
+      {
+        "name": "freehand",
+        "upstream": "custom"
+      },
+      {
+        "name": "editPoints",
         "upstream": "custom"
       },
       {
@@ -1777,6 +1829,231 @@ export const quireKitEditorIconGroups = [
       {
         "name": "alignEndHorizontal",
         "upstream": "align-end-horizontal"
+      }
+    ]
+  },
+  {
+    "id": "presentation",
+    "category": "view",
+    "scope": "editor",
+    "icons": [
+      {
+        "name": "designTheme",
+        "upstream": "custom"
+      },
+      {
+        "name": "colorScheme",
+        "upstream": "palette"
+      },
+      {
+        "name": "backgroundStyle",
+        "upstream": "wallpaper"
+      },
+      {
+        "name": "slideSize",
+        "upstream": "proportions"
+      },
+      {
+        "name": "slideSorter",
+        "upstream": "gallery-thumbnails"
+      },
+      {
+        "name": "notesPage",
+        "upstream": "notebook-text"
+      },
+      {
+        "name": "gridlines",
+        "upstream": "grid-3x3"
+      },
+      {
+        "name": "guides",
+        "upstream": "custom"
+      },
+      {
+        "name": "presenterView",
+        "upstream": "presentation"
+      },
+      {
+        "name": "laserPointer",
+        "upstream": "custom"
+      },
+      {
+        "name": "inkPen",
+        "upstream": "pen-line"
+      },
+      {
+        "name": "inkHighlighter",
+        "upstream": "highlighter"
+      },
+      {
+        "name": "eraser",
+        "upstream": "eraser"
+      },
+      {
+        "name": "exportFile",
+        "upstream": "file-output"
+      }
+    ]
+  },
+  {
+    "id": "object-tools",
+    "category": "insert",
+    "scope": "editor",
+    "icons": [
+      {
+        "name": "shapeStyles",
+        "upstream": "swatch-book"
+      },
+      {
+        "name": "shapeEffects",
+        "upstream": "custom"
+      },
+      {
+        "name": "changeShape",
+        "upstream": "replace"
+      },
+      {
+        "name": "gradientFill",
+        "upstream": "custom"
+      },
+      {
+        "name": "lineDash",
+        "upstream": "custom"
+      },
+      {
+        "name": "lineWeight",
+        "upstream": "custom"
+      },
+      {
+        "name": "replaceImage",
+        "upstream": "custom"
+      },
+      {
+        "name": "resetImage",
+        "upstream": "custom"
+      },
+      {
+        "name": "cropToShape",
+        "upstream": "custom"
+      },
+      {
+        "name": "pictureStyles",
+        "upstream": "custom"
+      },
+      {
+        "name": "pictureEffects",
+        "upstream": "custom"
+      },
+      {
+        "name": "brightness",
+        "upstream": "sun-medium"
+      },
+      {
+        "name": "contrast",
+        "upstream": "contrast"
+      },
+      {
+        "name": "recolor",
+        "upstream": "droplets"
+      },
+      {
+        "name": "transparency",
+        "upstream": "custom"
+      },
+      {
+        "name": "compressImage",
+        "upstream": "custom"
+      },
+      {
+        "name": "wordArtStyles",
+        "upstream": "type-outline"
+      },
+      {
+        "name": "textEffects",
+        "upstream": "custom"
+      },
+      {
+        "name": "characterSpacing",
+        "upstream": "custom"
+      },
+      {
+        "name": "textAutoFit",
+        "upstream": "custom"
+      },
+      {
+        "name": "tableCellMargins",
+        "upstream": "custom"
+      },
+      {
+        "name": "chartElements",
+        "upstream": "custom"
+      },
+      {
+        "name": "chartQuickLayout",
+        "upstream": "layout-template"
+      },
+      {
+        "name": "chartColors",
+        "upstream": "custom"
+      },
+      {
+        "name": "chartSwitchRowColumn",
+        "upstream": "custom"
+      }
+    ]
+  },
+  {
+    "id": "mind-map",
+    "category": "insert",
+    "scope": "editor",
+    "icons": [
+      {
+        "name": "mindTopic",
+        "upstream": "custom"
+      },
+      {
+        "name": "mindSubtopic",
+        "upstream": "custom"
+      },
+      {
+        "name": "mindParentTopic",
+        "upstream": "custom"
+      },
+      {
+        "name": "mindFloatingTopic",
+        "upstream": "custom"
+      },
+      {
+        "name": "mindRelation",
+        "upstream": "custom"
+      },
+      {
+        "name": "mindSummary",
+        "upstream": "custom"
+      },
+      {
+        "name": "mindBoundary",
+        "upstream": "custom"
+      },
+      {
+        "name": "mindLayout",
+        "upstream": "custom"
+      },
+      {
+        "name": "mindStyle",
+        "upstream": "custom"
+      },
+      {
+        "name": "marqueeSelect",
+        "upstream": "custom"
+      },
+      {
+        "name": "mindExpandBranch",
+        "upstream": "custom"
+      },
+      {
+        "name": "mindCollapseBranch",
+        "upstream": "custom"
       }
     ]
   }

@@ -3,6 +3,14 @@ import type { MindMapEditor } from "@quirekit/mind-map-simple";
 import type { QuireKitTheme } from "@quirekit/ui";
 import type { MindEditorRecoveryOptions } from "../../recovery/types";
 
+/** Host command on the topic context menu, such as copying a link to the topic. */
+export interface MindEditorTopicAction {
+  /** Stable identity within this editor. */ readonly id: string;
+  /** Visible and accessible name. */ readonly label: string;
+  /** Icon name resolved by the current QuireIconProvider. */ readonly icon?: string;
+  /** @param topicId - Identity of the single selected topic. */ readonly run: (topicId: string) => void;
+}
+
 /** Public Vue editor props; source replacement is an explicit host operation. */
 export interface MindEditorProps {
   /** Explicit host-owned local draft identity; omitted disables storage and page listeners. */ readonly recovery?: MindEditorRecoveryOptions | undefined;
@@ -11,6 +19,7 @@ export interface MindEditorProps {
   /** Whether to show the product and title header; embedding hosts that show their own title pass false. Defaults to true. */ readonly header?: boolean | undefined;
   /** Whether authoring commands are unavailable. */ readonly readOnly?: boolean | undefined;
   /** Theme shared by controls, nodes and the viewport. */ readonly theme?: QuireKitTheme | undefined;
+  /** Host commands appended to the topic context menu; offered in read-only maps too. */ readonly topicActions?: readonly MindEditorTopicAction[] | undefined;
 }
 
 /** Public ref API; no third-party runtime object is exposed. */

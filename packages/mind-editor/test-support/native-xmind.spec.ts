@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseExport, importMindFile } from "./toolbar-actions";
 import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
 
@@ -7,9 +8,8 @@ test("native Xmind saved files import, remain editable and reopen with complete 
   // Freeze this owned test context against unrelated development HMR updates.
   await page.routeWebSocket(/.*/, socket => socket.close());
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
-  await page.getByRole("button", { name: "模板与导入", exact: true }).click();
   const fixture = fileURLToPath(new URL("../../mind-map/test-support/fixtures/native-xmind/xmind-26-resaved.xmind", import.meta.url));
-  await page.getByLabel("导入脑图文件", { exact: true }).setInputFiles(fixture);
+  await importMindFile(page, fixture);
   const warning = page.getByRole("alertdialog", { name: "导入完成，部分内容未保留", exact: true });
   await expect(warning).toBeVisible(); await warning.getByText("查看转换详情", { exact: true }).click();
   for (const field of ["revisionId", "arrangeableLayerOrder", "zones", "titleUnedited"]) await expect(warning.getByText(new RegExp(field))).toBeVisible();
@@ -30,9 +30,8 @@ test("native Xmind saved files import, remain editable and reopen with complete 
   await expect(page.locator(".smm-node").filter({ hasText: /^原生回导后继续编辑$/ })).toBeVisible();
   await expect(page.locator("[data-qk-mind-annotation]")).toHaveCount(3);
   await page.screenshot({ path: info.outputPath("native-xmind-reopened.png") });
-  await page.getByRole("button", { name: "导出", exact: true }).click();
   const pending = page.waitForEvent("download");
-  await page.getByRole("menuitem", { name: /XMind/ }).click();
+  await chooseExport(page, "XMind 文件（.xmind）");
   const download = await pending, bytes = await readFile((await download.path())!);
   const { importXmindFile } = await import("../../mind-map/dist/xmind/index.mjs");
   const reopened = await importXmindFile(new Uint8Array(bytes));

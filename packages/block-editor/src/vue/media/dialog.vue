@@ -51,7 +51,7 @@ function apply(): void {
 </script>
 <template>
  <QuireDialogRoot open :restore-focus="false" @update:open="!$event && emit('close')">
-  <QuireDialogContent :title="title" :size="task === 'crop' ? 'large' : 'small'" :error-text="t(error)" as="form" @submit.prevent="apply">
+  <QuireDialogContent :title="title" :size="task === 'crop' ? 'large' : 'mini'" v-bind="task === 'crop' ? {} : { height: 'auto' }" :error-text="t(error)" as="form" @submit.prevent="apply">
    <QuireImageCropper v-if="task === 'crop'" ref="cropper" v-model="crop" :src="src" :alt="media.alt || t('图片')" />
    <div v-else-if="task === 'size'" style="display:grid;gap:16px">
     <QuireField :label="t('宽度（px）')"><QuireInputNumber :label="t('图片宽度')" :min="32" :max="maximumWidth" :model-value="draft.width" @update:model-value="dimension('width', $event)" /></QuireField>

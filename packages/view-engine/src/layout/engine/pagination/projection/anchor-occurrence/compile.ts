@@ -5,6 +5,7 @@ import type {
 } from "@quirekit/layout/inline";
 import type { QuireLayoutAnchor } from "../../../types";
 import { translateQuireLayoutAnchor } from "../translate";
+import { shiftQuireTranslationForBlock } from "@quirekit/layout/pagination";
 import type {
   QuireInlineSourceOccurrenceProjection,
   QuireInlineSourceOccurrenceProjectionMode
@@ -122,7 +123,7 @@ function projectAnchorOccurrence(
       visualInstanceId
     }
   };
-  const translated = translateQuireLayoutAnchor(anchor, projection);
+  const translated = translateQuireLayoutAnchor(anchor, shiftQuireTranslationForBlock(projection, anchor.range.from));
   return {
     ...translated,
     id: `${anchor.sourceAnchorId}:occurrence:${visualInstanceId}`,

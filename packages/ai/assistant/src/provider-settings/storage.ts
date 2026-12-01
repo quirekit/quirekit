@@ -1,7 +1,3 @@
-import {
-  createQuireAiProfileFromPreset,
-  quireAiProviderPresets
-} from "./presets";
 import type {
   QuireAiBrowserModelDraft,
   QuireAiProviderSettingsStorage,
@@ -92,21 +88,16 @@ export function clearQuireAiProviderSettings(
 }
 
 /**
- * Creates the initial DeepSeek, Qwen, and MiMo profile catalog.
+ * Creates the settings of a product nobody configured yet: no providers, connected to the application Host when it has one.
  *
  * @param defaultHostUrl - Application fallback Host URL.
- * @returns Default multi-model browser-direct settings.
+ * @returns Settings without browser-direct providers.
  */
 function createDefaultDraft(defaultHostUrl: string): QuireAiProviderSettingsDraft {
-  const profiles = quireAiProviderPresets
-    .filter(preset => preset.id === "deepseek"
-      || preset.id === "qwen"
-      || preset.id === "mimo")
-    .map(preset => createQuireAiProfileFromPreset(preset));
   return {
-    mode: "browser",
-    profiles,
-    defaultProfileId: "profile-deepseek",
+    mode: defaultHostUrl.trim() === "" ? "local" : "host",
+    profiles: [],
+    defaultProfileId: "",
     hostUrl: defaultHostUrl
   };
 }
@@ -142,7 +133,7 @@ function parsePersistedSettings(
   const profiles = candidate.profiles
     .map(parsePersistedProfile)
     .filter((profile): profile is QuireAiPersistedModelProfile => profile !== undefined);
-  if (profiles.length !== candidate.profiles.length || profiles.length === 0) {
+  if (profiles.length !== candidate.profiles.length || (profiles.length === 0 && candidate.mode === "browser")) {
     return undefined;
   }
   return {
@@ -187,7 +178,8 @@ function parsePersistedProfile(
     maxOutputTokens: profile.maxOutputTokens as number,
     contextWindowTokens: profile.contextWindowTokens as number,
     contextBudgetPercent: profile.contextBudgetPercent as number,
-    thinkingLevel: profile.thinkingLevel
+    thinkingLevel: profile.thinkingLevel,
+    ...(typeof profile.vision === "boolean" ? { vision: profile.vision } : {})
   };
 }
 

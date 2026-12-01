@@ -3,10 +3,15 @@ import type { MsfeEditor } from "@quirekit/msfe-core";
 /** Product language of a panel; matches the editor's control language. */
 export type MdEditorPanelLocale = "zh-CN" | "en";
 
+/** Where an open panel is shown: docked at the end, widened, or at the start with the document beside it as a narrower preview. */
+export type MdEditorPanelLayout = "side" | "wide" | "page";
+
 /** Host facts a mounted panel may follow without remounting. */
 export interface MdEditorPanelState {
   /** Current control language. */
   readonly locale: MdEditorPanelLocale;
+  /** Layout the panel is shown in; side unless the panel asked for another. */
+  readonly layout?: MdEditorPanelLayout | undefined;
 }
 
 /** What the editor gives a panel when it first opens. */
@@ -17,6 +22,8 @@ export interface MdEditorPanelContext extends MdEditorPanelState {
   readonly ownerDocument: Document;
   /** Closes the panel; its mount stays alive until the editor goes. */
   close(): void;
+  /** @param layout - Layout to show the panel in, one of its `layouts`; the editor reports it back through `update`. */
+  setLayout(layout: MdEditorPanelLayout): void;
   /**
    * Selects a source range and scrolls it into view.
    * @param range - Source range.
@@ -47,6 +54,8 @@ export interface MdEditorPanel {
   readonly icon: string;
   /** Whether the panel is open when the editor mounts. */
   readonly defaultOpen?: boolean | undefined;
+  /** Layouts the panel can be shown in; default the side only. Narrow screens always show it as a sheet. */
+  readonly layouts?: readonly MdEditorPanelLayout[] | undefined;
   /**
    * Mounts the panel content the first time the panel opens.
    * @param context - Editor, language and frame controls.

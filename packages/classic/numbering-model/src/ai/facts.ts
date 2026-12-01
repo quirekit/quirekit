@@ -1,5 +1,6 @@
 import type { QuireAiCapability } from "@quirekit/ai-contract";
 import { applyWordListAiStart, applyWordListAiStyle } from "./apply";
+import { parseWordListAiPattern } from "./patterns";
 import { wordListAiStyles } from "./styles";
 import { readWordListAiValue } from "./read";
 import { isWordListAiRangeSatisfied } from "./satisfaction";
@@ -26,7 +27,8 @@ export const wordNumberingAiCapabilities: readonly QuireAiCapability[] = [{
   numbered: true,
   present: { label: "列表", value: presentList },
   description: "List membership: {kind:\"bullet\"|\"number\"|\"task\", level:0-8, style, start, checked}; consecutive blocks form one list. "
-    + "`style` is the marker pattern of the item's level, named by its first marker, and changes that level of the whole list. "
+    + "`style` is the marker pattern of the item's level, named by its first marker, and changes that level of the whole list; "
+    + "besides the listed names it can be any first marker, such as \"1.1.\" for a second level, \"第一章\" or \"Article 1\", or one symbol for a bullet. "
     + "`start` is the number the item shows, given at the start of each list and wherever numbering does not simply go on; "
     + "set it to restart numbering there, or to the next number of an earlier list to continue that list. "
     + "A task item is a checklist line with a check box; `checked` marks it done.",
@@ -35,7 +37,7 @@ export const wordNumberingAiCapabilities: readonly QuireAiCapability[] = [{
     properties: {
       kind: { enum: ["bullet", "number", "task"] },
       level: { type: "integer", minimum: 0, maximum: 8 },
-      style: { enum: Object.keys(wordListAiStyles) },
+      style: { type: "string", minLength: 1, maxLength: 40, examples: Object.keys(wordListAiStyles) },
       start: { type: "integer", minimum: 0, maximum: 32767 },
       checked: { type: "boolean" }
     },
@@ -49,7 +51,9 @@ export const wordNumberingAiCapabilities: readonly QuireAiCapability[] = [{
     const current = readWordListAiValue(tr.doc.resolve(from).parent, tr.doc);
     if (value === null) return current === undefined || commands.clearWordList();
     const target = value as ListValue;
-    if (target.style !== undefined && wordListAiStyles[target.style]?.kind !== target.kind) return false;
+    const styleKind = target.style === undefined ? undefined
+      : wordListAiStyles[target.style]?.kind ?? parseWordListAiPattern(target.style, target.level ?? current?.level ?? 0)?.kind;
+    if (target.style !== undefined && styleKind !== target.kind) return false;
     if (target.checked !== undefined && target.kind !== "task") return false;
     // Toggling the selection as a whole keeps the paragraphs in one list instance.
     if (current?.kind !== target.kind) {

@@ -4,6 +4,7 @@ import type {
 } from "@earendil-works/pi-ai";
 import type { QuireAiPiModelRuntime } from "../types";
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
+import type { QuireAiPiStreamWorker } from "./worker/types";
 
 /** Pi APIs admitted for QuireKit browser-direct model profiles. */
 export type QuireAiPiDirectApi =
@@ -43,6 +44,11 @@ export interface QuireAiPiDirectRuntimeOptions {
   readonly timeoutMs?: number | undefined;
   /** Optional provider-owned retry count. */
   readonly maxRetries?: number | undefined;
+  /**
+   * Model calls run in this Worker, so streaming a long answer does not block the page; ignored when `fetch` is
+   * given, since a fetch function cannot move to a Worker.
+   */
+  readonly streamWorker?: QuireAiPiStreamWorker | undefined;
 }
 
 /** Resolves additional headers for Pi Host catalog and message requests. */
@@ -114,6 +120,11 @@ export interface QuireAiPiHostRuntimeOptions {
   readonly timeoutMs?: number | undefined;
   /** Optional provider-owned retry count. */
   readonly maxRetries?: number | undefined;
+  /**
+   * Model calls run in this Worker, so streaming a long answer does not block the page; ignored when `fetch` is
+   * given, since a fetch function cannot move to a Worker.
+   */
+  readonly streamWorker?: QuireAiPiStreamWorker | undefined;
 }
 
 /** Transport and budget policy applied below Pi's provider collection. */

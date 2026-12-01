@@ -4,6 +4,7 @@ import { resolveWordNumberingRegistry, resolveWordParagraphNumbering } from "../
 import { decimalDotWordOrderedPresetId } from "../presets/builtins/ids";
 import { resolveWordNumberingLevel } from "../resolver/markers";
 import { resolveWordListAiStarts, readWordListAiCounter } from "./starts";
+import { parseWordListAiPattern } from "./patterns";
 import { readWordListAiStyle, wordListAiStyles } from "./styles";
 
 /**
@@ -43,7 +44,7 @@ function selectParagraph(tr: Transaction, pos: number): void {
  */
 export function applyWordListAiStyle(tr: Transaction, commands: SingleCommands, from: number, to: number, name: string): boolean {
   const style = wordListAiStyles[name];
-  if (style === undefined) return false;
+  if (style === undefined) return applyWordListAiPattern(tr, commands, from, to, name);
   const seen = new Set<string>();
   for (const pos of listParagraphs(tr, from, to)) {
     const numbering = resolveWordParagraphNumbering(tr.doc.nodeAt(pos)!.attrs.wordNumbering)!;
@@ -62,6 +63,38 @@ export function applyWordListAiStyle(tr: Transaction, commands: SingleCommands, 
     // The list moved to a new instance; the next paragraph of it now carries that identity.
     const moved = resolveWordParagraphNumbering(tr.doc.nodeAt(pos)!.attrs.wordNumbering)!;
     seen.add(`${moved.numId}:${moved.level}`);
+  }
+  return true;
+}
+
+/**
+ * Gives a level of each list in the range a custom marker pattern, such as "1.1." or "第一章", by changing that
+ * level of the list's definition, as the Define New Number Format dialog does.
+ * @param tr - Shared transaction.
+ * @param commands - Commands on the transaction.
+ * @param from - Range start.
+ * @param to - Range end.
+ * @param pattern - First marker of the level.
+ * @returns Whether every change was accepted.
+ */
+function applyWordListAiPattern(tr: Transaction, commands: SingleCommands, from: number, to: number, pattern: string): boolean {
+  const seen = new Set<string>();
+  for (const pos of listParagraphs(tr, from, to)) {
+    const numbering = resolveWordParagraphNumbering(tr.doc.nodeAt(pos)!.attrs.wordNumbering)!;
+    const key = `${numbering.numId}:${numbering.level}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const parsed = parseWordListAiPattern(pattern, numbering.level);
+    if (parsed === undefined) return false;
+    selectParagraph(tr, pos);
+    // The same snapshot the custom numbering dialog captures: this paragraph's reference and its list's definition.
+    const registry = resolveWordNumberingRegistry(tr.doc.attrs.wordNumberingRegistry);
+    const definition = registry.abstractNums[registry.nums[numbering.numId]?.abstractNumId ?? ""];
+    const current = definition?.levels[String(numbering.level)];
+    if (definition === undefined || current === undefined) return false;
+    const target = { position: pos, reference: numbering, definition };
+    if (current.format === parsed.format && current.text === parsed.text) continue;
+    if (!commands.updateWordNumberingDefinition({ target, levels: [{ level: numbering.level, format: parsed.format, text: parsed.text }] })) return false;
   }
   return true;
 }

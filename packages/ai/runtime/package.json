@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/ai-runtime",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -35,6 +35,10 @@
       "types": "./dist/source/index.d.mts",
       "import": "./dist/source/index.mjs"
     },
+    "./slides": {
+      "types": "./dist/slides/index.d.mts",
+      "import": "./dist/slides/index.mjs"
+    },
     "./blocks": {
       "types": "./dist/blocks/index.d.mts",
       "import": "./dist/blocks/index.mjs"
@@ -42,7 +46,7 @@
   },
   "types": "./dist/index.d.mts",
   "scripts": {
-    "build": "tsdown src/index.ts src/source/index.ts src/blocks/index.ts --format esm --dts --clean --out-dir dist",
+    "build": "tsdown src/index.ts src/source/index.ts src/slides/index.ts src/blocks/index.ts --format esm --dts --clean --out-dir dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run src"
   },

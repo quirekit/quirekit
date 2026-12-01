@@ -16,4 +16,15 @@ describe("document Pi tools", () => {
     const args = { value: "x" };
     expect(tool!.prepareArguments!(args)).toBe(args);
   });
+
+  it("offers tools that answer with pictures only to models that see images, and passes the pictures on", async () => {
+    const fixture = createTestDocument(async () => ({ value: { slides: ["s1"] }, summary: "Pictures follow.", images: [{ data: "AAAA", mimeType: "image/png" }] }));
+    const look = { name: "slide_look", label: "Look", description: "Look.", effect: "read" as const, images: true, parameters: fixture.document.tools()[0]!.parameters };
+    const document = { ...fixture.document, tools: () => [...fixture.document.tools(), look] };
+    expect(createDocumentPiTools(document, "session", "run", "request-1", new AbortController().signal).map(tool => tool.name)).toEqual(["document_edit"]);
+    const tools = createDocumentPiTools(document, "session", "run", "request-1", new AbortController().signal, true);
+    expect(tools.map(tool => tool.name)).toEqual(["document_edit", "slide_look"]);
+    const result = await tools[1]!.execute("call-1", { value: "x" }, () => undefined, undefined as never, undefined as never, {} as never);
+    expect(result.content).toEqual([{ type: "text", text: "Pictures follow." }, { type: "image", data: "AAAA", mimeType: "image/png" }]);
+  });
 });

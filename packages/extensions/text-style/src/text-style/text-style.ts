@@ -34,6 +34,7 @@ import type { RunLanguageSlots } from "../language";
 import { createApplyTextStyleFieldUpdatesCommand } from "./field-update-command";
 import type { TextStyleResolvedFieldUpdate } from "./types";
 import { textStyleAiCapabilities } from "../ai/facts";
+import { describeComplexScriptBoldCommand, describeComplexScriptItalicCommand } from "../complex-script/descriptors";
 
 /** Mark type resolved from a command context schema. */
 type TextStyleMarkType = NonNullable<CommandProps["state"]["schema"]["marks"][string]>;
@@ -136,9 +137,9 @@ export const TextStyle = Mark.create<TextStyleOptions>({
       toggleItalic: toggleEffectiveDirectEmphasisStateCommand("italic"),
       setDirectBoldState: setDirectEmphasisStateCommand("bold"),
       setDirectItalicState: setDirectEmphasisStateCommand("italic"),
-      setComplexScriptBold: setBooleanTextStyleCommand("boldCs"),
+      setComplexScriptBold: describeComplexScriptBoldCommand(setBooleanTextStyleCommand("boldCs")),
       unsetComplexScriptBold: unsetTextStyleAttributeCommand("boldCs"),
-      setComplexScriptItalic: setBooleanTextStyleCommand("italicCs"),
+      setComplexScriptItalic: describeComplexScriptItalicCommand(setBooleanTextStyleCommand("italicCs")),
       unsetComplexScriptItalic: unsetTextStyleAttributeCommand("italicCs"),
       setRunRightToLeft: setBooleanTextStyleCommand("rightToLeft"),
       unsetRunRightToLeft: unsetTextStyleAttributeCommand("rightToLeft"),

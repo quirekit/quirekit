@@ -53,6 +53,16 @@ export interface QuireDocumentToolDescriptor<Parameters extends TSchema = TSchem
   readonly outputSchema?: TSchema;
   /** Document side-effect class; writes are serialized at the editor boundary. */
   readonly effect: "read" | "write";
+  /** Whether results carry pictures for the model to look at; Agent adapters offer such a tool only to models that take image input. */
+  readonly images?: boolean | undefined;
+}
+
+/** A picture a tool result shows the model. */
+export interface QuireDocumentToolImage {
+  /** Base64-encoded bytes. */
+  readonly data: string;
+  /** Media type, such as image/png. */
+  readonly mimeType: string;
 }
 
 /** Domain result returned unchanged to every integration. */
@@ -61,6 +71,8 @@ export interface QuireDocumentToolResult<Value = unknown> {
   readonly value: Value;
   /** Model-visible explanation of the actual result. */
   readonly summary: string;
+  /** Pictures shown to the model after the summary, for tools that declare `images`. */
+  readonly images?: readonly QuireDocumentToolImage[] | undefined;
 }
 
 /** Feature-owned semantic tool with no model-runtime dependency. */

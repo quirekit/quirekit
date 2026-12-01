@@ -130,4 +130,48 @@ describe("change descriptions", () => {
       { kind: "same", text: "页面：A" }, { kind: "removed", text: "4" }, { kind: "inserted", text: "3" }, { kind: "same", text: " 纵向" }
     ] }]);
   });
+
+  it("matches stories by their id when inserting one renumbers the titles of those after it", () => {
+    const numbered = Node.create({
+      name: "note", content: "paragraph+", addAttributes: () => ({ id: { default: null } }),
+      addAiCapabilities: () => [{ kind: "structure", node: "note", role: "story", label: (node, document) => {
+        let index = 0;
+        let found = 0;
+        document.descendants(child => { if (child.type.name === "note") { index += 1; if (child === node) found = index; } });
+        return `批注 ${found}`;
+      } }]
+    });
+    const editor = new Editor({ extensions: [doc, body, store, numbered, paragraph, text, bold], content: { type: "doc", content: [
+      { type: "body", content: [{ type: "paragraph", content: [{ type: "text", text: "正文" }] }] },
+      { type: "store", content: [
+        { type: "note", attrs: { id: "a" }, content: [{ type: "paragraph", content: [{ type: "text", text: "甲" }] }] },
+        { type: "note", attrs: { id: "b" }, content: [{ type: "paragraph", content: [{ type: "text", text: "乙" }] }] }
+      ] }
+    ] } });
+    const changes = compare(editor, json => {
+      json.content[1]!.content!.unshift({ type: "note", attrs: { id: "new" }, content: [{ type: "paragraph", content: [{ type: "text", text: "新" }] }] });
+    });
+    expect(changes).toMatchObject([{ kind: "inserted", section: "批注 1" }]);
+  });
+
+  it("does not report body blocks as changed when a section split renumbers the body sections", () => {
+    const sections = Node.create({
+      name: "doc", topNode: true, content: "body+ store",
+      addAiCapabilities: () => [{ kind: "document-setting", name: "page", read: () => [] }]
+    });
+    const editor = new Editor({ extensions: [sections, body, store, note, paragraph, text, bold], content: { type: "doc", content: [
+      { type: "body", content: [
+        { type: "paragraph", content: [{ type: "text", text: "甲" }] },
+        { type: "paragraph", content: [{ type: "text", text: "乙" }] }
+      ] },
+      { type: "body", content: [{ type: "paragraph", content: [{ type: "text", text: "丙" }] }] },
+      { type: "store" }
+    ] } });
+    const changes = compare(editor, json => {
+      const first = json.content[0]!.content!;
+      json.content.splice(1, 0, { type: "body", content: [first.pop()] } as never);
+    });
+    expect(changes).toEqual([]);
+  });
 });
+

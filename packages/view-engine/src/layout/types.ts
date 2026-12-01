@@ -101,6 +101,8 @@ export interface QuireLayoutPage {
   readonly columnSeparators?: readonly QuireRect[] | undefined;
   /** Page borders shown on the page. */
   readonly pageBorders?: import("@quirekit/layout/pagination").QuirePagePaintedBorders | undefined;
+  /** Line numbers painted in the margin beside the page's counted body lines. */
+  readonly lineNumbers?: readonly import("@quirekit/layout/pagination").QuirePageLineNumber[] | undefined;
   /** Filled separator rules above this page's note areas. */
   readonly noteSeparators?: readonly QuireRect[] | undefined;
   /** Document ranges of the note parts shown on this page, so off-window notes still map to a page. */

@@ -1,5 +1,5 @@
 import type { AiChatModelDescriptor, AiChatProviderStatus, AiChatResponderRequest } from "@quirekit/ai-chat";
-import type { QuireAiPiHostHeaderResolver, QuireAiPiModelRuntime } from "@quirekit/ai-orchestrator-pi";
+import type { QuireAiPiHostHeaderResolver, QuireAiPiModelRuntime, QuireAiPiStreamWorker } from "@quirekit/ai-orchestrator-pi";
 import type { QuireAiBrowserProviderCatalog } from "../provider-settings";
 
 /** Resolves the Pi model runtime for the model selected in a request. */
@@ -15,6 +15,11 @@ export interface QuireAiModelConnectionOptions {
   readonly fetch?: typeof globalThis.fetch | undefined;
   /** Lazy resolver for application authentication headers sent to the Host. */
   readonly getHeaders?: QuireAiPiHostHeaderResolver | undefined;
+  /**
+   * Where model answers stream: a Worker started on the first model call by default, so long answers do not block
+   * the page; a Worker the host shares between connections; or false to stream on the page.
+   */
+  readonly streamWorker?: QuireAiPiStreamWorker | false | undefined;
 }
 
 /** Models a workspace offers and how to reach them. */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useId } from "vue";
+import { computed, useId } from "vue";
 import { QuireDialogRoot, QuireDialogContent } from "@quirekit/ui/vue";
 import type {
   ClassicEditorTaskDialogProps,
@@ -8,6 +8,8 @@ import type {
 
 const props = withDefaults(defineProps<ClassicEditorTaskDialogProps>(), {
   size: "medium",
+  width: undefined,
+  height: undefined,
   tone: "default",
   form: false,
   busy: false,
@@ -28,6 +30,11 @@ const emit = defineEmits<{
   submit: [];
 }>();
 const dialogId = useId();
+/** Explicit width and height overrides; omitted values keep the preset dimensions. */
+const dimensions = computed(() => ({
+  ...(props.width === undefined ? {} : { width: props.width }),
+  ...(props.height === undefined ? {} : { height: props.height })
+}));
 /**
  * Focuses the task surface when automatic field focus is disabled.
  * @returns The mounted dialog surface.
@@ -64,7 +71,7 @@ function submit(): void {
     :close-on-escape="closeOnEsc && !busy" :unmount-on-exit="false"
     v-bind="initialFocusEl ? { initialFocusEl } : autoFocus ? {} : { initialFocusEl: resolveInitialFocus }"
     @update:open="updateVisibility" @escape-key-down="requestEscape">
-    <QuireDialogContent v-bind="ownerAttributes" :title="title" :size="size"
+    <QuireDialogContent v-bind="{ ...ownerAttributes, ...dimensions }" :title="title" :size="size"
       :portal-target="themeRoot.ownerDocument.body" :show-close="false" :busy="busy"
       :class="surfaceClass" :data-tone="tone" :as="form ? 'form' : 'div'" @submit.prevent="submit">
       <div :class="bodyClass"><slot /></div>

@@ -76,7 +76,7 @@ export function renderQuireAiInline(
     const text = child.isText ? child.text ?? ""
       : child.type.name === "hardBreak" ? "<br/>"
         : labelInline(child, blocks, doc);
-    const values = child.isText ? readQuireAiFormats(formats, format => format.read({ level: "character", marks: child.marks })) : new Map<string, unknown>();
+    const values = child.isText ? readQuireAiFormats(formats, format => format.read({ level: "character", marks: child.marks, doc })) : new Map<string, unknown>();
     const key = formatQuireAiProperties(values);
     const last = runs.at(-1);
     if (last !== undefined && !last.raw && last.key === key) last.text += text;

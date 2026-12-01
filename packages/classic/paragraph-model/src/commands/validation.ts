@@ -59,7 +59,8 @@ export function isSetWordParagraphPropertiesOptions(
     )
     && isOptionalNullableBooleanRecord(
       properties.pagination,
-      ["widowControl", "keepNext", "keepLines", "pageBreakBefore"]
+      ["widowControl", "keepNext", "keepLines", "pageBreakBefore"],
+      ["suppressLineNumbers"]
     )
     && isDocumentGridPatch(properties.documentGrid)
     && isEastAsianLayoutPatch(properties.eastAsianLayout);
@@ -300,11 +301,13 @@ function isTabStop(value: unknown): boolean {
  *
  * @param value - Candidate record.
  * @param keys - Required canonical field names when the record is present.
+ * @param optionalKeys - Field names that may be left out.
  * @returns Whether the record is absent or contains all valid fields.
  */
 function isOptionalNullableBooleanRecord(
   value: unknown,
-  keys: readonly string[]
+  keys: readonly string[],
+  optionalKeys: readonly string[] = []
 ): value is
   | WordParagraphPagination
   | WordParagraphDocumentGrid
@@ -314,6 +317,8 @@ function isOptionalNullableBooleanRecord(
   if (!isRecord(value)) return false;
   return keys.every((key) => (
     value[key] === null || typeof value[key] === "boolean"
+  )) && optionalKeys.every((key) => (
+    value[key] === undefined || value[key] === null || typeof value[key] === "boolean"
   ));
 }
 

@@ -20,6 +20,10 @@ npm install @quirekit/ai-chat
 从 `getSnapshot().queued` 读取待发送列表，用 `withdrawQueued(id)` 取回原文。当前轮成功后自动按顺序发送。
 停止或失败时队列暂停，调用 `resumeQueue()` 继续。新建对话或销毁控制器会释放待发送的请求。
 
+挂载时传 `layouts` 与 `onLayoutChange` 可开放宽屏与整页布局：工作区只排自己的内部（宽屏与整页时左侧常驻对话列表），
+面板放多大、文档放到哪里由宿主决定，重排后用 `update({ layout })` 告知。输入框可添加图片与文本文件，
+图片只交给 `capabilities.vision` 为真的模型，其他模型会提示换模型或移除图片。`startPage` 配置空白对话的问候语、任务按钮与模板库。
+
 ## 使用时注意
 
 - 需要完整产品接入时优先使用 Classic AI 或 Md Editor AI；仅安装此包不会自动配置可用模型。

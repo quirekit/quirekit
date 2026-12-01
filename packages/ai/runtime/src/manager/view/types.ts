@@ -77,6 +77,8 @@ export interface QuireAiListedBlock {
 export interface QuireAiChangeBlock {
   /** Story title, or undefined in the body. */
   readonly section: string | undefined;
+  /** Stable section identity: one for the whole body, a story's id, or a story title without one. */
+  readonly sectionKey: string;
   /** View line with its section, equal exactly when nothing people can see changed. */
   readonly key: string;
   /** Plain text, one item per character; inline objects appear as their `[label]`. */

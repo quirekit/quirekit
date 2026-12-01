@@ -61,8 +61,7 @@ function cancel(): void { props.editor.cancel(); emit('cancel'); }
     <span class="qk-math-panel__hint">{{ text.messages.hint }}</span>
     <!-- Unsupported host source can only be repaired in source form, so start with it visible. -->
     <QuireCollapsible :title="text.messages.sourceOptional" variant="plain" size="sm" :default-open="!!state.diagnostic">
-      <label :for="id">{{ text.messages.source }}</label>
-      <QuireTextarea :id="id" :model-value="state.draft" :placeholder="text.messages.source" :disabled="state.busy || state.conflict || state.disabled || state.disposed || state.composing" :invalid="!!state.diagnostic" :maxlength="16384" :rows="3" width="100%" :aria-describedby="id + '-feedback'" @update:model-value="editor.setLatex($event)" />
+      <QuireTextarea :id="id" :aria-label="text.messages.source" :model-value="state.draft" :placeholder="text.messages.source" :disabled="state.busy || state.conflict || state.disabled || state.disposed || state.composing" :invalid="!!state.diagnostic" :maxlength="16384" :rows="3" width="100%" :aria-describedby="id + '-feedback'" @update:model-value="editor.setLatex($event)" />
     </QuireCollapsible>
     <p :id="id + '-feedback'" role="status">{{ status }}</p>
     <div class="qk-math-panel__actions">
@@ -79,5 +78,7 @@ function cancel(): void { props.editor.cancel(); emit('cancel'); }
 .qk-math-panel p { margin:0;font-size:var(--qk-type-helper-font-size);color:var(--qk-color-text-secondary);overflow-wrap:anywhere; }
 /* The status line takes no space, and adds no grid gap, until it has a message. */
 .qk-math-panel p:empty { display:none; }
+/* The source toggle lines up with the formula input and the hint above it. */
+.qk-math-panel > .qk-collapsible > .qk-collapsible__trigger--plain { padding-inline:0 !important; }
 
 </style>

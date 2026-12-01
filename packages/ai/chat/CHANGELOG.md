@@ -1,5 +1,45 @@
 # @quirekit/ai-chat
 
+## 0.2.0
+
+### Patch Changes
+
+- The model menu now uses the shared command list: group names are small and muted, rows are compact, the search keeps focus while the arrow keys and Enter move through the models, and favorites are toggled from the first level. In a narrow panel the composer keeps its controls on one line: the permission button shows only its icon and the model button shows only the model name.
+
+  模型菜单改用公共命令列表：分组名更小更淡，行距更紧凑，搜索框保持焦点，用方向键和回车选择模型，常用模型在第一级切换。面板较窄时输入框的控件保持一行：授权按钮只显示图标，模型按钮只显示模型名。
+
+- Rework the model menu. Models are grouped by provider and show their context length and whether they reason; favorites stay on top and Cmd/Ctrl + / switches between them. The thinking level of a reasoning model is chosen in the menu and remembered for that model, and each stored conversation comes back with the model it used.
+
+  模型菜单重做：按服务商分组，标出上下文长度与是否推理；常用模型放在最上面，Cmd/Ctrl + / 在常用模型之间切换。推理模型的思考强度在菜单里选，并按模型记住；保存的对话打开时恢复它用过的模型。
+
+- Hosts can let the document assistant hand independent parts of a large job to helpers that work on the document at the same time, with `maxHelpers` from 2 to 4; each helper is its own conversation with the same model and document request, and the chat shows the call as working on parts in parallel. The presentation assistant keeps them off for now, because the model service it was measured with serves one request of an account at a time. Slides added after the same slide in one edit now keep the order they were written in.
+
+  宿主可以用 `maxHelpers`（2–4）让文档助手把大任务里彼此独立的部分交给几位助手同时完成；每位助手是一条独立对话，使用同一个模型和同一个文档请求，聊天面板显示为“分组同时处理”。演示文稿助手暂不开启，因为实测所用的模型服务对同一账号一次只处理一个请求。同一次编辑里在同一页后连续加页，现在按书写顺序排列。
+
+- AI settings are rebuilt around providers. A settings dialog lists each provider on one line with its mark and status; a provider is added by picking it from a list with logos, signing in where the provider allows it or pasting a key, and its address, protocol and models sit under collapsed custom settings. A QuireKit AI Host is added the same way. Each provider saves on its own and the application reconnects once when the dialog closes. Provider plugins can carry a `logo`, and `QuireSelect` gains a `leading` slot for an icon before the value. The model menu becomes two levels: it shows the model and thinking level, and opens a searchable model list or the levels in place.
+
+  AI 设置改为按服务商组织：设置弹窗里每个服务商一行，显示标志和状态；添加时从带标志的列表选择服务商，可登录的直接登录，否则填写密钥，接口地址、类型和模型收在“自定义设置”里；QuireKit AI Host 也用同样方式添加。每个服务商单独保存，关闭弹窗时才重新连接一次。服务商插件可以带 `logo`，`QuireSelect` 新增 `leading` 插槽，用来在值前显示图标。模型菜单改为两级：第一级显示模型和思考强度，点开后在原位置显示可搜索的模型列表或思考档位。
+
+- Compacting a conversation leaves a “compacted” note after the latest answer and clears the context share measured before it; when there is nothing to compact yet, the status line says so. Retrying a failed request with another model opens the model list directly, and the panel header keeps its buttons visible when the conversation title is long.
+
+  压缩对话后在最新回答下留下“已压缩”记录，并清掉压缩前的上下文占比；暂时没有可压缩的内容时状态栏给出说明。失败后“换个模型重试”直接打开模型列表；对话标题较长时面板标题栏的按钮不再被挤出。
+
+- The AI workspace can be shown wide, with the conversation list beside the transcript, or as a full page with the document previewed beside it; hosts declare the layouts they arrange through `layouts` and `onLayoutChange`. The composer takes images and text files by picking, pasting or dropping: text files are read into the request, images go to models that read them, and a model that cannot gets a clear notice instead. An empty conversation opens a start page with the product's tasks and a template library, configured through `startPage`.
+
+  AI 工作区新增宽屏（对话列表常驻在旁）与整页（文档在旁预览）两种布局，宿主经 `layouts` 与 `onLayoutChange` 声明自己能排的布局。输入框可选择、粘贴或拖入图片与文本文件：文本文件读进请求，图片交给能看图的模型，不能看图时给出明确提示。空白对话显示入口页，按产品给出常用任务与模板库，经 `startPage` 配置。
+
+- Let people steer a running AI request, branch a conversation from an answer, compact a long conversation and pick skills with `/`. A message sent while the assistant is working is read by the model before its next step; a branched conversation keeps the model's memory up to that answer; failures name rate limits and an exceeded context and offer another model or compacting.
+
+  AI 对话支持插话、从回答分出新对话、压缩对话记录，以及输入 `/` 选用技能。生成中发出的话，模型在下一步前会读到；分支出的对话保留到该回答为止的模型记忆；请求失败时区分限流与上下文超长，并提供换模型或压缩。
+
+- Keep the AI conversations of each document. A new conversation no longer discards the previous one: the panel title switches between the document's conversations, which can be searched, renamed, pinned and deleted, and each conversation continues its own model memory after a reload. A status line shows the thinking level and how much of the model's context the conversation uses. Markdown and slide editors mount the assistant through one shared `mountQuireAiDocumentPanel()`; MD Editor keeps conversations when the host passes `documentKey`.
+
+  AI 对话按文档保存。新建对话不再丢弃之前的对话：面板标题可切换本文档的对话，并支持搜索、改名、置顶和删除；刷新后每个对话都接着自己的模型记忆继续。状态栏显示思考强度和对话占用的上下文比例。Markdown 与演示文稿编辑器改用同一个 `mountQuireAiDocumentPanel()` 装配助手；MD Editor 在宿主传入 `documentKey` 时保存对话。
+
+- Report whether an approved text edit was committed. If the source changed during review, expire the preview and show that the proposed edit was not applied.
+
+  文字修改实际写入后才显示已批准。文档在审阅期间更新时，预览显示已失效，助手说明这次修改未写入。
+
 ## 0.1.0
 
 ### Patch Changes

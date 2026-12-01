@@ -3,8 +3,7 @@ import { expect, test } from "@playwright/test";
 
 /** @param page - Isolated test workspace. @returns Open content form. */
 async function content(page: import("@playwright/test").Page): Promise<void> {
-  await page.getByRole("button", { name: "编辑", exact: true }).click();
-  await page.getByRole("menuitem", { name: "图片、链接与备注…", exact: true }).click();
+  await page.getByRole("button", { name: "备注…", exact: true }).click();
 }
 
 test("switching topics and closing a panel preserve drafts through direct save and reopen", async ({ page }) => {
@@ -26,7 +25,7 @@ test("switching topics and closing a panel preserve drafts through direct save a
 
 test("annotation captions survive closing without Apply and a single undo restores the accepted caption", async ({ page }) => {
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
-  await page.getByRole("button", { name: "编辑", exact: true }).click();
+  await page.getByRole("button", { name: "视图", exact: true }).click();
   await page.getByRole("menuitem", { name: "关联线、概要与外框…", exact: true }).click();
   await page.getByRole("button", { name: "添加外框", exact: true }).click();
   await page.getByRole("textbox", { name: "标注标题", exact: true }).fill("无需应用也能保留");
@@ -46,8 +45,7 @@ test("host Save commits a still-focused property field into the same source and 
   }, { dialogUrl: `/@fs${fileURLToPath(new URL("../src/runtime/dialog.ts", import.meta.url))}`,
     modelUrl: `/@fs${fileURLToPath(new URL("../../mind-map/src/index.ts", import.meta.url))}` });
   const dialog = page.getByRole("dialog", { name: "编辑思维导图", exact: true });
-  await dialog.getByRole("button", { name: "编辑", exact: true }).click();
-  await page.getByRole("menuitem", { name: "图片、链接与备注…", exact: true }).click();
+  await dialog.getByRole("button", { name: "备注…", exact: true }).click();
   await dialog.getByRole("textbox", { name: "主题备注", exact: true }).fill("外层直接保存");
   await dialog.getByRole("button", { name: "保存脑图", exact: true }).click();
   await expect(dialog).toBeHidden();

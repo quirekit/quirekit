@@ -13,32 +13,32 @@ function flatten(entries: readonly (QuireKitToolbarEntry | QuireKitMenuEntry)[])
 /** @param value - Stable intent. @param current - Small state projection. @returns Reachable command. */
 function command(value: string, current = state) { return flatten(mindEditorToolbar(current, true)).find(item => item.value === value); }
 
-it("keeps all admitted tasks reachable with registered semantic glyphs", () => {
-  const items = flatten(mindEditorToolbar(state, true));
+it("keeps all admitted tasks reachable from the toolbar or the context menu with registered glyphs", () => {
+  const selected = { ...state, selectedIsRoot: false };
+  const items = [...flatten(mindEditorToolbar(selected, true)), ...flatten(mindEditorContextItems(selected, true))];
   expect(items.filter(item => item.icon && !quireIconRegistry.has(item.icon))).toEqual([]);
   for (const value of ["add-child", "add-sibling", "add-free", "add-parent", "edit-text", "remove", "indent", "outdent",
     "move-up", "move-down", "expand-selected", "collapse-selected", "expand-all", "collapse-all", "find", "format",
     "detail:image", "detail:link", "detail:note", "detail:marker", "annotation:relation", "annotation:summary", "annotation:boundary",
-    "annotations", "files", "export-png", "export-svg", "export-json", "export-xmind", "export-markdown", "export-outline", "export-pdf", "print"])
+    "annotations", "templates", "import", "pointer:marquee", "export-png", "export-svg", "export-json", "export-xmind", "export-markdown", "export-outline", "export-pdf", "print"])
     expect(items.some(item => item.value === value), value).toBe(true);
 });
 it("keeps invalid root operations disabled while permitting a child", () => {
   expect(command("add-sibling")?.disabled).toBe(true);
-  expect(command("remove")?.disabled).toBe(true);
+  expect(flatten(mindEditorContextItems(state, true)).find(item => item.value === "remove")?.disabled).toBe(true);
   expect(command("add-child")?.disabled).toBe(false);
 });
 it("shares hierarchy labels, shortcuts and availability with the context menu", () => {
   const selected = { ...state, selectedIsRoot: false, structure: { ...state.structure, "add-parent": true } };
   const context = flatten(mindEditorContextItems(selected, true));
-  for (const value of ["add-parent", "indent", "outdent", "move-up", "collapse-selected"])
-    expect(context.find(item => item.value === value)).toEqual(command(value, selected));
+  expect(context.find(item => item.value === "add-parent")).toEqual(command("add-parent", selected));
   expect(command("add-parent", selected)?.disabled).toBe(false);
   expect(command("add-parent", { ...selected, composing: true })?.disabled).toBe(true);
 });
 it("distinguishes layout from folding without changing the toolbar label", () => {
   const item = command("layout", { ...state, layout: "logical-left" }) as QuireKitToolbarEntry;
   expect(item.label).toBe("布局");
-  expect(item.text).toBeUndefined();
+  expect(item.text).toBe("结构");
   expect(item.items?.[0]?.selectedValue).toBe("layout:logical-left");
   expect(command("layout:logical-left")?.label).toBe("逻辑图（向左）");
   expect(command("collapse-all")?.label).toBe("全部折叠");
@@ -46,14 +46,18 @@ it("distinguishes layout from folding without changing the toolbar label", () =>
 });
 it("uses selection-specific insert guards without disabling the whole menu", () => {
   const none = { ...state, selectedId: null, selectedCount: 0, selectedIsRoot: false };
-  expect(command("insert", none)?.disabled).toBe(false);
+  expect((command("add-child", none) as QuireKitToolbarEntry).actionDisabled).toBe(true);
+  expect(command("add-child", none)?.disabled).toBe(false);
   expect(command("add-free", none)?.disabled).toBe(false);
   expect(command("detail:image", none)?.disabled).toBe(true);
   const multi = { ...none, selectedCount: 2 };
   expect(command("annotation:relation", multi)?.disabled).toBe(false);
   expect(command("detail:marker", multi)?.disabled).toBe(false);
   expect(command("detail:note", multi)?.disabled).toBe(true);
-  expect(command("annotation:relation")?.disabled).toBe(true);
+  expect(command("annotation:relation", none)?.disabled).toBe(true);
+  // One selected topic starts choosing the target on the canvas.
+  expect(command("annotation:relation")?.disabled).toBe(false);
+  expect(command("annotation:relation", { ...none, selectedCount: 3 })?.disabled).toBe(true);
 });
 it("blocks composition and readonly mutations while allowing navigation and export", () => {
   expect(command("file-menu", { ...state, composing: true })?.disabled).toBe(true);
@@ -65,6 +69,18 @@ it("blocks composition and readonly mutations while allowing navigation and expo
 });
 it("keeps task order stable through empty and multiple selections", () => {
   const order = mindEditorToolbar(state, true).filter(item => item.kind !== "separator").map(item => item.value);
-  expect(order).toEqual(["file-menu", "history", "add-child", "add-sibling", "insert", "edit", "format", "layout", "view"]);
+  expect(order).toEqual(["file-menu", "history", "add-sibling", "add-child", "annotation:relation", "annotation:summary",
+    "annotation:boundary", "detail:image", "detail:link", "detail:note", "detail:marker", "format", "layout", "pointer:marquee", "find", "view"]);
   expect(mindEditorToolbar({ ...state, selectedCount: 0 }, true).filter(item => item.kind !== "separator").map(item => item.value)).toEqual(order);
+});
+it("labels mind map actions, keeps shared file and history controls icon-only, and drops text when narrow", () => {
+  const visible = (entries: readonly QuireKitToolbarEntry[]) => entries.flatMap(item => item.kind === "group" ? item.children ?? [] : [item])
+    .filter(item => item.kind !== "separator");
+  expect(visible(mindEditorToolbar(state, true)).filter(item => !item.text).map(item => item.value)).toEqual(["file-menu", "undo", "redo"]);
+  expect(visible(mindEditorToolbar(state, true, undefined, { labels: false })).filter(item => item.text).map(item => item.value)).toEqual([]);
+});
+it("presses the marquee switch only in select mode", () => {
+  expect((command("pointer:marquee") as QuireKitToolbarEntry).pressed).toBe(false);
+  const select = flatten(mindEditorToolbar(state, true, undefined, { pointerMode: "select" }));
+  expect((select.find(item => item.value === "pointer:marquee") as QuireKitToolbarEntry).pressed).toBe(true);
 });

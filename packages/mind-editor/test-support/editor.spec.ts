@@ -1,5 +1,6 @@
 import { toggleMindPreviewTheme } from "./preferences/testing";
 import { expect, test } from "@playwright/test";
+import { chooseExport } from "./toolbar-actions";
 
 test("shared toolbar edits, undoes and saves canonical source for reopening", async ({ page }) => {
   const failures: string[] = []; page.on("pageerror", error => failures.push(error.message));
@@ -26,7 +27,7 @@ test("shared toolbar edits, undoes and saves canonical source for reopening", as
   expect(failures).toEqual([]);
 });
 
-test("viewport resizes, pans gently, zooms and returns to content without host scroll", async ({ page }, info) => {
+test("viewport resizes, pans with the scroll distance, zooms and returns to content without host scroll", async ({ page }, info) => {
   await page.goto("/");
   const surface = page.locator("[data-quirekit-mind-map]");
   const root = page.locator(".smm-node").filter({ hasText: /^时间管理$/ });
@@ -34,7 +35,8 @@ test("viewport resizes, pans gently, zooms and returns to content without host s
   const before = (await root.boundingBox())!;
   await surface.hover(); await page.mouse.wheel(0, 20);
   await expect.poll(async () => (await root.boundingBox())!.y).not.toBe(before.y);
-  expect(Math.abs((await root.boundingBox())!.y - before.y)).toBeLessThanOrEqual(12);
+  // Two-finger scrolling moves the canvas one to one, like design tools.
+  expect(Math.abs(Math.abs((await root.boundingBox())!.y - before.y) - 20)).toBeLessThanOrEqual(1);
   await expect(page.getByRole("status")).toHaveText("就绪");
   const area = (await surface.boundingBox())!;
   const start = (await root.boundingBox())!;
@@ -107,9 +109,8 @@ test("uses theme blue and exports source and SVG across light/dark themes", asyn
   await expect.poll(() => page.locator(".qk-mind-editor").evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe("rgb(255, 255, 255)");
   await expect(page.locator(".smm-node")).toHaveCount(14);
   await page.screenshot({ path: info.outputPath("dark.png") });
-  await page.getByRole("button", { name: "导出", exact: true }).click();
   const download = page.waitForEvent("download");
-  await page.getByRole("menuitem", { name: "脑图文件（JSON）" }).click();
+  await chooseExport(page, "脑图文件（JSON）");
   const sourceDownload = await download;
   expect(sourceDownload.suggestedFilename()).toBe("时间管理.json");
   const sourcePath = await sourceDownload.path();
@@ -117,9 +118,8 @@ test("uses theme blue and exports source and SVG across light/dark themes", asyn
   const source = JSON.parse(await readFile(sourcePath!, "utf8"));
   expect(source.root.text).toBe("时间管理");
   expect(source.version).toBe(1);
-  await page.getByRole("button", { name: "导出", exact: true }).click();
   const svgDownload = page.waitForEvent("download");
-  await page.getByRole("menuitem", { name: "矢量图（SVG）" }).click();
+  await chooseExport(page, "矢量图（SVG）");
   const svgPath = await (await svgDownload).path();
   expect(await readFile(svgPath!, "utf8")).toContain("时间管理");
   expect(failures).toEqual([]);

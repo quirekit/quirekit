@@ -142,7 +142,7 @@ defineExpose<Exposed>({ scrollTo, scrollToEdge, getViewportElement });
       style="overflow: auto"
       @scroll.passive="handleScroll"
     >
-      <div ref="content" data-scope="scroll-area" data-part="content" role="presentation" :class="['qk-scroll-area__content', contentClass]" style="min-width: fit-content">
+      <div ref="content" data-scope="scroll-area" data-part="content" role="presentation" :class="['qk-scroll-area__content', contentClass]" :style="axis === 'vertical' ? undefined : { minWidth: 'fit-content' }">
         <slot />
       </div>
     </div>

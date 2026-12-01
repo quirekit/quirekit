@@ -17,11 +17,17 @@ export {
   rebaseQuirePaginationCheckpoint
 } from "./checkpoint";
 export {
+  areQuireMeasuredItemsMovable,
   createQuireListedMeasuredContainer,
   paginateQuireMeasuredContainer,
+  placeQuireMeasuredItem,
   readQuireMeasuredItemList,
   registerQuireMeasuredContainerNotes
 } from "./container";
+export { attachQuirePageLineNumbers, collectQuireFlowBlocks, planQuireLineNumbers, readQuireBlockShift, resolveQuirePageVerticalShifts,
+  shiftQuireTranslationForBlock } from "./body-placement";
+export type { QuireBodyPlacementBox, QuireLineNumberCarry, QuireLineNumberingRule, QuireLineNumberPlan, QuireLineNumberPlanInput, QuireLineNumberRegion,
+  QuirePageVerticalShift, QuireProjectionBlockShift } from "./body-placement";
 export { resolveQuirePageBorders, resolveQuirePageGeometryForIndex, translateQuirePageGeometry, createQuirePaginationGeometryKey, createQuirePaginatedDocumentRect } from "./geometry";
 export { groupQuireTextFragmentsIntoLines } from "./lines";
 export {
@@ -73,6 +79,7 @@ export type {
 export type {
   QuirePageBodyRectVariants,
   QuirePageBorders,
+  QuirePageVerticalAlignment,
   QuirePagePaintedBorders,
   QuirePageColumn,
   QuirePageColumnTemplate,
@@ -99,4 +106,4 @@ export type { QuireTextLineGroup } from "./lines";
 export type { QuireDocumentRangePageOwner } from "./ranges";
 export type { QuireTextOwnershipBand } from "./text-ownership";
 export type { QuireEndNotePlacementOptions } from "./end-notes";
-export type { QuireEndNoteArea, QuirePageColumnFragment, QuirePageEndInfo, QuirePageFragment } from "./types";
+export type { QuireEndNoteArea, QuirePageColumnFragment, QuirePageEndInfo, QuirePageFragment, QuirePageLineNumber } from "./types";

@@ -4,6 +4,8 @@ import type { QuireRect } from "@quirekit/renderer";
 import type { QuireLayoutTraceSink } from "@quirekit/layout/inline";
 import {
   type QuirePageFragment,
+  type QuirePageVerticalShift,
+  type QuireProjectionBlockShift,
   type QuireSourceFlowClip
 } from "@quirekit/layout/pagination";
 import type { QuireLayoutDocument } from "../../types";
@@ -18,6 +20,8 @@ export interface QuireLayoutDocumentPageProjectionOptions {
   readonly projectionClipRects?: readonly QuireRect[] | undefined;
   /** Optional sink receiving page projection subphase timings. */
   readonly trace?: QuireLayoutTraceSink | undefined;
+  /** Vertical alignment shift per physical page index. */
+  readonly pageVerticalShifts?: ReadonlyMap<number, QuirePageVerticalShift> | undefined;
 }
 
 /** Renderer-neutral translation between two layout coordinate spaces. */
@@ -40,6 +44,8 @@ export interface QuirePageBodyProjection extends QuireLayoutTranslation {
   readonly columnIndex?: number | undefined;
   /** Physical page body of a column projection; absent when `page.bodyRect` is the body. */
   readonly marginRect?: QuireRect | undefined;
+  /** Extra downward shift of justified blocks, ordered by start position. */
+  readonly blockShifts?: readonly QuireProjectionBlockShift[] | undefined;
 }
 
 /** Inputs used to project one retained sub-layout bundle onto one page. */

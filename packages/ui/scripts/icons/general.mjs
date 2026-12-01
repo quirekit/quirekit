@@ -142,7 +142,7 @@ export const generalIconGroups = [
     ["spline", "spline"], ["waypoints", "waypoints"],
     ["terminal", "terminal"], ["database", "database"],
     ["chartColumn", "chart-column"], ["chartLine", "chart-line"],
-    ["chartPie", "chart-pie"], ["chartBar", "chart-bar"],
+    ["chartPie", "chart-pie"], ["chartBar", "chart-bar"], ["chartScatter", "chart-scatter"], ["chartRadar", "custom"], ["qrCode", "qr-code"],
     ["chartArea", "chart-area"], ["chartDoughnut", "custom"],
     ["keyboard", "keyboard"], ["command", "command"],
     ["extension", "puzzle"], ["wrench", "wrench"],

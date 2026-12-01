@@ -1,6 +1,8 @@
 # @quirekit/md-editor
 
-English | [简体中文](./README.zh-CN.md)
+English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages/md-editor/editor/README.zh-CN.md)
+
+[MD Editor Live Demo](https://msfe.quirekit.com/en/md-editor/) · [MSFE Documentation](https://msfe.quirekit.com/en/) · [QuireKit](https://quirekit.com) · [GitHub](https://github.com/quirekit/quirekit)
 
 A Markdown editor with a toolbar. Switch between live editing and source editing while keeping Markdown text as the saved document. Useful for articles, notes and AI-generated content.
 

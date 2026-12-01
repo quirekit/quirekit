@@ -18,6 +18,8 @@ export function createQuireAiPiCoordinator(options: QuireAiPiCoordinatorOptions)
   if (maxIdleTurns !== undefined && (!Number.isInteger(maxIdleTurns) || maxIdleTurns < 1 || maxIdleTurns > maxModelTurns)) {
     throw new TypeError("The idle-turn budget must be an integer from 1 to the model-turn budget.");
   }
+  const maxHelpers = options.maxHelpers;
+  if (maxHelpers !== undefined && (!Number.isInteger(maxHelpers) || maxHelpers < 2 || maxHelpers > 4)) throw new TypeError("The helper count must be an integer from 2 to 4.");
   const sessions = createPiSessionController(options);
   let active: ActivePiRun | undefined;
   let closed = false;
@@ -36,12 +38,27 @@ export function createQuireAiPiCoordinator(options: QuireAiPiCoordinatorOptions)
       const signal = AbortSignal.any([request.signal, cancellation.signal]);
       // Reserve before asynchronous initialization so two submissions cannot both
       // capture targets or enter the native admission transaction.
-      const settled = Promise.resolve().then(() => executePiRun(sessions, request, signal, timeoutMs, { maxModelTurns, maxIdleTurns }));
+      const settled = Promise.resolve().then(() => executePiRun(sessions, request, signal, timeoutMs, { maxModelTurns, maxIdleTurns }, maxHelpers));
       const slot: ActivePiRun = { abort: () => cancellation.abort(), settled };
       active = slot;
       return settled.finally(() => { if (active === slot) active = undefined; });
     },
     abort() { active?.abort(); },
+    async steer(text) {
+      if (closed || active === undefined || text.trim() === "") return false;
+      const state = await sessions.get();
+      // Pi hands steering to the model before its next step; a run that already ended leaves nothing to steer.
+      if (active === undefined) return false;
+      const queued = await state.lane.steer(text, undefined, BACKGROUND_CONTEXT);
+      return queued.ok;
+    },
+    async compact() {
+      if (closed) throw new QuireAiPiError("closed", "The document conversation is closed.");
+      if (active !== undefined || resetting !== undefined) throw new QuireAiPiError("busy", "The document conversation already has active work.");
+      const state = await sessions.configure();
+      const result = await state.lane.compact(undefined, BACKGROUND_CONTEXT);
+      return result.ok;
+    },
     waitForIdle,
     reset() {
       if (closed) return Promise.reject(new QuireAiPiError("closed", "The document conversation is closed."));

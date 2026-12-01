@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/md-editor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "QuireKit Markdown document editor with shared Prose presentation.",
   "type": "module",
   "license": "MIT",
@@ -17,8 +17,19 @@
     "url": "git+https://github.com/quirekit/quirekit.git",
     "directory": "packages/md-editor/editor"
   },
-  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/md-editor/editor#readme",
+  "homepage": "https://msfe.quirekit.com/en/md-editor/",
   "bugs": "https://github.com/quirekit/quirekit/issues",
+  "keywords": [
+    "quirekit",
+    "markdown-editor",
+    "vue-markdown-editor",
+    "live-preview",
+    "codemirror",
+    "source-first",
+    "wysiwyg",
+    "document-editor",
+    "typescript"
+  ],
   "sideEffects": [
     "**/*.css"
   ],

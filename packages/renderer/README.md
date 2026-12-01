@@ -1,6 +1,8 @@
 # Quire Render · @quirekit/renderer
 
-English | [简体中文](./README.zh-CN.md)
+English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages/renderer/README.zh-CN.md)
+
+[Documentation](https://docs.quirekit.com/en/) · [QuireKit](https://quirekit.com) · [GitHub](https://github.com/quirekit/quirekit)
 
 **Quire Render** is QuireKit's unified rendering engine, with its core in
 `@quirekit/renderer`. It implements geometry algorithms, component compilation,

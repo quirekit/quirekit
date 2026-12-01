@@ -39,8 +39,8 @@ test("find reveals folded topics once, keeps search focus and restores folding o
 test("outline reflects new free topics, searches literal text and fits a narrow dark workspace", async ({ page }, info) => {
   await page.goto("/");
   await expect(page.locator(".smm-node")).toHaveCount(14);
-  await page.getByRole("button", { name: "视图", exact: true }).click(); await page.getByRole("menuitemcheckbox", { name: /^查找与大纲/ }).click();
-  await page.getByRole("button", { name: "插入", exact: true }).click(); await page.getByRole("menuitem", { name: "自由主题", exact: true }).click();
+  await page.getByRole("button", { name: "查找与大纲", exact: true }).click();
+  await page.getByRole("button", { name: "更多主题", exact: true }).click(); await page.getByRole("menuitem", { name: "自由主题", exact: true }).click();
   const input = page.getByRole("textbox", { name: "查找主题" });
   await expect(page.getByRole("tree")).toContainText("自由主题");
   await input.fill("主题");
@@ -75,7 +75,7 @@ test("search bounds rendered results and navigates the final match backwards", a
   });
   await page.goto("/");
   await expect(page.locator(".smm-node")).toHaveCount(206);
-  await page.getByRole("button", { name: "视图", exact: true }).click(); await page.getByRole("menuitemcheckbox", { name: /^查找与大纲/ }).click();
+  await page.getByRole("button", { name: "查找与大纲", exact: true }).click();
   const input = page.getByRole("textbox", { name: "查找主题" });
   await input.fill("查找项");
   await expect(page.locator(".qk-mind-editor__results li")).toHaveCount(100);

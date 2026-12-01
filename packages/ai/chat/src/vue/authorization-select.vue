@@ -90,9 +90,11 @@ function confirmFullAccess(): void {
           size="xs"
           variant="ghost"
           :color="modelValue === 'full-access' ? 'warning' : 'neutral'"
+          :aria-label="`${locale === 'zh-CN' ? '授权模式' : 'Authorization mode'}: ${labels[modelValue]}`"
+          :title="labels[modelValue]"
         >
           <template #leading><QuireIcon :name="modelValue === 'full-access' ? 'lockOpen' : 'lock'" :size="12" /></template>
-          {{ labels[modelValue] }}
+          <span class="qk-ai-chat__auth-label">{{ labels[modelValue] }}</span>
           <template #trailing><QuireIcon name="chevronDown" :size="12" /></template>
         </QuireButton>
       </template>
@@ -115,7 +117,8 @@ function confirmFullAccess(): void {
         :description="locale === 'zh-CN'
           ? 'AI 将无需逐次批准即可修改正文；你仍可使用普通撤销。'
           : 'AI may edit the document without per-change approval. Ordinary Undo remains available.'"
-        size="small"
+        size="mini"
+        height="auto"
         :show-close="false"
       >
         <template #footer>

@@ -6,11 +6,14 @@ import type { QuirePaginationTextSource } from "../occurrence-text/types";
 import type { QuirePageGeometry } from "@quirekit/layout/pagination";
 import type { QuireLayoutDocument } from "../../../layout/engine/types";
 import type { QuireInfiniteLayoutCompilation } from "../document";
+import type { QuireLineNumberCarry } from "@quirekit/layout/pagination";
 
 /** Full source layout plus a window projector, before selection adaptation. */
 export type SectionLayoutProduct = Omit<QuireLayoutProduct, "selectionStructureIndex"> & {
   /** Complete section-local page facts before any viewport projection. */
   readonly paginationTextSources?: readonly QuirePaginationTextSource[];
+  /** Line count the section leaves for the next one. */
+  readonly lineNumberEnd?: (() => QuireLineNumberCarry) | undefined;
 };
 
 /** Section layout compiled from source, before a page context binds its window projection. */
@@ -47,6 +50,8 @@ export interface SectionLayoutContext {
   readonly pageBodyRanges?: (pageIndex: number) => readonly QuireDocumentRange[];
   /** Returns the final whole-document total after every section has paginated. */
   readonly pageCount: () => number;
+  /** Returns the line count the previous section left, read when line numbers are placed. */
+  readonly lineNumberCarry?: (() => QuireLineNumberCarry | undefined) | undefined;
 }
 
 /** Compiles one section without rebasing canonical PM positions. */

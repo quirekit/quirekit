@@ -7,7 +7,8 @@ const switches: readonly { readonly name: string; readonly field: keyof WordPara
   { name: "keepWithNext", field: "keepNext", description: "Keeps the paragraph on the same page as the next one (true), as for headings and captions.", label: "与下段同页" },
   { name: "keepLinesTogether", field: "keepLines", description: "Keeps all lines of the paragraph on one page (true).", label: "段中不分页" },
   { name: "pageBreakBefore", field: "pageBreakBefore", description: "Starts the paragraph on a new page (true), as a paragraph property rather than a break character.", label: "段前分页" },
-  { name: "widowControl", field: "widowControl", description: "Avoids a single first or last line of the paragraph alone on a page; on by default, false turns it off.", label: "孤行控制" }
+  { name: "widowControl", field: "widowControl", description: "Avoids a single first or last line of the paragraph alone on a page; on by default, false turns it off.", label: "孤行控制" },
+  { name: "suppressLineNumbers", field: "suppressLineNumbers", description: "Leaves the paragraph's lines out of the section's line numbers (true): they show no number and are not counted.", label: "取消行号" }
 ];
 
 /**

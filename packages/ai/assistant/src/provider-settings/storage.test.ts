@@ -4,38 +4,25 @@ import {
   loadQuireAiProviderSettings,
   saveQuireAiProviderSettings
 } from "./storage";
+import { createQuireAiProfileFromPreset, quireAiProviderPresets } from "./presets";
 import type { QuireAiProviderSettingsDraft } from "./types";
 import { validateQuireAiProviderSettings } from "./validate";
 
 describe("local AI provider settings", () => {
-  it("opens an unconfigured product with DeepSeek, Qwen, and MiMo profiles", () => {
-    const loaded = loadQuireAiProviderSettings({
-      local: new MemoryStorage()
-    }, "");
-
+  it("opens an unconfigured product without providers, on the application Host when there is one", () => {
+    const loaded = loadQuireAiProviderSettings({ local: new MemoryStorage() }, "");
     expect(loaded.configured).toBe(false);
-    expect(loaded.draft.defaultProfileId).toBe("profile-deepseek");
-    expect(loaded.draft.profiles.map(profile => ({
-      provider: profile.providerLabel,
-      protocol: profile.protocol,
-      context: profile.contextWindowTokens
-    }))).toEqual([
-      {
-        provider: "DeepSeek",
-        protocol: "openai-completions",
-        context: 1_000_000
-      },
-      {
-        provider: "Qwen",
-        protocol: "openai-completions",
-        context: 1_000_000
-      },
-      {
-        provider: "MiMo",
-        protocol: "openai-responses",
-        context: 1_000_000
-      }
-    ]);
+    expect(loaded.draft).toMatchObject({ mode: "local", profiles: [], defaultProfileId: "" });
+    expect(loadQuireAiProviderSettings({ local: new MemoryStorage() }, "https://ai.example.test").draft.mode).toBe("host");
+  });
+
+  it("keeps settings whose providers were all removed", () => {
+    const local = new MemoryStorage();
+    saveQuireAiProviderSettings({ local }, { mode: "local", profiles: [], defaultProfileId: "", hostUrl: "" });
+    const loaded = loadQuireAiProviderSettings({ local }, "");
+    expect(loaded.configured).toBe(true);
+    expect(loaded.draft.profiles).toEqual([]);
+    expect(() => validateQuireAiProviderSettings({ mode: "browser", profiles: [], defaultProfileId: "", hostUrl: "" })).toThrow();
   });
 
   it("keeps profile credentials separate from public configuration", () => {
@@ -102,15 +89,8 @@ describe("local AI provider settings", () => {
  * @returns Mutable settings draft.
  */
 function createDraft(): MutableDraft {
-  const source = loadQuireAiProviderSettings({
-    local: new MemoryStorage()
-  }, "").draft;
-  return {
-    mode: source.mode,
-    profiles: source.profiles.map(profile => ({ ...profile })),
-    defaultProfileId: source.defaultProfileId,
-    hostUrl: source.hostUrl
-  };
+  const profiles = ["deepseek", "qwen", "mimo"].map(id => ({ ...createQuireAiProfileFromPreset(quireAiProviderPresets.find(preset => preset.id === id)!) }));
+  return { mode: "browser", profiles, defaultProfileId: profiles[0]!.id, hostUrl: "" };
 }
 
 /** Mutable test-only counterpart of the settings draft. */

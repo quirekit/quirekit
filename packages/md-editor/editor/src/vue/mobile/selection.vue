@@ -5,7 +5,8 @@ import { EditorView } from "@quirekit/cm-view";
 import { sourceInputHasFocus, readSourcePresentation, type MsfeEditor } from "@quirekit/msfe-core";
 import type { QuireKitToolbarEntry, QuireKitToolbarExecuteEvent } from "@quirekit/ui";
 import { QuirePopoverRoot, QuirePopoverAnchor, QuirePopoverContent, QuireToolbar } from "@quirekit/ui/vue";
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale, MdSelectionAction } from "../types";
+import { readMdSelection, selectionActionOf, withSelectionActions } from "../toolbar/presentation";
 import { useMdOverlayTarget } from "../overlays/context";
 import { mdEditorMessages } from "../messages";
 import { useMobileClipboard } from "./clipboard/use-clipboard";
@@ -21,6 +22,7 @@ const props = defineProps<{
   /** Product instance for existing task clearance. */ root?: HTMLElement | null;
   /** Only document layout has a fixed page-wide task. */ fixed?: boolean;
   /** Offers a comment action for the selection. */ commentable?: boolean;
+  /** Host commands appended after the built-in actions, as text items. */ selectionActions?: readonly MdSelectionAction[] | undefined;
 }>();
 const emit = defineEmits<{ /** Open a comment draft for the selection. */ comment: [] }>();
 const portal = useMdOverlayTarget(), position = shallowRef<{ left: string; top: string } | null>(null), interacting = shallowRef(false);
@@ -42,6 +44,7 @@ const items = computed<readonly QuireKitToolbarEntry[]>(() => {
     { value: "paste", label: paste, text: paste, disabled: busy.value || readonly },
     { value: "all", label: selectAll, text: selectAll, disabled: busy.value },
     ...(props.commentable ? [{ value: "comment", label: text.value.addComment, text: text.value.addComment, disabled: busy.value }] : []),
+    ...withSelectionActions([], props.selectionActions).map(entry => ({ value: entry.value, label: entry.label, text: entry.label, disabled: busy.value })),
   ];
 });
 watch(() => props.editor, (editor, _old, cleanup) => {
@@ -94,7 +97,9 @@ watch(() => props.editor, (editor, _old, cleanup) => {
 function execute(event: QuireKitToolbarExecuteEvent): void {
   const view = EditorView.findFromDOM(props.editor.element);
   if (!props.enabled || busy.value || !view || view.composing || readSourcePresentation(props.state).composing) return;
-  if (event.value === "comment") emit("comment");
+  const action = selectionActionOf(event.value, props.selectionActions);
+  if (action) action.run(readMdSelection(props.editor.state));
+  else if (event.value === "comment") emit("comment");
   else if (event.value === "all") {
     props.editor.updateViewState({ selection: EditorSelection.single(0, props.editor.state.doc.length), effects: [selectionActionsEffect.of(false)] });
   } else void clipboard.execute(event.value);

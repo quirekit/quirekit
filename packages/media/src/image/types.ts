@@ -21,3 +21,13 @@ export type QuireMediaPngInputType = "image/webp" | "image/avif" | "image/bmp" |
 
 /** Browser capability converting SVG media to PNG. */
 export type QuireMediaSvgRasterizer = QuireMediaImageRasterizer;
+
+/** Source data an editor keeps inside its own PNG rendering, so the picture can be edited again in any QuireKit host. */
+export interface QuireMediaEditableSource {
+  /** Owner-registered format identifier, such as `quirekit.flowchart`. */
+  readonly format: string;
+  /** Owner-defined positive format version. */
+  readonly version: number;
+  /** Owner-interpreted JSON object; the picture raster is its rendering. */
+  readonly data: Readonly<Record<string, unknown>>;
+}

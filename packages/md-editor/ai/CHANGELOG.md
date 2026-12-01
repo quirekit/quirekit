@@ -1,5 +1,25 @@
 # @quirekit/md-editor-ai
 
+## 0.2.0
+
+### Patch Changes
+
+- Offer model providers as plugins in the AI settings. The built-in plugins add Kimi, Zhipu GLM, SiliconFlow and Volcano Ark (Doubao) beside DeepSeek, Qwen, MiMo, OpenAI and Anthropic, each with a link to the page where people create a key; a provider added without a model takes the first model ticked from its list. `quireAiOpenRouterProvider()` adds OpenRouter with account sign-in, and hosts pass the plugins they want through `providers`.
+
+  AI 设置里的模型服务商改为插件：内置插件在 DeepSeek、通义千问、MiMo、OpenAI、Anthropic 之外新增 Kimi、智谱 GLM、硅基流动、火山方舟（豆包），每家都带创建 API Key 的页面链接；没有填模型的服务商，用模型列表里第一个勾选的模型。`quireAiOpenRouterProvider()` 提供带账号登录的 OpenRouter，宿主通过 `providers` 选择要启用的插件。
+
+- Saving model settings no longer reloads the page. The settings handle holds the newly saved connection, and the Classic, MD Editor and presentation assistants switch their open conversations to the new models in place, keeping what each conversation shows; a request that is running finishes first. Hosts that pass their own `reconnect` keep it.
+
+  保存模型设置不再刷新页面。设置句柄保存后即持有新的连接，Classic、MD Editor 与演示文稿助手打开的对话就地换上新模型，保留当前对话内容；正在运行的请求结束后再切换。传入自己 `reconnect` 的宿主保持原有行为。
+
+- The Markdown editor lets a panel widen or take the start of the page with the document beside it, through the panel's `layouts` and `setLayout`, and its assistant offers the side, wide and full-page layouts. The Classic assistant offers a wide layout that widens the right sidebar while it shows.
+
+  Markdown 编辑器允许面板经 `layouts` 与 `setLayout` 加宽，或占据页面左侧、文档在旁预览，其 AI 助手提供侧边、宽屏与整页三种布局。Classic 的 AI 助手提供宽屏布局，显示时加宽右侧栏。
+
+- Keep the AI conversations of each document. A new conversation no longer discards the previous one: the panel title switches between the document's conversations, which can be searched, renamed, pinned and deleted, and each conversation continues its own model memory after a reload. A status line shows the thinking level and how much of the model's context the conversation uses. Markdown and slide editors mount the assistant through one shared `mountQuireAiDocumentPanel()`; MD Editor keeps conversations when the host passes `documentKey`.
+
+  AI 对话按文档保存。新建对话不再丢弃之前的对话：面板标题可切换本文档的对话，并支持搜索、改名、置顶和删除；刷新后每个对话都接着自己的模型记忆继续。状态栏显示思考强度和对话占用的上下文比例。Markdown 与演示文稿编辑器改用同一个 `mountQuireAiDocumentPanel()` 装配助手；MD Editor 在宿主传入 `documentKey` 时保存对话。
+
 ## 0.1.0
 
 ### Patch Changes

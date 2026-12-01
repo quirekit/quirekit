@@ -47,7 +47,8 @@ export function projectQuireLayoutDocumentToPages(
         options.document.children,
         options.document.pages,
         options.sourceFlowX ?? options.document.rect.x,
-        projectionClipRects
+        projectionClipRects,
+        options.pageVerticalShifts
       )
   );
 
@@ -107,7 +108,8 @@ export function projectQuireLayoutDocumentToPages(
         marginRect: projection.marginRect ?? projection.page.bodyRect,
         pageRect: projection.page.pageRect,
         dx: projection.dx,
-        dy: projection.dy
+        dy: projection.dy,
+        ...(projection.blockShifts === undefined ? {} : { blockShifts: projection.blockShifts })
       })),
       mode: projectionClipRects === undefined ? "complete" : "mounted-window"
     })

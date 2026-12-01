@@ -1,5 +1,10 @@
-/** Supported semantic widths for one Classic task dialog. */
-export type ClassicEditorTaskDialogSize = "small" | "medium" | "large";
+import type { QuireKitDialogLength } from "@quirekit/ui";
+
+/**
+ * Dialog size presets: mini, small, medium and large keep a fixed width and height
+ * while the body scrolls; auto follows the content.
+ */
+export type ClassicEditorTaskDialogSize = "mini" | "small" | "medium" | "large" | "auto";
 
 /** Supported semantic tones for one Classic task dialog. */
 export type ClassicEditorTaskDialogTone = "default" | "danger";
@@ -12,8 +17,12 @@ export interface ClassicEditorTaskDialogProps {
   readonly title: string;
   /** Classic root that owns the teleport document and focus scope. */
   readonly themeRoot: HTMLElement;
-  /** Semantic dialog width intent. */
+  /** Dialog size preset. */
   readonly size?: ClassicEditorTaskDialogSize;
+  /** Custom width overriding the preset; numbers are pixels. */
+  readonly width?: QuireKitDialogLength | undefined;
+  /** Custom height overriding the preset; auto follows the content up to the viewport. */
+  readonly height?: QuireKitDialogLength | "auto" | undefined;
   /** Semantic dialog tone. */
   readonly tone?: ClassicEditorTaskDialogTone;
   /** Whether the dialog surface owns a form submission lifecycle. */

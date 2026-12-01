@@ -24,6 +24,7 @@ export interface MindMapHit {
 /** Instance-owned gesture callbacks. */
 export interface MindMapGestureOptions {
   /** @returns Whether IME or readonly currently forbids authoring. */ blocked(): boolean;
+  /** @returns Whether dragging empty canvas draws a marquee instead of panning. */ marquee(): boolean;
   /** @param drop - Resolved atomic change. @returns Completion of persisted move. */ drop(drop: MindMapDrop): Promise<void>;
   /** @param point - Root-relative position. @returns Completion of adding a topic. */ add(point: MindMapPoint): Promise<void>;
   /** @param error - Event-owned failure. */ report(error: unknown): void;

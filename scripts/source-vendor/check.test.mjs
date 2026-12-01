@@ -15,10 +15,10 @@ test("source provenance preserves exact license bytes and an immutable commit", 
 });
 
 test("only the owned editor identities are blocked; other Lezer parsers stay shared", () => {
-  for (const name of ["@codemirror/state", "@codemirror/lang-html", "@codemirror/legacy-modes/mode/yaml", "@lezer/markdown"]) {
+  for (const name of ["@codemirror/state", "@codemirror/lang-html", "@codemirror/legacy-modes/mode/yaml", "@lezer/markdown", "@office-kit/pptx", "@office-kit/pptx-editor/merge"]) {
     assert.equal(isOfficialEditor(name), true);
   }
-  for (const name of ["@lezer/common", "@lezer/html", "@quirekit/cm-state", "@quirekit/lezer-markdown"]) {
+  for (const name of ["@lezer/common", "@lezer/html", "@quirekit/cm-state", "@quirekit/lezer-markdown", "@quirekit/office-kit-pptx"]) {
     assert.equal(isOfficialEditor(name), false);
   }
 });

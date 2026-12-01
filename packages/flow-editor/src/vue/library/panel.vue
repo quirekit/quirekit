@@ -24,7 +24,7 @@ async function importFile(event:Event):Promise<void>{const input=event.target as
 async function remove():Promise<void>{if(confirm.value){await model.remove(confirm.value);confirm.value=undefined;}}
 </script>
 <template>
-  <QuireDialogContent :title="t('我的图形库')" :description="t('收藏整张图或常用组件，在其他图中继续使用。')" size="large" class="qk-flow-library" :error-text="failure(error)" :busy="busy">
+  <QuireDialogContent :title="t('我的图形库')" :description="t('收藏整张图或常用组件，在其他图中继续使用。')" size="large" :width="1000" class="qk-flow-library" :error-text="failure(error)" :busy="busy">
     <div v-if="!draft" class="qk-flow-library__tools">
       <QuireSegmented v-model="kind" :label="t('素材类型')" :items="[{value:'all',label:t('全部')},{value:'template',label:t('我的模板')},{value:'component',label:t('我的组件')}]" />
       <QuireInput v-model="query" :aria-label="t('搜索我的图形')" :placeholder="t('搜索名称')" width="220px" clearable />

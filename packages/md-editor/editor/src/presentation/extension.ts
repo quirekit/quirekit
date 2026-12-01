@@ -8,6 +8,7 @@ import type { MdPresentationOptions, MdPresentationStorage } from "../types";
 import { documentBlockInput } from "../input/behavior";
 import { markdownRevealOwner } from "./activation/owner";
 import { proseActiveBlock } from "./activation/block";
+import { MOBILE_PRESENTATION_QUERY } from "./mobile/query";
 import { containerBlockScope } from "./activation/scope";
 import { proseDocumentSelection } from "./selection/layer";
 import { mobileSelectionContentClass, proseMobileSelection } from "./mobile/runtime";
@@ -55,7 +56,7 @@ export const ProsePresentation = Extension.create<MdPresentationOptions, MdPrese
   addBlockInput: () => documentBlockInput,
   /** @returns Native document wrappers and scoped editor geometry. */
   addCodeMirrorExtensions() {
-    return [sourceInputProxy({ mediaQuery: "(max-width: 767px) and (any-pointer: coarse)", revealMargin: mobileHandleMargin, onSelectionTap: tapMobileSelection }), mobileSelectionActions,
+    return [sourceInputProxy({ mediaQuery: MOBILE_PRESENTATION_QUERY, revealMargin: mobileHandleMargin, onSelectionTap: tapMobileSelection }), mobileSelectionActions,
       sourceRevealSetting.extension(() => this.storage.editingMode === "document" ? "hidden" : "selection"),
       inlineBoundaryNavigation(this.options.inlineBoundaries),
       Prec.high(editingBoundaries(this.options.editingBoundaries)), blockEdgeKeys, linkDestinationInput, opaqueBlockInput, pasteInput, trailingClick,

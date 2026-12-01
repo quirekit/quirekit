@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/text-diagram",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Text diagram documents for Mermaid, PlantUML and Graphviz: versioned sources, Markdown fences and isolated rendering.",
   "license": "MIT",
   "author": {
@@ -16,8 +16,19 @@
     "url": "git+https://github.com/quirekit/quirekit.git",
     "directory": "packages/text-diagram"
   },
-  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/text-diagram#readme",
+  "homepage": "https://text-diagram.quirekit.com/en/",
   "bugs": "https://github.com/quirekit/quirekit/issues",
+  "keywords": [
+    "quirekit",
+    "text-diagram",
+    "mermaid",
+    "plantuml",
+    "graphviz",
+    "dot",
+    "diagram",
+    "markdown-diagram",
+    "typescript"
+  ],
   "type": "module",
   "sideEffects": false,
   "files": [

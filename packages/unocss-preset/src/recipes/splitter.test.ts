@@ -85,4 +85,12 @@ describe("Splitter recipe", () => {
       expect(css).toContain(`.qk-splitter__handle--${variant}:not([data-disabled]):focus-visible`);
     }
   });
+
+  it("leaves the frame, radius and fill to the panels of a borderless splitter", async () => {
+    const generator = await createGenerator(defineQuireKitUnoConfig());
+    const result = await generator.generate("", { preflights: true });
+
+    expect(result.css).toMatch(/\.qk-splitter--borderless(,\s*[^{]+)?\{[^}]*border-width:0px[^}]*background-color:transparent/);
+    expect(result.css).toMatch(/\.qk-splitter--borderless>\.qk-splitter__panel(,\s*[^{]+)?\{[^}]*background-color:transparent/);
+  });
 });

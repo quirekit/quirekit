@@ -4,7 +4,7 @@ import {
   resolveWordParagraphIndentation,
   resolveWordParagraphLineMetrics
 } from "../model";
-import { resolveWordParagraphJustifySoftBreaks } from "../compatibility/model";
+import { resolveWordParagraphJustifySoftBreaks, resolveWordParagraphSplitPageBreakMark } from "../compatibility/model";
 import type { WordParagraphFormatting, WordParagraphIndentation } from "../types";
 import type { WordParagraphModelSemantics } from "./types";
 import { isWordFramedIndentation, resolveWordFrameInterval } from "./frame";
@@ -49,6 +49,7 @@ export function createWordParagraphModelSemantics(): WordParagraphModelSemantics
       };
     },
     justifySoftBreaks: (doc) => resolveWordParagraphJustifySoftBreaks(doc.attrs.wordParagraphCompatibility),
+    splitPageBreakMark: (doc) => resolveWordParagraphSplitPageBreakMark(doc.attrs.wordParagraphCompatibility),
     lineMetrics: (formatting, naturalLineHeight, naturalBaselineOffset) => resolveWordParagraphLineMetrics(
       (formatting.token as WordParagraphFormatting).spacing.line, naturalLineHeight, naturalBaselineOffset
     ),

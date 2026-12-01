@@ -40,7 +40,7 @@ onBeforeUnmount(()=>controller?.abort());
 </script>
 <template>
   <QuireDialogRoot open :restore-focus="false" @update:open="!$event&&emit('close')">
-    <QuireDialogContent :title="request.node?t('编辑网页'):t('插入网页')" size="small" :error-text="t(props.error||error)">
+    <QuireDialogContent :title="request.node?t('编辑网页'):t('插入网页')" size="medium" :error-text="t(props.error||error)">
       <div class="qk-rich-form">
         <QuireField :label="t('网页地址')" required><template #default="{controlProps}"><QuireInput v-bind="controlProps" v-model="url" type="url" width="100%" placeholder="https://" :invalid="!!url&&!normalized" /></template></QuireField>
         <QuireButton v-if="options.resolveWebCard" variant="soft" :disabled="!normalized||busy" @click="resolve">{{busy?t('正在读取…'):t('读取网页信息')}}</QuireButton>

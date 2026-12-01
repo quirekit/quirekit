@@ -19,17 +19,21 @@ const emit = defineEmits<{
   /** Reports a completed import without retaining its source documents. */ imported: [report: MindEditorImportReport];
 }>();
 const panel = ref<HTMLElement>(), detail = ref<HTMLElement>(), canvases = ref<HTMLElement>(), renderer = createMindEditorPreviewRenderer();
-const fileInput = ref<HTMLInputElement>(), pendingFile = shallowRef<MindEditorFile | null>(null);
+const pendingFile = shallowRef<MindEditorFile | null>(null), importing = computed(() => !!props.importFile);
 const templateId = ref<MindMapTemplateId | null>(null), message = ref(""), reading = ref(false), applying = ref(false);
 const disabled = computed(() => props.state.readOnly || props.state.composing || props.state.busy || applying.value);
 const sources = mindMapTemplates.map(template => ({ ...template, document: createMindMapTemplate(template.id) }));
 const templates = computed(() => sources.map(value => ({ ...value, ...mindEditorTemplateLabels(value, locale.value) })));
 const template = computed(() => templates.value.find(value => value.id === templateId.value));
 let generation = 0;
-onMounted(() => panel.value?.focus({ preventScroll: true }));
+onMounted(() => {
+  panel.value?.focus({ preventScroll: true });
+  if (props.importFile) void readFile(props.importFile);
+});
 onBeforeUnmount(() => { generation++; renderer.dispose(); });
-/** Returns to the gallery without changing the document. */
+/** Returns to the gallery without changing the document; an import has no gallery, so it closes. */
 function clearPreview(): void {
+  if (importing.value) { emit("close"); return; }
   generation++; pendingFile.value = null; templateId.value = null; reading.value = false; message.value = "";
   void nextTick(() => panel.value?.querySelector<HTMLElement>(".qk-mind-editor__gallery")?.focus({ preventScroll: true }));
 }
@@ -40,10 +44,9 @@ function choose(id: MindMapTemplateId): void {
   generation++; reading.value = false; templateId.value = id; pendingFile.value = null; message.value = "";
   void nextTick(() => detail.value?.focus({ preventScroll: true }));
 }
-/** @param event - Explicit import intent. @returns Direct import or a choice among multiple canvases. */
-async function read(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement, file = input.files?.[0]; input.value = "";
-  if (!file || disabled.value) return;
+/** @param file - File the user picked to import. @returns Direct import or a choice among multiple canvases. */
+async function readFile(file: File): Promise<void> {
+  if (disabled.value) { message.value = t("importUnavailable"); return; }
   const ticket = ++generation; reading.value = true; pendingFile.value = null; templateId.value = null; message.value = "";
   try {
     const result = await readMindEditorFile(file);
@@ -90,6 +93,11 @@ function keydown(event: KeyboardEvent): void {
   event.stopPropagation();
   if (event.key === "Escape" && !event.isComposing && event.keyCode !== 229) { event.preventDefault(); if (!applying.value) emit("close"); }
 }
+/** Dismisses a failure; an import with nothing left to choose closes the panel too. */
+function closeFeedback(): void {
+  message.value = "";
+  if (importing.value && !pendingFile.value) emit("close");
+}
 /** @returns The file entry after an import or template application fails. */
 function feedbackFocus(): HTMLElement | null {
   return panel.value?.querySelector<HTMLElement>("button:not(:disabled)") ?? null;
@@ -99,16 +107,15 @@ function feedbackFocus(): HTMLElement | null {
 <template>
   <aside ref="panel" class="qk-mind-editor__files" :class="{ 'qk-mind-editor__files--preview': !!template }" :aria-label="t('files')" tabindex="-1" @keydown="keydown">
     <header class="qk-mind-editor__files-header">
-      <strong>{{ t('files') }}</strong>
-      <input ref="fileInput" type="file" :aria-label="t('importFile')" accept=".json,.xmind,.md,.markdown,.txt,application/json,text/markdown,text/plain" hidden @change="read" />
-      <QuireButton size="sm" variant="outline" :disabled="disabled" @click="fileInput?.click()"><template #leading><QuireIcon name="folderOpen" /></template>{{ reading ? t('readingFile') : applying ? t('loading') : t('importAction') }}</QuireButton>
+      <strong>{{ importing ? t('importTitle') : t('files') }}</strong>
+      <span v-if="reading || applying" class="qk-mind-editor__outline-note">{{ reading ? t('readingFile') : t('loading') }}</span>
       <QuireIconButton :label="t('closeFiles')" variant="ghost" size="sm" :disabled="applying" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton>
     </header>
-    <FeedbackDialog :message="message" :title="t('importFailed')" :final-focus-el="feedbackFocus" @close="message = ''" />
+    <FeedbackDialog :message="message" :title="t('importFailed')" :final-focus-el="feedbackFocus" @close="closeFeedback" />
     <div class="qk-mind-editor__files-body">
       <section v-if="pendingFile" ref="canvases" class="qk-mind-editor__gallery qk-mind-editor__file-sheets" :aria-label="t('chooseCanvas')" tabindex="-1">
         <div class="qk-mind-editor__file-detail-heading"><strong class="qk-mind-editor__file-name">{{ pendingFile.name }}</strong>
-          <QuireButton size="sm" variant="ghost" :disabled="applying" @click="clearPreview">{{ t('backTemplates') }}</QuireButton></div>
+          <QuireButton size="sm" variant="ghost" :disabled="applying" @click="clearPreview">{{ importing ? t('cancelImport') : t('backTemplates') }}</QuireButton></div>
         <p class="qk-mind-editor__outline-note">{{ t('sheetCount', { count: pendingFile.sheets.length }) }}</p>
         <div class="qk-mind-editor__gallery-scroll"><div class="qk-mind-editor__templates">
           <QuireButton v-for="(sheet, index) in pendingFile.sheets" :key="index" :aria-label="t('importSheet', { index: index + 1, title: sheet.title || t('untitledCanvas') })" variant="outline" :disabled="disabled" @click="importSheet(pendingFile, index)">
@@ -117,8 +124,8 @@ function feedbackFocus(): HTMLElement | null {
           </QuireButton>
         </div></div>
       </section>
-      <TemplateGallery v-else :templates="templates" :renderer="renderer" :theme="theme" :selected="templateId" :disabled="disabled" @choose="choose" />
-      <section ref="detail" class="qk-mind-editor__file-detail" :aria-label="t('selectedPreview')" tabindex="-1">
+      <TemplateGallery v-else-if="!importing" :templates="templates" :renderer="renderer" :theme="theme" :selected="templateId" :disabled="disabled" @choose="choose" />
+      <section v-if="!importing" ref="detail" class="qk-mind-editor__file-detail" :aria-label="t('selectedPreview')" tabindex="-1">
         <template v-if="template">
           <div class="qk-mind-editor__file-detail-heading"><strong class="qk-mind-editor__file-name">{{ template.title }}</strong>
             <QuireButton size="xs" variant="ghost" :disabled="applying" @click="clearPreview">{{ t('backTemplates') }}</QuireButton></div>

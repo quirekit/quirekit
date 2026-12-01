@@ -1,6 +1,8 @@
 # `@quirekit/ofd`
 
-English | [简体中文](./README.zh-CN.md)
+English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages/ofd/README.zh-CN.md)
+
+[OFD Documentation](https://ofd.quirekit.com/en/) · [Live OFD Demo](https://quirekit.com/#try-ofd) · [QuireKit](https://quirekit.com) · [GitHub](https://github.com/quirekit/quirekit)
 
 A standalone OFD library for browsers and Node.js. Its root entry provides authoring,
 `/preservation` provides source-preserving reading and limited editing, and `/security`

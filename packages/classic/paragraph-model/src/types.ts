@@ -150,6 +150,8 @@ export interface WordParagraphPagination {
   readonly keepLines: boolean | null;
   /** Whether this paragraph must begin on a new page. */
   readonly pageBreakBefore: boolean | null;
+  /** Whether the paragraph's lines are left out of section line numbering (`w:suppressLineNumbers`). */
+  readonly suppressLineNumbers?: boolean | null | undefined;
 }
 
 /** Document-grid participation retained by one Word paragraph. */

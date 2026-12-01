@@ -1,8 +1,18 @@
 # @quirekit/math
 
-English | [简体中文](./README.zh-CN.md)
+English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages/math/README.zh-CN.md)
 
-Formula editing without a UI dependency. Keeps exact LaTeX source, a cursor and selection within the formula, 147 templates, bilingual search and local undo history. It also lets an application accept or cancel an edit. No Vue or QuireKit document editor is required.
+[QuireKit](https://quirekit.com) · [Documentation](https://docs.quirekit.com/en/) · [LaTeX ↔ Word OMML (`@quirekit/math-omml`)](https://www.npmjs.com/package/@quirekit/math-omml) · [GitHub](https://github.com/quirekit/quirekit)
+
+Headless, framework-agnostic math and formula editor core in TypeScript. Keeps exact LaTeX source, structural cursor and selection inside formulas, 147 built-in math templates, bilingual search, and local undo/redo history — with zero Vue, React, or QuireKit editor dependency.
+
+## Installation
+
+```bash
+npm install @quirekit/math
+```
+
+## Usage
 
 ```ts
 import { createMathEditor } from '@quirekit/math'
@@ -17,10 +27,10 @@ stop()
 editor.destroy()
 ```
 
-Connect `getSnapshot()` / `subscribe()` to any framework's state management. `@quirekit/math/browser` optionally connects browser input methods, pointer interaction and numeric overlays. `@quirekit/math-mathjax` provides a replaceable SVG layout backend, and `@quirekit/math-ui` provides a Vue interface. Your application owns controls, appearance and persistence.
+Connect `getSnapshot()` / `subscribe()` to any framework's state management. `@quirekit/math/browser` optionally connects browser input methods, pointer interaction and numeric overlays. `@quirekit/math-mathjax` provides a replaceable SVG layout backend, `@quirekit/math-omml` converts LaTeX to and from Word OMML, and `@quirekit/math-ui` provides a Vue interface. Your application owns controls, appearance and persistence.
 
-The complete integration guide is on QuireKit Design at `/components/math-editor`. The Chinese source is [`apps/design/docs/components/math-editor/index.zh-CN.md`](../../apps/design/docs/components/math-editor/index.zh-CN.md).
+The complete integration guide is on [QuireKit Design](https://design.quirekit.com/components/math-editor).
 
 ## License
 
-[MIT](./LICENSE.md)
+MIT. See [LICENSE.md](https://github.com/quirekit/quirekit/blob/main/packages/math/LICENSE.md).

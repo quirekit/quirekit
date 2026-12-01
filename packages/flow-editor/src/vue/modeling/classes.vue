@@ -25,7 +25,7 @@ function save(): void {
 </script>
 
 <template>
-  <QuireDialogContent :title="t('编辑类成员')" :description="t('每行一个成员，保留 + 公有、− 私有、# 受保护、~ 包可见及类型、方法签名。')" size="large">
+  <QuireDialogContent :title="t('编辑类成员')" :description="t('每行一个成员，保留 + 公有、− 私有、# 受保护、~ 包可见及类型、方法签名。')" size="large" height="auto">
     <form class="qk-flow-class-form" @submit.prevent="save" @compositionstart="composing = true" @compositionend="composing = false">
       <QuireField :label="t('类名称')" width="100%" v-slot="{ controlProps }"><QuireInput v-bind="controlProps" v-model="title" width="100%" :maxlength="10000" /></QuireField>
       <div class="qk-flow-class-form__sections">

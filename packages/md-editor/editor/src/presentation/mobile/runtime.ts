@@ -4,6 +4,7 @@ import { createQuireSelectionGesture, createQuireSelectionHandles, resolveQuireK
 import { measureMobileSelection } from "./geometry";
 import { MobileSelectionInteraction } from "./interaction";
 import { MobileSelectionScroll } from "./scroll";
+import { MOBILE_PRESENTATION_QUERY } from "./query";
 
 /** Instance-local adapter from native input/selection ownership to public mobile primitives. */
 class MobileSelectionView {
@@ -23,7 +24,7 @@ class MobileSelectionView {
   constructor(private readonly view: EditorView) {
     const doc = view.dom.ownerDocument;
     this.win = doc.defaultView!;
-    this.query = this.win.matchMedia("(max-width: 767px) and (any-pointer: coarse)");
+    this.query = this.win.matchMedia(MOBILE_PRESENTATION_QUERY);
     this.interaction = new MobileSelectionInteraction(view, () => this.enabled());
     this.scroll = new MobileSelectionScroll(view, () => this.enabled(), point => this.interaction.move(point));
     this.handles = createQuireSelectionHandles({ ownerDocument: doc, selection: null, disabled: true,

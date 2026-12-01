@@ -10,7 +10,7 @@ const emit = defineEmits<{ /** Dismisses only this result, retaining the current
 <template>
   <QuireDialogRoot :open="!!message" role="alertdialog" :close-on-interact-outside="false"
     v-bind="finalFocusEl ? { finalFocusEl } : {}" @update:open="open => { if (!open) emit('close'); }">
-    <QuireDialogContent :title="title ?? t('failed')" :size="detailed ? 'medium' : 'small'">
+    <QuireDialogContent :title="title ?? t('failed')" :size="detailed ? 'medium' : 'mini'" v-bind="detailed ? {} : { height: 'auto' }">
       <div class="qk-mind-editor__feedback-body"><p>{{ message }}</p><slot /></div>
       <template #footer><QuireButton size="sm" color="primary" variant="solid" @click="emit('close')">{{ dismissLabel ?? t('dismiss') }}</QuireButton></template>
     </QuireDialogContent>

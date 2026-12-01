@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("content panel stores literal notes, links, priority and normalized local images", async ({ page }, info) => {
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto("/"); const nodes = page.locator(".smm-node"); await expect(nodes).toHaveCount(14);
-  await nodes.filter({ hasText: /^本周计划$/ }).click(); await page.getByRole("button", { name: "编辑", exact: true }).click(); await page.getByRole("menuitem", { name: "图片、链接与备注…", exact: true }).click();
+  await nodes.filter({ hasText: /^本周计划$/ }).click(); await page.getByRole("button", { name: "备注…", exact: true }).click();
   await page.getByRole("textbox", { name: "主题链接", exact: true }).fill("https://example.com/plan");
   await page.getByRole("textbox", { name: "主题备注", exact: true }).fill("会议前复核\n<script>纯文本</script>");
   await page.getByRole("combobox", { name: "优先级标记", exact: true }).click();
@@ -15,7 +15,7 @@ test("content panel stores literal notes, links, priority and normalized local i
     const context = canvas.getContext("2d")!; context.fillStyle = "#4855ec"; context.fillRect(0, 0, 900, 450);
     context.fillStyle = "white"; context.font = "60px sans-serif"; context.fillText("QK", 360, 250); return canvas.toDataURL().split(",")[1]!;
   });
-  await page.locator('input[type="file"]').setInputFiles({ name: "计划.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await page.getByRole("complementary", { name: "主题内容", exact: true }).locator('input[type="file"]').setInputFiles({ name: "计划.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
   await expect(page.getByRole("button", { name: "替换主题图片", exact: true })).toBeVisible();
   await page.getByRole("button", { name: /保存到本机/ }).click();
   await expect(page.getByRole("button", { name: "已保存到本机", exact: true })).toBeVisible();
@@ -32,14 +32,14 @@ test("content panel stores literal notes, links, priority and normalized local i
   await page.getByRole("button", { name: "撤销", exact: true }).click();
   await expect(page.locator(".smm-node image")).toHaveCount(1);
   await page.reload(); await expect(page.locator(".smm-node image")).toHaveCount(1);
-  await nodes.filter({ hasText: /^本周计划$/ }).click(); await page.getByRole("button", { name: "编辑", exact: true }).click(); await page.getByRole("menuitem", { name: "图片、链接与备注…", exact: true }).click();
+  await nodes.filter({ hasText: /^本周计划$/ }).click(); await page.getByRole("button", { name: "备注…", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "主题备注", exact: true })).toHaveValue("会议前复核\n<script>纯文本</script>");
   expect(errors).toEqual([]);
 });
 
 test("a delayed image upload never writes to a newly selected topic", async ({ page }) => {
   await page.goto("/"); const nodes = page.locator(".smm-node"); await expect(nodes).toHaveCount(14);
-  await nodes.filter({ hasText: /^本周计划$/ }).click(); await page.getByRole("button", { name: "编辑", exact: true }).click(); await page.getByRole("menuitem", { name: "图片、链接与备注…", exact: true }).click();
+  await nodes.filter({ hasText: /^本周计划$/ }).click(); await page.getByRole("button", { name: "备注…", exact: true }).click();
   const image = await page.evaluate(() => {
     const canvas = document.createElement("canvas"); canvas.width = 20; canvas.height = 10;
     const data = canvas.toDataURL().split(",")[1]!;
@@ -51,7 +51,7 @@ test("a delayed image upload never writes to a newly selected topic", async ({ p
     };
     return data;
   });
-  await page.locator('input[type="file"]').setInputFiles({ name: "迟到.png", mimeType: "image/png", buffer: Buffer.from(image, "base64") });
+  await page.getByRole("complementary", { name: "主题内容", exact: true }).locator('input[type="file"]').setInputFiles({ name: "迟到.png", mimeType: "image/png", buffer: Buffer.from(image, "base64") });
   await expect(page.getByRole("button", { name: "正在读取图片…", exact: true })).toBeVisible();
   await page.waitForFunction(() => "releaseMindImage" in window);
   await nodes.filter({ hasText: /^周工作总结$/ }).click();

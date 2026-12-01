@@ -1,7 +1,7 @@
 import { intersectQuireRects } from "@quirekit/renderer";
 import type { QuireTableLayoutSnapshot } from "../../../table";
 import type { QuireLayoutBox, QuireLayoutContainer } from "../../../types";
-import { unionQuireRects } from "../geometry";
+import { unionQuireRects } from "@quirekit/layout/pagination";
 import { resolveQuireProjectionOccurrence } from "../occurrence";
 import { clipQuireRectToSourceFlowRect, intersectQuireSourceFlowClips } from "@quirekit/layout/pagination";
 import { unionQuireTableFragmentRange } from "../split-box/union";

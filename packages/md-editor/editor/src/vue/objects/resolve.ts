@@ -84,7 +84,9 @@ export function readMdObjectFacts(editor: MsfeEditor, kind: MdObjectKind, range:
     return { title: name, alt: name, src: image?.src || (svg ? svgImageUrl(svg) : null), paper: true, format: "svg" };
   }
   const envelope = match.attrs[envelopes[kind]] as { readonly title?: string; readonly preview?: MdObjectRaster | null } | undefined;
-  return { title: envelope?.title ?? "", alt: envelope?.title ?? "", src: envelope?.preview?.url ?? envelope?.preview?.dataUrl ?? null, paper: true, format: "png" };
+  // Sources written without a stored raster, such as by an agent, still show the picture drawn on mount.
+  const drawn = element?.querySelector("img")?.src || null;
+  return { title: envelope?.title ?? "", alt: envelope?.title ?? "", src: envelope?.preview?.url ?? envelope?.preview?.dataUrl ?? drawn, paper: true, format: "png" };
 }
 
 /**

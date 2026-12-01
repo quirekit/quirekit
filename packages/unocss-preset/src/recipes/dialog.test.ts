@@ -21,12 +21,23 @@ describe("dialog recipes", () => {
   it("publishes fixed task scales without decorative borders", () => {
     const shortcuts = JSON.stringify(dialogShortcuts);
 
-    expect(dialogRecipeCatalog).toContain("qk-dialog__content--small");
-    expect(dialogRecipeCatalog).toContain("qk-dialog__content--medium");
-    expect(dialogRecipeCatalog).toContain("qk-dialog__content--large");
+    for (const size of ["mini", "small", "medium", "large", "max", "auto"]) expect(dialogRecipeCatalog).toContain(`qk-dialog__content--${size}`);
     expect(shortcuts).toContain("shadow-qk-modal");
     expect(shortcuts).toContain("border-0");
     expect(shortcuts).not.toContain("cursor-progress");
+  });
+
+  it("keeps preset dimensions fixed and lets auto modifiers outrank them", async () => {
+    const generator = await createGenerator(defineQuireKitUnoConfig());
+    const { css } = await generator.generate("");
+    const rules = collectQuireCssRulesByPrelude(css, ["qk-dialog__content"]);
+
+    expect(rules).toMatch(/\.qk-dialog__content\{[^}]*width:min\(var\(--qk-dialog-width\), ?calc\(100vw - 32px\)\)/);
+    expect(rules).toMatch(/\.qk-dialog__content\{[^}]*height:min\(var\(--qk-dialog-height\), ?calc\(100dvh - 32px\)\)/);
+    expect(rules).toMatch(/\.qk-dialog__content--medium[^{]*\{[^}]*--qk-dialog-width:640px;[^}]*--qk-dialog-height:480px/);
+    expect(rules).toMatch(/\.qk-dialog__content--max[^{]*\{[^}]*--qk-dialog-width:calc\(100vw - 64px\);[^}]*--qk-dialog-height:calc\(100dvh - 64px\)/);
+    expect(rules).toMatch(/\.qk-dialog__content--auto-height\.qk-dialog__content[^{]*\{[^}]*height:auto/);
+    expect(rules).toMatch(/\.qk-dialog__content--auto-width\.qk-dialog__content[^{]*\{[^}]*width:fit-content/);
   });
 
   it("does not override the visual state of footer close actions", () => {

@@ -1,10 +1,6 @@
 import { createApp, shallowReactive } from "vue";
-import QuireAiProviderSettings from "./provider-settings.vue";
-import {
-  clearQuireAiProviderSettings,
-  loadQuireAiProviderSettings,
-  saveQuireAiProviderSettings
-} from "./storage";
+import QuireAiProviderSettings from "./dialog/settings-dialog.vue";
+import { loadQuireAiProviderSettings, saveQuireAiProviderSettings } from "./storage";
 import type {
   CreateQuireAiProviderSettingsOptions,
   QuireAiProviderSettingsDraft,
@@ -26,12 +22,14 @@ export function createQuireAiProviderSettings(
     ? { draft: options.persistence.initialDraft, configured: true }
     : loadQuireAiProviderSettings(options.storage, options.defaultHostUrl);
   const initialDraft = loaded.draft;
-  const connection = resolveInitialConnection(
+  let connection = resolveInitialConnection(
     loaded.configured,
     initialDraft,
     options.defaultHostUrl
   );
-  const state = shallowReactive({ open: false, busy: false, error: "" });
+  const state = shallowReactive({ open: false });
+  // Each provider saves on its own; the application reconnects once, when the dialog closes after a change.
+  let changed = false;
   const host = options.ownerDocument.createElement("div");
   host.className = "qk-classic-ai-provider-settings-mount";
   options.ownerDocument.body.append(host);
@@ -39,36 +37,29 @@ export function createQuireAiProviderSettings(
     state,
     initialDraft,
     managed: options.persistence ? options.persistence.scope ?? "team" : undefined,
-    onClose: () => { if (!state.busy) state.open = false; },
-    onSave: (draft: QuireAiProviderSettingsDraft) => persist(async () => {
+    providers: options.providers,
+    ownerDocument: options.ownerDocument,
+    onClose: () => {
+      state.open = false;
+      if (changed) { changed = false; options.reconnect(); }
+    },
+    save: async (draft: QuireAiProviderSettingsDraft) => {
       const validated = validateQuireAiProviderSettings(draft);
       if (options.persistence) await options.persistence.save(validated);
       else saveQuireAiProviderSettings(options.storage, validated);
-    }),
-    onClear: () => persist(async () => {
-      if (options.persistence) await options.persistence.clear();
-      else clearQuireAiProviderSettings(options.storage);
-    })
+      changed = true;
+      connection = resolveInitialConnection(true, validated, options.defaultHostUrl);
+      return validated;
+    }
   });
   // 页面上可能同时有多个 Vue 应用，id 前缀避免组件按 id 查找时找到别的应用的元素。
   app.config.idPrefix = `qk-ai-provider-settings-${Array.from(globalThis.crypto.getRandomValues(new Uint32Array(2)), value => value.toString(36)).join("-")}`;
   app.mount(host);
 
-  /** @param write - Persistence operation; failures preserve the editable draft. */
-  async function persist(write: () => Promise<void>): Promise<void> {
-    if (state.busy) return;
-    state.busy = true; state.error = "";
-    try {
-      await write();
-      state.open = false;
-      options.reconnect();
-    } catch (error) {
-      state.error = error instanceof Error ? error.message : "保存配置失败，请重试。";
-    } finally { state.busy = false; }
-  }
-
   return {
-    connection,
+    get connection() {
+      return connection;
+    },
     open() {
       state.open = true;
     },

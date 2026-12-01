@@ -1,5 +1,5 @@
-import type { MindMapOverview } from "./runtime/overview/types";
-import type { MindMapDocument, MindMapSnapshot, MindMapLayout, MindMapStructureCommand, MindMapStylePatch, MindMapFormatting, MindMapAnnotation, MindMapTopicDetails, MindMapDetailsPatch, MindMapContentUpdate, MindMapPoint } from "@quirekit/mind-map";
+import type { MindMapBounds, MindMapOverview } from "./runtime/overview/types";
+import type { MindMapDocument, MindMapSnapshot, MindMapLayout, MindMapStructureCommand, MindMapStylePatch, MindMapFormatting, MindMapAnnotation, MindMapAnchorSide, MindMapTopicDetails, MindMapDetailsPatch, MindMapContentUpdate, MindMapPoint } from "@quirekit/mind-map";
 import type { MindMapOutlineEntry } from "./runtime/outline/types";
 export type { MindMapOutlineEntry } from "./runtime/outline/types";
 
@@ -8,7 +8,16 @@ export type { MindMapBounds, MindMapOverviewTopic, MindMapOverview } from "./run
 /** Commands whose persistent fields are admitted by the adapter. */
 export type MindMapEditorCommand = "add-child" | "add-sibling" | "add-free" | "remove" | "toggle-collapse" | "edit-text" | "undo" | "redo" | MindMapStructureCommand;
 
+/** How one command behaves beyond its document change. */
+export interface MindMapCommandOptions {
+  /** Whether a topic created by the command opens for typing on the canvas; true by default. Hosts with their own text field, such as an outline, pass false. */
+  readonly editText?: boolean;
+}
+
 /** Derived UI state; reading it never serializes the document tree. */
+/** What dragging empty canvas does: move the canvas, or draw a marquee that selects topics. */
+export type MindMapPointerMode = "pan" | "select";
+
 export interface MindMapEditorState {
   /** Current main-root text, read directly without traversing or serializing the tree. */ readonly rootText: string;
   /** Current structure-command availability from selected parent/sibling geometry. */ readonly structure: Readonly<Record<MindMapStructureCommand, boolean>>;
@@ -18,7 +27,10 @@ export interface MindMapEditorState {
   /** Selected visible node identity, if any. */ readonly selectedId: string | null;
   /** Whether the selected node is the root. */ readonly selectedIsRoot: boolean;
   /** Number of selected visible topics; no source traversal required. */ readonly selectedCount: number;
+  /** Selected relation, summary or boundary; exclusive with selected topics. */
+  readonly selectedAnnotation?: { /** Annotation identity. */ readonly id: string; /** Annotation kind. */ readonly kind: MindMapAnnotation["kind"] } | null;
   /** Changes on each selection-set notification, even with the same first node and count. */ readonly selectionVersion: number;
+  /** Whether a topic's text is being edited in place. */ readonly editingText?: boolean;
   /** Whether a node-text composition is active. */ readonly composing: boolean;
   /** Whether authoring is disabled. */ readonly readOnly: boolean;
   /** Whether undo is available. */ readonly canUndo: boolean;
@@ -47,6 +59,8 @@ export interface SimpleMindMapOptions {
   readonly document: MindMapDocument;
   /** Prevents authoring commands for this instance. */
   readonly readOnly?: boolean;
+  /** What dragging empty canvas does; defaults to panning. */
+  readonly pointerMode?: MindMapPointerMode;
   /** Accessible name for the independent editing surface. */
   readonly label?: string;
   /** UI language for transient hints and newly inserted topic defaults; existing content stays literal. */
@@ -83,6 +97,12 @@ export interface MindMapEditor {
   setDetails(patch: MindMapDetailsPatch | null, ids?: readonly string[]): Promise<void>;
   /** @returns Only current selected identities; never traverses the source tree. */
   getSelectedTopicIds(): readonly string[];
+  /**
+   * Replaces one topic's text, as if typed on the canvas.
+   * @param id - Topic identity. @param text - Literal text, at most 10 000 characters.
+   * @returns One undoable change; rejects for read-only, closed editors or a removed topic.
+   */
+  setTopicText(id: string, text: string): Promise<void>;
   /** @returns Detached semantic annotations without committing active text. */
   getAnnotations(): readonly MindMapAnnotation[];
   /** @param annotation - Complete object with stable identity. @returns One undoable insert or update. */
@@ -120,6 +140,25 @@ export interface MindMapEditor {
   focus(): void;
   /** @param scale - Absolute zoom ratio, clamped to 10%–300%. */
   setZoom(scale: number): void;
+  /** @param mode - What dragging empty canvas does from now on; Space and the middle button always pan. */
+  setPointerMode(mode: MindMapPointerMode): void;
+  /** @returns Rectangle around the selected topics in world units (screen = view offset + world × scale), or null without a selection. */
+  getSelectionBounds(): MindMapBounds | null;
+  /**
+   * @returns Control layer translated with the view in the same call that moves the drawing; a child at
+   * `world × scale` follows panning without a frame of lag. Null once closed.
+   */
+  getOverlay(): HTMLElement | null;
+  /**
+   * Starts choosing the end of a relation from the single selected topic: the user clicks another
+   * topic, or cancels with Escape or a click on empty canvas. Starting again cancels a pending choice.
+   * @returns Target topic and the edge its arrow snapped to, or null when cancelled or not exactly one topic is selected.
+   */
+  pickRelationTarget(): Promise<{ readonly id: string; readonly side: MindMapAnchorSide } | null>;
+  /** @param id - Relation, summary or boundary to select, clearing the topic selection; null deselects. */
+  selectAnnotation(id: string | null): void;
+  /** @param id - Annotation whose caption opens for in-place editing. */
+  editAnnotationCaption(id: string): void;
   /** @returns Completion of fitting the latest content into the current viewport. */
   fit(): Promise<void>;
   /** @returns Completion of centering the latest content while preserving zoom. */
@@ -143,7 +182,7 @@ export interface MindMapEditor {
    * @param command - QuireKit command name.
    * @returns Resolves after layout; rejects for readonly or closed editors.
    */
-  execute(command: MindMapEditorCommand): Promise<void>;
+  execute(command: MindMapEditorCommand, options?: MindMapCommandOptions): Promise<void>;
   /**
    * Captures natural content bounds after current text and layout settle.
    * @returns Derived SVG snapshot; never returns after this instance closes.

@@ -1,5 +1,17 @@
 # @quirekit/cm-view
 
+## 0.2.0
+
+### Patch Changes
+
+- Clicks inside Markdown tables land on the row under the pointer when the browser is zoomed to a fractional level such as 110%.
+
+  浏览器缩放到 110% 等非整数比例时，点击 Markdown 表格会落到指针所在的行。
+
+- Carets, selections and other layer markers now follow the text when a scroller inside the document, such as a wide table, scrolls horizontally.
+
+  文档里的滚动容器（如较宽的表格）横向滚动时，光标、选区等图层标记会跟着文字移动，不再停在原地。
+
 ## 0.1.0
 
 ## 0.0.3

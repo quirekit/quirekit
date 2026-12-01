@@ -1,4 +1,3 @@
-.qk-flow-library { width: min(1000px,calc(100vw - 32px)); max-width: calc(100vw - 24px); }
 .qk-flow-library__tools,.qk-flow-library__actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .qk-flow-library__tools { justify-content:space-between; margin-bottom:16px; }
 .qk-flow-library__body { display:grid; grid-template-columns:minmax(220px,0.8fr) minmax(0,1.2fr); gap:20px; min-height:320px; }

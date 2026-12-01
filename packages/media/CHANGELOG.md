@@ -1,5 +1,13 @@
 # @quirekit/media
 
+## 0.2.0
+
+### Patch Changes
+
+- `embedQuireMediaEditableSource` and `extractQuireMediaEditableSource` keep an editor's source inside its own PNG rendering, the format Classic pictures already use, so presentation and document hosts read the same pictures and drawings stay editable when copied between them.
+
+  新增 `embedQuireMediaEditableSource` 与 `extractQuireMediaEditableSource`：把编辑器的源数据存进它自己的 PNG 渲染图里，与 Classic 图片沿用同一格式，演示稿与文档宿主读取同一种图片，图形在两者之间复制后仍可编辑。
+
 ## 0.1.0
 
 ### Patch Changes

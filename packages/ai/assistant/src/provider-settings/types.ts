@@ -37,6 +37,8 @@ export interface QuireAiBrowserModelConfig {
   readonly contextBudgetPercent: number;
   /** Pi-native thinking level. */
   readonly thinkingLevel: QuireAiBrowserThinkingLevel;
+  /** Whether the model reads images; inferred from the model name when not stated. */
+  readonly vision?: boolean | undefined;
 }
 
 /** Browser-direct catalog resolved for one page lifetime. */
@@ -123,7 +125,7 @@ export type QuireAiResolvedProviderConnection =
 export interface QuireAiProviderSettingsHandle {
   /** Opens the settings surface. */
   open(): void;
-  /** Resolved connection used for the current page lifetime. */
+  /** Resolved connection: the one the page started with, then the last one saved in the dialog. */
   readonly connection: QuireAiResolvedProviderConnection;
   /** Releases the mounted settings surface. */
   destroy(): void;
@@ -143,10 +145,12 @@ export interface CreateQuireAiProviderSettingsOptions {
   readonly defaultHostUrl: string;
   /** Browser-local provider settings store. */
   readonly storage: QuireAiProviderSettingsStorage;
-  /** Reconnects the application after the validated configuration changes. */
+  /** Reconnects the application after the validated configuration changes; `connection` already holds the new one. */
   readonly reconnect: () => void;
   /** Host-managed persistence; when present, provider credentials never enter browser storage. */
   readonly persistence?: QuireAiProviderSettingsPersistence | undefined;
+  /** Provider plugins offered in settings; the built-in ones when omitted. */
+  readonly providers?: readonly QuireAiProviderPlugin[] | undefined;
 }
 
 /** Application-owned settings persistence: a team administrator surface or one person's own models kept by the host. */
@@ -181,4 +185,29 @@ export interface QuireAiProviderPreset {
   readonly contextWindowTokens: number;
   /** Default Pi-native thinking level. */
   readonly thinkingLevel: QuireAiBrowserModelDraft["thinkingLevel"];
+}
+
+/** What a provider's sign-in gives back: a key the person owns, and optionally a model to start with. */
+export interface QuireAiProviderSignInResult {
+  /** API key issued to the person's own account. */
+  readonly apiKey: string;
+  /** Model to configure first; the plugin's default when omitted. */
+  readonly model?: string | undefined;
+}
+
+/**
+ * One way to connect a model provider, offered in AI settings: its address and protocol, where people create a key, and
+ * optionally an account sign-in that issues one. Hosts choose which plugins to offer.
+ */
+export interface QuireAiProviderPlugin extends QuireAiProviderPreset {
+  /** Provider mark shown in settings: SVG markup or an image URL; the label's first letter when omitted. */
+  readonly logo?: string | undefined;
+  /** Page where people create an API key for this provider. */
+  readonly keyUrl?: string | undefined;
+  /**
+   * Signs the person in to their own provider account and returns a key for it; absent when the provider only takes keys.
+   * @param context - Document that owns the settings dialog.
+   * @returns The issued key; rejects with a sentence people can act on.
+   */
+  readonly signIn?: ((context: { readonly ownerDocument: Document }) => Promise<QuireAiProviderSignInResult>) | undefined;
 }

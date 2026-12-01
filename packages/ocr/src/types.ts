@@ -1,0 +1,57 @@
+/** Actual dimensions of an input raster, in pixels. */
+export interface OcrImageSize {
+  /** Pixel width before recognition. */
+  readonly width: number;
+  /** Pixel height before recognition. */
+  readonly height: number;
+}
+
+/** One encoded raster in its reading orientation. */
+export interface OcrImage extends OcrImageSize {
+  /** Encoded PNG or JPEG bytes. The caller retains ownership. */
+  readonly bytes: Uint8Array;
+  /** Encoding of the input bytes. */
+  readonly mediaType: "image/png" | "image/jpeg";
+}
+
+/** Rectangle in the original raster, measured from its upper left. */
+export interface OcrBounds {
+  /** Left edge, increasing to the right. */
+  readonly x: number;
+  /** Top edge, increasing downwards. */
+  readonly y: number;
+  /** Positive pixel width. */
+  readonly width: number;
+  /** Positive pixel height. */
+  readonly height: number;
+}
+
+/** Recognized text and any corresponding evidence the provider supplied. */
+export interface OcrRegion {
+  /** Text exactly as recognized, which may contain line breaks. */
+  readonly text: string;
+  /** Pixel rectangle, when the provider can locate this text. */
+  readonly bounds?: OcrBounds;
+  /** Provider-reported confidence from 0 to 1, when available. */
+  readonly confidence?: number;
+}
+
+/** JSON transport result independent of vendor, editor and recognition environment. */
+export interface OcrResult {
+  /** Version of this result format. */
+  readonly version: 1;
+  /** Original raster dimensions used by any region boxes. */
+  readonly image: OcrImageSize;
+  /** Regions in reading order. An empty list represents no recognized text. */
+  readonly regions: readonly OcrRegion[];
+}
+
+/** Replaceable implementation, including browser workers and native or remote bridges. */
+export interface OcrProvider {
+  /**
+   * @param image - One raster to recognize without mutating its bytes.
+   * @param signal - Cancels the request and any underlying work the provider owns.
+   * @returns Text in the versioned OCR result format.
+   */
+  recognize(image: OcrImage, signal: AbortSignal): Promise<OcrResult>;
+}

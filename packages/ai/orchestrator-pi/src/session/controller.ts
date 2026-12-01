@@ -89,6 +89,8 @@ export function createPiSessionController(options: QuireAiPiCoordinatorOptions):
       await state.harness.setCompactionSettings(modelCompactionSettings(runtime.model), BACKGROUND_CONTEXT);
       return state;
     },
+    seesImages: () => runtime.model.input.includes("image"),
+    helperBase: () => ({ models, runtime, systemPrompt }),
     async reset() {
       if (closed) throw new QuireAiPiError("closed", "The document conversation is closed.");
       await release();

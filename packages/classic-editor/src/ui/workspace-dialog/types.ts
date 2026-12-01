@@ -1,5 +1,10 @@
-/** Supported semantic widths for one Classic workspace dialog. */
-export type ClassicEditorWorkspaceDialogSize = "medium" | "wide";
+import type { QuireKitDialogLength } from "@quirekit/ui";
+
+/**
+ * Workspace size presets: mini, small, medium and large keep a fixed width and height
+ * while the body scrolls; auto follows the content; wide is an alias of large.
+ */
+export type ClassicEditorWorkspaceDialogSize = "mini" | "small" | "medium" | "large" | "auto" | "wide";
 
 /** Public inputs for the shared Classic workspace-dialog recipe. */
 export interface ClassicEditorWorkspaceDialogProps {
@@ -11,8 +16,12 @@ export interface ClassicEditorWorkspaceDialogProps {
   readonly themeRoot?: HTMLElement | undefined;
   /** Optional explicit theme variables retained for standalone consumers. */
   readonly themeVariables?: Readonly<Record<string, string>> | undefined;
-  /** Semantic workspace width intent. */
+  /** Workspace size preset. */
   readonly size?: ClassicEditorWorkspaceDialogSize;
+  /** Custom width overriding the preset; numbers are pixels. */
+  readonly width?: QuireKitDialogLength | undefined;
+  /** Custom height overriding the preset; auto follows the content up to the viewport. */
+  readonly height?: QuireKitDialogLength | "auto" | undefined;
   /** Whether an in-flight workspace task prevents dismissal. */
   readonly busy?: boolean;
   /** Whether clicking the modal mask may request dismissal. */

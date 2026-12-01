@@ -10,6 +10,8 @@ const props = withDefaults(defineProps<ClassicEditorWorkspaceDialogProps>(), {
   themeRoot: undefined,
   themeVariables: () => ({}),
   size: "medium",
+  width: undefined,
+  height: undefined,
   busy: false,
   maskClosable: true,
   closeOnEsc: true,
@@ -26,6 +28,11 @@ const emit = defineEmits<{
   esc: [];
 }>();
 const dialogId = useId();
+/** Explicit width and height overrides; omitted values keep the preset dimensions. */
+const dimensions = computed(() => ({
+  ...(props.width === undefined ? {} : { width: props.width }),
+  ...(props.height === undefined ? {} : { height: props.height })
+}));
 /**
  * Keeps opt-out dialogs focused on their surface instead of editing a field.
  * @returns The modal surface; default dialogs let the primitive choose a control.
@@ -58,8 +65,8 @@ function requestEscape(): void {
 <template>
   <QuireDialogRoot :content-id="dialogId" :open="show" :close-on-interact-outside="maskClosable && !busy" :close-on-escape="closeOnEsc && !busy"
     :unmount-on-exit="false" v-bind="autoFocus ? {} : { initialFocusEl: resolveInitialFocus }" @update:open="updateVisibility" @escape-key-down="requestEscape">
-    <QuireDialogContent v-bind="ownerAttributes" :title="title" :show-close="!busy"
-      :size="size === 'wide' ? 'large' : 'medium'" :portal-target="teleportTarget" :busy="busy"
+    <QuireDialogContent v-bind="{ ...ownerAttributes, ...dimensions }" :title="title" :show-close="!busy"
+      :size="size === 'wide' ? 'large' : size" :portal-target="teleportTarget" :busy="busy"
       :class="surfaceClass" :style="themeVariables">
       <div :class="bodyClass"><slot /></div>
     </QuireDialogContent>

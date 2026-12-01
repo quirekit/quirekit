@@ -2,7 +2,7 @@ import { quireIconRegistry, type QuireKitTheme } from "@quirekit/ui";
 import { QuireIconProvider, QuireLocaleProvider, QuireThemeProvider } from "@quirekit/ui/vue";
 import { createApp, h, shallowReactive } from "vue";
 import AiChatWorkspace from "../vue/workspace.vue";
-import type { AiChatLocale, AiChatWorkspaceMount, AiChatWorkspaceMountOptions } from "./types";
+import type { AiChatLayout, AiChatLocale, AiChatWorkspaceMount, AiChatWorkspaceMountOptions } from "./types";
 
 /** Reactive host facts read by the mounted workspace. */
 interface AiChatMountState {
@@ -10,6 +10,10 @@ interface AiChatMountState {
   theme: QuireKitTheme;
   /** Current product language. */
   locale: AiChatLocale;
+  /** Current layout. */
+  layout: AiChatLayout;
+  /** Layouts the host arranges. */
+  layouts: readonly AiChatLayout[];
 }
 
 /**
@@ -20,7 +24,8 @@ interface AiChatMountState {
  */
 export function mountAiChatWorkspace(options: AiChatWorkspaceMountOptions): AiChatWorkspaceMount {
   let onClose = options.onClose;
-  const state = shallowReactive<AiChatMountState>({ theme: options.theme, locale: options.locale });
+  let onLayoutChange = options.onLayoutChange;
+  const state = shallowReactive<AiChatMountState>({ theme: options.theme, locale: options.locale, layout: options.layout ?? "side", layouts: options.layouts ?? [] });
   const element = options.ownerDocument.createElement("div");
   element.className = "qk-ai-chat-mount";
   // The workspace owns its own Vue app because the host may bundle a separate
@@ -32,7 +37,10 @@ export function mountAiChatWorkspace(options: AiChatWorkspaceMountOptions): AiCh
           default: () => h(AiChatWorkspace, {
             controller: options.controller,
             locale: state.locale,
-            onClose: () => onClose()
+            layout: state.layout,
+            layouts: state.layouts,
+            onClose: () => onClose(),
+            onLayout: (layout: AiChatLayout) => onLayoutChange?.(layout)
           })
         })
       })
@@ -47,8 +55,11 @@ export function mountAiChatWorkspace(options: AiChatWorkspaceMountOptions): AiCh
     element,
     update(next) {
       onClose = next.onClose;
+      onLayoutChange = next.onLayoutChange;
       if (state.theme !== next.theme) state.theme = next.theme;
       state.locale = next.locale;
+      state.layout = next.layout ?? "side";
+      if (next.layouts !== undefined && next.layouts.join() !== state.layouts.join()) state.layouts = next.layouts;
     },
     destroy() {
       app.unmount();

@@ -1,10 +1,17 @@
-import type { AiChatAuthorizationMode, AiChatModelDescriptor, AiChatQueuedRequest, AiChatSnapshot } from "../types";
+import type { AiChatAttachment } from "../attachments/types";
+import type { AiChatAuthorizationMode, AiChatModelDescriptor, AiChatQueuedRequest, AiChatSnapshot, AiChatThinkingLevel } from "../types";
 import type { createDraftSelection } from "./selection";
 
 /** Execution facts fixed when the user accepts a new turn. */
 export interface ChatTurnInput extends AiChatQueuedRequest {
   /** Model selected at acceptance. */
   readonly model: AiChatModelDescriptor;
+  /** What the model reads instead of the prompt, such as expanded slash commands. */
+  readonly modelPrompt?: string | undefined;
+  /** Images and files sent with the request. */
+  readonly attachments?: readonly AiChatAttachment[] | undefined;
+  /** Thinking level selected at acceptance. */
+  readonly thinkingLevel?: AiChatThinkingLevel | undefined;
   /** Effective write policy at acceptance. */
   readonly authorizationMode: AiChatAuthorizationMode;
 }
@@ -21,8 +28,17 @@ export interface ChatState {
   readonly selection: ReturnType<typeof createDraftSelection> | undefined;
   /** Immutable published value. */
   snapshot: AiChatSnapshot;
-  /** Active turn cancellation and identity. */
-  active: { controller: AbortController; messageId: string; settled: Promise<void> } | undefined;
+  /** Active turn cancellation, identity and latest write outcome. */
+  active: {
+    /** Cancels this responder and its document operations. */
+    controller: AbortController;
+    /** Message that owns this turn's document events. */
+    messageId: string;
+    /** Waits for the responder and document operations to settle. */
+    settled: Promise<void>;
+    /** A reviewed write expired and no subsequent write has committed. */
+    previewExpired: boolean;
+  } | undefined;
   /** FIFO of accepted turns, including private target handles. */
   readonly queue: Map<string, QueuedChatTurn>;
   /** Prevents dispatch while the conversation is being replaced. */
@@ -31,4 +47,6 @@ export interface ChatState {
   destroyed: boolean;
   /** Snapshot listeners owned by mounted consumers. */
   readonly listeners: Set<(snapshot: AiChatSnapshot) => void>;
+  /** Runs after every turn settles, such as saving the stored conversation. */
+  onTurnSettled?: (() => void) | undefined;
 }

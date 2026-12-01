@@ -3,13 +3,19 @@ import type { WordParagraphCompatibility } from "./types";
 /** @param value - Untrusted attrs or typed LitAST settings. @returns Valid paragraph decisions. */
 export function normalizeWordParagraphCompatibility(value: unknown): WordParagraphCompatibility {
   if (value === null || typeof value !== "object") return {};
-  const { doNotExpandShiftReturn, wrapTrailSpaces, characterSpacingControl } = value as Record<string, unknown>;
+  const { doNotExpandShiftReturn, wrapTrailSpaces, characterSpacingControl, splitPgBreakAndParaMark } = value as Record<string, unknown>;
   return {
     ...(typeof doNotExpandShiftReturn === "boolean" ? { doNotExpandShiftReturn } : {}),
+    ...(typeof splitPgBreakAndParaMark === "boolean" ? { splitPgBreakAndParaMark } : {}),
     ...(typeof wrapTrailSpaces === "boolean" ? { wrapTrailSpaces } : {}),
     ...(characterSpacingControl === "doNotCompress" || characterSpacingControl === "compressPunctuation"
       || characterSpacingControl === "compressPunctuationAndJapaneseKana" ? { characterSpacingControl } : {})
   };
+}
+
+/** @param value - Document paragraph compatibility attrs. @returns Whether a paragraph mark after a page break moves to the next page. */
+export function resolveWordParagraphSplitPageBreakMark(value: unknown): boolean {
+  return normalizeWordParagraphCompatibility(value).splitPgBreakAndParaMark === true;
 }
 
 /** @param value - Document paragraph compatibility attrs. @returns Neutral soft-break layout policy. */

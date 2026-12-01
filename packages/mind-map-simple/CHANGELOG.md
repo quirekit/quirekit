@@ -1,5 +1,57 @@
 # @quirekit/mind-map-simple
 
+## 0.2.0
+
+### Patch Changes
+
+- Relations, summaries and boundaries can be selected by clicking their outline or caption, then edited, restyled or deleted from a floating toolbar or with Delete. Relations attach to the nearest facing edge midpoints of their topics, so stacked topics connect side to side around their siblings.
+
+  关联线、概要和外框可单击线条或文字选中，并通过悬浮工具栏编辑文字、设置颜色或删除，也可按 Delete 删除；关联线接到两端主题四边中最近且朝向对方的中点，同列主题从外侧边接边绕开兄弟主题。
+
+- The mind map toolbar lays out its frequent actions as labelled buttons in the order people work — topic, subtopic (with parent and floating topics in its menu), relationship, summary, boundary, image, link, note, priority, style and structure — while the file menu, undo and redo stay icon-only like the other editors. A Pan / Select switch (H / V) chooses what dragging empty canvas does, "New from template…" and "Import…" are separate file menu items with import opening the file picker directly, editing commands live in the context menu, and narrow toolbars drop the text. New icons cover the mind map actions and marquee selection.
+
+  思维导图工具栏把常用操作按使用顺序平铺成带文字的按钮：主题、子主题（父主题和自由主题在它的下拉里）、关联线、概要、外框、图片、链接、备注、优先级、样式、结构；文件菜单和撤销、重做与其他编辑器一致，只用图标。新增“拖动画布 / 框选”开关（快捷键 H / V），决定在空白处拖动时做什么；“从模板新建…”和“导入…”拆成文件菜单里的两项，导入直接打开选择文件的窗口；编辑类操作放在右键菜单；工具栏变窄时自动只显示图标。新增一组思维导图操作和框选图标。
+
+- Quick drags on the mind map canvas now always land: panning, dragging topics and marquee selection apply every pointer, wheel and pinch event as it arrives instead of waiting for the next frame, so a drag released before a frame was drawn no longer snaps back or loses its selection.
+
+  思维导图画布上的快速拖动不再失效：拖动画布、拖动主题和框选在每个指针、滚轮与捏合事件到达时立即处理，不再等到下一帧，松手过快时不会再复位或丢失选中。
+
+- A canvas drag released outside the window now completes instead of being undone: marquee selection, panning, moving topics and dragging relation handles end at the last pointer position when the browser reports the lost pointer capture before the release.
+
+  在窗口外松手的画布拖动现在会正常完成而不是被撤回：浏览器先报告失去指针接管、后报告松开时，框选、拖动画布、移动主题与拖动关联线手柄都会在最后位置完成。
+
+- Mind map canvas input works like design tools: a trackpad pinch zooms in Safari and desktop WebViews as well as Chrome, two-finger scrolling follows the fingers, dragging empty canvas pans (Shift-drag draws the marquee, holding Space pans from anywhere), and Ctrl/⌘ + wheel zooms in measured steps. Editing a topic's text no longer shifts or loosens it in WebKit, selected text is visible on filled topics, and pasting an indented outline (including a mind map copied from another app) keeps its hierarchy instead of flattening it.
+
+  思维导图画布的操作改为和设计工具一致：除 Chrome 外，Safari 和桌面端 WebView 里也能用触控板捏合缩放，双指滑动跟手平移，拖动空白处移动画布（按住 Shift 拖动框选，按住空格可从任意位置拖动画布），Ctrl/⌘ + 滚轮按固定步长缩放。WebKit 中双击编辑主题时文字不再变宽、跳动，有填充色的主题上也能看清选中的文字；粘贴带缩进的大纲（包括从其他应用复制来的思维导图）会保留层级，不再全部变成同级主题。
+
+- A selected topic shows theme-colored "+" handles that add a subtopic on the side its branch grows and a sibling below (organization and timeline layouts: below and to the right); a topic with children offers the sibling handle only. Fold controls look like connector joints — a hollow dot, or the hidden-topic count when collapsed — so they are no longer mistaken for "+". Dragging a topic is no longer cancelled or shifted by trackpad scroll events while the button is held.
+
+  选中主题时显示主题色的“+”：一个按分支生长方向新增子主题，一个在下方新增同级主题（组织结构图和时间轴为下方与右侧）；已有子主题的节点只显示同级“+”。展开收起控件改为连线接头上的空心圆点，折叠时显示收起的主题数量，不再和“+”混淆。拖动主题时，触控板产生的滚动不再取消拖动或让画布跟着移动。
+
+- The mind map outline edits the map: double-click or F2 renames a topic in place, Enter adds and names a topic, Tab and Shift + Tab change its level, Alt + Shift + arrows reorder it, Delete removes it, and right-clicking offers the canvas menu. The outline lists the balanced layout's branches by side as drawn, adding a branch no longer moves the others to the other side, and editors gain `setTopicText` and an `editText` command option.
+
+  思维导图大纲可直接编辑：双击或 F2 原地改名，Enter 新增并命名，Tab 与 Shift + Tab 调整层级，Alt + Shift + 方向键调整顺序，Delete 删除，右键提供与画布相同的菜单。大纲按画布左右分布列出分支，新增分支不再使其他分支换边；编辑器新增 `setTopicText` 接口与命令的 `editText` 选项。
+
+- Opening a mind map no longer counts as an edit: the undo baseline is recorded even when the editor starts read-only, so enabling editing leaves no empty recovery draft and a discarded draft stays discarded.
+
+  打开思维导图不再被当成一次编辑：编辑器以只读方式启动时也会记录撤销基线，切换为可编辑后不会生成空的恢复草稿，丢弃过的草稿不会再次出现。
+
+- Choosing a relation's target previews the same curve the relation is saved with, and double-clicking an annotation caption or a relation line edits its caption in place. Keys typed into on-canvas controls no longer trigger canvas shortcuts.
+
+  选择关联线目标时预览与保存后一致的曲线；双击标注文字或关联线即可原地编辑文字；画布浮层控件中的按键不再触发画布快捷键。
+
+- Mind map relations can be shaped like in XMind: while connecting, the arrow snaps to the target edge nearest the pointer, and a selected relation shows round end handles that move to another edge and square curve handles that bend the line. Relations keep their attached edges and curve handles, and XMind files bring their curve handles in and out.
+
+  思维导图关联线可像 XMind 一样调整：连线时箭头吸附目标主题离鼠标最近的边；选中关联线后，两端圆点可拖到其他边，方形控制点可拖动调整弯曲。关联线保存所接的边与控制点，XMind 文件的控制点可导入导出。
+
+- Mind map relationships can be drawn by selecting one topic, choosing Relationship and clicking the other topic. A panned canvas no longer jumps back when the drag is interrupted, the outline stays beside the canvas and collapses to a floating button, the toolbar has a single Select mode switch, and branch folding uses its own expand and collapse icons.
+
+  思维导图选中一个主题后点“关联线”，再点击另一个主题即可连线；拖动画布被打断时不再跳回原位；大纲常驻画布左侧，可收起为左上角的浮动按钮；工具栏合并为一个“框选模式”开关；展开、折叠分支改用专门的图标。
+
+- Selected topics get a floating toolbar for relations, summaries, boundaries, attachments, style and folding. Quick-add handles and the toolbar sit in a canvas overlay that pans in the same frame as the drawing, and rounded topics draw with ordinary rounded corners instead of a capsule.
+
+  选中主题时出现悬浮工具栏，可直接添加关联线、概要、外框、附件，调整样式和展开折叠；快速添加按钮与工具栏放在随画布同帧平移的浮层中，圆角主题改为普通圆角矩形而非胶囊形。
+
 ## 0.1.0
 
 ### Patch Changes

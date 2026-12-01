@@ -7,11 +7,12 @@ export type { MdReadingContext, MdReadingDefinition, MdReadingError } from "../r
 export { vueMdEditorExtensions } from "./extensions";
 export type { MdEditorProps, MdEditorInstance, MdProseProps, MdEditorLocale, MdEditorToolbar, MdOutlinePosition, MdSelectionAction, MdSelectionContext } from "./types";
 export type { MdFileMode } from "./files/types";
+export type { MdHostInsertion, MdHostInsertionContext } from "./insertions/types";
 export type { MdDocxOptions, MdDocxPolicy, MdDocxConverter, MdDocxRequest } from '../docx/types';
 export type { MdExporter, MdExportContext, MdExportResult } from '../export/types';
 export type { MdExportTemplateSlot } from './templates/types';
 export { useMdOverlayTarget } from "./overlays/context";
-export type { MdEditorPanel, MdEditorPanelContext, MdEditorPanelLocale, MdEditorPanelMount, MdEditorPanelState } from "../panels/types";
+export type { MdEditorPanel, MdEditorPanelContext, MdEditorPanelLayout, MdEditorPanelLocale, MdEditorPanelMount, MdEditorPanelState } from "../panels/types";
 export { mdActivityPanel, describeActivity, locateActivity, MdActivityTimeline, MdVersionList, unifiedPatch } from "./activity";
 export type { MdActivityPanelOptions, MdActivityTimelineProps, MdActivityTargetResolver, MdActivityLocation, MdVersionListProps } from "./activity";
 export { getMdCommentsBridge, mdCommentsStorage } from "./comments/bridge";

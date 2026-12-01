@@ -14,8 +14,14 @@ export function createMdEditorAi(options: MdEditorAiOptions): MdEditorAi {
     ownerDocument: options.ownerDocument,
     defaultHostUrl: options.defaultHostUrl ?? "",
     storage: { local: options.storage },
-    reconnect: options.reconnect ?? (() => options.ownerDocument.defaultView?.location.reload())
+    reconnect: options.reconnect ?? (() => {
+      // New models take effect in place: the connection is resolved again and open panels rebuild.
+      resolving = undefined;
+      for (const reconnect of mounted) reconnect();
+    }),
+    ...(options.providers === undefined ? {} : { providers: options.providers })
   });
+  const mounted = new Set<() => void>();
   let resolving: Promise<QuireAiModelConnection> | undefined;
   /** @returns The page's model connection, resolved on first use. */
   const connection = () => resolving ??= options.connection ? options.connection() : resolveQuireAiModelConnection({
@@ -29,7 +35,8 @@ export function createMdEditorAi(options: MdEditorAiOptions): MdEditorAi {
       label: { "zh-CN": "AI 助手", en: "AI assistant" },
       icon: "messageCircle",
       defaultOpen: options.defaultOpen ?? false,
-      mount: context => mountMdEditorAiPanel(context, options, settings, connection)
+      layouts: ["side", "wide", "page"],
+      mount: context => mountMdEditorAiPanel(context, options, settings, connection, mounted)
     },
     extensions: [MsfeAi],
     destroy: () => settings?.destroy()

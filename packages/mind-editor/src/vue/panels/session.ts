@@ -1,7 +1,7 @@
 import { useMindEditorMessages } from "../messages";
 import { nextTick, ref, shallowRef } from "vue";
 import type { MindMapEditor, MindMapEditorState } from "@quirekit/mind-map-simple";
-import type { MindMapAnnotation } from "@quirekit/mind-map";
+import type { MindMapAnchorSide, MindMapAnnotation } from "@quirekit/mind-map";
 import type { MindEditorPanelName } from "./types";
 import type { MindEditorDetailRequest } from "../details/types";
 import { v4 as uuidv4 } from "uuid";
@@ -23,7 +23,7 @@ export function useMindEditorPanels(editor: () => MindMapEditor | undefined, sta
       detailRequest.value = { field: field as MindEditorDetailRequest["field"] };
       name.value = "details"; return true;
     }
-    if (!["files", "find", "format", "details", "annotations"].includes(value)) return false;
+    if (!["files", "format", "details", "annotations"].includes(value)) return false;
     if (name.value === value && !force) close();
     else {
       detailRequest.value = null; annotationId.value = undefined;
@@ -35,17 +35,24 @@ export function useMindEditorPanels(editor: () => MindMapEditor | undefined, sta
   async function insertAnnotation(value: string): Promise<void> {
     const instance = editor(), kind = value.slice(11);
     if (!instance || state.readOnly || state.busy || state.composing || !["relation", "summary", "boundary"].includes(kind)) return;
-    const ids = instance.getSelectedTopicIds();
-    if (!ids.length || kind === "relation" && ids.length !== 2) return;
+    let ids = instance.getSelectedTopicIds(), toSide: MindMapAnchorSide | undefined;
+    if (!ids.length || kind === "relation" && ids.length > 2) return;
+    // One selected topic is the source; the user clicks the target, and the arrow keeps the edge it snapped to.
+    if (kind === "relation" && ids.length === 1) {
+      const to = await instance.pickRelationTarget();
+      if (!to || editor() !== instance) return;
+      ids = [ids[0]!, to.id]; toSide = to.side;
+    }
     const id = `annotation-${uuidv4()}`, labels = { relation: t("relationship"), summary: t("summary"), boundary: t("boundary") };
     const base = { id, text: labels[kind as keyof typeof labels] };
-    const item: MindMapAnnotation = kind === "relation" ? { ...base, kind, from: ids[0]!, to: ids[1]! }
+    const item: MindMapAnnotation = kind === "relation" ? { ...base, kind, from: ids[0]!, to: ids[1]!, ...(toSide ? { toSide } : {}) }
       : { ...base, kind: kind as "summary" | "boundary", topicIds: [...ids] };
     await instance.putAnnotation(item);
-    // A host replacement may complete while the command is pending. Never open an
-    // old document's properties in the next editor lifetime.
-    if (editor() !== instance) return;
-    annotationId.value = id; name.value = "annotations";
+    // A host replacement may complete while the command is pending; never select in the next editor lifetime.
+    // The new object is selected on the canvas, where its floating toolbar offers caption, color and deletion.
+    if (editor() === instance) instance.selectAnnotation(id);
   }
-  return { name, detailRequest, annotationId, close, open, insertAnnotation };
+  /** @param id - Annotation whose color and caption settings open. */
+  function showAnnotation(id: string): void { detailRequest.value = null; annotationId.value = id; name.value = "annotations"; }
+  return { name, detailRequest, annotationId, close, open, insertAnnotation, showAnnotation };
 }

@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/incremark-react",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "React Markdown reading and incremental streaming over QuireKit Lezer.",
   "type": "module",
   "license": "MIT",
@@ -17,8 +17,20 @@
     "url": "git+https://github.com/quirekit/quirekit.git",
     "directory": "packages/incremark-react"
   },
-  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/incremark-react#readme",
+  "homepage": "https://markdown.quirekit.com/en/guide/react",
   "bugs": "https://github.com/quirekit/quirekit/issues",
+  "keywords": [
+    "quirekit",
+    "incremark",
+    "react",
+    "react-markdown",
+    "streaming-markdown",
+    "llm",
+    "ai-chat",
+    "markdown-renderer",
+    "lezer",
+    "typescript"
+  ],
   "sideEffects": [
     "**/*.css"
   ],

@@ -100,6 +100,19 @@ describe("object selection", () => {
     expect(editor.getMarkdown()).not.toContain("quirekit-data-view");
     editor.undo(); expect(editor.getMarkdown()).toBe(`开头\n\n${source}\n\n结尾`);
   });
+  it("previews and downloads the picture drawn on mount when the source stores no raster", async () => {
+    const bare = createMindMapEmbed("agent", "导入的导图");
+    const { element, editor, view } = await mount(`${mindMapMarkdown(bare)}\n`);
+    const figure = element.querySelector<HTMLElement>("[data-qk-mind-map]")!;
+    const drawn = "data:image/png;base64,ZHJhd24=";
+    const picture = figure.querySelector("img") ?? figure.appendChild(document.createElement("img"));
+    picture.src = drawn;
+    const hit = resolveMdObject(view, editor, figure)!;
+    const facts = readMdObjectFacts(editor, "mindMap", hit.range, figure)!;
+    expect(facts.src).toBe(drawn);
+    expect(mdObjectActions("mindMap", facts, true, mdEditorMessages["zh-CN"]).filter(item => item.value === "preview" || item.value === "download"))
+      .toMatchObject([{ value: "preview", disabled: false }, { value: "download", disabled: false }]);
+  });
   it("maps diagram and image components to their exact source and facts", async () => {
     const { element, editor, view } = await mount();
     const figure = element.querySelector<HTMLElement>("[data-qk-mind-map]")!;

@@ -22,7 +22,7 @@ export function readQuireAiLikeFormats(node: Node, doc: Node, formats: readonly 
   let shared: Map<string, unknown> | null = null;
   node.descendants(child => {
     if (!child.isText || child.text === "") return true;
-    const values = readQuireAiFormats(character, format => format.read({ level: "character", marks: child.marks }));
+    const values = readQuireAiFormats(character, format => format.read({ level: "character", marks: child.marks, doc }));
     shared = shared === null ? values : new Map([...shared].filter(([name, value]) => sameValue(values.get(name), value)));
     return false;
   });

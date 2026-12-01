@@ -37,7 +37,7 @@ async function save(): Promise<void> {
   <QuireMindEditor ref="workbench" :document="source" :theme="theme" :recovery="recovery" @ready="editor = $event" @change="saved = false" @recovery-pending="recoveryPending = $event">
     <template #actions>
       <QuireDialogRoot :open="!!error" role="alertdialog" :close-on-interact-outside="false" @update:open="open => { if (!open) error = ''; }">
-        <QuireDialogContent :title="t('saveLocalFailed')" size="small" :description="error">
+        <QuireDialogContent :title="t('saveLocalFailed')" size="mini" height="auto" :description="error">
           <template #footer><QuireButton size="sm" @click="error = ''">{{ t('dismiss') }}</QuireButton></template>
         </QuireDialogContent>
       </QuireDialogRoot>

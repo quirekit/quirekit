@@ -1,14 +1,25 @@
 import { resolveAiChatSelectedModel } from "../model-selection";
-import type { AiChatQueuedRequest, AiChatWorkspaceOptions } from "../types";
+import type { AiChatQueuedRequest, AiChatSubmitInput, AiChatWorkspaceOptions } from "../types";
 import { createChatId, publish } from "./state";
 import type { ChatState, ChatTurnInput } from "./types";
 
-/** @param state - Current editable conversation. @returns Literal user input and the policy it was accepted under. */
-export function readDraftTurn(state: ChatState): ChatTurnInput {
-  const { draft, models, selectedModelId, authorizationMode } = state.snapshot;
+/**
+ * @param state - Current editable conversation.
+ * @param input - What the model reads instead of the draft, and the files sent with it.
+ * @returns Literal user input and the policy it was accepted under.
+ */
+export function readDraftTurn(state: ChatState, input: AiChatSubmitInput = {}): ChatTurnInput {
+  const { draft, models, selectedModelId, thinkingLevel, authorizationMode } = state.snapshot;
   const quote = state.selection?.read();
-  return { id: createChatId("turn"), prompt: draft, model: resolveAiChatSelectedModel(models, selectedModelId), authorizationMode,
+  const { modelPrompt, attachments } = input;
+  return { id: createChatId("turn"), prompt: draft, ...(modelPrompt ? { modelPrompt } : {}), ...(attachments?.length ? { attachments } : {}),
+    model: resolveAiChatSelectedModel(models, selectedModelId), thinkingLevel, authorizationMode,
     ...(quote ? { selectionQuote: quote.excerpt } : {}) };
+}
+
+/** @param state - Current editable conversation. @param input - Files sent with the draft. @returns Whether there is anything to send. */
+export function hasDraftContent(state: ChatState, input: AiChatSubmitInput | undefined): boolean {
+  return state.snapshot.draft.trim() !== "" || (input?.attachments?.length ?? 0) > 0;
 }
 
 /** @param input - Draft and visible quote at acceptance. @param options - Current bound document. @returns Captured SDK handle. */
@@ -22,10 +33,14 @@ export function queueRows(state: ChatState): readonly AiChatQueuedRequest[] {
   return Array.from(state.queue.values(), ({ id, prompt, selectionQuote }) => ({ id, prompt, selectionQuote }));
 }
 
-/** @param state - Retained conversation. @param options - Document binding. @returns Whether the draft became a queued request. */
-export function enqueueDraft(state: ChatState, options: AiChatWorkspaceOptions): boolean {
-  if (state.destroyed || state.resetting || (!state.active && !state.queue.size) || !state.snapshot.draft.trim()) return false;
-  const input = readDraftTurn(state);
+/**
+ * @param state - Retained conversation. @param options - Document binding.
+ * @param submit - Expanded commands and files sent with the draft.
+ * @returns Whether the draft became a queued request.
+ */
+export function enqueueDraft(state: ChatState, options: AiChatWorkspaceOptions, submit?: AiChatSubmitInput): boolean {
+  if (state.destroyed || state.resetting || (!state.active && !state.queue.size) || !hasDraftContent(state, submit)) return false;
+  const input = readDraftTurn(state, submit);
   let requestId: string;
   try { requestId = captureDraftTarget(input, options); }
   catch { return false; }

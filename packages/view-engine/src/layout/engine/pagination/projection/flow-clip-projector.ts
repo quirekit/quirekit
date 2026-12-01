@@ -10,7 +10,7 @@ import { translateQuireRect } from "./translate";
 import { createProjectedLayoutBoxBase } from "./flow-clip/box";
 import { projectQuireTableToParentFlowClip } from "./flow-clip/table";
 import { readProjectedSourceTextFragments, translateQuireTextFragmentWithFlowOffset } from "./flow-clip/text";
-import { expandQuireProjectionRectUnion, expandQuireProjectionRangeUnion } from "./flow-clip/union";
+import { expandQuireProjectionRectUnion, expandQuireProjectionRangeUnion } from "@quirekit/layout/pagination";
 import type { QuireFlowClipLayoutBoxProjectionOptions } from "./flow-clip/types";
 
 /**

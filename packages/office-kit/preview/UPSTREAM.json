@@ -1,0 +1,36 @@
+{
+  "name": "@office-kit/pptx-preview",
+  "version": "0.23.0",
+  "commit": "7a1cd937aff40115eeb99b00a46a269ee195f1d3",
+  "repository": "https://github.com/office-kit/pptx",
+  "integrity": "sha512-s1QYbJ0muIHLVPWrJ9k6QyZGonSPm7qgsz2sBDh4HmA68y/ST+Ov1H7jSTcpypYFh18BN3mCyFn/5AorbKsLmg==",
+  "tarball": "https://registry.npmjs.org/@office-kit/pptx-preview/-/pptx-preview-0.23.0.tgz",
+  "license": "MIT",
+  "upstreamFiles": [
+    "packages/preview/src/audit.ts",
+    "packages/preview/src/autofit.ts",
+    "packages/preview/src/browser-measure.ts",
+    "packages/preview/src/decimal-separator.ts",
+    "packages/preview/src/emf.ts",
+    "packages/preview/src/index.ts",
+    "packages/preview/src/link-href.ts",
+    "packages/preview/src/math-layout.ts",
+    "packages/preview/src/paragraph-number-labels.ts",
+    "packages/preview/src/render-slide.ts",
+    "packages/preview/src/shape-3d.ts",
+    "packages/preview/src/text-bevel.ts",
+    "packages/preview/src/text-body-rect.ts",
+    "packages/preview/src/text-body-style.ts",
+    "packages/preview/src/text-layout.ts",
+    "packages/preview/src/text-underline-style.ts"
+  ],
+  "sourceDirectory": "src",
+  "sourceSha256": "a0f3ed2f4ee41863dbc09533ebddeba0304232eee94f4f88c730da60cae78324",
+  "sourceDigest": "SHA-256 of `git ls-tree -r <commit> -- <upstreamFiles>`: mode, blob hash and path of each upstream source file taken.",
+  "licenseSha256": "04c19e133e48dab0970673da2ae83eed4ebbd7b511a5ff380fc184b8d8368ba0",
+  "localChanges": [
+    "Package name @quirekit/office-kit-pptx-preview and imports of @office-kit/pptx rewritten to @quirekit/office-kit-pptx; only the browser entry is maintained: the Node rasterizer entry (node.ts, measure.ts) and its bundled fonts, resvg and fontkit are not taken.",
+    "src/single-line.ts (added), src/text-layout.ts, src/render-slide.ts and src/audit.ts: single line spacing follows each font's own line height (default 1.2 em), resolved through theme font references and the East Asian font for East Asian text; percentage and multiple spacing multiply it, in HTML and SVG text, table cells and empty paragraphs, and autofit line spacing reduction applies to HTML text."
+  ],
+  "sourceEntry": "src/index.ts"
+}

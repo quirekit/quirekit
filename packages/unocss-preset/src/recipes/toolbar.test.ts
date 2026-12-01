@@ -91,6 +91,7 @@ describe("Toolbar recipe", () => {
     expect(result.css).toContain("width:var(--qk-toolbar-item-height)");
     expect(result.css).toContain("height:var(--qk-toolbar-icon-size)");
     expect(result.css).toContain("width:var(--qk-toolbar-split-disclosure-width)");
+    expect(result.css).toMatch(/\.qk-toolbar__split\[data-pressed\][^{]*\{[^}]*--qk-toolbar-selected-background/u);
     expect(result.css).toContain("min-width:var(--qk-toolbar-split-disclosure-width)");
     expect(result.css).toContain("max-width:var(--qk-toolbar-split-disclosure-width)");
     expect(result.css).toContain("flex-basis:var(--qk-toolbar-split-disclosure-width)");

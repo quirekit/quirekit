@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-link",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Markdown links, autolinks and link cards for the MSFE source editor.",
   "license": "MIT",
   "author": {

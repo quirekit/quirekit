@@ -49,4 +49,17 @@ describe("createQuireAiStoredSessions", () => {
     const session = await createQuireAiStoredSessions(memoryFiles()).open("missing", (id) => { created = id; })({ fresh: false });
     expect(created).toBe(session.metadata.id);
   });
+
+  it("deletes a stored conversation with its files", async () => {
+    const files = memoryFiles();
+    const stored = createQuireAiStoredSessions(files);
+    let saved: string | undefined;
+    const session = await stored.open(undefined, (id) => { saved = id; })({ fresh: false });
+    await session.close(BACKGROUND_CONTEXT);
+    expect(files.paths().length).toBeGreaterThan(0);
+    await stored.remove(saved!);
+    expect(files.paths()).toEqual([]);
+    await stored.remove("missing");
+  });
 });
+

@@ -1,6 +1,8 @@
 # @quirekit/core
 
-[中文](README.zh-CN.md)
+English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages/core/editor/README.zh-CN.md)
+
+[Documentation](https://docs.quirekit.com/en/) · [Live Demos](https://quirekit.com/#try-classic) · [QuireKit](https://quirekit.com) · [GitHub](https://github.com/quirekit/quirekit)
 
 QuireKit's rich-text editing core: it manages structured documents, extensions, and commands, while a separate view package supplies the editing surface.
 

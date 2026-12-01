@@ -3,16 +3,17 @@ import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type { EditorState } from "@quirekit/cm-state";
 import type { MsfeEditor } from "@quirekit/msfe-core";
 import type { MdSelectionAction, MdSelectionContext } from "../types";
+import { MOBILE_PRESENTATION_QUERY } from "../../presentation/mobile/query";
 
 /**
- * Observe the toolbar's breakpoint once per mounted source owner.
+ * Observe the touch presentation once per mounted source owner; a narrow desktop window keeps the desktop toolbar.
  * @param editor - Reactive native editor owner, including iframe documents.
  * @param narrow - Optional shared breakpoint state, created before native initialization.
  * @returns Whether the compact toolbar should be presented.
  */
 export function useNarrowToolbar(editor: () => MsfeEditor | null | undefined, narrow = shallowRef(false)): Ref<boolean> {
   watch(editor, (owner, _previous, cleanup) => {
-    const query = owner?.element.ownerDocument.defaultView?.matchMedia("(max-width: 767px)");
+    const query = owner?.element.ownerDocument.defaultView?.matchMedia(MOBILE_PRESENTATION_QUERY);
     /** Apply only breakpoint changes; input transactions never reread width. */
     function update(): void { narrow.value = !!query?.matches; }
     update();

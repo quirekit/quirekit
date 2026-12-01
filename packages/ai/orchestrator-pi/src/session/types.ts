@@ -1,4 +1,5 @@
 import type { AgentHarness, AgentLane, Session } from "@earendil-works/pi-agent-core";
+import type { Models } from "@earendil-works/pi-ai";
 import type { QuireAiPiModelRuntime } from "../types";
 
 /** Initialized native Pi authorities for one complete conversation. */
@@ -22,6 +23,10 @@ export interface PiSessionController {
    * @returns Initialized session authorities.
    */
   configure(runtime?: QuireAiPiModelRuntime, systemPrompt?: string): Promise<PiSessionState>;
+  /** @returns Whether the model currently configured takes image input. */
+  seesImages(): boolean;
+  /** @returns The provider registry, model and instruction a helper of the current run works with. */
+  helperBase(): { readonly models: Models; readonly runtime: QuireAiPiModelRuntime; readonly systemPrompt: string };
   /** @returns Settlement after closing the old conversation handle. */
   reset(): Promise<void>;
   /** @returns Settlement after closing all owned session resources. */

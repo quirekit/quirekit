@@ -10,6 +10,7 @@ import type { ExportTemplateProvider, ExportTemplateReference } from '@quirekit/
 import type { MdFileMode } from './files/types';
 import type { MdCommentsPlugin } from './comments/types';
 import type { MdEditorPanel } from '../panels/types';
+import type { MdHostInsertion } from './insertions/types';
 
 /** Product control language. Document content remains untouched. */
 export type MdEditorLocale = "zh-CN" | "en";
@@ -50,6 +51,7 @@ export interface MdEditorProps extends Omit<MdEditorExtensionOptions, "view"> {
   /** Lazy code languages shared with the canonical editor. */ readonly codeLanguages?: readonly CodeLanguage[];
   /** Current view of the same source: document (default), live preview, source or reading; switching keeps selection and history and focuses the document. Bind with `v-model:view` so Mod-Alt-V can step through the views. */ readonly view?: MdEditorView;
   /** Host commands appended to the desktop selection toolbar; also offered on a readonly source. */ readonly selectionActions?: readonly MdSelectionAction[];
+  /** Host block insertions listed in every insert menu and the / menu, such as a reference to another document. Read once on mount. */ readonly insertions?: readonly MdHostInsertion[];
   /** Host side panels, such as an assistant, each with a toolbar toggle; docked at the document's end. Read once on mount. */ readonly panels?: readonly MdEditorPanel[];
 }
 

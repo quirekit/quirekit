@@ -1,3 +1,4 @@
+import type { MindMapAnchorSide } from "@quirekit/mind-map";
 import type { AnnotationBounds } from "./types";
 
 /** World point. */
@@ -12,6 +13,8 @@ export interface AnnotationRelationRoute {
   /** Control point. */ readonly control: AnnotationPoint;
   /** End on the target topic's edge, where the arrow points. */ readonly end: AnnotationPoint;
   /** Caption anchor on the curve. */ readonly caption: AnnotationPoint;
+  /** Edge of the source topic the curve leaves. */ readonly fromSide: MindMapAnchorSide;
+  /** Edge of the target topic the arrow reaches; absent for a bare point. */ readonly toSide?: MindMapAnchorSide;
 }
 
 /** Bulges tried in order; the first is the natural one, capped as short curves look. */
@@ -31,36 +34,79 @@ export function measureAnnotationCaption(lines: readonly string[]): { width: num
   return { width: width + 10, height: lines.length * 19 + 8 };
 }
 
+/** Edge midpoint of a topic and the direction a connection leaves it. */
+interface AnnotationAnchor extends AnnotationPoint {
+  /** Outward normal, horizontal part. */ readonly nx: number;
+  /** Outward normal, vertical part. */ readonly ny: number;
+  /** Edge, or undefined for a bare point. */ readonly side?: MindMapAnchorSide;
+}
+
+/** @param rect - Topic rectangle. @param side - Edge. @returns Midpoint of that edge. */
+export function annotationAnchorPoint(rect: AnnotationBounds, side: MindMapAnchorSide): AnnotationPoint {
+  return anchors(rect).find(anchor => anchor.side === side)!;
+}
+
+/** @param rect - Topic rectangle. @param point - World point, such as the pointer. @returns Edge whose midpoint is nearest the point. */
+export function nearestAnnotationSide(rect: AnnotationBounds, point: AnnotationPoint): MindMapAnchorSide {
+  return anchors(rect).reduce((best, anchor) => Math.hypot(anchor.x - point.x, anchor.y - point.y) < Math.hypot(best.x - point.x, best.y - point.y) ? anchor : best).side!;
+}
+
+/** @param rect - Topic rectangle. @returns Midpoints of its top, right, bottom and left edges. */
+function anchors(rect: AnnotationBounds): AnnotationAnchor[] {
+  const cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2;
+  return [{ x: cx, y: rect.y, nx: 0, ny: -1, side: "top" }, { x: rect.x + rect.width, y: cy, nx: 1, ny: 0, side: "right" },
+    { x: cx, y: rect.y + rect.height, nx: 0, ny: 1, side: "bottom" }, { x: rect.x, y: cy, nx: -1, ny: 0, side: "left" }];
+}
+
 /**
- * Routes a relation so its curve and caption stay off other topics.
+ * @param anchor - Edge anchor. @param point - Other end.
+ * @returns Whether the edge faces the other end, or runs beside it: two stacked topics of different
+ * widths still connect side to side, as long as the step back is small against the distance along the edge.
+ */
+function faces(anchor: AnnotationAnchor, point: AnnotationPoint): boolean {
+  const ahead = anchor.nx * (point.x - anchor.x) + anchor.ny * (point.y - anchor.y);
+  const along = Math.abs(anchor.ny * (point.x - anchor.x) - anchor.nx * (point.y - anchor.y));
+  return ahead >= -along / 2;
+}
+
+/**
+ * Routes a relation between the nearest suitable edge anchors so its curve and caption stay off
+ * other topics.
  *
- * The natural curve bends 90px at most to the left of its direction. When it or its caption would
- * cover a topic, such as one between two topics of a column, larger bends on either side and caption
- * points away from the middle are tried in turn; the smallest clear one wins, a clear caption over a
- * crossed curve comes next, and the natural route is kept when nothing is clear.
+ * Each topic offers the midpoints of its four edges. A pair is suitable when each edge faces the
+ * other end; the curve then leaves both anchors outwards. Candidates combine every suitable pair with
+ * bends of growing size on either side, cheapest (shortest chord, smallest bend) first: the first whose
+ * curve and caption cover no topic wins, then the first with a clear caption, then the natural route
+ * of the nearest pair.
  *
  * @param source - Source topic rectangle.
- * @param target - Target topic rectangle.
+ * @param target - Target topic rectangle, or a point (zero size) while the target is being chosen.
  * @param obstacles - Other visible topic rectangles.
  * @param caption - Estimated caption box, or null without a caption.
+ * @param sides - Edges the user fixed; the other end still picks the edge facing it.
  * @returns Curve and caption anchor.
  */
 export function routeAnnotationRelation(source: AnnotationBounds, target: AnnotationBounds, obstacles: readonly AnnotationBounds[],
-  caption: { width: number; height: number } | null): AnnotationRelationRoute {
-  const dx = target.x + target.width / 2 - source.x - source.width / 2;
-  const dy = target.y + target.height / 2 - source.y - source.height / 2;
-  const horizontal = Math.abs(dx) >= Math.abs(dy), sign = Math.sign(horizontal ? dx : dy) || 1;
-  const start = { x: source.x + source.width / 2 + (horizontal ? sign * source.width / 2 : 0),
-    y: source.y + source.height / 2 + (horizontal ? 0 : sign * source.height / 2) };
-  const end = { x: target.x + target.width / 2 - (horizontal ? sign * target.width / 2 : 0),
-    y: target.y + target.height / 2 - (horizontal ? 0 : sign * target.height / 2) };
-  const distance = Math.max(1, Math.hypot(dx, dy));
-  /** @param bulge - Bend toward the left of the direction, negative for the right. @param stop - Caption's curve parameter. @returns Route. */
-  const route = (bulge: number, stop: number): AnnotationRelationRoute => {
-    const control = { x: (start.x + end.x) / 2 - dy / distance * bulge, y: (start.y + end.y) / 2 + dx / distance * bulge };
-    return { start, control, end, caption: curvePoint(start, control, end, stop) };
+  caption: { width: number; height: number } | null, sides: { readonly from?: MindMapAnchorSide; readonly to?: MindMapAnchorSide } = {}): AnnotationRelationRoute {
+  const starts = anchors(source).filter(anchor => !sides.from || anchor.side === sides.from);
+  const ends = (target.width || target.height ? anchors(target) : [{ x: target.x, y: target.y, nx: 0, ny: 0 }])
+    .filter(anchor => !sides.to || anchor.side === sides.to);
+  const pairs = starts.flatMap(start => ends.map(end => ({ start, end })))
+    .filter(({ start, end }) => faces(start, end) && (end.nx === 0 && end.ny === 0 || faces(end, start)));
+  const usable = (pairs.length ? pairs : starts.flatMap(start => ends.map(end => ({ start, end }))))
+    .map(pair => ({ ...pair, chord: Math.max(1, Math.hypot(pair.end.x - pair.start.x, pair.end.y - pair.start.y)) }))
+    .sort((a, b) => a.chord - b.chord);
+  /** @param pair - Anchors. @param bulge - Bend toward the left of the chord, negative for the right. @param stop - Caption's curve parameter. @returns Route. */
+  const route = (pair: (typeof usable)[number], bulge: number, stop: number): AnnotationRelationRoute => {
+    const { start, end, chord } = pair, dx = end.x - start.x, dy = end.y - start.y;
+    const control = { x: (start.x + end.x) / 2 - dy / chord * bulge, y: (start.y + end.y) / 2 + dx / chord * bulge };
+    return { start: { x: start.x, y: start.y }, control, end: { x: end.x, y: end.y }, caption: curvePoint(start, control, end, stop),
+      fromSide: start.side!, ...(end.side ? { toSide: end.side } : {}) };
   };
-  const natural = route(Math.min(90, distance / 3), 0.5);
+  /** @param pair - Anchors. @param control - Control point. @returns Whether the curve leaves both anchors outwards. */
+  const outward = (pair: (typeof usable)[number], control: AnnotationPoint) =>
+    pair.start.nx * (control.x - pair.start.x) + pair.start.ny * (control.y - pair.start.y) > 0
+    && (pair.end.nx * (control.x - pair.end.x) + pair.end.ny * (control.y - pair.end.y) > 0 || pair.end.nx === 0 && pair.end.ny === 0);
   const blocked = obstacles.map(rect => inflate(rect, clearance));
   /** @param candidate - Route. @returns Whether its caption box covers no topic. */
   const captionClear = (candidate: AnnotationRelationRoute) => caption === null
@@ -68,10 +114,21 @@ export function routeAnnotationRelation(source: AnnotationBounds, target: Annota
   /** @param candidate - Route. @returns Whether the curve passes no topic. */
   const curveClear = (candidate: AnnotationRelationRoute) => Array.from({ length: 25 }, (_, index) => curvePoint(candidate.start, candidate.control, candidate.end, index / 24))
     .every(point => !blocked.some(rect => contains(rect, point)));
-  const candidates = [Math.min(90, distance / 3), ...bulges.filter(bulge => bulge > Math.min(90, distance / 3))]
-    .flatMap(bulge => [bulge, -bulge]).flatMap(bulge => captionStops.map(stop => route(bulge, stop)));
-  return candidates.find(candidate => curveClear(candidate) && captionClear(candidate))
-    ?? candidates.find(captionClear) ?? natural;
+  const shapes = usable.flatMap(pair => {
+    const natural = Math.min(90, pair.chord / 3);
+    return [natural, ...bulges.filter(bulge => bulge > natural)].flatMap(bulge => [bulge, -bulge])
+      .map(bulge => ({ pair, bulge, cost: pair.chord + Math.abs(bulge) * 0.6 }))
+      .filter(shape => outward(shape.pair, route(shape.pair, shape.bulge, 0.5).control));
+  }).sort((a, b) => a.cost - b.cost);
+  const nearest = usable[0]!, fallback = shapes[0] ? route(shapes[0].pair, shapes[0].bulge, 0.5) : route(nearest, Math.min(90, nearest.chord / 3), 0.5);
+  /** @param shape - Pair and bend. @returns Its routes for every caption position. */
+  const stops = (shape: (typeof shapes)[number]) => captionStops.map(stop => route(shape.pair, shape.bulge, stop));
+  for (const shape of shapes) {
+    if (!curveClear(route(shape.pair, shape.bulge, 0.5))) continue;
+    const clear = stops(shape).find(captionClear);
+    if (clear) return clear;
+  }
+  return shapes.flatMap(stops).find(captionClear) ?? fallback;
 }
 
 /**

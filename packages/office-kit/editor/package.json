@@ -1,0 +1,45 @@
+{
+  "name": "@quirekit/office-kit-pptx-editor",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Maintained source of the three-way deck merge and animation player from Office Kit's PPTX editor.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quirekit/quirekit.git",
+    "directory": "packages/office-kit/editor"
+  },
+  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/office-kit/editor#readme",
+  "bugs": "https://github.com/quirekit/quirekit/issues",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "UPSTREAM.json"
+  ],
+  "exports": {
+    "./merge": {
+      "types": "./dist/merge.d.ts",
+      "import": "./dist/merge.js"
+    },
+    "./internal/animation-player": {
+      "types": "./dist/internal/animation-player.d.ts",
+      "import": "./dist/internal/animation-player.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@quirekit/office-kit-pptx": "workspace:*",
+    "fflate": "^0.8.3"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}

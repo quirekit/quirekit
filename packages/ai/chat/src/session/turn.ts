@@ -1,5 +1,5 @@
 import { appendAiChatTextMessagePart, finalizeAiChatMessageParts, upsertAiChatTraceMessagePart } from "../message-parts/model";
-import type { AiChatSnapshot, AiChatWorkspaceOptions } from "../types";
+import type { AiChatSnapshot, AiChatSubmitInput, AiChatWorkspaceOptions } from "../types";
 import { captureDraftTarget, queueRows, readDraftTurn } from "./queue";
 import { publish, updateChatMessage } from "./state";
 import type { ChatState, QueuedChatTurn } from "./types";
@@ -9,20 +9,21 @@ import type { ChatState, QueuedChatTurn } from "./types";
  * @param options - Public document and persistent harness ports.
  * @param queued - Accepted follow-up with its original document target.
  * @param preferences - Idle selections to restore after the queue drains or pauses.
+ * @param draftInput - What the model reads instead of a fresh draft, such as expanded slash commands, and its files.
  * @returns Turn settlement, with failures retained as presentation state.
  */
 export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions, queued?: QueuedChatTurn,
-  preferences: Pick<AiChatSnapshot, "selectedModelId" | "authorizationMode"> = {
-    selectedModelId: state.snapshot.selectedModelId, authorizationMode: state.snapshot.authorizationMode
-  }): Promise<void> {
-  const input = queued ?? readDraftTurn(state);
-  const { id, prompt, authorizationMode, model, selectionQuote } = input;
+  preferences: Pick<AiChatSnapshot, "selectedModelId" | "thinkingLevel" | "authorizationMode"> = {
+    selectedModelId: state.snapshot.selectedModelId, thinkingLevel: state.snapshot.thinkingLevel, authorizationMode: state.snapshot.authorizationMode
+  }, draftInput?: AiChatSubmitInput): Promise<void> {
+  const input = queued ?? readDraftTurn(state, draftInput);
+  const { id, prompt, modelPrompt, attachments, authorizationMode, model, thinkingLevel, selectionQuote } = input;
   const messageId = `${id}-assistant`;
   const controller = new AbortController();
   // A synchronous subscriber can reset on the very first publication. Give that reset a settlement to await.
   let settleWith!: (execution: Promise<void>) => void;
   const settled = new Promise<void>(resolve => { settleWith = resolve; });
-  const active = { controller, messageId, settled };
+  const active = { controller, messageId, settled, previewExpired: false };
   state.active = active;
   let requestId = queued?.requestId;
   let captureError: unknown;
@@ -32,9 +33,9 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
   }
   publish(state, {
     ...(queued ? { queued: queueRows(state) } : { draft: "" }), pending: true, errorCode: undefined,
-    selectedModelId: model.id, authorizationMode,
+    selectedModelId: model.id, thinkingLevel, authorizationMode,
     messages: [...state.snapshot.messages,
-      { id: `${id}-user`, role: "user", content: prompt, selectionQuote, createdAt: new Date().toISOString(), status: "complete" },
+      { id: `${id}-user`, role: "user", content: prompt, selectionQuote, ...(attachments ? { attachments } : {}), createdAt: new Date().toISOString(), status: "complete" },
       { id: messageId, role: "assistant", content: "", parts: [], createdAt: new Date().toISOString(), pending: true, status: "pending" }]
   });
   let sequence = 0;
@@ -44,9 +45,9 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
   const live = () => !state.destroyed && state.active === active && !controller.signal.aborted;
   /** @param kind - Part family. @returns Stable part identity. */
   const nextPart = (kind: string) => `${messageId}:${kind}:${++sequence}`;
-  /** @param error - Terminal adapter failure. */
-  function fail(error: unknown): void {
-    const code = controller.signal.aborted ? "cancelled" : readErrorCode(error);
+  /** @param error - Optional terminal adapter failure. */
+  function fail(error?: unknown): void {
+    const code = controller.signal.aborted ? "cancelled" : active.previewExpired ? "stale-preview" : readErrorCode(error);
     publish(state, { errorCode: code });
     const message = state.snapshot.messages.find(item => item.id === messageId);
     updateChatMessage(state, messageId, {
@@ -64,14 +65,14 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
       controller.signal.throwIfAborted();
       if (requestId === undefined) throw captureError;
       const result = await options.responder.respond({
-        id, prompt, model, authorizationMode, document: options.document, requestId, signal: controller.signal,
+        id, prompt: modelPrompt ?? prompt, ...(attachments ? { attachments } : {}), model, ...(thinkingLevel === undefined ? {} : { thinkingLevel }), authorizationMode, document: options.document, requestId, signal: controller.signal,
         onContentDelta(content) {
-          if (!live() || !content) return;
+          if (!live() || active.previewExpired || !content) return;
           updateChatMessage(state, messageId, { content: current().content + content, status: "streaming",
             parts: appendAiChatTextMessagePart(current().parts ?? [], "content", nextPart("content"), content) });
         },
         onReasoningDelta(content) {
-          if (!live() || !content) return;
+          if (!live() || active.previewExpired || !content) return;
           updateChatMessage(state, messageId, { status: "streaming",
             parts: appendAiChatTextMessagePart(current().parts ?? [], "reasoning", nextPart("reasoning"), content) });
         },
@@ -81,8 +82,14 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
         }
       });
       controller.signal.throwIfAborted();
+      // An expired approval has a local outcome even if the responder claims the write succeeded.
+      if (active.previewExpired) {
+        fail();
+        return;
+      }
+      publish(state, { sessionId: result.sessionId ?? state.snapshot.sessionId, context: result.context ?? state.snapshot.context });
       updateChatMessage(state, messageId, { content: result.content, pending: false, status: "complete",
-        parts: finalizeAiChatMessageParts(current().parts ?? [], result.content, nextPart) });
+        parts: finalizeAiChatMessageParts(current().parts ?? [], result.content, nextPart), ...(result.entryId ? { sessionEntryId: result.entryId } : {}) });
       completed = true;
     } catch (error) { fail(error); }
     finally {
@@ -101,6 +108,7 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
       } else {
         publish(state, { ...preferences, pending: state.resetting });
       }
+      if (!state.destroyed) state.onTurnSettled?.();
     }
   }
 }

@@ -1,5 +1,6 @@
 import type { QuireDocumentRange } from "@quirekit/renderer";
 import type { QuireRect } from "@quirekit/renderer";
+import type { QuireProjectionBlockShift } from "@quirekit/layout/pagination";
 import type { QuireLayoutTranslation } from "../types";
 
 /** Exact visual projection that can realize logical inline source anchors. */
@@ -16,6 +17,8 @@ export interface QuireInlineSourceOccurrenceProjection extends QuireLayoutTransl
   readonly marginRect: QuireRect;
   /** Exact receiving page bounds in document coordinates. */
   readonly pageRect: QuireRect;
+  /** Extra shifts of justified blocks, so anchors move with their paragraph. */
+  readonly blockShifts?: readonly QuireProjectionBlockShift[] | undefined;
 }
 
 /** Whether missing projections are failures or intentionally unmounted sources. */

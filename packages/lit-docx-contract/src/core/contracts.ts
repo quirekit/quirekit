@@ -244,6 +244,8 @@ export interface LitAstDocumentSettings {
   readonly characterSpacingControl?: "doNotCompress" | "compressPunctuation" | "compressPunctuationAndJapaneseKana" | undefined;
   /** Whether justified soft-break lines retain natural spacing. */
   readonly doNotExpandShiftReturn?: boolean | undefined;
+  /** Whether a paragraph mark after a page break moves to the next page (`w:splitPgBreakAndParaMark`). */
+  readonly splitPgBreakAndParaMark?: boolean | undefined;
   /** Whether subsequent document edits should be recorded as revisions. */
   readonly trackRevisions?: boolean | undefined;
   /** Revision categories selected for display, or null when explicitly cleared. */

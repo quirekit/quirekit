@@ -21,7 +21,7 @@ async function commit(save: DataViewSave): Promise<void> {
 </script>
 <template>
   <QuireThemeProvider :theme="theme ?? createTheme()"><QuireIconProvider :registry="quireIconRegistry"><QuireDialogRoot :open="true" :close-on-escape="!busy" :close-on-interact-outside="false" @update:open="!$event && !busy && emit('close')">
-    <QuireDialogContent title="多维表格" size="large" :portal-target="ownerDocument.body" :show-close="!busy" :error-text="error" class="data-view-dialog">
+    <QuireDialogContent title="多维表格" size="max" :portal-target="ownerDocument.body" :show-close="!busy" :error-text="error" class="data-view-dialog">
       <Workspace :value="request.value" :read-only="readOnly" :provider="provider" :busy="busy" @apply="commit" @cancel="emit('close')" />
     </QuireDialogContent>
   </QuireDialogRoot></QuireIconProvider></QuireThemeProvider>

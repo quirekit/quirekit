@@ -50,14 +50,20 @@ function findReplacement(text: string, find: string, occurrence: number | undefi
 export function createBlockEditTool(document: QuireAiBlockDocument, options: QuireAiBlockSdkOptions, ports: QuireDocumentSdkEnginePorts,
   previews: ReturnType<typeof createDocumentApproval>, read: () => QuireAiBlockSnapshot,
   request: (id?: string) => QuireAiBlockRequest): QuireDocumentTool<typeof editParameters> {
-  /** @param id - Captured request. @param revision - Proposed source revision. @returns Current write policy. */
-  function authorize(id: string | undefined, revision: string) {
+  /**
+   * @param id - Captured request.
+   * @param revision - Proposed source revision.
+   * @param reviewed - Whether the user already approved this exact candidate.
+   * @returns Current write policy.
+   */
+  function authorize(id: string | undefined, revision: string, reviewed = false) {
     if (!document.isOpen()) throw new QuireDocumentSdkError("disposed", "The document was closed.");
     const policy = options.authorizeWrite?.(id) ?? "approve";
     if (!document.isEditable() || policy === "deny" || options.authorizeRead?.("document_edit") === false) {
       throw new QuireDocumentSdkError("permission-denied", "This document does not currently allow AI edits.");
     }
     if (document.revision() !== revision) {
+      if (reviewed) throw new QuireDocumentSdkError("stale-preview", "The document changed during review. The proposed edit was not applied. Tell the user it was not applied.");
       throw new QuireDocumentSdkError("stale-target", "The document changed. Read it again before editing, or ask the user to reselect the passage.");
     }
     return policy;
@@ -94,30 +100,36 @@ export function createBlockEditTool(document: QuireAiBlockDocument, options: Qui
       if (before === text) return { value: { applied: false }, summary: "The requested text is already present. No change was needed." };
       const capabilityId = "quire.ai.block.replace-text";
       const ref = { kind: "text", id: target.id };
-      if (policy === "approve") {
-        const prefix = target.text.slice(0, from);
-        const suffix = target.text.slice(to);
-        const sourceText = target.text;
-        const candidateText = prefix + text + suffix;
-        const pieces: readonly QuireDocumentTextPiece[] = [
-          { kind: "same", text: prefix }, { kind: "removed", text: before }, { kind: "inserted", text }, { kind: "same", text: suffix }
-        ];
-        const decision = await previews.request({ id: uuidv4(), operationId: context.callId, documentId: options.documentId,
-          capabilityId, target: ref, sourceDocumentRevision: revision, sourceDocument: sourceText, candidateDocument: candidateText,
-          sourceText, candidateText, formatOnly: false,
-          changes: [{ kind: "edited", excerpt: before, formats: [], text: pieces.filter(piece => piece.text.length > 0) }] }, context.signal);
-        if (decision === "rejected") return { value: { applied: false }, summary: "The user declined the proposed change. The document is unchanged. Do not retry." };
-      }
 
-      // The candidate could outlive the file, the target revision or the current permissions.
-      context.signal.throwIfAborted();
-      authorize(context.requestId, revision);
-      if (!document.replace({ key: target.key, from, to, text, revision })) {
-        throw new QuireDocumentSdkError("command-rejected", "The editor could not apply the text to this block. No AI change was made.");
-      }
-      const documentRevision = document.revision();
-      ports.receipt({ toolCallId: context.callId, capabilityId, target: ref, mode: "direct", sourceDocumentRevision: revision, documentRevision });
-      return { value: { applied: true, documentRevision }, summary: `Replaced ${JSON.stringify(before)} with ${JSON.stringify(text)}.` };
+      /** @returns Native write result whose revision matches the recorded receipt. */
+      const apply = () => {
+        const reviewed = policy === "approve";
+        // Revalidate at the write boundary, since review can outlive the current source or permissions.
+        context.signal.throwIfAborted();
+        authorize(context.requestId, revision, reviewed);
+        if (!document.replace({ key: target.key, from, to, text, revision })) {
+          // Native input can commit a user's draft and advance the revision during the replacement attempt.
+          authorize(context.requestId, revision, reviewed);
+          throw new QuireDocumentSdkError("command-rejected", "The editor could not apply the text to this block. No AI change was made.");
+        }
+        const documentRevision = document.revision();
+        ports.receipt({ toolCallId: context.callId, capabilityId, target: ref, mode: "direct", sourceDocumentRevision: revision, documentRevision });
+        return { value: { applied: true, documentRevision }, summary: `Replaced ${JSON.stringify(before)} with ${JSON.stringify(text)}.` };
+      };
+      if (policy === "direct") return apply();
+
+      const prefix = target.text.slice(0, from);
+      const suffix = target.text.slice(to);
+      const sourceText = target.text;
+      const candidateText = prefix + text + suffix;
+      const pieces: readonly QuireDocumentTextPiece[] = [
+        { kind: "same", text: prefix }, { kind: "removed", text: before }, { kind: "inserted", text }, { kind: "same", text: suffix }
+      ];
+      return (await previews.request({ id: uuidv4(), operationId: context.callId, documentId: options.documentId,
+        capabilityId, target: ref, sourceDocumentRevision: revision, sourceDocument: sourceText, candidateDocument: candidateText,
+        sourceText, candidateText, formatOnly: false,
+        changes: [{ kind: "edited", excerpt: before, formats: [], text: pieces.filter(piece => piece.text.length > 0) }] }, context.signal, apply))
+        ?? { value: { applied: false }, summary: "The user declined the proposed change. The document is unchanged. Do not retry." };
     }
   };
 }

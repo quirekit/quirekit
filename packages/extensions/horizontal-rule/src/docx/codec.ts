@@ -122,6 +122,10 @@ export function exportHorizontalRuleDocxNode(
   const sourceBottom = readRecord(sourceBorders.bottom) ?? {};
   const sourceIndent = readRecord(sourceAttrs.indent) ?? {};
   const meta = readRecord(source.meta);
+  // An unedited rule keeps its source border as written, such as an automatic color the canonical style cannot hold.
+  const sourceStyle = readHorizontalRuleStyleFromLitAst(sourceAttrs, sectionBodyWidthDxa);
+  const unedited = Object.keys(sourceBottom).length > 0
+    && (Object.keys(style) as (keyof typeof style)[]).every(key => style[key] === sourceStyle[key]);
 
   return {
     type: "horizontalRule",
@@ -132,20 +136,24 @@ export function exportHorizontalRuleDocxNode(
       thicknessPt: style.thicknessPt,
       widthPercent: style.widthPercent,
       alignment: style.alignment,
-      styleId: readNonEmptyString(sourceAttrs.styleId) ?? horizontalRuleStyleId,
-      textAlign: style.alignment,
-      ...(totalIndent === undefined
-        ? {}
-        : {
-            indent: {
-              ...sourceIndent,
-              left,
-              right
-            }
-          }),
+      // An unedited rule keeps the source paragraph's style, alignment and indents; a new or edited one is laid out
+      // through the interoperable rule style.
+      ...(unedited ? {} : {
+        styleId: readNonEmptyString(sourceAttrs.styleId) ?? horizontalRuleStyleId,
+        textAlign: style.alignment,
+        ...(totalIndent === undefined
+          ? {}
+          : {
+              indent: {
+                ...sourceIndent,
+                left,
+                right
+              }
+            })
+      }),
       borders: {
         ...sourceBorders,
-        bottom: {
+        bottom: unedited ? sourceBottom : {
           ...sourceBottom,
           val: mapVariantToOoxmlBorder(style.variant),
           sz: Math.max(2, Math.round(style.thicknessPt * 8)),

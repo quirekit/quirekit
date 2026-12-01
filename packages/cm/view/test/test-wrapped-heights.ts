@@ -27,3 +27,16 @@ it('measures each wrapper identically in a full viewport and an isolated selecti
   expect(view.docView.measureVisibleLineHeights({ from: 0, to: 17 })).toEqual([-16, 48, -16, 48, -16, 48]);
   expect(view.docView.measureVisibleLineHeights({ from: 13, to: 17 })).toEqual([-16, 48]);
 });
+
+it('keeps a zero-height line at zero when fractional zoom places it a hair above the previous line', () => {
+  const doc = 'header\nrule\nrow';
+  view = new EditorView({ parent: document.body, state: EditorState.create({ doc }) });
+  view.viewState.paddingTop = 0;
+  bounds(view.contentDOM, 0, 75);
+  const [header, rule, row] = [...view.contentDOM.querySelectorAll('.cm-line')];
+  bounds(header!, 0, 38.00002);
+  bounds(rule!, 38, 0);
+  bounds(row!, 38, 37);
+  // The rule's 0.00002px overlap must not produce a negative height, which the height map reads as a gap.
+  expect(view.docView.measureVisibleLineHeights({ from: 0, to: doc.length })).toEqual([38.00002, 0, 37]);
+});

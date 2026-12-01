@@ -39,7 +39,10 @@
     "packages/cm/lang-json/LICENSE": "05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07",
     "packages/cm/lang-python/LICENSE": "05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07",
     "packages/cm/legacy-modes/LICENSE": "05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07",
-    "packages/lezer-markdown/LICENSE": "54bd812a6d334e0c438b78a43cea74b67e882739fd3450115ddc7c52be5706c1"
+    "packages/lezer-markdown/LICENSE": "54bd812a6d334e0c438b78a43cea74b67e882739fd3450115ddc7c52be5706c1",
+    "packages/office-kit/editor/LICENSE": "04c19e133e48dab0970673da2ae83eed4ebbd7b511a5ff380fc184b8d8368ba0",
+    "packages/office-kit/pptx/LICENSE": "04c19e133e48dab0970673da2ae83eed4ebbd7b511a5ff380fc184b8d8368ba0",
+    "packages/office-kit/preview/LICENSE": "04c19e133e48dab0970673da2ae83eed4ebbd7b511a5ff380fc184b8d8368ba0"
   },
   "unreleased": [
     "@quirekit/ofd-editor"

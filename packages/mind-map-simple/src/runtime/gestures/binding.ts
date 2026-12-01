@@ -5,7 +5,11 @@ import { belongsToMindMapSelection, mindMapHits } from "./selection";
 import type { MindMapGestureOptions } from "./types";
 
 /**
- * Owns left-button marquee/root-pan/subtree-drag with one geometry pass per frame.
+ * Owns pointer gestures; every pointer event is applied when it arrives, so a quick drag ends exactly
+ * where it was released. Dragging empty canvas pans or draws a
+ * marquee as the pointer mode chooses; Shift, Ctrl or ⌘ always draws an additive marquee. The
+ * middle button, a selected main root or anything while Space is held pans; dragging a topic
+ * moves its subtree.
  * @param instance - Pinned renderer.
  * @param mount - Instance-owned event boundary.
  * @param options - Canonical mutations and native composition guard.
@@ -13,7 +17,8 @@ import type { MindMapGestureOptions } from "./types";
  */
 export function bindMindMapGestures(instance: SimpleInstance, mount: HTMLElement, options: MindMapGestureOptions) {
   let cancelCurrent: (() => void) | undefined;
-  let suppressClick = false, suppressDoubleClick = false;
+  let panning = false;
+  let suppressClick = false, suppressDoubleClick = false, space = false;
   const abort = new AbortController();
   /** Cancels an unfinished preview without modifying canonical data. */
   function cancel(): void { cancelCurrent?.(); }
@@ -24,7 +29,7 @@ export function bindMindMapGestures(instance: SimpleInstance, mount: HTMLElement
     // followed by dblclick; consuming the click must not release that guard.
     suppressClick = false; suppressDoubleClick = false;
     const target = event.target as Element;
-    if (target.closest("[contenteditable],.smm-expand-btn,.smm-quick-create-child-btn")) return;
+    if (target.closest("[contenteditable],.smm-expand-btn,.smm-quick-create-child-btn,[data-qk-mind-overlay]")) return;
     if (options.blocked()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
     instance.renderer.textEdit.hideEditTextBox();
     mount.focus({ preventScroll: true });
@@ -37,11 +42,13 @@ export function bindMindMapGestures(instance: SimpleInstance, mount: HTMLElement
         ? initialSelection.filter(node => node !== hit.node) : [...initialSelection, hit.node]);
       suppressClick = true; suppressDoubleClick = true; return;
     }
-    if (hit && !initialSelection.includes(hit.node)) setMindMapSelection(instance, [hit.node]);
-    if (!hit && !additive) setMindMapSelection(instance, []);
+    if (hit && !space && !initialSelection.includes(hit.node)) setMindMapSelection(instance, [hit.node]);
+    // An empty-canvas press clears the selection only when it ends as a click, so panning keeps it.
+    const clearOnClick = !hit && !additive && !space && event.button === 0;
+    const marquee = !hit && !space && event.button === 0 && (additive || options.marquee());
     // A selected main root owns the whole-map translation, even when the pointer
     // starts on one of its selected descendants. Never detach those descendants.
-    const pan = event.button === 1 || !!hit && instance.renderer.activeNodeList.some(node => node.isRoot);
+    const pan = event.button === 1 || space || !hit && !marquee || !!hit && instance.renderer.activeNodeList.some(node => node.isRoot);
     const mode = pan ? "pan" : hit ? "drag" : "select";
     const selected = new Set(instance.renderer.activeNodeList.filter(node => !node.isRoot));
     const roots = new Set([...selected].filter(node => !node.isRoot && !belongsToMindMapSelectionParent(node, selected)));
@@ -49,17 +56,21 @@ export function bindMindMapGestures(instance: SimpleInstance, mount: HTMLElement
     const rootHits = hits.filter(item => roots.has(item.node));
     const startX = event.clientX, startY = event.clientY, startView = { ...instance.view };
     const main = { x: instance.renderer.root.left, y: instance.renderer.root.top };
-    let x = startX, y = startY, frame = 0, dragging = false, lastX = 0, lastY = 0;
+    let x = startX, y = startY, dragging = false, lastX = 0, lastY = 0;
     let destination: (typeof hits)[number] | undefined;
     let invalid = false;
     let preview: ReturnType<typeof createMindMapGesturePreview> | undefined;
     const gesture = new AbortController();
-    /** Applies the latest pointer; never reads or writes the persistent tree. */
-    function flush(): void {
-      frame = 0;
+    /** @param active - Whether the pointer is still pressed, so it can be captured. Applies the latest pointer; never reads or writes the persistent tree. */
+    function flush(active: boolean): void {
       const dx = x - startX, dy = y - startY;
       if (!dragging && Math.hypot(dx, dy) < 5) return;
-      if (!dragging) { dragging = true; mount.setPointerCapture(event.pointerId); mount.style.cursor = mode === "pan" ? "grabbing" : "crosshair"; }
+      if (!dragging) {
+        dragging = true; mount.style.cursor = mode === "pan" ? "grabbing" : "crosshair";
+        // Capture only keeps a drag following the pointer outside the canvas; a pointer the browser already
+        // released cannot be captured, and the drag still applies its final position.
+        if (active) try { mount.setPointerCapture(event.pointerId); } catch { /* released or cancelled pointer */ }
+      }
       const bounds = mount.getBoundingClientRect(), scale = startView.scale;
       if (mode === "pan") { instance.view.translateXY(dx - lastX, dy - lastY); lastX = dx; lastY = dy; return; }
       preview ??= createMindMapGesturePreview(mount, instance, moving);
@@ -82,28 +93,30 @@ export function bindMindMapGestures(instance: SimpleInstance, mount: HTMLElement
     }
     /** Clears every listener and transient element for this gesture. */
     function cleanup(): void {
-      cancelAnimationFrame(frame); gesture.abort(); preview?.dispose(); mount.style.cursor = "";
+      gesture.abort(); preview?.dispose(); mount.style.cursor = space ? "grab" : "";
       if (mount.hasPointerCapture(event.pointerId)) mount.releasePointerCapture(event.pointerId);
-      cancelCurrent = undefined;
+      cancelCurrent = undefined; panning = false;
       if (dragging) { suppressClick = true; suppressDoubleClick = true; }
     }
     cancelCurrent = () => {
       cleanup();
       // Closing inline text queues a layout after pointerdown. Cancelling that
       // pending click must not resurrect a selection the blank click just cleared.
+      // A pan only moves the view; ending it early keeps the view where it is.
       if (mode === "select" && dragging) setMindMapSelection(instance, initialSelection);
-      if (mode === "pan" && dragging) instance.view.translateXY(startView.x - instance.view.x, startView.y - instance.view.y);
     };
+    panning = mode === "pan";
     /** @param next - Latest event belonging to the initiating pointer. */
     function move(next: PointerEvent): void {
       if (next.pointerId !== event.pointerId) return;
       x = next.clientX; y = next.clientY;
-      if (!frame) frame = requestAnimationFrame(flush);
+      flush(true);
     }
-    /** @param next - Final pointer position, synchronously flushed before commit. */
+    /** @param next - Release, or lost capture, of the initiating pointer; its position is flushed before commit. */
     function up(next: PointerEvent): void {
       if (next.pointerId !== event.pointerId) return;
-      x = next.clientX; y = next.clientY; cancelAnimationFrame(frame); flush(); cleanup();
+      x = next.clientX; y = next.clientY; flush(false); cleanup();
+      if (!dragging && clearOnClick) setMindMapSelection(instance, []);
       if (dragging && mode === "drag" && !invalid && !options.blocked()) {
         void options.drop({ ...(destination ? { parentId: destination.id } : {}), moves: rootHits.map(item => ({ id: item.id,
           position: { x: item.x + (x - startX) / startView.scale - main.x, y: item.y + (y - startY) / startView.scale - main.y },
@@ -113,7 +126,9 @@ export function bindMindMapGestures(instance: SimpleInstance, mount: HTMLElement
     window.addEventListener("pointermove", move, { signal: gesture.signal });
     window.addEventListener("pointerup", up, { signal: gesture.signal });
     window.addEventListener("pointercancel", cancel, { signal: gesture.signal });
-    mount.addEventListener("lostpointercapture", cancel, { signal: gesture.signal });
+    // Releasing outside the browser window can report the lost capture before the release itself;
+    // it ends the gesture at its last position like a release, so a quick drag is never undone.
+    mount.addEventListener("lostpointercapture", up, { signal: gesture.signal });
     window.addEventListener("blur", cancel, { signal: gesture.signal });
   }
   /** @param event - Prevents the click following a completed drag from clearing selection. */
@@ -129,7 +144,7 @@ export function bindMindMapGestures(instance: SimpleInstance, mount: HTMLElement
     }
     if ((event.target as Element).closest("[contenteditable]")) return;
     if (options.blocked()) { event.preventDefault(); event.stopImmediatePropagation(); return; }
-    if ((event.target as Element).closest(".smm-node")) return;
+    if ((event.target as Element).closest(".smm-node,[data-qk-mind-annotation-hit]")) return;
     event.preventDefault(); event.stopImmediatePropagation();
     const rect = mount.getBoundingClientRect(), { scale, x, y } = instance.view, root = instance.renderer.root;
     void options.add({ x: (event.clientX - rect.left - x) / scale - root.left,
@@ -139,10 +154,28 @@ export function bindMindMapGestures(instance: SimpleInstance, mount: HTMLElement
   mount.addEventListener("click", click, { capture: true, signal: abort.signal });
   mount.addEventListener("dblclick", doubleClick, { capture: true, signal: abort.signal });
   mount.addEventListener("keydown", event => { if (event.key === "Escape") cancel(); }, { capture: true, signal: abort.signal });
-  mount.addEventListener("wheel", cancel, { capture: true, signal: abort.signal });
-  instance.on("node_tree_render_start", cancel);
-  return { cancel, /** Removes all gesture ownership before renderer disposal. */ dispose(): void {
-    cancel(); abort.abort(); instance.off("node_tree_render_start", cancel);
+  /** @param held - Whether Space is down outside text editing; shows the hand cursor like design tools. */
+  function holdSpace(held: boolean): void {
+    if (space === held) return;
+    space = held;
+    if (!cancelCurrent) mount.style.cursor = held ? "grab" : "";
+  }
+  // Window capture: the surface's own key handling stops keys before mount listeners run.
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== " " || event.ctrlKey || event.metaKey || event.altKey || !mount.contains(event.target as Node)) return;
+    if ((event.target as Element).closest("[contenteditable],input,textarea") || options.blocked()) return;
+    event.preventDefault(); holdSpace(true);
+  }, { capture: true, signal: abort.signal });
+  window.addEventListener("keyup", (event) => { if (event.key === " ") holdSpace(false); }, { signal: abort.signal });
+  window.addEventListener("blur", () => holdSpace(false), { signal: abort.signal });
+  /** A relayout invalidates topic previews and hit geometry, but not a pan of the view. */
+  function relayout(): void { if (!panning) cancel(); }
+  instance.on("node_tree_render_start", relayout);
+  return { cancel,
+    /** @returns Whether a press is in progress; trackpad scrolling during it must not move or cancel anything. */
+    active: () => !!cancelCurrent,
+    /** Removes all gesture ownership before renderer disposal. */ dispose(): void {
+    cancel(); abort.abort(); instance.off("node_tree_render_start", relayout);
   } };
 }
 

@@ -4,13 +4,14 @@ import { insertionBlocks } from "./blocks";
 import { mdEditorMessages } from "../messages";
 import type { MdEditorLocale } from "../types";
 import { canEditMdLink } from "../../commands/destination";
+import { MD_HOST_INSERTION_PREFIX, mdHostInsertionItems } from "../insertions/registry";
 
 /** Insertions the full toolbar already shows as its own buttons; its insert menu omits them. */
 export const toolbarInsertions: ReadonlySet<string> = new Set(["image", "link", "insert-table", "insert-code", "insert-list", "insert-ordered", "insert-task"]);
 
 /** @param value - Product action identity. @returns Whether the action creates a block rather than inline content. */
 export function isBlockInsertionIntent(value: string): boolean {
-  return value.startsWith("insert-") || ["dataView", "textDiagram", "mermaid", "flowchart", "mindMap", "whiteboard", "displayMath"].includes(value);
+  return value.startsWith("insert-") || value.startsWith(MD_HOST_INSERTION_PREFIX) || ["dataView", "textDiagram", "mermaid", "flowchart", "mindMap", "whiteboard", "displayMath"].includes(value);
 }
 
 /**
@@ -35,6 +36,7 @@ export function insertionItems(editor: MsfeEditor, locale: MdEditorLocale, omit:
       ...blocks.filter(block => ["insert-table", "insert-code", "insert-quote", "insert-divider"].includes(block.value)),
     ] },
     { value: "diagrams", label: text.diagrams, kind: "group", children: [
+      ...mdHostInsertionItems(editor, "diagrams"),
       { value: "textDiagram", label: text.textDiagram, icon: "textDiagram", disabled: !installed("textDiagram") && !installed("mermaid") },
       { value: "flowchart", label: text.flow, icon: "workflow", disabled: !installed("flowchart") },
       { value: "mindMap", label: text.mindmap, icon: "mindMap", disabled: !installed("mindMap") },
@@ -45,6 +47,7 @@ export function insertionItems(editor: MsfeEditor, locale: MdEditorLocale, omit:
     { value: "structure", label: text.structure, kind: "group", children: blocks.filter(block => !["insert-table", "insert-code", "insert-quote", "insert-divider"].includes(block.value)) },
     { value: "references", label: text.references, kind: "group", children: [
       { value: "footnote", label: text.footnote, icon: "footnote", disabled: !installed("footnotes") },
+      ...mdHostInsertionItems(editor, "references"),
     ] },
   ];
   const blockDisabled = atSelection && !canInsertSourceBlock(editor.state);

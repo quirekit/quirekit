@@ -22,7 +22,6 @@ export const wordStyleAgentParagraphValues: readonly WordParagraphAiValueName[] 
  * @returns Described command.
  */
 export function describeWordParagraphStyleUpdateCommand(run: CommandSpec): CommandSpec {
-  const nullable = (schema: Readonly<Record<string, unknown>>) => ({ anyOf: [schema, { type: "null" }] });
   return defineCommand({
     description: "Changes an existing paragraph style, named as on its 样式 setting line; paragraphs using the style follow. `set` takes the values shown there; null returns a value to inheritance.",
     category: "样式",
@@ -32,13 +31,7 @@ export function describeWordParagraphStyleUpdateCommand(run: CommandSpec): Comma
         style: { type: "string", minLength: 1 },
         set: {
           type: "object",
-          properties: {
-            fontFamily: nullable({ type: "string", minLength: 1 }),
-            fontSize: nullable({ type: "string", pattern: "^[0-9]+(\\.[0-9]+)?pt$", description: "Such as \"16pt\"." }),
-            bold: nullable({ type: "boolean" }),
-            italic: nullable({ type: "boolean" }),
-            ...Object.fromEntries(wordStyleAgentParagraphValues.map(name => [name, nullable(wordParagraphAiValues[name].schema)]))
-          },
+          properties: { ...wordStyleAgentTextProperties, ...wordStyleAgentParagraphProperties },
           minProperties: 1,
           additionalProperties: false
         }
@@ -55,6 +48,21 @@ export function describeWordParagraphStyleUpdateCommand(run: CommandSpec): Comma
   });
 }
 
+/** @param schema - Value schema. @returns The schema, also accepting null for "return to inheritance". */
+const nullable = (schema: Readonly<Record<string, unknown>>) => ({ anyOf: [schema, { type: "null" }] });
+
+/** Character values a style definition shows and accepts, in the notation of character formats. */
+export const wordStyleAgentTextProperties: Readonly<Record<string, unknown>> = {
+  fontFamily: nullable({ type: "string", minLength: 1 }),
+  fontSize: nullable({ type: "string", pattern: "^[0-9]+(\\.[0-9]+)?pt$", description: "Such as \"16pt\"." }),
+  bold: nullable({ type: "boolean" }),
+  italic: nullable({ type: "boolean" })
+};
+
+/** Paragraph values a style definition shows and accepts, in the notation of paragraph formats. */
+export const wordStyleAgentParagraphProperties: Readonly<Record<string, unknown>> =
+  Object.fromEntries(wordStyleAgentParagraphValues.map(name => [name, nullable(wordParagraphAiValues[name].schema)]));
+
 /** Style changes as Agents write them. */
 interface StyleParams {
   /** Style name or id. */
@@ -70,7 +78,23 @@ interface StyleParams {
  * @returns Replacement definition with the same id.
  */
 function applyStyleChanges(style: WordNamedParagraphStyle, set: Readonly<Record<string, unknown>>): WordNamedParagraphStyle {
-  const text: Record<string, unknown> = { ...style.text };
+  const text = applyWordStyleAgentText(style.text, set);
+  let paragraph = style.paragraph;
+  for (const name of wordStyleAgentParagraphValues) {
+    // Spacing and indentation patches replace the whole group, so each starts from the previous result.
+    if (name in set) paragraph = { ...paragraph, ...patchWordParagraphAiValue(resolveWordParagraphFormatting(paragraph), name, set[name] ?? null) };
+  }
+  return { ...style, text, paragraph };
+}
+
+/**
+ * Merges character values written as on a style setting line into style text properties.
+ * @param current - Current text properties.
+ * @param set - Requested values; null returns a value to inheritance.
+ * @returns New text properties.
+ */
+export function applyWordStyleAgentText<T extends object>(current: T, set: Readonly<Record<string, unknown>>): T {
+  const text = { ...current } as Record<string, unknown>;
   if ("fontFamily" in set) assign(text, "fontFamily", set.fontFamily ?? undefined);
   if ("fontSize" in set) {
     const scale = typeof set.fontSize === "string" ? Number.parseFloat(set.fontSize) / wordStyleAgentBasePoints : undefined;
@@ -79,12 +103,7 @@ function applyStyleChanges(style: WordNamedParagraphStyle, set: Readonly<Record<
   }
   if ("bold" in set) assign(text, "fontWeight", set.bold === null ? undefined : set.bold ? "bold" : "normal");
   if ("italic" in set) assign(text, "fontStyle", set.italic === null ? undefined : set.italic ? "italic" : "normal");
-  let paragraph = style.paragraph;
-  for (const name of wordStyleAgentParagraphValues) {
-    // Spacing and indentation patches replace the whole group, so each starts from the previous result.
-    if (name in set) paragraph = { ...paragraph, ...patchWordParagraphAiValue(resolveWordParagraphFormatting(paragraph), name, set[name] ?? null) };
-  }
-  return { ...style, text: text as WordNamedParagraphStyle["text"], paragraph };
+  return text as T;
 }
 
 /**

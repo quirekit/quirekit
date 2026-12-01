@@ -1,5 +1,13 @@
 # @quirekit/lit-docx-contract
 
+## 0.2.0
+
+### Patch Changes
+
+- Unedited Word documents keep two more details on export: a horizontal rule keeps its source paragraph style, alignment and indents instead of taking the QuireKit rule style, and a form field's name bookmark stays inside the field code, right after the field's begin marker. Range markers record the new `field-code` placement for consumers that carry them.
+
+  未编辑的 Word 文档导出时再保留两处细节：水平线保留源段落的样式、对齐和缩进，不再套用 QuireKit 水平线样式；表单域的名称书签留在域代码内、紧跟域起始标记之后。范围标记新增 `field-code` 位置取值，供保存标记位置的使用方往返。
+
 ## 0.1.0
 
 ### Patch Changes

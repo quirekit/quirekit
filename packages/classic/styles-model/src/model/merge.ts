@@ -84,7 +84,11 @@ export function mergeWordParagraphFormatting(
       pageBreakBefore: readNested(
         normalized.pagination?.pageBreakBefore,
         inherited.pagination.pageBreakBefore
-      )
+      ),
+      ...withSuppressLineNumbers(readNested(
+        normalized.pagination?.suppressLineNumbers,
+        inherited.pagination.suppressLineNumbers ?? null
+      ))
     },
     documentGrid: {
       adjustRightIndent: readNested(
@@ -190,4 +194,9 @@ function withTextAlignment(textAlignment: WordParagraphFormatting["textAlignment
  */
 function withFrame(frame: WordParagraphFormatting["frame"]): Pick<WordParagraphFormatting, "frame"> {
   return frame === null || frame === undefined ? {} : { frame };
+}
+
+/** @param value - Resolved switch. @returns The pagination field, omitted while unset. */
+function withSuppressLineNumbers(value: boolean | null | undefined): { readonly suppressLineNumbers?: boolean } {
+  return value == null ? {} : { suppressLineNumbers: value };
 }

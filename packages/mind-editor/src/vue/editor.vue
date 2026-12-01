@@ -2,9 +2,9 @@
 import { platformShortcuts } from "../ui/shortcuts";
 import { useMindEditorMessages } from "./messages";
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
-import { createTheme, quireIconRegistry, type QuireKitToolbarExecuteEvent } from "@quirekit/ui";
-import { QuireContextMenu, QuireIcon, QuireIconProvider, QuireThemeProvider, QuireToolbar } from "@quirekit/ui/vue";
-import type { MindMapEditorCommand } from "@quirekit/mind-map-simple";
+import { createTheme, quireIconRegistry, type QuireKitMenuEntry, type QuireKitToolbarExecuteEvent } from "@quirekit/ui";
+import { QuireContextMenu, QuireIcon, QuireIconButton, QuireIconProvider, QuireThemeProvider, QuireToolbar } from "@quirekit/ui/vue";
+import type { MindMapEditorCommand, MindMapPointerMode } from "@quirekit/mind-map-simple";
 import type { MindMapLayout } from "@quirekit/mind-map";
 import type { MindEditorEmits, MindEditorHandle, MindEditorProps } from "./workspace/types";
 import { useMindEditorSession } from "./session";
@@ -12,7 +12,10 @@ import { mindEditorToolbar, mindEditorViewportToolbar } from "../ui/toolbar";
 import { downloadMindMap } from "../ui/download";
 import { mindEditorContextItems } from "../ui/structure";
 import NavigationPanel from "./navigation/panel.vue";
+import { useMindEditorOutline } from "./navigation/visibility";
+import { mindEditorAppearance } from "../theme/appearance";
 import OverviewPanel from "./overview/panel.vue";
+import SelectionToolbar from "./selection/floating.vue";
 import FormattingPanel from "./formatting/panel.vue";
 import DetailsPanel from "./details/panel.vue";
 import AnnotationPanel from "./annotations/panel.vue";
@@ -21,6 +24,7 @@ import ImportReport from "./files/report.vue";
 import FeedbackDialog from "./feedback/dialog.vue";
 import RecoveryDialog from "./recovery/dialog.vue";
 import { useMindEditorPanels } from "./panels/session";
+import { useMindEditorToolbarPresentation } from "./toolbar/presentation";
 import type { MindEditorImportReport } from "../ui/files/types";
 import "./styles.css";
 
@@ -29,6 +33,7 @@ const props = withDefaults(defineProps<MindEditorProps>(), { header: true });
 const emit = defineEmits<MindEditorEmits>();
 const fallbackTheme = createTheme();
 const theme = computed(() => props.theme ?? fallbackTheme);
+const appearance = computed(() => mindEditorAppearance(theme.value));
 const container = ref<HTMLElement>();
 const { editor, drafts, draftVersion, state, loading, error, report, sourceVersion, recovery, acceptRecoverySave } = useMindEditorSession(props, container, theme,
   instance => emit("ready", instance), count => emit("change", count), reason => emit("error", reason));
@@ -47,9 +52,23 @@ watch(recovery.restored, () => {
   else if (drafts.value?.snapshot().annotations?.length) panels.open("annotations");
 });
 watch(() => props.document, () => { importReport.value = null; panels.close(); });
-const items = computed(() => platformShortcuts(mindEditorToolbar(state, !!editor.value && !loading.value && !busy.value, activePanel.value, t, overviewShown.value)));
+const { toolbar, pointerMode } = useMindEditorToolbarPresentation(editor);
+const outline = useMindEditorOutline(), outlineOpen = outline.open, outlineFocus = outline.focusRequest;
+const importInput = ref<HTMLInputElement>(), importFile = shallowRef<File | null>(null), importTicket = ref(0);
+const items = computed(() => platformShortcuts(mindEditorToolbar(state, !!editor.value && !loading.value && !busy.value, t,
+  { panel: activePanel.value, overviewOpen: overviewShown.value, pointerMode: pointerMode.value })));
 const viewItems = computed(() => mindEditorViewportToolbar(state, !!editor.value && !loading.value && !busy.value, t));
-const contextItems = computed(() => platformShortcuts(mindEditorContextItems(state, !!editor.value && !loading.value && !busy.value, t)));
+const contextItems = computed(() => {
+  const ready = !!editor.value && !loading.value && !busy.value;
+  const base = mindEditorContextItems(state, ready, t), actions = props.topicActions ?? [];
+  if (!actions.length) return platformShortcuts(base);
+  // Host commands only read the selected topic, so read-only maps keep them.
+  const host: QuireKitMenuEntry[] = [{ value: "context-host", kind: "separator", label: "" }, ...actions.map(action => ({
+    value: `host:${action.id}`, label: action.label, ...(action.icon ? { icon: action.icon } : {}), disabled: !ready || state.selectedCount !== 1 || !state.selectedId,
+  }))];
+  const at = base.findIndex(item => item.value === "context-delete");
+  return platformShortcuts(at < 0 ? [...base, ...host] : [...base.slice(0, at), ...host, ...base.slice(at)]);
+});
 const background = computed(() => {
   const step = 24 * state.scale * 2 ** Math.ceil(Math.log2(1 / state.scale));
   return { backgroundSize: `${step}px ${step}px`, backgroundPosition: `${state.x}px ${state.y}px` };
@@ -70,6 +89,8 @@ function requireEditor() {
 /** @param event - One public Toolbar intent. @returns Command completion. */
 async function execute(event: QuireKitToolbarExecuteEvent): Promise<void> {
   event.nativeEvent?.stopPropagation();
+  // The file picker opens only within the click that asked for it, before any deferred work.
+  if (event.value === "import") { if (editor.value && !loading.value && !busy.value && !state.readOnly && !state.composing) importInput.value?.click(); return; }
   const instance = editor.value;
   if (event.source === "menu") {
     // The first frame closes the shared menu and its optional overflow popover;
@@ -84,11 +105,28 @@ async function execute(event: QuireKitToolbarExecuteEvent): Promise<void> {
 async function run(value: string): Promise<void> {
   if (!editor.value || loading.value || busy.value || state.composing) return;
   if (value === "overview") { overviewShown.value = !overviewShown.value; return; }
+  if (value.startsWith("host:")) {
+    const action = props.topicActions?.find(item => `host:${item.id}` === value);
+    if (action && state.selectedId) action.run(state.selectedId);
+    return;
+  }
+  if (value === "pointer:marquee") { pointerMode.value = pointerMode.value === "select" ? "pan" : "select"; return; }
+  if (value === "find") { outline.show(true); return; }
+  const annotation = state.selectedAnnotation?.id;
+  if (annotation && value === "annotation-caption") {
+    // The toolbar returns focus to the canvas after the click; open the field once it has.
+    const instance = editor.value;
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (editor.value === instance) instance.editAnnotationCaption(annotation); }));
+    return;
+  }
+  if (annotation && value === "annotation-properties") { panels.showAnnotation(annotation); return; }
+  if (value === "templates") { importFile.value = null; panels.open("files", true); return; }
   if (panels.open(value)) return;
   busy.value = true;
   try {
     const instance = editor.value;
     if (value.startsWith("annotation:")) await panels.insertAnnotation(value);
+    else if (value === "annotation-delete" && annotation) await instance.removeAnnotation(annotation);
     else if (value === "fit") await instance.fit();
     else if (value === "print") await (await import("../runtime/printing/print")).printMindMap(await instance.exportSvg(), document, printLifetime.signal);
     else if (value === "center") await instance.center();
@@ -111,11 +149,22 @@ function importFocus(): HTMLElement | null {
   try { if (!state.composing) editor.value?.focus(); } catch { return null; }
   return (container.value?.ownerDocument.activeElement as HTMLElement | null) ?? null;
 }
-/** @param event - Keyboard event before canvas-local routing. */
+/** @param event - A file chosen in the import picker. */
+function pickImport(event: Event): void {
+  const input = event.target as HTMLInputElement, file = input.files?.[0]; input.value = "";
+  if (!file) return;
+  importFile.value = file; importTicket.value++; panels.open("files", true);
+}
+/** @param event - Keyboard event before canvas-local routing; also switches the drag mode with H and V. */
 function searchShortcut(event: KeyboardEvent): void {
+  const plain = !event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey;
+  if (plain && ["h", "v"].includes(event.key.toLowerCase()) && !state.composing && !event.isComposing
+    && !(event.target as Element).closest("[contenteditable],input,textarea")) {
+    event.preventDefault(); event.stopPropagation(); pointerMode.value = event.key.toLowerCase() === "h" ? "pan" : "select"; return;
+  }
   if (!event.altKey && !event.shiftKey && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f"
     && !state.composing && !event.isComposing && !(event.target as Element).closest("[contenteditable],input,textarea")) {
-    event.preventDefault(); event.stopPropagation(); panels.open("find", true);
+    event.preventDefault(); event.stopPropagation(); outline.show(true);
   }
 }
 /** @param event - Context request before the shared menu claims it. */
@@ -164,7 +213,8 @@ defineExpose(handle);
           </div>
           <div class="qk-mind-editor__header-actions"><slot name="actions" /></div>
         </header>
-        <div class="qk-mind-editor__toolbar" @mousedown.stop @click.stop>
+        <div ref="toolbar" class="qk-mind-editor__toolbar" @mousedown.stop @click.stop>
+          <input ref="importInput" type="file" :aria-label="t('importFile')" accept=".json,.xmind,.md,.markdown,.txt,application/json,text/markdown,text/plain" hidden @change="pickImport" />
           <QuireToolbar :label="t('toolbarLabel')" :items="items" variant="elevated" align="start"
             preserve-focus overflow="collapse" class="qk-mind-editor__format-toolbar" @execute="execute" />
         </div>
@@ -172,19 +222,23 @@ defineExpose(handle);
         <FeedbackDialog :message="error" :final-focus-el="importFocus" @close="error = ''" />
         <RecoveryDialog :state="recovery.state.value" :restore="recovery.restore" :discard="recovery.discard" :final-focus-el="importFocus" @error="report" />
         <div class="qk-mind-editor__workspace">
-          <NavigationPanel v-if="activePanel === 'find' && editor && !loading" :editor="editor" :state="state" :version="sourceVersion" @close="panels.close" @error="report" />
+          <NavigationPanel v-if="outlineOpen && editor && !loading" :editor="editor" :state="state" :version="sourceVersion" :focus-request="outlineFocus" :context-items="contextItems" @close="outline.hide" @error="report" @command="run" />
         <div class="qk-mind-editor__canvas" :inert="activePanel === 'files'" :style="background" @contextmenu.capture="prepareContext" @keydown.capture="searchShortcut">
           <QuireContextMenu :label="t('contextLabel')" :items="contextItems" width="300px" class="qk-mind-editor__context"
             @select="run" @focus="focusContext">
             <template #trigger><div ref="container" class="qk-mind-editor__surface"></div></template>
           </QuireContextMenu>
+          <div v-if="!outlineOpen && editor && !loading" class="qk-mind-editor__outline-reopen" @mousedown.stop @click.stop>
+            <QuireIconButton :label="t('openOutline')" :title="t('openOutline')" variant="ghost" size="sm" @click="outline.show()"><QuireIcon name="panelLeftOpen" /></QuireIconButton>
+          </div>
           <div v-if="loading" class="qk-mind-editor__loading">{{ t('opening') }}</div>
           <OverviewPanel v-if="overviewShown && editor && !loading" :editor="editor" :state="state" @close="overviewShown = false" @error="report" />
+          <SelectionToolbar v-if="editor && !loading && !state.readOnly" :editor="editor" :state="state" :ready="!busy" :panel="activePanel" :canvas="container" :version="sourceVersion" :appearance="appearance" @execute="execute" @error="report" />
         </div>
           <FormattingPanel v-if="activePanel === 'format' && editor && !loading" :editor="editor" :state="state" :version="sourceVersion" @close="panels.close" @error="report" />
           <DetailsPanel v-if="activePanel === 'details' && editor && drafts && !loading" :editor="editor" :state="state" :version="sourceVersion" :request="detailRequest" :drafts="drafts!" :draft-version="draftVersion" @close="closeProperties" @error="report" />
           <AnnotationPanel v-if="activePanel === 'annotations' && editor && drafts && !loading" :editor="editor" :state="state" :version="sourceVersion" :selected-id="annotationId" :drafts="drafts!" :draft-version="draftVersion" @close="closeProperties" @error="report" />
-          <FilesPanel v-if="activePanel === 'files' && editor && !loading" :editor="editor" :state="state" :theme="theme" @imported="importReport = $event" @close="panels.close" />
+          <FilesPanel v-if="activePanel === 'files' && editor && !loading" :key="importFile ? `import-${importTicket}` : 'templates'" :editor="editor" :state="state" :theme="theme" :import-file="importFile" @imported="importReport = $event" @close="panels.close" />
         </div>
         <footer class="qk-mind-editor__footer">
           <span class="qk-mind-editor__hint" role="status">{{ state.selectedCount > 1 ? t('selectedCount', { count: state.selectedCount }) : '' }}</span>

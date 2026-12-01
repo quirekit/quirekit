@@ -79,6 +79,8 @@ export interface QuirePageFragment {
   readonly columnSeparators?: readonly QuireRect[] | undefined;
   /** Page borders shown on the page. */
   readonly pageBorders?: import("./geometry/types").QuirePagePaintedBorders | undefined;
+  /** Line numbers painted in the margin beside the page's counted body lines. */
+  readonly lineNumbers?: readonly QuirePageLineNumber[] | undefined;
   /** Note parts placed at the bottom of this single-column page, in order. */
   readonly notes?: readonly QuirePageNote[] | undefined;
   /** Height of the page's note area, separator included. */
@@ -94,4 +96,18 @@ export interface QuirePageFragment {
   readonly endNoteAreas?: readonly QuireEndNoteArea[] | undefined;
   /** Document ranges of the note parts shown on this page, outside the body range. */
   readonly noteRanges?: readonly QuireDocumentRange[] | undefined;
+}
+
+/** One line number placed in a page margin, in document layout coordinates. */
+export interface QuirePageLineNumber {
+  /** Number text. */
+  readonly text: string;
+  /** Painted text bounds; the right edge sits the numbering distance before the column. */
+  readonly rect: QuireRect;
+  /** Baseline origin, shared with the numbered line. */
+  readonly origin: { readonly x: number; readonly y: number };
+  /** CSS font shorthand. */
+  readonly font: string;
+  /** CSS fill color. */
+  readonly color: string;
 }

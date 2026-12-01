@@ -32,7 +32,7 @@ interface Props {
   readonly handleVariant?: QuireKitSplitterHandleVariant;
   /** 是否禁止全部调整柄交互。 */
   readonly disabled?: boolean;
-  /** 是否绘制外框与圆角；作为应用外壳铺满窗口时关闭。 */
+  /** 是否绘制外框、圆角与底色；作为应用外壳铺满窗口时关闭，面板外观由内容决定。 */
   readonly bordered?: boolean;
   /** Splitter 的可访问名称。 */
   readonly label: string;

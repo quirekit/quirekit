@@ -1,5 +1,169 @@
 # @quirekit/ai-runtime
 
+## 0.2.0
+
+### Patch Changes
+
+- Splitting or merging sections no longer makes the list of an AI edit's changes show every later paragraph as changed; body paragraphs are matched across sections and the section change is listed with the document settings.
+
+  分节或合并节后，AI 修改清单不再把其后每个段落都显示为改动；正文段落跨节配对，节的变化在文档设置里列出。
+
+- The list of changes an AI edit made no longer counts every later text box, note or comment as changed when one is inserted before them; stories are matched by their id instead of their numbered titles.
+
+  AI 修改清单不再因为在前面插入了一个文本框、注释或批注，就把其后的每一个都算作改动；故事按自身 ID 配对，而不按会随顺序变化的编号标题。
+
+- Hosts can let the document assistant hand independent parts of a large job to helpers that work on the document at the same time, with `maxHelpers` from 2 to 4; each helper is its own conversation with the same model and document request, and the chat shows the call as working on parts in parallel. The presentation assistant keeps them off for now, because the model service it was measured with serves one request of an account at a time. Slides added after the same slide in one edit now keep the order they were written in.
+
+  宿主可以用 `maxHelpers`（2–4）让文档助手把大任务里彼此独立的部分交给几位助手同时完成；每位助手是一条独立对话，使用同一个模型和同一个文档请求，聊天面板显示为“分组同时处理”。演示文稿助手暂不开启，因为实测所用的模型服务对同一账号一次只处理一个请求。同一次编辑里在同一页后连续加页，现在按书写顺序排列。
+
+- After a presentation edit, the result restates the deck's brief, storyline, design language and picture note only when the edit changed them, so a long request no longer repeats them in every result.
+
+  演示文稿编辑结果只在本次修改改变了简报、故事线、设计语言或配图说明时才重述它们，长请求不再在每次结果里重复这些内容。
+
+- The AI runtime adds a slide engine at `@quirekit/ai-runtime/slides`. Presentation editors connect through a small document port and describe their own commands; the model reads slides, shapes, tables and chart data with stable ids, and changes them with the same `document_read`, `document_edit` and `document_help` tools, approval reviews and chat panel as the other editors.
+
+  AI 运行时新增幻灯片引擎 `@quirekit/ai-runtime/slides`。演示文稿编辑器通过一个文档端口接入并自行描述命令；模型以稳定的 ID 读取幻灯片、形状、表格和图表数据，并沿用与其他编辑器相同的 `document_read`、`document_edit`、`document_help` 工具、审阅流程和聊天面板进行修改。
+
+- Let people steer a running AI request, branch a conversation from an answer, compact a long conversation and pick skills with `/`. A message sent while the assistant is working is read by the model before its next step; a branched conversation keeps the model's memory up to that answer; failures name rate limits and an exceeded context and offer another model or compacting.
+
+  AI 对话支持插话、从回答分出新对话、压缩对话记录，以及输入 `/` 选用技能。生成中发出的话，模型在下一步前会读到；分支出的对话保留到该回答为止的模型记忆；请求失败时区分限流与上下文超长，并提供换模型或压缩。
+
+- A partly failed AI edit whose other changes were written while the model was still writing now shows as partly applied instead of "document unchanged", and format, delete and move operations accept a single `block`.
+
+  AI 修改部分失败、但其余修改已在模型生成时写入的，对话里显示“已写入部分修改”，不再误报“文档未修改”；格式、删除与移动操作也接受单个 `block`。
+
+- The AI assistant can change text case, add or remove phonetic guides, set drop caps with their lines, font and distance, and read, create, change and apply character styles by name.
+
+  AI 助手可以更改大小写、添加或删除拼音指南、按行数、字体和距离设置首字下沉，并按名称读取、新建、修改和套用字符样式。
+
+- Report whether an approved text edit was committed. If the source changed during review, expire the preview and show that the proposed edit was not applied.
+
+  文字修改实际写入后才显示已批准。文档在审阅期间更新时，预览显示已失效，助手说明这次修改未写入。
+
+- Creating a presentation with the assistant now runs in stages without review cards. A request on an empty deck, or one sent to build a confirmed storyline, applies its edits at once, and the deck from before the build can be restored from the storyline view. Editing a built storyline and building again asks only for the changed, added or removed slides. When the look is still open, the assistant offers two or three design directions with sample slides drawn from the deck's own content in a new directions view, where the person picks one or describes the feeling they want; picking one later redraws the whole deck in it. Slides and selected objects gain "ask AI" entries in their menus and an "AI" button on the selection toolbar that opens an in-place request box, and a slide can be redrawn in another layout from its menu. The document panel reports when a request starts and ends.
+
+  用助手新建演示文稿改为分阶段进行，不再出审批卡片。空白稿件上的请求、以及确认故事线后发出的生成请求，修改会直接写入；故事线视图可以退回到生成前的稿件。成稿后改故事线再生成，只重做改动、新增或删除的页。样子还没定时，助手会先在新的“设计方向”视图里给出两三个方向，每个方向都用稿件自己的内容画了样张，用户可以选一个，或者描述想要的感觉；成稿后再选方向会按它整套重画。幻灯片和选中对象的右键菜单新增让 AI 修改的入口，选区工具条上有“AI”按钮，可在原地输入要求；也可以从右键菜单让 AI 重做某一页的版式。文档面板会通知请求的开始和结束。
+
+- The presentation assistant lays slides out from a component library. drawSlide takes a component object that lays out one of twelve components from its content in a frame: a cover title group, a content page header, a quote, a card grid, key figures, steps, a timeline, an agenda, a comparison, and mocked-up emails, phone chats and browser pages. Components follow the deck's component skin, which the design language records and each style card defaults (corner rounding, depth, card fill, badge shape, header, byline and numbering), so cards, badges and headers match across the deck; they pick a colour that stands out on the page they sit on, shrink cards to their content and start text large. A new component-library skill describes them, and the deck view lists the skin.
+
+  演示文稿助手改为用组件库排版。drawSlide 新增 component 对象，按内容在一个框里排出 12 种组件之一：封面标题组、内容页标题区、引言块、卡片组、指标组、步骤、时间轴、目录、对比栏，以及模拟邮件、模拟手机聊天和模拟网页。组件按整套稿件的组件皮肤绘制，皮肤记在设计语言里，每张风格卡给出默认值（圆角、层次、卡片底、徽章形状、页眉、落款和编号写法），整套卡片、徽章和页眉因此一致；组件会按所在页面选出醒目的颜色，卡片按内容收缩，字号从大往小适配。新增“组件库”技能说明用法，读稿视图会列出组件皮肤。
+
+- Decks can carry a brief. `setBrief` records what a deck is for, who watches, whether it is spoken or read, how long and where it is seen in the file's custom document properties, which office-kit now reads and writes. The assistant's deck view names the brief first, and design notes judge word counts and type sizes against it.
+
+  稿件可以记录简报：`setBrief` 把用途、观众、讲还是读、时长和观看场合写进文件的自定义文档属性（office-kit 新增自定义属性读写）。助手的读稿视图开头列出简报，设计提示按简报判断字数和字号。
+
+- A new presentation now starts from a storyline. Given only a topic, the presentation assistant writes a draft storyline into the file and asks at most three questions; the storyline view opens on its own, where each slide's point and proof can be edited, reordered, added or removed, and confirming it has the assistant build the slides in that order, with missing facts left as marked placeholders. Composed slides number themselves with a slide number field, the takeaway bar is used only where the title does not already say the point, and style covers no longer carry fixed pictures such as a moon or a plant.
+
+  新建演示文稿改为从故事线开始。只给主题时，演示文稿助手先把草稿故事线写进文件并最多问三个问题；故事线视图会自动打开，可以修改每页的结论与证明方式、调整顺序、增删页，确认后助手按故事线顺序成稿，缺少的事实留作标明的占位。排版生成的页面用页码域编号，结论条只用在标题没有说出结论的页上，风格封面不再带月亮、植物这类写死的图形。
+
+- The presentation assistant now generates pictures by default whenever the page is connected to Alibaba Cloud Model Studio (Qwen): the same key reaches the Qwen-Image picture model, called straight from the page, and each picture is downloaded as soon as it is made. Hosts can still pass their own picture source, or `false` to turn pictures off. Without a picture model, the deck view tells the assistant so, and it tells the user before building a deck that needs characters or scenes. Decks for young children and story lessons now use bright illustration styles with the story's characters drawn on the cover and on every story page, and the chalkboard style is no longer offered for them.
+
+  演示文稿助手现在只要连接了阿里云百炼（通义千问），就默认生成图片：用同一个密钥在页面里直接调用通义的 Qwen-Image 生图模型，图片生成后立即下载。宿主仍可传入自己的生图来源，或传 `false` 关闭生图。没有生图模型时，读稿视图会告诉助手，助手在做需要角色或场景的稿件前先提醒用户。给低龄儿童的课件和讲故事的课件改用明亮的插画风格，封面和每个情节页都画出故事主角，不再为它们推荐黑板风格。
+
+- The presentation assistant now designs from the kind of deck it is making. A design language must state its primary and page colours and what each kind of page sits on (cover, section, content, data, quote, closing), so content pages no longer default to near-white paper; colours derive relative to the page being light or dark. Slides can be drawn on a named kind of page and gain drop shadows, glows, soft edges and radial or fading gradients. The design skill is rewritten as a design brain: read the occasion, settle the storyline, take on the visual language of the deck's genre (civic talks, lessons, children, tech launches, business, finance, health, traditional culture, sales, academic, phone cards), direct each slide as one shot around a single visual focus, then review against a checklist; directions must differ in more than colour.
+
+  演示文稿助手改为按稿件题材来设计。设计语言必须写明主色、页面色，以及封面、章节、内容、数据、引言、结尾各画在什么底上，内容页不再默认是米白纸面；其余颜色按页面明暗推出。画页面时可以指定页面类型，并可使用投影、发光、柔边、径向或渐隐渐变。设计技能重写为“设计大脑”：读场合、定故事线、按题材（机关单位宣讲、课堂、儿童、科技发布、商务、金融、医疗、国风、营销、学术、竖屏知识卡）定视觉语言、每页围绕一个视觉主角当一个镜头来画、最后按审稿清单自查；提出的设计方向不能只是换颜色。
+
+- Slide review now checks three principles a deck keeps across slides: content painted in a colour outside the design language, a slide with more than five text sizes, and a content title sitting away from where the deck's other content titles sit. New deck measures profile how a deck looks (area-weighted colour bins, composition skeletons, page tones), score how different two decks look and how consistent one deck is with itself, for evaluating the style library.
+
+  审稿新增三条整套稿件应守的原理：内容用了设计语言之外的颜色、一页字号超过五级、内容页标题偏离其他内容页的位置。新增整套稿件的风格测量：按面积加权的色彩分布、构图骨架和页面明暗，可以计算两套稿件的区分度和一套稿件的一致性，用于评测风格库。
+
+- The presentation assistant now reviews its own design. The deck view and edit results list design notes next to layout problems: too many words, small or nearly invisible text, a title hardly larger than its body, edges that almost line up, crowded slides and the same composition three slides in a row. `composeSlide` takes up to two alternative compositions and keeps the one with the fewest problems, and a new `slide-exemplars` skill shows annotated good slides by purpose.
+
+  演示文稿助手开始审自己的设计：读稿视图和编辑结果在版面问题旁列出设计提示，包括字数过多、字太小或几乎看不见、标题不比正文大、边缘差一点对齐、页面拥挤、连续三页同一构图。`composeSlide` 可以再给两种候选构图，由编辑器挑问题最少的一个；新增 `slide-exemplars` 技能，按页面用途提供带注解的好页面范例。
+
+- The presentation assistant now designs every deck itself instead of filling a built-in style. It records a design language for the deck (colour roles derived from a leading colour with readable text contrast, typefaces, type sizes, margin, a recurring motif, rhythm and a way of moving) and draws each slide from objects it places: text, shapes, lines, charts and tables in the design's colour roles. The 26 built-in style packs, the style templates on the assistant's start page, `applyStyle` and `composeSlide` are removed. Design notes now flag drawn slides that repeat the same skeleton, and a design language can turn the page to 9:16.
+
+  演示文稿助手改为自己为每份稿件做设计，不再套用内置风格。它先为稿件写下设计语言（由主色推出各颜色角色并保证文字对比度，以及字体、字号、页边距、母题、深浅节奏和动画方式），再逐页摆放文字、形状、线条、图表和表格来画页面，颜色都用设计语言里的角色。内置的 26 套风格包、助手开始页的风格模板、`applyStyle` 和 `composeSlide` 已移除。设计提示会指出连续几页骨架相同的问题，设计语言也可以把页面改成 9:16 竖版。
+
+- The presentation assistant can now move and resize a unit of repeated items, or one item of it, as one box with setShapeBounds, keeping the shapes' places relative to each other. A command on a slide may leave the slide out when it adds a slide, which then goes at the end, or acts on every slide, such as animating the whole deck; a command that needs a slide says so when it is left out.
+
+  演示文稿助手现在可以用 setShapeBounds 把一组重复条目或其中一个条目当作一个整体框来移动和缩放，各形状之间的相对位置不变。作用于单页的命令在新加一页时可以不写目标页，新页会加在最后；作用于全部页时（比如给整套加动画）也可以不写；需要目标页的命令没写时，会提示写明要作用的页。
+
+- The presentation assistant can now put icons and pictures on the slides it draws. An icon object names any Lucide line icon and is drawn as an editable shape in the design language's colours. Hosts that pass a picture generator let the assistant place image objects with a description; once a request finishes, each placeholder is filled with the generated picture as its own undo step. Without a generator the assistant is told to show the idea with shapes, icons and the motif instead.
+
+  演示文稿助手画的页面现在可以有图标和图片。图标对象可用任意 Lucide 线条图标，画成可编辑的形状，颜色跟随设计语言。宿主提供图片生成器时，助手可以放带描述的图片对象，请求结束后每个占位会被填上生成的图片，每张都能单独撤销；没有生成器时，助手会改用形状、图标和母题来表达。
+
+- The presentation assistant can place objects on a page grid that follows the deck's margin and title size: twelve columns, a title band and a content band of six rows, with edges a picture can bleed on to; the deck view states the grid in centimetres. Cards gain a frameless variant with a rule on top and a highlighted card, and a row shares one text size; new components draw a bento grid, a two-by-two matrix, a pyramid or funnel and architecture tiers.
+
+  演示文稿助手可以把对象放在按页边与标题字号推出的页面栅格上：12 栏、标题带与 6 行的内容带，图片可以向页边出血；读稿视图写明栅格的厘米值。卡片新增无底的顶部细线变体与重点卡，同一组字号一致；新增主次格子、四象限矩阵、金字塔与漏斗、分层架构四个组件。
+
+- `applyMotion` leaves decoration without text, such as lines, dots and background shapes, on screen instead of giving each its own click, so a cover drawn full of decoration comes in at once. deepseek-flash is recognised as reading images, so it gets `slide_look`. In the deck view, title and subtitle placeholders keep their labels in the header, and empty placeholders keep their colon, ready for text.
+
+  `applyMotion` 不再给没有文字的装饰（线条、圆点、背景图形）单独分配点击，它们一直留在屏幕上，画满装饰的封面会整页一次出现。deepseek-flash 被识别为能看图的模型，可以使用 `slide_look`。读稿视图里，页头中的标题、副标题占位符保留原标签，空占位符保留冒号，提示可以填写文字。
+
+- Straight lines can be moved with `setShapeBounds`, and the new `moveShapes` command moves a shape, or every shape of a unit or item, by an offset, so the presentation assistant can shift a whole list or diagram. Review cards name deleted lines, pictures and other shapes by their kind instead of calling every shape a text box.
+
+  `setShapeBounds` 现在可以移动直线；新增 `moveShapes` 命令，按偏移移动一个形状，或一个单元、单项里的全部形状，演示文稿助手可以整体平移列表或示意图。审阅卡片按形状种类命名删除的线条、图片等，不再一律写成文本框。
+
+- Generated pictures now follow the deck: the prompt the host's generator receives adds the picture style of the deck's style card, its colours, the picture's shape and what no picture may show (text, watermarks, logos, flags, emblems and maps) to the designer's description, which the placeholder keeps. A design language can record a style of the deck's own, distilled from a reference picture, a template or a description when no style card fits, and the deck view lists it like a library card; the style library skill explains how to distil a reference without copying its layout, pictures, text or brand. The element library keeps only abstract elements (light, lines, textures and frames, 21 in all) in shades of one colour with finer lines; figures, clouds, lanterns, fireworks, skylines, confetti, leaves and blackboard frames are removed, and concrete pictures are left to the picture generator.
+
+  生成图片现在跟着稿件走：宿主生成器收到的提示词，在设计者的画面描述之外加上风格卡的图片风格、稿件配色、横竖构图，以及任何图片都不能出现的内容（文字、水印、标志、国旗国徽与地图）；占位形状仍保留设计者原话。没有合适的风格卡时，设计语言可以记录从参考图、模板或描述提炼出的自定义风格卡，读稿视图像库里的卡一样列出它；风格库技能说明了如何只学风格、不照搬参考的版面、图片、文字与品牌。元素库只保留光、线、纹理和框这类抽象元素（共 21 个），改为同一色系的深浅、线条更细；扁平人物、祥云、灯笼、烟花、天际线、散落几何、枝叶和黑板边框已删除，具象画面交给图片生成。
+
+- A new deck now starts from a plan the user confirms: when asked for a deck without its content, the presentation assistant asks what it would otherwise invent (the organization, the audience and length, what must be in it) and proposes a slide-by-slide outline before building; with an outline or a text given, it builds at once. It never invents names, figures or contact details and marks what is missing with placeholders. Evaluation tasks from scratch start from a new presentation, add a detailed outline, an article and a bare topic, and scores count the most clicks on a slide and the layout problems measured on the drawn page.
+
+  从零做稿件改为先规划、经用户确认再动手：用户没给内容时，演示文稿助手先问清会被编造的信息（哪家机构、听众与时长、必须讲什么），并给出逐页大纲；用户给了大纲或全文就直接做。名称、数字、联系方式一律不编，缺的用占位标出。评测里的从零任务改为从新建演示文稿开始，新增详细大纲、短文生成、只给主题三类任务；打分加入单页最多点击数和页面实测的版面问题数。
+
+- Described slide commands can mark themselves as planning: they record a plan or a choice beside the slides, such as a storyline, a brief or design directions, and a call made only of them applies without a review card. Confirming a storyline before the deck has a look now asks the assistant for design directions first.
+
+  幻灯片的描述命令可以标记为“规划类”：它们只在幻灯片之外记录计划或选择，例如故事线、简报和设计方向，只含这类命令的修改不再出审批卡片。稿件还没定样子时，确认故事线会先让助手给出设计方向。
+
+- The presentation assistant measures the samples of the design directions it offers and fixes their layout problems before the user chooses. Pictures generate while the assistant is still working, and looking at a slide waits for its pictures, so the assistant sees them with the text over them before it finishes. A picture placeholder drawn as decoration is now filled too.
+
+  演示文稿助手会测量它给出的设计方向样张的版面，在用户挑选前改好问题。配图在助手工作期间就开始生成，看图时会等这一页的配图到位，助手结束前就能看到配图和文字叠在一起的效果。标成装饰的配图占位现在也会填上配图。
+
+- The presentation assistant can look at slides. A model that takes image input gets the new `slide_look` tool, which shows up to four slides as the show draws them with what to judge (where the eye goes first, overlaps, balance of space, alignment, consistency with the deck), and is asked to look at the slides it changed before finishing. Document tools can now answer with pictures and declare it, so Agent adapters offer them only to models that see images. qwen3.7-plus is recognised as reading images.
+
+  演示文稿助手可以看幻灯片了。能接收图片的模型会拿到新工具 `slide_look`：一次最多看 4 页，按放映效果画成图片，并附上评审要点（视线先落在哪里、有没有重叠、留白是否均衡、是否对齐、与整套是否一致）；系统说明要求结束前看一遍改过的页。文档工具的结果可以带图片并在描述里声明，编排层只把这类工具交给能看图的模型。qwen3.7-plus 被识别为能看图的模型。
+
+- The presentation assistant now reads and judges slide animation. The deck view lists each slide's show click by click, naming whole items by their unit ids, and design notes point out too many clicks, an item that comes in piece by piece, a box shown empty or after its text, animated furniture and content that comes in against the reading order. `applyMotion` brings a hand-drawn slide in one idea per click, as its structure reads: each item of repeated items, each card with its text, each other piece, with the header, furniture and joining lines staying on screen. Commands that declare `group`, such as `addShapeAnimation` and `clearShapeAnimations`, accept a unit or item id and act on all its shapes together.
+
+  演示文稿助手开始读懂并评判动画。读稿视图逐页列出按点击排列的出场顺序，整项出场时写成单元 id；设计提示指出点击太多、一项分几次出场、底框先空着出现或晚于文字出现、版式元素被设了动画、出场顺序与阅读顺序相反。`applyMotion` 对手工排版的页按页面结构分块，一个意思一次点击：重复单元的每一项、每张卡片连同文字、其他内容各一块，页头、版式元素和连线留在屏幕上。声明了 `group` 的命令（如 `addShapeAnimation`、`clearShapeAnimations`）可以直接指向单元或单项，整组一起处理。
+
+- The presentation assistant now judges how a slide uses its space. The layout check reports a straight line running through drawn text, such as an axis left under a new heading, and design notes point out a long line that joins nothing, an empty box, a card its content fills only partly, repeated items of different sizes or spacing, and the top or bottom of the body left empty while the content crowds the other end. Edges that almost line up inside one item are no longer noted.
+
+  演示文稿助手开始判断页面空间用得好不好。版面检查会报告穿过文字的直线（例如拆页后压在新标题下的轴线）；设计提示指出不连接任何内容的长线、什么都没装的底框、内容只占一部分的卡片、大小或间距不一的重复单元，以及正文区上方或下方大片空着、内容挤在另一端。同一单元内部的近似对齐不再提示。
+
+- The presentation assistant now reads what each slide shows instead of a flat list of shapes. The deck view lists the header, then the content in reading order: items that repeat one structure, such as a timeline's columns, a row of cards or a numbered list, as one unit with a line per item and the lines that join them; boxes and panels with what they hold; and the furniture repeated on other slides on one line. Straight lines such as axes and arrows now appear in the view, shapes without text are named by their form, and `delete` removes a whole unit with its lines, or one item of it.
+
+  演示文稿助手开始按页面结构读稿，不再只看平铺的形状清单。读稿视图先列页头，再按阅读顺序列内容：结构相同、重复出现的项（时间轴的各列、一排卡片、编号列表）合成一个单元，每项一行，并写出串起它们的轴线或箭头；底框和面板连同里面的内容一起列出；各页重复的版式元素收成一行。轴线、箭头等直线现在出现在视图里，没有文字的形状按绘制形状命名；`delete` 可以删除整个单元（连同连线）或其中一项。
+
+- The presentation assistant now designs from a style library of 16 style cards, each drawn from studying about a thousand real deck covers. Each card states a design idea, its hero visual and how to draw it from shapes or describe it for a generated picture, its choices on each style dimension, the ranges of page tones and primary colour, its element vocabulary, how it draws titles, cards, badges and headers, its page tendencies and what it avoids; none holds a fixed layout. A design language names the card it follows and may blend a second; the deck view says where to read the card and where the design leaves its ranges, offered directions must each follow a different card, and the directions view shows each direction's style. A new style-library skill, generated from the cards, lists them with the candidate cards for each kind of deck.
+
+  演示文稿助手改为从风格库出发做设计。风格库共 16 张风格卡，全部来自对约一千张真实模板封面的研究。每张卡写明设计主张、主视觉及其形状画法或生成图片的风格词、各风格维度上的选择、页面明暗与主色的取值范围、元素词汇、标题组、卡片、徽章和页眉的画法、页面倾向与禁忌，不含任何固定版面。设计语言写明依据哪张卡，可以混合第二张；读稿视图给出读卡位置并指出超出范围之处，提出的设计方向必须各用不同的卡，方向视图会显示每个方向的风格。新增由风格卡生成的“风格库”技能，列出全部卡和每种题材的候选卡。
+
+- The presentation assistant can draw illustrations itself: an `illustration` object holds SVG markup, which is cleaned of scripts and outside references and placed in proportion inside its frame at once. Where pictures cannot be generated it draws characters and scenes this way, so children's and story decks always show their characters. Picture generation also recognises Qwen API keys on `maas.qianwenaiapi.com`, and a picture that fails is tried again twice.
+
+  演示文稿助手可以自己画插画：`illustration` 对象里写 SVG，清理脚本与外部引用后按比例放进框内，立即显示。不能生成图片时，人物和场景都这样画，儿童与故事课件一定画出主角。生图也能识别 `maas.qianwenaiapi.com` 上的千问密钥，生成失败的图片会再试两次。
+
+- Slide editor commands can carry a `label` for people. Review cards name a described command's change with it, followed by the text it writes, instead of the English description the model reads.
+
+  幻灯片编辑器的命令可以带给人看的名称 `label`。审阅卡片用它和写入的文字命名改动，不再显示给模型看的英文说明。
+
+- The presentation assistant designs before it draws: its instructions ask it to settle what a deck is for, give each slide one point stated in its title, choose the composition from the content and avoid stock defaults, and the slides document SDK can serve skills, such as a design method, through `skill_read`.
+
+  演示文稿助手先想清楚再动手：系统说明要求先明确稿件用途，每页一个结论并写进标题，按内容选构图，避开千篇一律的默认做法；幻灯片文档 SDK 可以经 `skill_read` 提供设计方法等技能。
+
+- The slide editing result lists the slides an edit added, so the model can target a new slide in its next call without reading the deck again.
+
+  幻灯片编辑结果会列出这次新建的页，模型下一次调用可以直接指向新页，不必先重新读取整份文稿。
+
+- The presentation assistant now accepts the ways models naturally write deck edits instead of refusing them. Parameters written beside the target are moved into params and a target written inside params is moved out; a single block to delete joins the list; a command that takes one block runs once for each of several; an unknown operation is answered with the closest names first. Text, fill, outline and highlight colours accept the deck's colour roles (primary, accent, text…), resized shapes accept w and h, text anchors accept middle, text boxes accept a font, a design language's fonts accept a family name or family field and page text accepts a hex colour, and drawn slides accept display and small text roles, a pageNumber object, a component title beside the component, an item's number and any positive line width. Replaying 182 refused edits from earlier conversations, 152 now pass. Drawing a slide named by the id it will get adds it after the last slide, and a picture placeholder says on the slide that its picture is being generated, so neither the person nor the assistant takes it for a failed picture.
+
+  演示文稿助手现在接受模型自然写出的编辑方式，不再直接拒绝：写在目标旁边的参数会挪进 params，写进 params 的目标会挪回外层；要删除的单个 block 并入列表；只接受一个 block 的命令收到多个时逐个执行；写错操作名时先给出最接近的名字。文字、填充、描边和高亮颜色可以写稿件的颜色角色（primary、accent、text 等），改位置可以用 w、h，文字垂直位置可以写 middle，文本框可以指定字体；设计语言的字体可以只写字体名或写 family，各页文字色可以写十六进制；绘制幻灯片可以用 display、small 两种文字角色、pageNumber 对象，组件标题可以写在组件外层，条目可以写 number，线宽只要是正数即可。用此前对话里被拒的 182 次编辑重放，现在有 152 次能通过。按新页将得到的编号绘制幻灯片时，会在最后加上这一页；配图占位会在页面上写明“AI 配图生成中…”，用户和助手都不会把它当成生成失败。
+
+- The presentation assistant now edits a large request a slide or two at a time, so changes show as it goes, and keeps an existing deck's look when improving it, changing the style only when asked.
+
+  演示文稿助手处理多页请求时每次改一两页，改动随做随显示；优化已有稿件时沿用原来的样子，只有用户要求时才换风格。
+
+- Slide documents can report layout problems measured on the drawn slide: text running out of its box, text covering other text or content, text leaving the filled box behind it, and text or content leaving the slide. The slide view lists them after each slide's shapes, and the instructions tell the model to fix them. A slide document may provide `settle()` for work a read depends on, such as measuring slides in later tasks; the core waits for it before reads and edit results.
+
+  幻灯片文档可以报告按实际排版测出的版面问题：文字超出文本框、文字压住其他文字或内容、文字越出所在的填充框，以及文字或内容超出页面。幻灯片视图在每页形状之后列出这些问题，系统说明要求模型修正。幻灯片文档可以提供 `settle()`，用于读取所依赖、在后续任务中完成的工作（如分页测量），核心在读取和返回编辑结果前等待它完成。
+
+- In one deck edit, operations can now draw on slides an earlier operation of the same call adds: those slides take the next free ids in the order they are added (s6, s7… after s5), so an operation naming s6 right after adding a slide works instead of failing with "slide s6 does not exist". The whole call stays one undo step.
+
+  一次稿件编辑里，后面的操作现在可以直接画在前面操作刚加的页上：新加的页按添加顺序取下一个编号（已有 s5 时依次为 s6、s7…），所以加页后紧接着引用 s6 的操作能成功，不再报“slide s6 does not exist”。整次调用仍是一步撤销。
+
 ## 0.1.0
 
 ### Patch Changes

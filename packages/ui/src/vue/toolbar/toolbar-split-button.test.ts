@@ -37,6 +37,8 @@ it("keeps optional primary toggle state separate from disclosure and single exec
     await nextTick();
     expect(primary.getAttribute("aria-pressed")).toBe(String(pressed));
     expect(disclosure.hasAttribute("aria-pressed")).toBe(false);
+    // The whole button shows the pressed state, not only its action half.
+    expect(primary.closest(".qk-toolbar__split")!.hasAttribute("data-pressed")).toBe(pressed !== false);
   }
   primary.focus();
   primary.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));

@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { PDFDocument, PDFName } from "pdf-lib";
+import { chooseExport, chooseFileMenu } from "./toolbar-actions";
 test("downloads a real complete image PDF without changing saved content", async ({ page }, info) => {
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
   await page.getByRole("button", { name: /保存到本机/ }).click(); await expect(page.getByRole("button", { name: "已保存到本机", exact: true })).toBeVisible();
   const before = await page.evaluate(() => localStorage.getItem("quirekit-mind-editor-preview-v1"));
-  await page.getByRole("button", { name: "导出", exact: true }).click(); const received = page.waitForEvent("download");
-  await page.getByRole("menuitem", { name: "PDF 整图（图片）", exact: true }).click();
+  const received = page.waitForEvent("download"); await chooseExport(page, "PDF 整图（图片）");
   const download = await received, path = info.outputPath("quire-mind.pdf"); await download.saveAs(path);
   const bytes = await readFile(path), pdf = await PDFDocument.load(bytes); expect(pdf.getPageCount()).toBe(1); expect(bytes.length).toBeGreaterThan(10000);
   const first = pdf.getPage(0); expect(first.node.Resources()!.get(PDFName.of("XObject"))).toBeDefined();
@@ -30,7 +30,7 @@ test("isolated print image is decoded before print and afterprint releases its f
       }
     };
   });
-  await page.getByRole("button", { name: "视图", exact: true }).click(); await page.getByRole("menuitem", { name: "打印脑图", exact: true }).click();
+  await chooseFileMenu(page, "打印脑图");
   await expect.poll(() => page.evaluate(() => (window as unknown as { printProof: unknown }).printProof)).toEqual({ decoded: true, children: 1, image: true, decorated: false });
   await expect(page.locator("iframe[data-quirekit-mind-print]")).toHaveCount(0); await expect(page.locator(".smm-node")).toHaveCount(14);
 });

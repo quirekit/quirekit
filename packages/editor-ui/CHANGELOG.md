@@ -1,5 +1,17 @@
 # @quirekit/editor-ui
 
+## 0.2.0
+
+### Patch Changes
+
+- `EditorUIObjectSelection` draws the selection every editor shares: a frame in the theme colour, round white handles ringed in it and a rotate button above the frame, reporting presses so the host keeps the gesture. `EditorUIObjectFrame` now draws its frame with it.
+
+  新增 `EditorUIObjectSelection`，统一各编辑器的对象选中样式：主题色边框、主题色描边的白色圆形手柄，以及框上方的旋转按钮；组件只上报按下，手势仍由宿主处理。`EditorUIObjectFrame` 改用它绘制选框。
+
+- `EditorUIShapeGallery` emits `highlight` with the shape under the pointer or the keyboard highlight, and `null` once neither rests on a shape or the gallery closes, so hosts can preview a shape before it is chosen.
+
+  `EditorUIShapeGallery` 新增 `highlight` 事件：报告鼠标悬停或键盘高亮的形状，指针与焦点离开形状或形状库关闭时报告 `null`，宿主可据此在选定前预览形状。
+
 ## 0.1.0
 
 ### Patch Changes

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readMindMapDocument } from "../model/document";
 import type { MindMapNode } from "../model/types";
 import { copyMindMapTopics, pasteMindMapTopics } from "./operations";
-import { parseMindMapClipboard, serializeMindMapClipboard, textMindMapClipboard } from "./codec";
+import { parseMindMapClipboard, plainMindMapClipboard, serializeMindMapClipboard, textMindMapClipboard } from "./codec";
 
 const source = readMindMapDocument({ version: 2, revision: 7, layout: "mind-map",
   root: { id: "r", text: "根", collapsed: false, children: [
@@ -59,5 +59,24 @@ describe("portable topic clipboard", () => {
     })) };
     for (let depth = 62; depth >= 0; depth--) node = { id: `deep${depth}`, text: "", collapsed: false, children: [node] };
     expect(() => textMindMapClipboard({ version: 1, topics: [node] })).toThrow(/outline budget/);
+  });
+});
+
+describe("plain text outline paste", () => {
+  it("restores the copied hierarchy from the tab-indented outline", () => {
+    const whole = copyMindMapTopics(source, ["r", "a", "b", "f"]);
+    const restored = plainMindMapClipboard(textMindMapClipboard(whole));
+    expect(restored.topics.map(topic => topic.text)).toEqual(["根", "独立"]);
+    expect(restored.topics[0]?.children.map(topic => topic.text)).toEqual(["计划"]);
+    expect(restored.topics[0]?.children[0]?.children.map(topic => topic.text)).toEqual(["<中文>", "第二行"]);
+  });
+  it("nests Markdown and space-indented lists and strips their markers", () => {
+    const restored = plainMindMapClipboard("- 一\n  - 一.1\n    1. 一.1.a\n- 二\n\n普通行");
+    expect(restored.topics.map(topic => topic.text)).toEqual(["一", "二", "普通行"]);
+    expect(restored.topics[0]?.children[0]?.text).toBe("一.1");
+    expect(restored.topics[0]?.children[0]?.children[0]?.text).toBe("一.1.a");
+  });
+  it("keeps a line that is only a marker as its own text", () => {
+    expect(plainMindMapClipboard("-").topics[0]?.text).toBe("-");
   });
 });

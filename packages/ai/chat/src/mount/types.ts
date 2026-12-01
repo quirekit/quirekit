@@ -4,6 +4,12 @@ import type { AiChatController } from "../types";
 /** Product language supported by the AI workspace. */
 export type AiChatLocale = "zh-CN" | "en";
 
+/**
+ * Where the workspace sits: beside the document, widened with its conversation list, or over the main area with the
+ * document as a preview beside it. The host arranges its own surface; the workspace arranges its inside.
+ */
+export type AiChatLayout = "side" | "wide" | "page";
+
 /** Host facts that may change while the workspace stays mounted. */
 export interface AiChatWorkspaceMountState {
   /** Immutable theme snapshot applied to the workspace surface. */
@@ -12,6 +18,15 @@ export interface AiChatWorkspaceMountState {
   readonly locale: AiChatLocale;
   /** Hides the host surface; the conversation outlives the mount. */
   readonly onClose: () => void;
+  /** Current layout; default side. */
+  readonly layout?: AiChatLayout | undefined;
+  /** Layouts the host can arrange; the layout menu shows when there are two or more. */
+  readonly layouts?: readonly AiChatLayout[] | undefined;
+  /**
+   * Asks the host for another layout; the host rearranges and reports the layout it took with `update`.
+   * @param layout - Requested layout.
+   */
+  readonly onLayoutChange?: ((layout: AiChatLayout) => void) | undefined;
 }
 
 /** Host inputs for mounting one AI workspace. */

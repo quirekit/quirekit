@@ -5,6 +5,9 @@ import { copyDocumentJson } from "../json";
 import type { QuireDocumentEvent, QuireDocumentOperation } from "../types";
 import type { DocumentOperationRecord } from "./types";
 
+/** Calls whose streamed receipts are kept until their operation starts. */
+const earlyLimit = 64;
+
 /**
  * Keeps logical executions and canonical commits as independent facts.
  * @param documentId - Application document identity.
@@ -13,6 +16,9 @@ import type { DocumentOperationRecord } from "./types";
  */
 export function createDocumentOperations(documentId: string, emit: (event: QuireDocumentEvent) => void) {
   const records = new Map<string, DocumentOperationRecord>();
+  // A streamed document_edit writes while its arguments are still arriving, before the call's operation starts;
+  // its receipts wait here and are attached when the operation is admitted.
+  const early = new Map<string, QuireAiToolWriteReceipt[]>();
   /** @param record - Internal record. @param update - New facts. */
   function update(record: DocumentOperationRecord, update: Partial<QuireDocumentOperation>): void {
     record.state = copyDocumentJson({ ...record.state, ...update });
@@ -43,7 +49,9 @@ export function createDocumentOperations(documentId: string, emit: (event: Quire
       function abort(): void { controller.abort(); }
       signal?.addEventListener("abort", abort, { once: true });
       if (signal?.aborted) abort();
-      const state: QuireDocumentOperation = copyDocumentJson({ id, documentId, toolName, status: "running", committed: false, receipts: [] });
+      const streamed = early.get(id) ?? [];
+      early.delete(id);
+      const state: QuireDocumentOperation = copyDocumentJson({ id, documentId, toolName, status: "running", committed: streamed.length > 0, receipts: streamed });
       const promise = Promise.resolve().then(async () => {
         controller.signal.throwIfAborted();
         const result = copyDocumentJson(await execute(controller.signal));
@@ -67,8 +75,14 @@ export function createDocumentOperations(documentId: string, emit: (event: Quire
     /** @param receipt - Canonical effect observed at the command boundary. */
     receipt(receipt: QuireAiToolWriteReceipt): void {
       const record = records.get(receipt.toolCallId);
-      if (record === undefined) return;
       const value = copyDocumentJson(receipt);
+      if (record === undefined) {
+        early.set(receipt.toolCallId, [...early.get(receipt.toolCallId) ?? [], value]);
+        // Receipts of writes that never become an operation must not accumulate.
+        if (early.size > earlyLimit) early.delete(early.keys().next().value!);
+        emit({ type: "receipt", operationId: receipt.toolCallId, receipt: value });
+        return;
+      }
       update(record, { committed: true, receipts: [...record.state.receipts, value] });
       emit({ type: "receipt", operationId: receipt.toolCallId, receipt: value });
     },

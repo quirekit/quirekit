@@ -14,7 +14,7 @@ const workspace = ref<InstanceType<typeof TextDiagramEditor>>();
 <template>
   <QuireLocaleProvider :locale="locale"><QuireThemeProvider :theme="theme"><QuireIconProvider :registry="quireIconRegistry">
     <QuireDialogRoot :open="true" :close-on-interact-outside="false" @escape-key-down="workspace?.handleEscape($event)" @update:open="!$event && emit('close')">
-      <QuireDialogContent :title="textDiagramMessages(locale).title" size="large" data-qk-not-prose>
+      <QuireDialogContent :title="textDiagramMessages(locale).title" size="max" data-qk-not-prose>
         <TextDiagramEditor ref="workspace" :request="request" :owner-document="ownerDocument" :locale="locale" @saved="emit('close')" @cancel="emit('close')" />
       </QuireDialogContent>
     </QuireDialogRoot>

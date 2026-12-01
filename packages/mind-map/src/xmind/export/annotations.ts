@@ -7,7 +7,12 @@ export function exportXmindAnnotations(annotations: readonly MindMapAnnotation[]
   const relationships: Record<string, unknown>[] = []; const synthetic = new Set(topics.keys());
   for (const [index, annotation] of annotations.entries()) {
     const style = annotation.color ? { style: { properties: { "line-color": annotation.color } } } : {};
-    if (annotation.kind === "relation") { relationships.push({ id: annotation.id, title: annotation.text, end1Id: annotation.from, end2Id: annotation.to, ...style }); continue; }
+    if (annotation.kind === "relation") {
+      // Handles are offsets from topic centres in both models. Attached edges need topic sizes this
+      // layout-free export does not have, so XMind places the ends itself.
+      const controls = annotation.controls ? { controlPoints: { 0: { ...annotation.controls[0] }, 1: { ...annotation.controls[1] } } } : {};
+      relationships.push({ id: annotation.id, title: annotation.text, end1Id: annotation.from, end2Id: annotation.to, ...style, ...controls }); continue;
+    }
     const members = annotation.topicIds.map(id => topics.get(id)!).sort((a, b) => a.index - b.index), parent = members[0]?.parent;
     if (!parent || members.some((member, i) => member.parent !== parent || member.index !== members[0]!.index + i)) {
       reportXmind(context.report, "unsupported-field", `${path}.annotations[${index}]`, "XMind groups require a continuous range of attached siblings."); continue;

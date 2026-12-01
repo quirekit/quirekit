@@ -1,93 +1,89 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick, reactive } from "vue";
+import { nextTick } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
-import ProviderSettings from "./provider-settings.vue";
-import { createQuireAiProfileFromPreset, quireAiProviderPresets } from "./presets";
 import { createQuireAiProviderSettings } from "./controller";
+import { createQuireAiProfileFromPreset, quireAiProviderPresets } from "./presets";
+import { loadQuireAiProviderSettings } from "./storage";
 
 const cleanup: Array<() => void> = [];
 afterEach(async () => {
   cleanup.splice(0).reverse().forEach(dispose => dispose());
+  localStorage.clear();
   await nextTick();
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 });
 
-/** @returns A local-only settings task with real public Form and no request controller. */
-async function mountSettings() {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const state = reactive({ open: true });
-  const save = vi.fn();
-  const profile = createQuireAiProfileFromPreset(quireAiProviderPresets[0]!, "model-1");
-  const app = createApp({ render: () => h(ProviderSettings, {
-    state, initialDraft: { mode: "browser", profiles: [profile], defaultProfileId: profile.id, hostUrl: "" },
-    onClose: () => { state.open = false; }, onSave: save
-  }) });
-  app.mount(host);
-  cleanup.push(() => { app.unmount(); host.remove(); });
-  await expect.poll(() => document.querySelector<HTMLInputElement>('[aria-label="模型 ID"]')?.value).toBe(profile.model);
-  return { state, save, profile };
-}
+/** @param text - Visible button text. @returns The button. */
+const button = (text: string) => [...document.querySelectorAll("button")].find(item => item.textContent?.trim() === text);
 
-/** @param label - Native input accessible label. @param value - User-authored text. */
+/** @param label - Accessible label. @param value - Typed text. */
 function fill(label: string, value: string): void {
-  const input = document.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)!;
-  input.value = value;
-  input.dispatchEvent(new Event("input", { bubbles: true }));
+  const owner = [...document.querySelectorAll("label")].find(item => item.textContent?.trim() === label);
+  const input = document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)
+    ?? (owner?.htmlFor ? document.getElementById(owner.htmlFor) as HTMLInputElement | null : null);
+  input!.value = value;
+  input!.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-it("discards the Form draft on cancel and restores the stored model on reopen", async () => {
-  const { state, save, profile } = await mountSettings();
-  fill("模型 ID", "unsaved-model");
-  await nextTick();
-  expect(document.querySelector<HTMLInputElement>('[aria-label="模型 ID"]')?.value).toBe("unsaved-model");
-  state.open = false;
-  await nextTick();
-  state.open = true;
-  await expect.poll(() => document.querySelector<HTMLInputElement>('[aria-label="模型 ID"]')?.value).toBe(profile.model);
-  expect(save).not.toHaveBeenCalled();
-});
-
-it("retains invalid drafts and emits only a validated settings snapshot", async () => {
-  const { save } = await mountSettings();
-  fill("API Base URL", "invalid-url");
-  await nextTick();
-  document.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-  await expect.poll(() => document.querySelector('[role="alert"]')?.textContent).toContain("valid URL");
-  expect(save).not.toHaveBeenCalled();
-  expect(document.querySelector<HTMLInputElement>('[aria-label="API Base URL"]')?.value).toBe("invalid-url");
-  fill("API Base URL", "http://127.0.0.1:9999/v1");
-  await nextTick();
-  document.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-  await expect.poll(() => save.mock.calls.length).toBe(1);
-  expect(save.mock.calls[0]?.[0].profiles[0].baseUrl).toBe("http://127.0.0.1:9999/v1");
-});
-
-it("uses managed persistence without reading browser credentials and keeps failed saves editable", async () => {
-  const local: Storage = { length: 0, key: vi.fn(), getItem: vi.fn(() => { throw new Error("no browser credentials"); }),
-    setItem: vi.fn(), removeItem: vi.fn(), clear: vi.fn() };
-  const profile = createQuireAiProfileFromPreset(quireAiProviderPresets[0]!, "team-model");
-  const save = vi.fn().mockRejectedValueOnce(new Error("团队设置保存失败")).mockResolvedValue(undefined);
-  const reconnect = vi.fn(), clear = vi.fn().mockResolvedValue(undefined);
-  const settings = createQuireAiProviderSettings({ ownerDocument: document, storage: { local }, defaultHostUrl: "", reconnect,
-    persistence: { initialDraft: { mode: "browser", profiles: [profile], defaultProfileId: profile.id, hostUrl: "" }, save, clear } });
+it("adds a provider from its plugin, stores it at once and reconnects once on close", async () => {
+  const reconnect = vi.fn();
+  const settings = createQuireAiProviderSettings({ ownerDocument: document, storage: { local: localStorage }, defaultHostUrl: "", reconnect });
   cleanup.push(() => settings.destroy());
   settings.open();
-  await expect.poll(() => document.querySelector<HTMLInputElement>('[aria-label="模型 ID"]')?.value).toBe(profile.model);
-  expect(document.body.textContent).toContain("模型服务");
-  expect(document.body.textContent).not.toContain("浏览器直连");
-  fill("模型 ID", "team-default");
+  await expect.poll(() => button("添加模型提供商")).toBeTruthy();
+  button("添加模型提供商")!.click();
+  await expect.poll(() => button("保存")).toBeTruthy();
+  fill("API 密钥", "sk-test");
   await nextTick();
-  document.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-  await expect.poll(() => document.querySelector('[role="alert"]')?.textContent).toContain("团队设置保存失败");
+  button("保存")!.click();
+  await expect.poll(() => document.querySelectorAll("[data-ai-provider-row]").length).toBe(1);
+  expect(document.querySelector("[data-ai-provider-row]")?.textContent).toContain("DeepSeek");
+  const stored = loadQuireAiProviderSettings({ local: localStorage }, "");
+  expect(stored.draft.mode).toBe("browser");
+  expect(stored.draft.profiles[0]).toMatchObject({ providerLabel: "DeepSeek", apiKey: "sk-test" });
   expect(reconnect).not.toHaveBeenCalled();
-  expect(document.querySelector<HTMLInputElement>('[aria-label="模型 ID"]')?.value).toBe("team-default");
-  document.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  // The page keeps running: the handle already holds the saved models when it reconnects.
+  expect(settings.connection).toMatchObject({ mode: "browser", catalog: { profiles: [{ providerLabel: "DeepSeek", apiKey: "sk-test" }] } });
+  document.querySelector<HTMLButtonElement>('[aria-label="关闭"]')?.click();
   await expect.poll(() => reconnect.mock.calls.length).toBe(1);
-  expect(save.mock.lastCall?.[0].profiles[0].model).toBe("team-default");
+});
+
+it("asks for a model before saving a provider that has no starting one", async () => {
+  const settings = createQuireAiProviderSettings({ ownerDocument: document, storage: { local: localStorage }, defaultHostUrl: "", reconnect: vi.fn(),
+    providers: quireAiProviderPresets.filter(preset => preset.id === "kimi") });
+  cleanup.push(() => settings.destroy());
+  settings.open();
+  await expect.poll(() => button("添加模型提供商")).toBeTruthy();
+  button("添加模型提供商")!.click();
+  await expect.poll(() => button("保存")).toBeTruthy();
+  button("保存")!.click();
+  await expect.poll(() => document.querySelector('[role="alert"]')?.textContent).toContain("至少选择一个模型");
+  expect(loadQuireAiProviderSettings({ local: localStorage }, "").configured).toBe(false);
+});
+
+it("uses managed persistence without browser credentials and keeps a failed save editable", async () => {
+  const local: Storage = { length: 0, key: vi.fn(), getItem: vi.fn(() => { throw new Error("no browser credentials"); }),
+    setItem: vi.fn(), removeItem: vi.fn(), clear: vi.fn() };
+  const profile = { ...createQuireAiProfileFromPreset(quireAiProviderPresets[0]!, "team-model"), apiKey: "••••" };
+  const save = vi.fn().mockRejectedValueOnce(new Error("团队设置保存失败")).mockResolvedValue(undefined);
+  const reconnect = vi.fn();
+  const settings = createQuireAiProviderSettings({ ownerDocument: document, storage: { local }, defaultHostUrl: "", reconnect,
+    persistence: { initialDraft: { mode: "browser", profiles: [profile], defaultProfileId: profile.id, hostUrl: "" }, save, clear: vi.fn() } });
+  cleanup.push(() => settings.destroy());
+  settings.open();
+  await expect.poll(() => document.body.textContent).toContain("团队 AI 模型");
+  expect(button("Host 服务")).toBeUndefined();
+  button("编辑")!.click();
+  await expect.poll(() => button("保存")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("没有密钥");
+  button("保存")!.click();
+  await expect.poll(() => document.querySelector('[role="alert"]')?.textContent).toContain("团队设置保存失败");
+  expect(button("保存")).toBeTruthy();
+  button("保存")!.click();
+  await expect.poll(() => save.mock.calls.length).toBe(2);
+  await expect.poll(() => button("保存")).toBeUndefined();
   expect(local.getItem).not.toHaveBeenCalled();
   expect(local.setItem).not.toHaveBeenCalled();
-  expect(local.removeItem).not.toHaveBeenCalled();
 });
 
 it("words host-kept personal models as the person's own, not the team's", async () => {

@@ -13,6 +13,7 @@ import type { MdChromeIntents } from "../mobile/types";
 import { runToolbarAction } from "./actions";
 import { isBlockInsertionIntent } from "./insertion";
 import { formattingRejected } from "./availability";
+import { MD_HOST_INSERTION_PREFIX, openMdHostInsertionAtSelection } from "../insertions/registry";
 /** @param editor - Canonical command owner. @param value - Installed chrome action. @param locale - Content language. @param target - Fresh original intent. @param intents - Product workspaces, shared by every entry. */
 export function dispatchChromeIntent(editor: MsfeEditor, value: string, locale: MdEditorLocale, target: MsfeTarget | undefined, intents: MdChromeIntents): void {
   if (isBlockInsertionIntent(value)) {
@@ -20,7 +21,8 @@ export function dispatchChromeIntent(editor: MsfeEditor, value: string, locale: 
     // and permission before opening a deferred workspace at the captured range.
     if (!editor.can(state => canInsertSourceBlock(state) ? {} : null, target)) return;
   }
-  if (value === "dataView") openMsfeDataView(editor, openMdDataView, target?.selection.main ?? editor.state.selection.main);
+  if (value.startsWith(MD_HOST_INSERTION_PREFIX)) openMdHostInsertionAtSelection(editor, value, target);
+  else if (value === "dataView") openMsfeDataView(editor, openMdDataView, target?.selection.main ?? editor.state.selection.main);
   else if (value === "flowchart") openMsfeFlowchart(editor, openMdFlowchartDialog, target?.selection.main ?? editor.state.selection.main);
   else if (value === "mindMap") openMsfeMindMap(editor, openMdMindMapDialog, target?.selection.main ?? editor.state.selection.main);
   else if (value === "whiteboard") openMsfeWhiteboard(editor, openMdWhiteboardDialog, target?.selection.main ?? editor.state.selection.main);

@@ -201,7 +201,7 @@ describe("@quirekit/editor-ui public surface", () => {
     expect(Object.keys(await import("./formatting/index"))).toEqual(["createEditorFontSizeOptions", "resolveEditorFontSizeControlValue",
       "createEditorFontSizeCustomOption", "resolveEditorFontSizeSelection", "normalizeEditorFontSizeInput", "editorUnderlineStyleLabels",
       "editorUnderlineStyleLabel", "editorLineSpacingMultiples", "editorLineSpacingShortcuts", "editorSymbolGroups"]);
-    expect(Object.keys(await import("./vue/object/index"))).toEqual(["EditorUIObjectToolbar", "EditorUIObjectFrame"]);
+    expect(Object.keys(await import("./vue/object/index"))).toEqual(["EditorUIObjectToolbar", "EditorUIObjectFrame", "EditorUIObjectSelection"]);
     expect(Object.keys(await import("./vue/floating-panel/index"))).toEqual(["EditorUIFloatingPanel"]);
   });
 

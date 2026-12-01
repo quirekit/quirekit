@@ -141,6 +141,7 @@ function handleDisclosure(next: boolean): void {
     role="group"
     :aria-label="label"
     :data-state="expanded ? 'open' : 'closed'"
+    :data-pressed="pressed === true || pressed === 'mixed' ? '' : undefined"
     class="qk-toolbar__split"
     data-kind="split-button"
   >

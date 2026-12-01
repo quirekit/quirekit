@@ -18,3 +18,12 @@ export interface EditorUIObjectHandle {
  /** Native cursor for the unrotated control. */ readonly cursor: string;
  /** Accessible Chinese description. */ readonly label: string;
 }
+
+/** Presentation of the shared object selection: frame, resize handles and rotate button over its parent box. */
+export interface EditorUIObjectSelectionProps {
+ /** Shows the eight resize handles. Defaults to true. */ readonly resizable?: boolean;
+ /** Shows the rotate button above the frame. Defaults to false. */ readonly rotatable?: boolean;
+ /** Clockwise rotation of the parent box in degrees, which turns the resize cursors with it. Defaults to 0. */ readonly rotation?: number;
+ /** Draws the frame dashed, for an object selected inside a group. */ readonly dashed?: boolean;
+ /** Object name used in control labels, such as 图片 or 形状. Defaults to 对象. */ readonly objectLabel?: string;
+}

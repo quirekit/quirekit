@@ -132,7 +132,8 @@ export function resolveWordParagraphFormatting(
   const spacing = resolveRetainedSpacing(value.spacing);
   const pagination = resolveNullableBooleanRecord(
     value.pagination,
-    defaultWordParagraphFormatting.pagination
+    defaultWordParagraphFormatting.pagination,
+    ["suppressLineNumbers"]
   );
   const documentGrid = resolveNullableBooleanRecord(
     value.documentGrid,
@@ -331,21 +332,26 @@ function isParagraphAlignment(
 }
 
 /**
- * Resolves a record whose fields distinguish inheritance from explicit false.
+ * Normalizes a record of nullable switches against its complete default shape.
  *
  * @param value - Candidate record.
- * @param fallback - Canonical record that supplies the expected field names.
- * @returns A sanitized record with invalid fields reset to null.
+ * @param fallback - Default record naming every required switch.
+ * @param optional - Switches kept only while set, so records written before they existed stay equal.
+ * @returns Record with each required switch as a boolean or null.
  */
 function resolveNullableBooleanRecord<T extends object>(
   value: unknown,
-  fallback: T
+  fallback: T,
+  optional: readonly string[] = []
 ): T {
   if (!isRecord(value)) return fallback;
   const result: Record<string, boolean | null> = {};
   for (const key of Object.keys(fallback)) {
     const candidate = value[key];
     result[key] = typeof candidate === "boolean" ? candidate : null;
+  }
+  for (const key of optional) {
+    if (typeof value[key] === "boolean") result[key] = value[key];
   }
   return result as T;
 }

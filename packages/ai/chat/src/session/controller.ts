@@ -1,10 +1,13 @@
-import { createAiChatModelOptions, resolveAiChatSelectedModel } from "../model-selection";
+import { createAiChatModelOptions } from "../model-selection";
 import type { AiChatController, AiChatSnapshot, AiChatWorkspaceOptions } from "../types";
-import { clearQueued, enqueueDraft, withdrawQueued } from "./queue";
-import { acceptDocumentEvent, createChatId, publish } from "./state";
+import { clearQueued, enqueueDraft, hasDraftContent, withdrawQueued } from "./queue";
+import { acceptDocumentEvent, createChatId, publish, restoredConversation } from "./state";
 import { submitChatTurn } from "./turn";
 import type { ChatState } from "./types";
 import { createDraftSelection } from "./selection";
+import { bindChatConversations } from "../conversations/binding";
+import { bindChatModelPreferences, chatThinkingLevelFor } from "./models";
+import { markCompacted, steerRunningTurn } from "./extras";
 
 /** Create a conversation independently of a framework, sidebar or current viewport.
  * @param options - Application-owned document and harness ports.
@@ -16,14 +19,37 @@ export function createAiChatController(options: AiChatWorkspaceOptions): AiChatC
     selection: options.document.selectionReference && createDraftSelection(options.document.selectionReference),
     destroyed: false, resetting: false, active: undefined, queue: new Map(), listeners: new Set(),
     snapshot: Object.freeze({ conversationId: createChatId("conversation"), draft: "", messages: [], models,
-      selectedModelId: options.primaryModel.id, authorizationMode: options.defaultAuthorizationMode ?? "request-approval",
-      reviews: [], documentEvents: [], operationMessageIds: {}, ...restored(options.restore), pending: false, queued: [] })
+      selectedModelId: options.primaryModel.id, thinkingLevel: chatThinkingLevelFor(options.primaryModel, undefined), pinnedModelIds: [],
+      authorizationMode: options.defaultAuthorizationMode ?? "request-approval",
+      reviews: [], documentEvents: [], operationMessageIds: {}, ...(options.restore ? restoredConversation(options.restore) : {}), pending: false, queued: [] })
   };
   const unsubscribe = options.document.subscribe(event => acceptDocumentEvent(state, event));
   let preferenceRevision = 0;
+  const modelPreferences = bindChatModelPreferences(state, options);
   let resetting: Promise<void> | undefined;
   let destruction: Promise<void> | undefined;
   void restorePreferences();
+  /** Stops the running turn and empties the queue, resolving once the turn has settled. */
+  const settle = async (): Promise<void> => {
+    const active = state.active;
+    active?.controller.abort();
+    clearQueued(state, options);
+    publish(state, { queued: [] });
+    await active?.settled;
+  };
+  const conversations = bindChatConversations(state, options, settle, modelPreferences);
+  /** @param run - Conversation change, run while the controller shows it is busy. @returns Its completion. */
+  const switching = (run: () => Promise<void>): Promise<void> => {
+    if (state.destroyed) return Promise.resolve();
+    state.resetting = true;
+    publish(state, { pending: true });
+    return run().catch(() => { publish(state, { errorCode: "session-failed" }); }).finally(() => {
+      state.resetting = false;
+      publish(state, { pending: false });
+    });
+  };
+  state.onTurnSettled = conversations && (() => { void conversations.save().catch(() => undefined); });
+  if (conversations) void switching(() => conversations.start());
   const controller: AiChatController = {
     options,
     selectionReference: state.selection,
@@ -32,10 +58,26 @@ export function createAiChatController(options: AiChatWorkspaceOptions): AiChatC
     setDraft(text) { publish(state, { draft: text }); },
     selectModel(id) {
       if (state.snapshot.pending || state.destroyed) return;
-      preferenceRevision += 1;
-      const selectedModelId = resolveAiChatSelectedModel(models, id).id;
-      publish(state, { selectedModelId });
-      void Promise.resolve().then(() => options.modelSelectionStore?.saveSelectedModelId(selectedModelId)).catch(() => undefined);
+      modelPreferences.select(id);
+    },
+    selectThinkingLevel(level) {
+      if (state.snapshot.pending || state.destroyed) return;
+      modelPreferences.selectThinkingLevel(level);
+    },
+    pinModel(id, pinned) { if (!state.destroyed) modelPreferences.pin(id, pinned); },
+    cycleModel() { if (!state.snapshot.pending && !state.destroyed) modelPreferences.cycle(); },
+    steer: () => steerRunningTurn(state, options),
+    async compactConversation() {
+      if (state.destroyed || state.snapshot.pending || options.responder.compact === undefined) return false;
+      let compacted = false;
+      const model = state.snapshot.models.find(item => item.id === state.snapshot.selectedModelId) ?? options.primaryModel;
+      await switching(async () => { compacted = await options.responder.compact!(model); });
+      if (compacted && !state.destroyed) markCompacted(state);
+      return compacted;
+    },
+    branchConversation(messageId) {
+      if (!conversations || state.snapshot.pending || state.destroyed) return Promise.resolve();
+      return switching(() => conversations.branch(messageId));
     },
     selectAuthorizationMode(mode) {
       if (state.snapshot.pending || state.destroyed) return;
@@ -43,12 +85,13 @@ export function createAiChatController(options: AiChatWorkspaceOptions): AiChatC
       publish(state, { authorizationMode: mode });
       void Promise.resolve().then(() => options.authorizationModeStore?.saveAuthorizationMode(mode)).catch(() => undefined);
     },
-    submit() {
-      if (state.destroyed || state.resetting || state.active || state.queue.size || !state.snapshot.draft.trim()) return Promise.resolve();
+    submit(input) {
+      if (state.destroyed || state.resetting || state.active || state.queue.size || !hasDraftContent(state, input)) return Promise.resolve();
       preferenceRevision += 1;
-      return submitChatTurn(state, options);
+      modelPreferences.touch();
+      return submitChatTurn(state, options, undefined, undefined, input);
     },
-    enqueue: () => enqueueDraft(state, options),
+    enqueue: input => enqueueDraft(state, options, input),
     withdrawQueued: id => withdrawQueued(state, options, id),
     resumeQueue() {
       const next = state.queue.values().next().value;
@@ -57,8 +100,17 @@ export function createAiChatController(options: AiChatWorkspaceOptions): AiChatC
     },
     stop() { state.active?.controller.abort(); },
     decidePreview(id, decision) { return options.document.decidePreview(id, decision); },
+    openConversation(id) {
+      if (!conversations) return id === undefined ? controller.reset() : Promise.resolve();
+      preferenceRevision += 1;
+      return switching(() => conversations.open(id));
+    },
+    renameConversation: (id, title) => conversations?.rename(id, title) ?? Promise.resolve(),
+    pinConversation: (id, pinned) => conversations?.pin(id, pinned) ?? Promise.resolve(),
+    removeConversation(id) { return conversations ? switching(() => conversations.remove(id)) : Promise.resolve(); },
     reset() {
       if (state.destroyed) return Promise.resolve();
+      if (conversations) return controller.openConversation(undefined);
       if (resetting !== undefined) return resetting;
       preferenceRevision += 1;
       state.resetting = true;
@@ -92,7 +144,7 @@ export function createAiChatController(options: AiChatWorkspaceOptions): AiChatC
       state.selection?.destroy();
       options.document.destroy();
       state.listeners.clear();
-      state.snapshot = Object.freeze({ ...state.snapshot, ...restored(state.snapshot), pending: false, queued: [] });
+      state.snapshot = Object.freeze({ ...state.snapshot, ...restoredConversation(state.snapshot), pending: false, queued: [] });
       return destruction;
     }
   };
@@ -101,26 +153,10 @@ export function createAiChatController(options: AiChatWorkspaceOptions): AiChatC
   /** Restore preferences without overriding a newer user selection or active turn. */
   async function restorePreferences(): Promise<void> {
     const revision = preferenceRevision;
-    const [model, authorization] = await Promise.allSettled([
-      Promise.resolve().then(() => options.modelSelectionStore?.loadSelectedModelId()),
-      Promise.resolve().then(() => options.authorizationModeStore?.loadAuthorizationMode())
-    ]);
+    void modelPreferences.restore();
+    const authorization = await Promise.resolve().then(() => options.authorizationModeStore?.loadAuthorizationMode()).then(
+      value => value, () => undefined);
     if (state.destroyed || state.snapshot.pending || preferenceRevision !== revision) return;
-    publish(state, {
-      selectedModelId: model.status === "fulfilled" ? resolveAiChatSelectedModel(models, model.value).id : options.primaryModel.id,
-      authorizationMode: authorization.status === "fulfilled" && authorization.value !== undefined
-        ? authorization.value : options.defaultAuthorizationMode ?? "request-approval"
-    });
+    publish(state, { authorizationMode: authorization ?? options.defaultAuthorizationMode ?? "request-approval" });
   }
-}
-
-/** @param restore - Earlier displayed conversation. @returns Snapshot fields that settle what the earlier SDK left open. */
-function restored(restore: AiChatWorkspaceOptions["restore"]): Partial<AiChatSnapshot> {
-  if (restore === undefined) return {};
-  return {
-    ...restore,
-    messages: restore.messages.map(message => message.pending || message.status === "pending" || message.status === "streaming"
-      ? { ...message, pending: false, status: "stopped" as const } : message),
-    reviews: restore.reviews.map(review => review.state === "pending" ? { ...review, state: "expired" as const } : review)
-  };
 }

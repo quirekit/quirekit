@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MOBILE_PRESENTATION_QUERY } from "../../presentation/mobile/query";
 import { computed, ref } from "vue";
 import { QuireTaskPanel, QuireActionDirectory, QuireMenu, QuireMenuItem, QuireMenuSubmenu, QuireMenuSeparator, QuireIcon } from "@quirekit/ui/vue";
 import { insertSourceBlock, moveSourceBlock, removeSourceBlock, sourceBlockSibling, withSourceOperation, type SourceBlockControls, type SourceBlockSide, type MsfeCommand } from "@quirekit/msfe-core";
@@ -20,7 +21,7 @@ const emit = defineEmits<{ /** Dismiss the owned menu. */ close: [];
   /** Open a deferred parameter editor without mutating source. */ insert: [side: SourceBlockSide, value: string];
 }>();
 const portal = useMdOverlayTarget();
-const mobile = !!props.controls.editor.element.ownerDocument.defaultView?.matchMedia("(max-width: 767px)").matches;
+const mobile = !!props.controls.editor.element.ownerDocument.defaultView?.matchMedia(MOBILE_PRESENTATION_QUERY).matches;
 const page = ref<SourceBlockSide | "">("");
 const handoff = ref(false);
 const text = computed(() => blockLabels(props.locale));

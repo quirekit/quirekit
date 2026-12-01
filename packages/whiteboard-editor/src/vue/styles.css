@@ -12,9 +12,8 @@
 .qk-whiteboard-editor__footer { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:6px 12px 6px 20px; border-top:1px solid var(--qk-color-border-subtle); flex:none; }
 .qk-whiteboard-editor__loading { position:absolute; inset:0; display:grid; place-items:center; background:var(--qk-color-surface-workspace); color:var(--qk-color-text-secondary); }
 .qk-whiteboard-editor__error { position:absolute; top:12px; left:12px; right:12px; padding:10px 14px; border-radius:var(--qk-radius-control); background:var(--qk-color-danger-surface); color:var(--qk-color-danger-text); }
-.qk-whiteboard-dialog { width:min(1280px,calc(100vw - 32px)); max-width:calc(100vw - 32px); }
 .qk-whiteboard-dialog,.qk-whiteboard-rename { font-family:var(--qk-type-body-font-family); }
-.qk-whiteboard-dialog__workspace { height:min(68vh,720px); min-height:300px; }
+.qk-whiteboard-dialog__workspace { height:100%; min-height:300px; }
 .qk-whiteboard-dialog__confirm { display:flex; align-items:center; justify-content:space-between; flex:1; gap:var(--qk-space-surface); flex-wrap:wrap; }
 .qk-whiteboard-dialog__choices { display:flex; gap:var(--qk-space-inline); flex-wrap:wrap; margin-inline-start:auto; }
 .qk-whiteboard-editor__import-confirm { display:flex; align-items:center; gap:var(--qk-space-inline); flex-wrap:wrap; padding:var(--qk-space-inline) var(--qk-space-surface); background:var(--qk-color-surface-raised); }

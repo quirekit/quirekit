@@ -1,5 +1,6 @@
 export { findQuireSourceFlowPage, isQuireSourcePositionInRanges } from "./lookup";
 export { collectQuireSourceFlowPageBands } from "./collect";
+export { expandQuireProjectionRangeUnion, expandQuireProjectionRectUnion, unionQuireRects } from "./union";
 export {
   clipQuireRectToSourceFlowClip,
   clipQuireRectToSourceFlowRect,

@@ -10,7 +10,7 @@ import type {
   DrawingEmbeddedPresentation, DrawingTextFrameGrowth
 } from "@quirekit/drawing-geometry";
 import type { QuireImageColorAdjustment, QuireImageSourceCrop } from "@quirekit/renderer";
-import type { QuirePageGeometry, QuirePaginationOccurrenceFacts, QuirePaginationReferenceFacts } from "@quirekit/layout/pagination";
+import type { QuireLineNumberingRule, QuirePageGeometry, QuirePaginationOccurrenceFacts, QuirePaginationReferenceFacts } from "@quirekit/layout/pagination";
 import type { QuireTextMeasurer } from "@quirekit/layout/text";
 import type { Node as ProseMirrorNode, Selection } from "@quirekit/pm";
 import type { QuireDocumentRange, QuireRect } from "@quirekit/renderer";
@@ -143,6 +143,10 @@ export interface QuireParagraphStyleContext {
   readonly signature: string | null;
   /** Whether justified lines ending in a soft break stretch. */
   readonly justifySoftBreaks: boolean;
+  /** Whether a paragraph mark after a closing page break takes its own line on the next page. */
+  readonly splitPageBreakMark?: boolean | undefined;
+  /** Last body paragraph, whose closing page break always moves the paragraph mark to the next page. */
+  readonly finalTextblock?: ProseMirrorNode | null | undefined;
 }
 
 /** Logical paragraph alignment. */
@@ -319,6 +323,8 @@ export interface QuirePageModelProfile {
   readonly lineGrid: (node: ProseMirrorNode) => QuireLineGrid | null | undefined;
   /** Resolves container character constraints in layout pixels; undefined inherits and null disables. */
   readonly characterGrid?: ((node: ProseMirrorNode, doc: ProseMirrorNode) => QuireCharacterGrid | null | undefined) | undefined;
+  /** Line numbers a section shows beside its body lines; absent or null shows none. */
+  readonly lineNumbering?: ((section: QuirePageSection, doc: ProseMirrorNode) => QuirePageLineNumbering | null | undefined) | undefined;
   /** Reads a section's explicit band distance in twentieths of a point for editing, or null when not editable. */
   readonly readBandDistanceSetting: (section: ProseMirrorNode, band: QuirePageBand) => number | null;
   /** Writes the band distance of the section at `sectionPosition` in twentieths of a point; returns whether it applied. */
@@ -516,3 +522,11 @@ export interface QuireResolvedDocumentProfile {
   readonly drawingModel: QuireDrawingModelProfile;
 }
 import type { QuireCharacterGrid } from "@quirekit/renderer";
+
+/** Line numbers shown in the margin before each counted body line of a section. */
+export interface QuirePageLineNumbering extends QuireLineNumberingRule {
+  /** Text style of the numbers, applied over the document body font. */
+  readonly textStyle: QuireNodeCanvasTextStyle | null;
+  /** Reports whether a body textblock's lines are counted. */
+  readonly counts: (textblock: ProseMirrorNode) => boolean;
+}

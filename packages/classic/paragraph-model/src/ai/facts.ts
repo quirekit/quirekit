@@ -2,7 +2,9 @@ import type { QuireAiCapability, QuireAiFormatApplyContext, QuireAiFormatPresent
 import { resolveWordHeadingStyleLevel, resolveWordParagraphFormatting } from "../model";
 import type { WordParagraphFormatting } from "../types";
 import { wordParagraphDirectionAiCapability } from "./direction";
+import { wordParagraphEastAsianAiCapabilities } from "./east-asian";
 import { wordParagraphPaginationAiCapabilities } from "./pagination";
+import { wordParagraphTabsAiCapability } from "./tabs";
 import { patchWordParagraphAiValue, readWordParagraphAiValue, wordParagraphAiValues, type WordParagraphAiValueName } from "./values";
 
 /**
@@ -97,5 +99,7 @@ export const wordParagraphAiCapabilities: readonly QuireAiCapability[] = [
     presentations[name]
   )),
   ...wordParagraphPaginationAiCapabilities,
+  ...wordParagraphEastAsianAiCapabilities,
+  wordParagraphTabsAiCapability,
   wordParagraphDirectionAiCapability
 ];

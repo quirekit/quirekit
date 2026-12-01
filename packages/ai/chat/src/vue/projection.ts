@@ -1,6 +1,8 @@
 import type { QuireKitChatMessageListItem, QuireKitChatMessagePart, QuireKitChatToolPart } from "@quirekit/ui";
 import type { AiChatDocumentOperation, AiChatExecutionTraceEntry, AiChatSnapshot } from "../types";
+import { messageActions, type ChatMessageOffers } from "./message-actions";
 import { projectProcessSequences } from "./process/sequence";
+import { aiChatAttachmentUrl } from "../attachments/read";
 
 const readTools = new Set(["document_read", "document_help", "skill_read"]);
 
@@ -9,13 +11,14 @@ const readTools = new Set(["document_read", "document_help", "skill_read"]);
  * @param locale - Product language.
  * @returns Ordered public message projections.
  */
-export function projectChatMessages(snapshot: Pick<AiChatSnapshot, "messages" | "reviews" | "documentEvents">, locale: "zh-CN" | "en"): readonly QuireKitChatMessageListItem[] {
+export function projectChatMessages(snapshot: Pick<AiChatSnapshot, "messages" | "reviews" | "documentEvents">, locale: "zh-CN" | "en",
+  offers: ChatMessageOffers = {}): readonly QuireKitChatMessageListItem[] {
   const operations = new Map(snapshot.documentEvents.flatMap(event => event.type === "operation" ? [[event.operation.id, event.operation] as const] : []));
   const reviews = new Map(snapshot.reviews.map(review => [review.preview.id, review]));
   const waiting = new Set(snapshot.reviews.filter(review => review.state === "pending").map(review => review.preview.operationId));
   const progress = new Map(snapshot.documentEvents.flatMap(event => event.type === "progress" ? [[event.operationId, event.progress] as const] : []));
   return snapshot.messages.map((message, index) => {
-    const state = message.status ?? (message.pending ? "streaming" : "complete");
+    const state = message.errorCode === "stale-preview" ? "stopped" : message.status ?? (message.pending ? "streaming" : "complete");
     const interrupted = state === "stopped" || state === "error";
     const tailState = state === "pending" ? "streaming" : state;
     const source = (message.parts ?? []).filter(part => part.kind !== "trace" || (part.entry.kind !== "agent" && part.entry.kind !== "model"));
@@ -34,7 +37,12 @@ export function projectChatMessages(snapshot: Pick<AiChatSnapshot, "messages" | 
     // Facts are indexed, but only the first-arrival timeline determines placement.
     // Trace and SDK snapshots share one opaque operation ID and one visible Tool.
     const parts: QuireKitChatMessagePart[] = message.role === "user"
-      ? [{ id: `${message.id}:text`, kind: "text", text: message.content }]
+      ? [...message.content || !message.attachments?.length ? [{ id: `${message.id}:text`, kind: "text" as const, text: message.content }] : [],
+        ...message.attachments?.length ? [{ id: `${message.id}:attachments`, kind: "attachment" as const, layout: "strip" as const,
+          items: message.attachments.map(attachment => {
+            const url = aiChatAttachmentUrl(attachment);
+            return { id: attachment.id, name: attachment.name, mediaType: attachment.mediaType, size: attachment.size, source: "local" as const, ...(url ? { url } : {}) };
+          }) }] : []]
       : source.flatMap<QuireKitChatMessagePart>(part => {
         if (part.kind === "content") return [{
           id: part.id, kind: "text", format: "markdown", text: part.content,
@@ -42,6 +50,10 @@ export function projectChatMessages(snapshot: Pick<AiChatSnapshot, "messages" | 
         }];
         if (part.kind === "reasoning") return [{ id: part.id, kind: "reasoning", text: part.content,
           state: part === source.at(-1) && (part.status === "streaming" || interrupted) ? tailState : "complete" }];
+        if (part.kind === "compaction") return [{ id: part.id, kind: "custom", name: "compaction", data: "",
+          fallback: locale === "zh-CN" ? "较早的对话已压缩成摘要" : "Earlier messages were summarized" }];
+        if (part.kind === "steer") return [{ id: part.id, kind: "custom", name: "steer", data: part.content,
+          fallback: `${locale === "zh-CN" ? "你补充：" : "You added: "}${part.content}` }];
         if (part.kind === "review") {
           const review = reviews.get(part.reviewId);
           return review === undefined ? [] : [{ id: part.id, kind: "custom", name: "document-review", data: review,
@@ -62,13 +74,13 @@ export function projectChatMessages(snapshot: Pick<AiChatSnapshot, "messages" | 
         fallback: message.selectionQuote || (locale === "zh-CN" ? "所选文档内容" : "Selected document content") });
     }
     const prompt = snapshot.messages[index - 1];
+    const actions = messageActions(message, interrupted, prompt?.role === "user" && prompt.content.length > 0, state === "complete", offers, locale);
     return {
       messageId: message.id, author: message.role === "user" ? (locale === "zh-CN" ? "你" : "You") : "Quire AI",
       align: message.role === "user" ? "end" : "start", variant: message.role === "user" ? "soft" : "plain",
       parts: projectProcessSequences(parts, readIds, message.id, locale), state, ...(message.content ? { copyText: message.content } : {}),
       ...(interrupted ? { statusText: failureLabel(message.errorCode ?? (state === "stopped" ? "cancelled" : undefined), locale) } : {}),
-      ...(interrupted && message.role === "assistant" && prompt?.role === "user" && prompt.content
-        ? { actions: [{ id: "restore-prompt", label: locale === "zh-CN" ? "将原请求加入草稿" : "Add original request to draft" }] } : {})
+      ...(actions.length ? { actions } : {})
     };
   });
 }
@@ -84,9 +96,10 @@ export function projectChatMessages(snapshot: Pick<AiChatSnapshot, "messages" | 
  * @returns One compact public Tool with inspectable results and commit receipts.
  */
 function projectTool(id: string, entry: AiChatExecutionTraceEntry | undefined, operation: AiChatDocumentOperation | undefined, waiting: boolean, interrupted: boolean, locale: "zh-CN" | "en", progress?: { readonly done?: number; readonly total?: number }): QuireKitChatToolPart {
+  const expiredReview = operation?.error?.code === "stale-preview";
   const status = entry?.status === "failed" || entry?.status === "cancelled"
     ? entry.status : operation?.status ?? entry?.status ?? "running";
-  const state = waiting ? "waiting" : interrupted && (status === "running" || status === "pending") ? "interrupted"
+  const state = waiting ? "waiting" : expiredReview || (interrupted && (status === "running" || status === "pending")) ? "interrupted"
     : status === "completed" ? "succeeded" : status === "pending" ? "queued" : status;
   const value = entry?.result ?? operation?.result?.value;
   const output = operation === undefined ? value : {
@@ -94,7 +107,8 @@ function projectTool(id: string, entry: AiChatExecutionTraceEntry | undefined, o
     document: { status: operation.status, committed: operation.committed, receipts: operation.receipts }
   };
   const counted = state === "running" && progress?.done !== undefined && progress.total !== undefined;
-  const outcome = state === "succeeded" && operation ? documentOutcomeLabel(operation, locale) : undefined;
+  const outcome = expiredReview ? (locale === "zh-CN" ? "未写入" : "Not applied")
+    : state === "succeeded" && operation ? documentOutcomeLabel(operation, locale) : undefined;
   const toolName = entry?.toolName ?? operation?.toolName;
   const tool = toolName === undefined ? undefined : documentTools[toolName];
   return {
@@ -139,7 +153,8 @@ const documentTools: Readonly<Record<string, readonly [chinese: string, english:
   document_edit: ["修改文档", "Edit document", "edit"],
   document_transform: ["逐段处理文档", "Process document block by block", "textQuote"],
   document_help: ["查看编辑参数", "Look up edit parameters", "bookOpen"],
-  skill_read: ["读取技能", "Read skill", "bookOpen"]
+  skill_read: ["读取技能", "Read skill", "bookOpen"],
+  delegate: ["分组同时处理", "Work on parts in parallel", "users"]
 };
 
 /** Serialize only already-sanitized trace data for optional inspection.
@@ -160,7 +175,10 @@ export function failureLabel(code: string | undefined, locale: "zh-CN" | "en"): 
     cancelled: "已停止生成；已提交的修改仍保留。", timeout: "模型响应超时，可重新发送或调整连接。",
     "turn-budget-exceeded": "已达到本轮执行上限，请缩小任务范围后继续。",
     "no-progress": "连续几次修改都没有生效，已停止；已生效的修改仍保留。可展开上面的步骤查看原因。",
+    "stale-preview": "文档已更新，这次修改未写入。",
     "provider-failed": "模型请求失败，请检查连接后继续。",
+    "rate-limited": "模型服务商限流或额度不足，可以稍后重试，或换个模型。",
+    "context-exceeded": "对话超出了模型的上下文长度，可以压缩对话记录，或换个上下文更长的模型。",
     "invalid-response": "模型返回无效结果，请检查模型能力或重试。",
     "document-mismatch": "文档已切换，请新建对话后继续。", closed: "会话已关闭，请重新打开编辑器。", busy: "上一轮尚未结束，请等待或停止。"
   };
@@ -170,7 +188,10 @@ export function failureLabel(code: string | undefined, locale: "zh-CN" | "en"): 
     timeout: "The model timed out. Check the connection or send the request again.",
     "turn-budget-exceeded": "This turn reached its execution limit. Continue with a smaller task.",
     "no-progress": "Several edits in a row changed nothing, so the turn stopped. Applied changes remain; expand the steps above to see why.",
+    "stale-preview": "The document changed. This proposed edit was not applied.",
     "provider-failed": "The model request failed. Check the connection before continuing.",
+    "rate-limited": "The provider is rate limiting or out of quota. Try again later or switch models.",
+    "context-exceeded": "The conversation exceeds the model's context. Compact it or switch to a model with a longer context.",
     "invalid-response": "The model returned an invalid response. Check its capabilities or try again.",
     "document-mismatch": "The document was switched. Start a new conversation to continue.",
     closed: "This conversation is closed. Reopen the editor to continue.",

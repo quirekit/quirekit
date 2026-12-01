@@ -15,6 +15,7 @@ import type {
   UpdateWordParagraphStyleOptions
 } from "./types";
 import { describeWordParagraphStyleUpdateCommand } from "./agent";
+import { describeWordCharacterStyleUpdateCommand, describeWordStyleCreateCommand } from "./agent-styles";
 
 /** Public Word paragraph-style command methods. */
 type WordParagraphStyleCommandMethods<ReturnType> = {
@@ -43,9 +44,9 @@ export function createWordParagraphStyleCommands(
   paragraphNodeNames: readonly string[]
 ): AnyCommands {
   return {
-    createWordNamedStyle: createWordNamedStyleCommand(),
+    createWordNamedStyle: describeWordStyleCreateCommand(createWordNamedStyleCommand()),
     applyWordCharacterStyle: createApplyWordCharacterStyleCommand(),
-    updateWordCharacterStyle: createUpdateWordCharacterStyleCommand(),
+    updateWordCharacterStyle: describeWordCharacterStyleUpdateCommand(createUpdateWordCharacterStyleCommand()),
     applyWordLinkedStyle: createApplyWordLinkedStyleCommand(paragraphNodeNames),
     setWordParagraphDecoration: createSetWordParagraphDecorationCommand(paragraphNodeNames),
     finishWordParagraphDecorationEdit: createFinishWordParagraphDecorationEditCommand(),

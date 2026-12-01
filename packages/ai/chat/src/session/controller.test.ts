@@ -107,6 +107,30 @@ describe("retained first-party conversation", () => {
     expect(controller.getSnapshot().documentEvents.at(-1)).toMatchObject({ operation: { committed: false, status: "failed" } });
   });
 
+  it.each([false, true])("reports an expired write instead of the model's success claim (recovered: %s)", async recovered => {
+    const fixture = createChatFixture();
+    const controller = createAiChatController(fixture.options);
+    const operation = { id: "expired-write", documentId: "fixture", toolName: "document_edit", receipts: [] };
+    fixture.options.responder.respond = async request => {
+      fixture.emit({ type: "operation", operation: { ...operation, committed: false, status: "failed",
+        error: { code: "stale-preview", message: "The proposed text edit was not applied." } } });
+      request.onContentDelta("The first edit was applied.");
+      expect(controller.getSnapshot().messages.at(-1)?.content).toBe("");
+      if (recovered) {
+        fixture.emit({ type: "operation", operation: { ...operation, id: "retry", committed: true, status: "completed" } });
+        request.onContentDelta("The new edit was applied.");
+        return { content: "The new edit was applied." };
+      }
+      return { content: "The first edit was applied." };
+    };
+    controller.setDraft("Edit the document");
+    await controller.submit();
+    expect(controller.getSnapshot().messages.at(-1)).toMatchObject(recovered
+      ? { content: "The new edit was applied.", status: "complete" }
+      : { content: "", status: "error", errorCode: "stale-preview" });
+    await controller.destroy();
+  });
+
   it.each([false, true])("keeps a late operation in its original turn while another turn is active (SDK start: %s)", async hasStart => {
     const fixture = createChatFixture();
     const operation = { id: "previous-write", documentId: "fixture", toolName: "edit", committed: false, receipts: [] };

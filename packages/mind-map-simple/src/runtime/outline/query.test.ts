@@ -1,4 +1,5 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import type { SimpleTree } from "../../vendor/types";
 import { readSimpleOutline } from "./query";
 import { toSimpleTree } from "../../codec/mapping";
 import { readMindMapDocument } from "@quirekit/mind-map";
@@ -14,4 +15,23 @@ it("indexes hidden text and independent roots without exposing the private carri
   tree.children[0]!.children[0]!.data.text = "changed";
   expect(outline[2]?.text).toBe("隐藏");
   expect(Object.isFrozen(outline[2])).toBe(true);
+});
+
+/** @param uid - Identity. @param children - Child topics. @param extra - Additional data. @returns Retained topic. */
+const topic = (uid: string, children: SimpleTree[] = [], extra: Record<string, unknown> = {}) =>
+  ({ data: { uid, text: uid, expand: true, ...extra }, children }) as unknown as SimpleTree;
+
+describe("outline order", () => {
+  it("lists balanced-layout branches right side first, as they are drawn", () => {
+    const tree = topic("root", [topic("a"), topic("b"), topic("c"), topic("d")], { _quirekitLayout: "mind-map" });
+    const drawn: Record<string, "left" | "right"> = { a: "right", b: "left", c: "right", d: "left" };
+    const entries = readSimpleOutline(tree, id => drawn[id]);
+    expect(entries.map(entry => entry.id)).toEqual(["root", "a", "c", "b", "d"]);
+    expect(entries.find(entry => entry.id === "b")?.side).toBe("left");
+  });
+
+  it("keeps document order in one-sided layouts", () => {
+    const tree = topic("root", [topic("a"), topic("b"), topic("c")], { _quirekitLayout: "logical-right" });
+    expect(readSimpleOutline(tree).map(entry => entry.id)).toEqual(["root", "a", "b", "c"]);
+  });
 });

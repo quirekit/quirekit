@@ -101,7 +101,8 @@ function save(): void {
         : {})
     }"
     as="form"
-    size="small"
+    size="mini"
+    height="auto"
     :title="`${message('configureFontSource')}：${sourceLabel(source)}`"
     :description="message('sourceLocalNotice')"
     @submit.prevent="save"

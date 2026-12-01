@@ -1,5 +1,13 @@
 # @quirekit/classic-numbering-model
 
+## 0.2.0
+
+### Patch Changes
+
+- The AI can give a list any marker pattern, such as "1.1." for a second level or "第一章", and can draw page borders around every section or one section through the new `setWordPageBorders` command; the page setting line shows the current borders.
+
+  AI 可以把列表设成任意编号形式，如二级的“1.1.”或“第一章”；新增 `setWordPageBorders` 命令，可给全部节或指定节加页面边框，“页面”设置行同时显示当前页面边框。
+
 ## 0.1.0
 
 ### Patch Changes

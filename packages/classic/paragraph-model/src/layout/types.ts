@@ -171,6 +171,8 @@ export interface WordParagraphModelSemantics {
     characterGrid?: WordParagraphModelCharacterGrid | null, containerWidth?: number) => WordParagraphModelIndentation;
   /** Reads whether justified lines ending in a soft break stretch. */
   readonly justifySoftBreaks: (doc: Node) => boolean;
+  /** Reports whether a paragraph mark after a closing page break moves to the next page. */
+  readonly splitPageBreakMark: (doc: Node) => boolean;
   /** Resolves line metrics from the paragraph's line spacing and natural metrics in CSS pixels. */
   readonly lineMetrics: (formatting: WordParagraphModelFormatting, naturalLineHeight: number, naturalBaselineOffset: number) =>
     { readonly lineHeight: number; readonly baselineOffset: number; readonly mode: "minimum" | "exact" };

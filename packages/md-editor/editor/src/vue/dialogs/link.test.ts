@@ -5,6 +5,7 @@ import { EditorSelection } from "@quirekit/cm-state";
 import { EditorView } from "@quirekit/cm-view";
 import MdEditor from "../editor.vue";
 import type { MdEditorInstance } from "../types";
+import { MOBILE_PRESENTATION_QUERY } from "../../presentation/mobile/query";
 
 let cleanup = (): void => {};
 afterEach(() => { cleanup(); vi.restoreAllMocks(); document.body.replaceChildren(); });
@@ -125,7 +126,7 @@ it("hands a mobile insertion to the same link task and retains its selected text
   const originalMatchMedia = window.matchMedia.bind(window);
   vi.spyOn(window, "matchMedia").mockImplementation(query => {
     const media = originalMatchMedia(query);
-    Object.defineProperty(media, "matches", { value: query === "(max-width: 767px)" }); return media;
+    Object.defineProperty(media, "matches", { value: query === MOBILE_PRESENTATION_QUERY }); return media;
   });
   const editor = await mount("some **formatted** text");
   editor.setSelection(EditorSelection.single(5, 18)); await nextTick();

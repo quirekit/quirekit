@@ -1,5 +1,21 @@
 # @quirekit/md-editor
 
+## 0.2.0
+
+### Patch Changes
+
+- The Markdown editor lets a panel widen or take the start of the page with the document beside it, through the panel's `layouts` and `setLayout`, and its assistant offers the side, wide and full-page layouts. The Classic assistant offers a wide layout that widens the right sidebar while it shows.
+
+  Markdown 编辑器允许面板经 `layouts` 与 `setLayout` 加宽，或占据页面左侧、文档在旁预览，其 AI 助手提供侧边、宽屏与整页三种布局。Classic 的 AI 助手提供宽屏布局，显示时加宽右侧栏。
+
+- The Markdown editor accepts host insertions through `insertions`, listed in the toolbar insert menu, the / menu and the block menus; the block is written at the place the menu opened once the host resolves it. Mind maps and flowcharts stored without a preview picture can now be previewed and downloaded from the picture drawn in the document, read-only included. The mind map editor accepts `topicActions`, host commands on the topic context menu.
+
+  Markdown 编辑器新增 `insertions`，宿主提供的插入项出现在工具栏插入菜单、/ 菜单和块菜单中，宿主给出内容后写到打开菜单时的位置。没有保存预览图的思维导图和流程图，现在用正文里画出的图片预览和下载，只读时同样可用。思维导图编辑器新增 `topicActions`，宿主可往主题右键菜单添加命令。
+
+- A narrow window on a desktop computer, such as an editor in a side panel, keeps the desktop toolbar and selection toolbar; the mobile dock, selection menu and bottom-sheet dialogs appear only on narrow touch screens. Host selection actions now also appear in the mobile selection menu.
+
+  电脑上的窄窗口（例如放在侧边栏里的编辑器）继续使用桌面工具栏和选区工具栏，只有窄的触屏设备才显示移动端底栏、选区菜单和底部弹出的对话框；宿主提供的选区命令也会出现在移动端选区菜单里。
+
 ## 0.1.0
 
 ### Patch Changes

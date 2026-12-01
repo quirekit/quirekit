@@ -26,7 +26,9 @@ export interface SimpleNode {
   /** Activates this node through the vendor's selection lifecycle. */
   active(): void;
   /** Mutable vendor record; only selection projection writes this directly. */
-  nodeData: { /** Transient activation, excluded from canonical data. */ data: { /** Selection flag. */ isActive?: boolean } };
+  nodeData: { /** Transient activation, excluded from canonical data. */ data: { /** Selection flag. */ isActive?: boolean;
+    /** Pinned side of a main-topic branch in the balanced layout. */ dir?: "left" | "right" };
+    /** Child data, including collapsed branches. */ children?: readonly unknown[] };
   /** @param active - Whether to render the selection outline. */ updateNodeByActive(active: boolean): void;
   /**
    * Reads a vendor node field.
@@ -49,7 +51,7 @@ export interface SimpleTextEditChange {
 /** The pinned vendor surface consumed by this adapter. */
 export interface SimpleInstance {
   /** Current vendor permissions used by the asynchronous edit gate. */
-  readonly opt: { /** Live authoring permission. */ readonly readonly: boolean; /** Document-owned layout projection. */ layout: string;
+  readonly opt: { /** Live authoring permission; only the creation baseline toggles it directly. */ readonly: boolean; /** Document-owned layout projection. */ layout: string;
     /** Default text consumed only when inserting a root branch. */ defaultInsertSecondLevelNodeText?: string;
     /** Default text consumed only when inserting a deeper topic. */ defaultInsertBelowSecondLevelNodeText?: string;
   };

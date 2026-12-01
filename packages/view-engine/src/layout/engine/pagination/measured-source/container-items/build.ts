@@ -1,7 +1,7 @@
 import type { QuireMeasuredContainerItem } from "@quirekit/layout/pagination";
 import { matchQuireChildSpans, type QuireChildSpanList } from "../../../../spans";
 import type { QuireLayoutBox } from "../../../types";
-import { areQuireMeasuredItemsMovable } from "./place";
+import { areQuireMeasuredItemsMovable } from "@quirekit/layout/pagination";
 import {
   appendQuireMeasuredItemRun,
   createQuireMeasuredItemRuns,

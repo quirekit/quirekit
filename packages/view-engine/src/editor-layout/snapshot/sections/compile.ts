@@ -64,11 +64,12 @@ export function compileSectionLayouts(options: QuireLayoutSnapshotOptions, secti
     const pageGeometry = {
       ...translateQuirePageGeometry(base, (width - base.pageRect.width) / 2, y - base.pageRect.y),
       ...(shares ? { firstPageBodyTop: previousPage.rect.y + previousPage.rect.height, firstPageBodyBottom: readNotesTop(previousPage) } : {}),
-      ...(sections[index + 1]?.continuesPreviousPage === true ? { balanceLastPageColumns: true } : {}) };
+      ...(sections[index + 1]?.continuesPreviousPage === true ? { balanceLastPageColumns: true, lastPageShared: true } : {}) };
     let part = compile({ ...options, pageGeometry, paginationCheckpointStore: undefined }, {
       section, pageIndexOffset: shares ? pageCount - 1 : pageCount, sharesFirstPage: shares,
       sectionNumber: index + 1, sectionPageCount: () => sectionPageCounts[index] ?? 0,
       endsDocument: index === sections.length - 1, pageCount: () => pageCount,
+      lineNumberCarry: () => parts[index - 1]?.lineNumberEnd?.(),
       ...(terminal && padded ? { omittedBandRanges: source.terminalRegion!.omitBandRangesAfterPadding } : {}),
       pageBodyRanges: pageIndex => bodyRanges.get(pageIndex) ?? []
     });

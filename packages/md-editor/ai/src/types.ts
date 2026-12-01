@@ -1,5 +1,5 @@
 import type { QuireAiPiHostHeaderResolver } from "@quirekit/ai-orchestrator-pi";
-import type { QuireAiModelConnection } from "@quirekit/ai-assistant";
+import type { QuireAiModelConnection, QuireAiProviderPlugin } from "@quirekit/ai-assistant";
 import type { MdImageStorage } from "@quirekit/md-editor";
 import type { MdEditorPanel } from "@quirekit/md-editor/vue";
 import type { AnyExtension } from "@quirekit/msfe-core";
@@ -14,7 +14,9 @@ export interface MdEditorAiOptions {
   readonly connection?: (() => Promise<QuireAiModelConnection>) | undefined;
   /** AI Host used until the user saves explicit provider settings. */
   readonly defaultHostUrl?: string | undefined;
-  /** Applies saved provider settings; defaults to reloading the page. */
+  /** Provider plugins offered in the model settings; the built-in ones when omitted, such as to add OpenRouter sign-in. */
+  readonly providers?: readonly QuireAiProviderPlugin[] | undefined;
+  /** Applies saved provider settings; by default the open panels switch to the new models without reloading the page. */
   readonly reconnect?: (() => void) | undefined;
   /** Fetch implementation for tests or an application gateway. */
   readonly fetch?: typeof globalThis.fetch | undefined;
@@ -26,6 +28,11 @@ export interface MdEditorAiOptions {
   readonly defaultOpen?: boolean | undefined;
   /** Shows raw review differences for developers. */
   readonly diagnostics?: boolean | undefined;
+  /**
+   * Identifies the open document, so its conversations are listed and kept across reloads; read when the panel first
+   * connects. Absent keeps one unsaved conversation.
+   */
+  readonly documentKey?: string | (() => string) | undefined;
   /** Where pictures the assistant places are stored; without it, only pictures the user gives by address can be placed. */
   readonly images?: MdImageStorage | undefined;
 }

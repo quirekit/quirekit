@@ -45,7 +45,7 @@ onBeforeUnmount(() => { alive = false; lifetime.abort(); });
 <template>
   <QuireLocaleProvider :locale="locale"><QuireThemeProvider :theme="theme"><QuireIconProvider :registry="quireIconRegistry">
     <QuireDialogRoot :open="true" :close-on-escape="false" :close-on-interact-outside="false" @update:open="open => { if (!open && !busy) emit('close'); }">
-      <QuireDialogContent :title="t('编辑流程图')" size="large" class="qk-flow-dialog" :show-close="!busy" :busy="busy" :error-text="failure(error)">
+      <QuireDialogContent :title="t('编辑流程图')" size="max" class="qk-flow-dialog" :show-close="!busy" :busy="busy" :error-text="failure(error)">
         <div class="qk-flow-dialog__workspace"><FlowEditor :document="request.document.document" :title="request.document.title" :theme="theme" :library-store="libraryStore" :read-only="busy" @ready="editor = $event" /></div>
         <template #footer><QuireButton variant="ghost" :disabled="busy" @click="emit('close')">{{ t('取消') }}</QuireButton><QuireButton variant="solid" color="primary" :disabled="!editor || busy" @click="save">{{ busy ? t('正在保存…') : t('保存图形') }}</QuireButton></template>
       </QuireDialogContent>

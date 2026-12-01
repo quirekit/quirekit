@@ -16,7 +16,7 @@ export { revealMindMapTopic } from "./structure/reveal";
 export { formatMindMapTopics } from "./formatting/operations";
 export { putMindMapAnnotation, removeMindMapAnnotation } from "./annotations/operations";
 export { mindMapAnnotationTopics } from "./annotations/references";
-export type { MindMapAnnotation, MindMapRelation, MindMapTopicGroup } from "./annotations/types";
+export type { MindMapAnchorSide, MindMapAnnotation, MindMapRelation, MindMapRelationControl, MindMapTopicGroup } from "./annotations/types";
 export { readMindMapStyle, mindMapStyleKeys } from "./formatting/validation";
 export type { MindMapNodeStyle, MindMapStylePatch, MindMapFormatting } from "./formatting/types";
 export type { MindMapStructureCommand, MindMapStructureResult } from "./structure/types";

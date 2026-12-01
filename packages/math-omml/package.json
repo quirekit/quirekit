@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/math-omml",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -15,8 +15,20 @@
     "url": "git+https://github.com/quirekit/quirekit.git",
     "directory": "packages/math-omml"
   },
-  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/math-omml#readme",
+  "homepage": "https://docs.quirekit.com/en/",
   "bugs": "https://github.com/quirekit/quirekit/issues",
+  "keywords": [
+    "quirekit",
+    "latex-to-omml",
+    "omml-to-latex",
+    "omml",
+    "word-equation",
+    "docx-math",
+    "ooxml",
+    "mathml",
+    "latex",
+    "typescript"
+  ],
   "description": "Convert formulas between LaTeX and Word OMML, the formula format inside DOCX: Word-native encoding and strict, verified decoding.",
   "type": "module",
   "sideEffects": false,

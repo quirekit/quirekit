@@ -1,15 +1,16 @@
-import type { MindMapEditorCommand } from "../../types";
+import type { MindMapCommandOptions, MindMapEditorCommand } from "../../types";
 import type { MindMapStructureCommand } from "@quirekit/mind-map";
 import type { MindMapCommandContext } from "./types";
 import { mindMapStructureState } from "./state";
 import { settleMindMapLayout } from "../layout";
 import { setMindMapSelection } from "../../vendor/selection";
+import { mindMapSiblingSide, pinMindMapBranchSides } from "./sides";
 
 /** @param context - Instance-owned command authorities. @returns Serialized-intent implementation. */
 export function createMindMapCommandHandler(context: MindMapCommandContext) {
   const { instance, structure, assertWritable, assertActive, cancel } = context;
-  /** @param command - Admitted command. @returns Layout completion. */
-  return async function applyCommand(command: MindMapEditorCommand): Promise<void> {
+  /** @param command - Admitted command. @param options - Whether a created topic opens for typing. @returns Layout completion. */
+  return async function applyCommand(command: MindMapEditorCommand, options: MindMapCommandOptions = {}): Promise<void> {
     assertWritable();
     const node = instance.renderer.activeNodeList[0];
     const nodes = [...instance.renderer.activeNodeList];
@@ -37,8 +38,8 @@ export function createMindMapCommandHandler(context: MindMapCommandContext) {
     instance.command.originAddHistory();
     if (command === "undo" || command === "redo") instance.execCommand(command === "undo" ? "BACK" : "FORWARD");
     else if (node) {
-      if (command === "add-child") instance.execCommand("INSERT_CHILD_NODE", false, [node]);
-      else if (command === "add-sibling") instance.execCommand("INSERT_NODE", false, [node]);
+      if (command === "add-child") { pinMindMapBranchSides(instance); instance.execCommand("INSERT_CHILD_NODE", false, [node]); }
+      else if (command === "add-sibling") { pinMindMapBranchSides(instance); instance.execCommand("INSERT_NODE", false, [node], mindMapSiblingSide(node)); }
       else if (command === "toggle-collapse" && !node.isRoot) instance.execCommand("SET_NODE_EXPAND", node, !node.getData("expand"));
     }
     await settleMindMapLayout(instance); assertActive();
@@ -49,7 +50,7 @@ export function createMindMapCommandHandler(context: MindMapCommandContext) {
     }
     instance.command.originAddHistory();
     // A topic created from the keyboard or toolbar opens its text at once, so typing names it directly.
-    if ((command === "add-child" || command === "add-sibling") && node) {
+    if ((command === "add-child" || command === "add-sibling") && node && options.editText !== false) {
       const created = instance.renderer.activeNodeList[0];
       if (created && created !== node) await instance.renderer.textEdit.show({ node: created });
     }

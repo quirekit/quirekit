@@ -1,4 +1,5 @@
 export { ClassicEditorBold } from "./bold";
+export { ClassicEditorCode } from "./code";
 export { ClassicEditorFormatting } from "./extension";
 export { ClassicEditorItalic } from "./italic";
 export { ClassicEditorStrike } from "./strike";

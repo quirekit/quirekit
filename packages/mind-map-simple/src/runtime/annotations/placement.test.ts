@@ -27,6 +27,19 @@ describe("annotation placement", () => {
     }
   });
 
+  it("connects the nearest facing edge midpoints and leaves both anchors outwards", () => {
+    const source = { x: 0, y: 0, width: 100, height: 40 }, target = { x: 300, y: 200, width: 100, height: 40 };
+    const route = routeAnnotationRelation(source, target, [], null);
+    expect(route.start).toEqual({ x: 100, y: 20 });
+    expect(route.end).toEqual({ x: 300, y: 220 });
+    expect(route.control.x).toBeGreaterThan(100);
+    expect(route.control.x).toBeLessThan(300);
+    // Stacked topics connect bottom to top rather than through their sides.
+    const below = routeAnnotationRelation(source, { x: 0, y: 200, width: 100, height: 40 }, [], null);
+    expect(below.start).toEqual({ x: 50, y: 40 });
+    expect(below.end).toEqual({ x: 50, y: 200 });
+  });
+
   it("moves a boundary caption only as far from the centre as a topic above it requires", () => {
     const bounds = { x: 400, y: 260, width: 540, height: 200 }, size = measureAnnotationCaption(["协作阶段"]);
     expect(placeBoundaryCaption(bounds, [], size, 236)).toBe(670);

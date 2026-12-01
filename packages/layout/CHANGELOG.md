@@ -1,5 +1,17 @@
 # @quirekit/layout
 
+## 0.2.0
+
+### Patch Changes
+
+- Sections can show line numbers and place their text vertically on the page as in Word: line numbers restart on each page or section or run through the document, show every Nth line from any start and can be left out for single paragraphs; text can be centered, bottom-aligned or justified between the margins. Both paint in Canvas and SVG, are set from the Page tab, the paragraph settings or the AI, and round-trip through DOCX.
+
+  分节可以像 Word 一样显示行号并设置页面垂直对齐：行号可每页、每节重新编号或全文连续，可从任意数字开始、每隔几行显示，并可让单个段落不参与编号；正文可在上下页边距之间居中、底端对齐或两端对齐。两者在 Canvas 与 SVG 中显示，可从“页面”功能区、段落设置或 AI 设置，并经 DOCX 往返。
+
+- A page break that ends a paragraph keeps the paragraph mark on its own line as in Word, so the next page starts with the next paragraph instead of an empty line; the document's last paragraph and documents that set the Word 2010 page break compatibility option still move the mark to the new page.
+
+  段末分页符的段落标记与 Word 一样留在分页符那一行，下一页从下一段开始，不再多出一个空行；全文最后一段，以及设置了 Word 2010 分页兼容项的文档，段落标记仍落到新的一页。
+
 ## 0.1.0
 
 ### Patch Changes

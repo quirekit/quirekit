@@ -1,10 +1,12 @@
 import type { AiChatModelDescriptor } from "@quirekit/ai-chat";
 import {
-  createQuireAiPiDirectRuntime, createQuireAiPiHostRuntime, loadQuireAiPiHostCatalog, type QuireAiPiDirectRuntimeOptions
+  createQuireAiPiDirectRuntime, createQuireAiPiHostRuntime, loadQuireAiPiHostCatalog, type QuireAiPiDirectRuntimeOptions, type QuireAiPiStreamWorker
 } from "@quirekit/ai-orchestrator-pi";
+import { createQuireAiPiStreamWorker } from "@quirekit/ai-orchestrator-pi/worker-client";
 import type { QuireAiBrowserModelConfig, QuireAiBrowserProviderCatalog } from "../provider-settings";
 import { quireAiDisconnectedModel } from "../responder/disconnected";
 import type { QuireAiModelConnection, QuireAiModelConnectionOptions } from "./types";
+import { quireAiModelVision } from "./vision";
 
 /**
  * Resolves the models of a workspace from a browser-direct catalog, an AI Host, or neither.
@@ -21,6 +23,24 @@ export async function resolveQuireAiModelConnection(options: QuireAiModelConnect
   } catch {
     return disconnected("fallback");
   }
+}
+
+/**
+ * @param option - The host's choice of stream Worker.
+ * @returns The Worker the connection's runtimes stream through, or undefined to stream on the page. By default it is
+ * started on the first model call, so connections that never call a model start none.
+ */
+function streamWorkerOf(option: QuireAiModelConnectionOptions["streamWorker"]): QuireAiPiStreamWorker | undefined {
+  if (option === false) return undefined;
+  if (option !== undefined) return option;
+  let worker: QuireAiPiStreamWorker | null | undefined;
+  return {
+    stream(runtime, local, ...call) {
+      worker ??= createQuireAiPiStreamWorker() ?? null;
+      return worker === null ? local(...call) : worker.stream(runtime, local, ...call);
+    },
+    close: () => worker?.close()
+  };
 }
 
 /** @param state - Whether no connection was configured or the Host was unreachable. @returns Credential-free connection. */
@@ -41,21 +61,26 @@ function disconnected(state: "fallback" | "local"): QuireAiModelConnection {
  */
 function browserConnection(options: QuireAiModelConnectionOptions, catalog: QuireAiBrowserProviderCatalog): QuireAiModelConnection {
   const models = catalog.profiles.map(createModelDescriptor);
+  const streamWorker = streamWorkerOf(options.streamWorker);
   const primaryModel = models.find(model => model.id === catalog.defaultProfileId);
   if (primaryModel === undefined) throw new TypeError("The browser-direct catalog has no default model profile.");
   const runtimes = new Map(catalog.profiles.map(config => [config.id, createQuireAiPiDirectRuntime({
     id: config.id, providerName: config.providerLabel, api: config.protocol, baseUrl: config.baseUrl, modelId: config.model,
     contextWindow: config.contextWindowTokens, maxTokens: config.maxOutputTokens, reasoning: config.thinkingLevel !== "off",
+    input: quireAiModelVision(config) ? ["text", "image"] : ["text"],
     auth: createModelAuth(config), timeoutMs: 120_000, maxRetries: 2,
-    ...(options.fetch === undefined ? {} : { fetch: options.fetch })
+    ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+    ...(streamWorker === undefined ? {} : { streamWorker })
   })]));
   return {
     primaryModel,
     availableModels: models.filter(model => model.id !== primaryModel.id),
-    resolveAgentRuntime: ({ model }) => {
+    resolveAgentRuntime: ({ model, thinkingLevel }) => {
       const runtime = runtimes.get(model.id);
       if (runtime === undefined) throw new TypeError("The selected browser-direct model is unavailable.");
-      return { ...runtime, thinkingLevel: catalog.profiles.find(profile => profile.id === model.id)?.thinkingLevel ?? "off" };
+      const configured = catalog.profiles.find(profile => profile.id === model.id)?.thinkingLevel ?? "off";
+      // A level chosen in the menu applies only to a model configured to reason; its runtime was created for reasoning.
+      return { ...runtime, thinkingLevel: configured !== "off" && thinkingLevel !== undefined ? thinkingLevel : configured };
     },
     providerStatus: { state: "connected", label: { "zh-CN": `浏览器直连 · ${models.length} 个模型`, en: `Browser direct · ${models.length} models` } }
   };
@@ -84,7 +109,8 @@ async function hostConnection(options: QuireAiModelConnectionOptions, hostUrl: s
   } satisfies AiChatModelDescriptor));
   const primaryModel = models.find(({ id }) => id === catalog.defaultProfileId);
   if (primaryModel === undefined) throw new TypeError("The AI Host catalog has no default profile.");
-  const runtimes = new Map(catalog.profiles.map(profile => [profile.id, createQuireAiPiHostRuntime({ hostUrl, profile, ...transport })]));
+  const streamWorker = streamWorkerOf(options.streamWorker);
+  const runtimes = new Map(catalog.profiles.map(profile => [profile.id, createQuireAiPiHostRuntime({ hostUrl, profile, ...transport, ...(streamWorker === undefined ? {} : { streamWorker }) })]));
   return {
     primaryModel,
     availableModels: models.filter(({ id }) => id !== primaryModel.id),
@@ -101,8 +127,8 @@ async function hostConnection(options: QuireAiModelConnectionOptions, hostUrl: s
 function createModelDescriptor(config: QuireAiBrowserModelConfig): AiChatModelDescriptor {
   return Object.freeze({
     id: config.id, label: config.model, provider: config.providerLabel,
-    maxOutputTokens: config.maxOutputTokens, contextWindowTokens: config.contextWindowTokens,
-    capabilities: Object.freeze({ vision: false, files: false, reasoning: config.thinkingLevel !== "off" })
+    maxOutputTokens: config.maxOutputTokens, contextWindowTokens: config.contextWindowTokens, thinkingLevel: config.thinkingLevel,
+    capabilities: Object.freeze({ vision: quireAiModelVision(config), files: true, reasoning: config.thinkingLevel !== "off" })
   });
 }
 

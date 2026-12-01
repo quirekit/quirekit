@@ -99,7 +99,7 @@ describe("optional mounted presence", () => {
     Y.applyUpdate(f.session.document, Y.encodeStateAsUpdate(remote)); await Promise.resolve();
     expect(f.editor.state.field(presenceState)[0]?.selection).toEqual({ anchor: 2, head: 4 }); remote.destroy();
   });
-  it("ignores self and malformed peers, bounds the snapshot, and keeps readonly viewing positions without ranges", async () => {
+  it("ignores self and malformed peers, bounds the snapshot, and publishes no caret while read-only", async () => {
     const f = await fixture(), text = f.session.document.getText("source");
     f.states.set("local", encodePacket(text, alice, "editing", { anchor: 0, head: 1 }));
     f.states.set("bad", { version: 1, user: bob, selection: { head: "bad" }, activity: "editing" });
@@ -111,8 +111,10 @@ describe("optional mounted presence", () => {
     f.editor.setMode("locked"); f.editor.setReadOnly(true); f.controller!.focus(true);
     const viewing = f.published.mock.lastCall![0];
     expect(viewing.activity).toBe("viewing");
-    expect(viewing.selection).not.toBeNull();
-    expect(viewing.selection!.anchor).toEqual(viewing.selection!.head);
+    expect(viewing.selection).toBeNull();
+    f.states.clear(); f.states.set("older", encodePacket(text, bob, "viewing", { anchor: 0, head: 0 }));
+    f.notify(); await Promise.resolve();
+    expect(f.editor.state.field(presenceState)).toMatchObject([{ id: "older", activity: "viewing", selection: null }]);
     expect(f.editor.history.canUndo).toBe(false);
   });
   it("clears peers while disconnected, acquires a fresh lease on reconnect and cancels pending work on destroy", async () => {

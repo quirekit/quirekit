@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 test("public toolbar creates an editable free tree and preserves it across reload and themes", async ({ page }, info) => {
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
-  await page.getByRole("button", { name: "插入", exact: true }).click(); await page.getByRole("menuitem", { name: "自由主题", exact: true }).click();
+  await page.getByRole("button", { name: "更多主题", exact: true }).click(); await page.getByRole("menuitem", { name: "自由主题", exact: true }).click();
   const free = page.locator(".smm-node").filter({ hasText: /^自由主题$/ });
   await expect(free).toBeVisible(); await free.dblclick();
   await page.locator('[contenteditable="true"]').fill("待整理的灵感"); await page.keyboard.press("Enter");
@@ -32,11 +32,14 @@ test("blank double-click creates at the pointer and full selection pans together
   await expect(page.locator(".smm-node").filter({ hasText: /^自由主题$/ })).toBeVisible();
   await page.getByRole("button", { name: "适应画布", exact: true }).click();
   await page.mouse.click(canvas.x + 12, canvas.y + 12);
+  // Plain dragging on empty canvas pans; Shift dragging draws the marquee.
+  await page.keyboard.down("Shift");
   await page.mouse.down({ clickCount: 2 });
   await page.mouse.move(canvas.x + canvas.width - 12, canvas.y + canvas.height - 12, { steps: 8 });
   await expect(page.locator(".qk-mind-editor__hint")).toContainText("已选 15 个主题");
   await page.screenshot({ path: info.outputPath("marquee-blue.png") });
   await page.mouse.up({ clickCount: 2 });
+  await page.keyboard.up("Shift");
   await expect(page.locator(".qk-mind-editor__hint")).toContainText("已选 15 个主题");
   await expect(page.locator(".smm-node")).toHaveCount(15);
   await expect(page.locator("[data-mind-gesture]")).toHaveCount(0);
@@ -52,7 +55,8 @@ test("blank double-click creates at the pointer and full selection pans together
   await page.screenshot({ path: info.outputPath("whole-selection-pan.png") });
   await page.mouse.up();
   await expect(page.locator(".qk-mind-editor__hint")).toContainText("已选 15 个主题");
-  await page.getByRole("button", { name: "编辑", exact: true }).click();
+  // Editing the selection lives in its context menu; Shift+F10 opens it without changing the selection.
+  await page.locator("[data-quirekit-mind-map]").focus(); await page.keyboard.press("Shift+F10");
   await expect(page.getByRole("menuitem", { name: /^编辑文字/ })).toHaveAttribute("aria-disabled", "true");
   await page.getByRole("menuitem", { name: /^删除主题/ }).click();
   await expect(page.locator(".smm-node")).toHaveCount(1);

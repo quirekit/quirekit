@@ -1,6 +1,7 @@
 import type { QuireLayoutBox } from "../../types";
 import type { QuireLayoutTraceSink } from "@quirekit/layout/inline";
 import { findQuirePageBodyProjectionForCompleteBox } from "./page";
+import { shiftQuireTranslationForBlock } from "@quirekit/layout/pagination";
 import { isQuireLayoutContainer } from "./guards";
 import { splitQuireLayoutBoxAcrossPages } from "./split-box";
 import { translateQuireLayoutBox } from "./translate";
@@ -73,11 +74,12 @@ function projectQuireLayoutBoxesUncached(
       () => findQuirePageBodyProjectionForCompleteBox(box, projections)
     );
 
-    if (projection !== undefined) {
+    // A container whose children move by different justified shifts is projected child by child.
+    if (projection !== undefined && !hasInnerBlockShift(box, projection)) {
       const translated = measureQuireProjectLoopStep(
         timingStats,
         "completeTranslateMs",
-        () => translateQuireLayoutBox(box, projection)
+        () => translateQuireLayoutBox(box, shiftQuireTranslationForBlock(projection, box.range.from))
       );
       projected.push(translated);
       changed = changed || translated !== box;
@@ -110,6 +112,12 @@ function projectQuireLayoutBoxesUncached(
   traceQuireProjectLoopTimingStats(trace, timingStats);
 
   return result;
+}
+
+/** @param box - Complete box. @param projection - Owning projection. @returns Whether a justified block boundary falls inside a container. */
+function hasInnerBlockShift(box: QuireLayoutBox, projection: QuirePageBodyProjection): boolean {
+  return isQuireLayoutContainer(box) && box.table === undefined
+    && (projection.blockShifts ?? []).some(shift => shift.from > box.range.from && shift.from < box.range.to);
 }
 
 /**

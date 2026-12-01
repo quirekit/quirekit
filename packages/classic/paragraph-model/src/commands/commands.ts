@@ -13,6 +13,7 @@ import { createSetWordParagraphPropertiesCommand } from "./properties";
 import { createInsertWordColumnBreakCommand, createInsertWordPageBreakCommand, describeWordBreakCommand } from "./page-break";
 import { createInsertWordBlankPageCommand } from "./blank-page";
 import { createSetWordParagraphDropCapCommand, type SetWordParagraphDropCapOptions } from "./drop-cap";
+import { defaultWordParagraphDropCapSettings } from "../model/drop-cap";
 import type { WordHeadingAttributes } from "../word-heading";
 import type {
   SetWordParagraphContextualSpacingOptions,
@@ -80,8 +81,26 @@ export function createWordParagraphCommands(
     setWordParagraphContextualSpacing:
       createSetWordParagraphContextualSpacingCommand(paragraphNodeNames),
     setWordParagraphDropCap: defineCommand({
-      description: "Drops the first letter of the caret's paragraph into a frame spanning the given lines, or hangs it in the margin, as Word's Drop Cap does; position none returns the letter to its paragraph.",
+      description: "Drops the first letter of the block into a frame spanning `lines` lines (default 3), or hangs it in the margin, as Word's Drop Cap does; "
+        + "position \"none\" returns the letter to its paragraph. `font` sets the letter's font and `distance` its gap to the text in centimetres.",
+      category: "段落",
       target: "block",
+      params: {
+        type: "object",
+        required: ["position"],
+        properties: {
+          position: { enum: ["drop", "margin", "none"] },
+          lines: { type: "integer", minimum: 1, maximum: 10 },
+          font: { type: "string", minLength: 1, maxLength: 100 },
+          distance: { type: "number", minimum: 0, maximum: 10 }
+        },
+        additionalProperties: false
+      },
+      adapt: (value) => {
+        const params = value as { position: "drop" | "margin" | "none"; lines?: number; font?: string; distance?: number };
+        return { position: params.position, lines: params.lines ?? defaultWordParagraphDropCapSettings.lines,
+          fontFamily: params.font ?? null, distanceTwips: Math.round((params.distance ?? 0) * 1440 / 2.54) };
+      },
       run: createSetWordParagraphDropCapCommand(paragraphNodeNames)
     }),
     increaseWordParagraphIndentation:

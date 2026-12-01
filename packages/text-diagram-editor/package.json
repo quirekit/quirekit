@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/text-diagram-editor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Vue workspace for editing Mermaid, PlantUML and Graphviz diagrams with live preview and export.",
   "license": "MIT",
   "author": {

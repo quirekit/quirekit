@@ -54,7 +54,7 @@ function feedbackFocus(): HTMLElement | null {
 <template>
   <QuireThemeProvider :theme="theme"><QuireIconProvider :registry="quireIconRegistry">
     <QuireDialogRoot :open="true" :close-on-escape="false" :close-on-interact-outside="false" @update:open="open => { if (!open && !busy) void cancel(); }">
-      <QuireDialogContent :title="t('editMap')" size="large" class="qk-mind-dialog" :show-close="!busy" :busy="busy">
+      <QuireDialogContent :title="t('editMap')" size="max" class="qk-mind-dialog" :show-close="!busy" :busy="busy">
         <div class="qk-mind-dialog__workspace"><MindEditor ref="workbench" :document="request.document.document" :title="request.document.title" :recovery="recovery" :theme="theme" :read-only="frozen" @ready="editor = $event" @recovery-pending="recoveryPending = $event" /></div>
         <FeedbackDialog :message="error" :title="t('saveFailed')" :final-focus-el="feedbackFocus" @close="error = ''" />
         <!-- Preserve native input focus until Save checks composition ownership. -->

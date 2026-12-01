@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unzipSync, zipSync, strToU8 } from "fflate";
+import { strFromU8, unzipSync, zipSync, strToU8 } from "fflate";
 import { parseXmindContent } from "./content";
 import { importXmindFile } from "./file";
 import { exportXmindContent } from "./export/content";
@@ -17,6 +17,18 @@ const workbook = [{ title: "验证脑图", theme: { centralTopic: { properties: 
   relationships: [{ end1Id: "a", end2Id: "c", title: "验收依赖", style: { properties: { "line-color": "#884422" } } }] }];
 
 describe("XMind admitted content and file roundtrip", () => {
+  it("reads relationship handles and attached edges and writes the handles back", async () => {
+    const curved = JSON.parse(JSON.stringify(workbook)) as typeof workbook;
+    curved[0]!.relationships = [{ end1Id: "a", end2Id: "c", title: "验收依赖", controlPoints: { 0: { x: 62, y: -92.4 }, 1: { x: 11, y: -116.4 } },
+      lineEndPoints: { 0: { x: 0.05, y: -24 }, 1: { x: -48, y: 3 } } } as never];
+    const imported = await importXmindFile(zipSync({ "content.json": strToU8(JSON.stringify(curved)), "resources/picture.png": png }));
+    expect(imported.diagnostics).toEqual([]);
+    const relation = imported.sheets[0]!.document.annotations![0]!;
+    expect(relation).toMatchObject({ kind: "relation", fromSide: "top", toSide: "left", controls: [{ x: 62, y: -92.4 }, { x: 11, y: -116.4 }] });
+    const content = JSON.parse(strFromU8(unzipSync((await exportXmindFile(imported.sheets[0]!.document)).bytes)["content.json"]!));
+    expect(content[0].relationships[0].controlPoints).toEqual({ 0: { x: 62, y: -92.4 }, 1: { x: 11, y: -116.4 } });
+  });
+
   it("preserves themes, content, IDs in relations, groups and embedded PNG without external access", async () => {
     const source = zipSync({ "content.json": strToU8(JSON.stringify(workbook)), "resources/picture.png": png });
     const imported = await importXmindFile(source), document = imported.sheets[0]!.document;

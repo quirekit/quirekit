@@ -76,3 +76,21 @@ describe("Select visibility and portal attributes", () => {
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
   });
 });
+
+describe("Select leading content", () => {
+  it("places leading content before the value text and keeps it out of the accessible name", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const app = createApp({
+      setup: () => () => h(Select, { label: "Provider", modelValue: "a", items: [{ label: "Alpha", value: "a" }], portalled: false },
+        { leading: () => h("img", { class: "logo", alt: "" }) })
+    });
+    app.mount(host);
+    cleanups.push(() => { app.unmount(); host.remove(); });
+    await nextTick();
+    const leading = host.querySelector(".qk-select__leading")!;
+    expect(leading.getAttribute("aria-hidden")).toBe("true");
+    expect(leading.querySelector(".logo")).not.toBeNull();
+    expect(leading.nextElementSibling?.classList.contains("qk-select__value")).toBe(true);
+  });
+});

@@ -1,4 +1,7 @@
 import type { QuireDocumentChange, QuireDocumentSdk, QuireDocumentSelectionSource } from "@quirekit/ai-runtime";
+import type { AiChatContextUsage, AiChatConversationLibrary, AiChatConversationSummary } from "./conversations/types";
+import type { AiChatAttachment } from "./attachments/types";
+import type { AiChatStartPage } from "./start/types";
 
 /** Capability flags declared by one application-supplied chat model. */
 export interface AiChatModelCapabilities {
@@ -9,6 +12,9 @@ export interface AiChatModelCapabilities {
   /** Whether the model exposes a reasoning mode to the application adapter. */
   readonly reasoning?: boolean | undefined;
 }
+
+/** Reasoning effort of a configured model. */
+export type AiChatThinkingLevel = "off" | "high" | "max";
 
 /** Provider-neutral model identity shown by the conversation workspace. */
 export interface AiChatModelDescriptor {
@@ -22,8 +28,30 @@ export interface AiChatModelDescriptor {
   readonly maxOutputTokens?: number | undefined;
   /** Optional declared total context window for conversation budgeting. */
   readonly contextWindowTokens?: number | undefined;
+  /** Reasoning effort the model is configured with, shown beside the conversation; absent when unknown. */
+  readonly thinkingLevel?: AiChatThinkingLevel | undefined;
   /** Capabilities used for honest routing decisions. */
   readonly capabilities: AiChatModelCapabilities;
+}
+
+/** A command offered after `/` in the composer. */
+export interface AiChatSlashCommand {
+  /** Stable identity. */
+  readonly id: string;
+  /** Name people pick, shown as `/name` in the draft and the conversation. */
+  readonly label: string;
+  /** One line under the name in the menu. */
+  readonly description?: string | undefined;
+  /** What the model reads in place of `/name`, written by the AI core. */
+  readonly prompt: string;
+}
+
+/** Submission details beyond the draft. */
+export interface AiChatSubmitInput {
+  /** What the model reads instead of the draft; the conversation shows the draft. */
+  readonly modelPrompt?: string | undefined;
+  /** Images and files sent with the request. */
+  readonly attachments?: readonly AiChatAttachment[] | undefined;
 }
 
 /** Visible application-owned provider connection state. */
@@ -66,6 +94,14 @@ export interface AiChatModelSelectionStore {
    * @param modelId - Selected application model id.
    */
   saveSelectedModelId(modelId: string): void | Promise<void>;
+  /** @returns Models kept on top of the model menu, in order; absent keeps none. */
+  loadPinnedModelIds?(): readonly string[] | undefined | Promise<readonly string[] | undefined>;
+  /** @param ids - Models kept on top of the model menu, in order. */
+  savePinnedModelIds?(ids: readonly string[]): void | Promise<void>;
+  /** @returns The thinking level last chosen for each model, by model id. */
+  loadThinkingLevels?(): Readonly<Record<string, AiChatThinkingLevel>> | undefined | Promise<Readonly<Record<string, AiChatThinkingLevel>> | undefined>;
+  /** @param levels - The thinking level last chosen for each model, by model id. */
+  saveThinkingLevels?(levels: Readonly<Record<string, AiChatThinkingLevel>>): void | Promise<void>;
 }
 
 /** Chronological audited execution entry attached to one assistant turn. */
@@ -153,12 +189,32 @@ export interface AiChatReviewMessagePart {
 }
 
 /** Chronological assistant output part updated only in its original slot. */
+/** Words the person added while the answer was being written, where the model read them. */
+export interface AiChatSteerMessagePart {
+  /** Stable chronological slot identity. */
+  readonly id: string;
+  /** Steering discriminator. */
+  readonly kind: "steer";
+  /** What the person added. */
+  readonly content: string;
+}
+
+/** Where the conversation was compacted: earlier turns were summarized for the model. */
+export interface AiChatCompactionMessagePart {
+  /** Stable chronological slot identity. */
+  readonly id: string;
+  /** Compaction discriminator. */
+  readonly kind: "compaction";
+}
+
 export type AiChatMessagePart =
+  | AiChatCompactionMessagePart
   | AiChatContentMessagePart
   | AiChatReasoningMessagePart
   | AiChatTraceMessagePart
   | AiChatDocumentMessagePart
-  | AiChatReviewMessagePart;
+  | AiChatReviewMessagePart
+  | AiChatSteerMessagePart;
 
 /** Conversation message rendered by the workspace. */
 export interface AiChatMessage {
@@ -170,6 +226,8 @@ export interface AiChatMessage {
   readonly content: string;
   /** Excerpt attached to this user message at submission, including an empty string for non-text content. */
   readonly selectionQuote?: string | undefined;
+  /** Images and files the person sent with this message. */
+  readonly attachments?: readonly AiChatAttachment[] | undefined;
   /** Ordered raw provider reasoning, text, and audited execution parts. */
   readonly parts?: readonly AiChatMessagePart[] | undefined;
   /** ISO timestamp retained for product persistence adapters. */
@@ -180,6 +238,8 @@ export interface AiChatMessage {
   readonly errorCode?: string | undefined;
   /** Whether the assistant turn is still being produced. */
   readonly pending?: boolean | undefined;
+  /** Native session entry this answer ended at, where a conversation branched from it continues. */
+  readonly sessionEntryId?: string | undefined;
 }
 
 /** Host-owned authorization preset selected for one AI conversation turn. */
@@ -237,6 +297,33 @@ export interface AiChatResponder {
   respond(request: AiChatResponderRequest): Promise<AiChatResponderResult>;
   /** Start a fresh native conversation after the current run settles. */
   reset(): void | Promise<void>;
+  /**
+   * Continues a stored native conversation, or starts a new one when no session is given; used when people switch
+   * conversations. A responder without it cannot keep the model's memory across conversations and is reset instead.
+   * @param sessionId - Native session of the conversation, from an earlier result.
+   */
+  open?(sessionId: string | undefined): void | Promise<void>;
+  /** @param sessionId - Native session to delete with its stored transcript. */
+  remove?(sessionId: string): void | Promise<void>;
+  /**
+   * Adds the person's message to the running request; the model reads it before its next step.
+   * @param text - What the person adds.
+   * @returns Whether the running request took it; false leaves it to the queue.
+   */
+  steer?(text: string): Promise<boolean>;
+  /**
+   * Summarizes the conversation to free context.
+   * @param model - Model that writes the summary, the one selected now.
+   * @returns Whether it was compacted; false when there was nothing to compact.
+   */
+  compact?(model: AiChatModelDescriptor): Promise<boolean>;
+  /**
+   * Copies a stored session up to one of its entries, for a conversation branched from an answer.
+   * @param sessionId - Session to copy.
+   * @param entryId - Last entry the copy keeps.
+   * @returns The copy's session id, or undefined when it cannot be copied.
+   */
+  fork?(sessionId: string, entryId: string): Promise<string | undefined>;
   /** Release the harness session during product destruction. */
   destroy(): void | Promise<void>;
 }
@@ -246,8 +333,12 @@ export interface AiChatResponderRequest {
   readonly id: string;
   /** Literal user request. */
   readonly prompt: string;
+  /** Images and files sent with the request; images only when the model can see them. */
+  readonly attachments?: readonly AiChatAttachment[] | undefined;
   /** Selected application model. */
   readonly model: AiChatModelDescriptor;
+  /** Thinking level chosen for the model; absent when the model does not reason. */
+  readonly thinkingLevel?: AiChatThinkingLevel | undefined;
   /** Authorization preset frozen for this turn. */
   readonly authorizationMode: AiChatAuthorizationMode;
   /** Public document capability port. */
@@ -269,6 +360,10 @@ export interface AiChatResponderResult {
   readonly content: string;
   /** Durable harness session identity when available. */
   readonly sessionId?: string;
+  /** Context the run used against the model's window, when the provider reported usage. */
+  readonly context?: AiChatContextUsage | undefined;
+  /** Native session entry the request ended at. */
+  readonly entryId?: string | undefined;
 }
 /** Application-owned configuration for one independent conversation controller. */
 export interface AiChatWorkspaceOptions {
@@ -294,8 +389,18 @@ export interface AiChatWorkspaceOptions {
   readonly providerSettings?: AiChatProviderSettingsAction;
   /** Application actions shown in the header before the connection settings. */
   readonly headerActions?: readonly AiChatHeaderAction[];
+  /** Commands offered after `/` in the composer, such as skills; read when the menu opens. */
+  readonly slashCommands?: (() => readonly AiChatSlashCommand[]) | undefined;
   /** Product title. */
   readonly title?: string;
+  /** Greeting, tasks and templates of an empty conversation; default a few general document tasks. */
+  readonly startPage?: AiChatStartPage | ((locale: "zh-CN" | "en") => AiChatStartPage) | undefined;
+  /** Whether people may add images and files to a request; default true. */
+  readonly attachments?: boolean | undefined;
+  /** Stored conversations; with `documentKey`, people keep several conversations per document across reloads. */
+  readonly conversations?: AiChatConversationLibrary | undefined;
+  /** Document the conversations belong to, as the host names it. */
+  readonly documentKey?: string | undefined;
   /**
    * Conversation shown when the controller starts, taken from an earlier controller's snapshot
    * (the same document reopened). Unsettled reviews become expired and unfinished replies stopped:
@@ -355,6 +460,10 @@ export interface AiChatSnapshot {
   readonly models: readonly AiChatModelDescriptor[];
   /** Selected model identity. */
   readonly selectedModelId: string;
+  /** Thinking level chosen for the selected model; absent when the model does not reason. */
+  readonly thinkingLevel?: AiChatThinkingLevel | undefined;
+  /** Models kept on top of the model menu, in order. */
+  readonly pinnedModelIds: readonly string[];
   /** Effective write policy for the active turn, or the user's next-turn preference while idle. */
   readonly authorizationMode: AiChatAuthorizationMode;
   /** Whether a run or session reset is in flight. */
@@ -367,6 +476,14 @@ export interface AiChatSnapshot {
   readonly operationMessageIds: Readonly<Record<string, string>>;
   /** Localized presentation uses this typed terminal failure category. */
   readonly errorCode?: string | undefined;
+  /** Title of the displayed conversation when conversations are stored. */
+  readonly conversationTitle?: string | undefined;
+  /** Native harness session of the displayed conversation, once it has answered. */
+  readonly sessionId?: string | undefined;
+  /** Context the last answer used, when known. */
+  readonly context?: AiChatContextUsage | undefined;
+  /** Stored conversations of this document, newest first with pinned ones on top; absent when conversations are not stored. */
+  readonly conversations?: readonly AiChatConversationSummary[] | undefined;
 }
 /** Displayed conversation a new controller continues from. */
 export type AiChatRestoredConversation = Pick<AiChatSnapshot, "conversationId" | "messages" | "reviews" | "documentEvents" | "operationMessageIds">;
@@ -394,18 +511,35 @@ export interface AiChatController {
    * @param id - Configured model identity.
    */
   selectModel(id: string): void;
+  /** @param level - Thinking level for the selected model, remembered for that model. */
+  selectThinkingLevel(level: AiChatThinkingLevel): void;
+  /** @param id - Model. @param pinned - Whether it stays on top of the model menu. */
+  pinModel(id: string, pinned: boolean): void;
+  /** Selects the next pinned model, or the next model when none is pinned. */
+  cycleModel(): void;
+  /** @returns Whether the draft was added to the running request; false when nothing runs or the responder cannot take it. */
+  steer(): Promise<boolean>;
+  /** @returns Whether the conversation was compacted. */
+  compactConversation(): Promise<boolean>;
+  /**
+   * Starts a new stored conversation holding this one up to an answer, with the model's memory up to the same point.
+   * @param messageId - Answer the new conversation continues from.
+   */
+  branchConversation(messageId: string): Promise<void>;
   /** Select and persist a write preset for the next turn.
    * @param mode - Explicit product policy.
    */
   selectAuthorizationMode(mode: AiChatAuthorizationMode): void;
   /** Capture the current target synchronously, then submit the draft.
+   * @param input - What the model reads instead of the draft, such as picked slash commands expanded.
    * @returns Completion of this turn, with errors retained in the snapshot.
    */
-  submit(): Promise<void>;
+  submit(input?: AiChatSubmitInput): Promise<void>;
   /** Capture the draft and its document target while a turn runs or a queue is paused.
+   * @param input - What the model reads instead of the draft, and the files sent with it.
    * @returns Whether the request was accepted and the draft cleared.
    */
-  enqueue(): boolean;
+  enqueue(input?: AiChatSubmitInput): boolean;
   /** Withdraw one unsent request and release its captured target.
    * @param id - Queued request identity.
    * @returns The withdrawn text for editing, or undefined if it already left the queue.
@@ -423,10 +557,25 @@ export interface AiChatController {
    * @returns Whether the SDK accepted the decision.
    */
   decidePreview(id: string, decision: AiChatEditPreviewDecision): boolean;
-  /** Reset both display and native harness history after cancellation settles.
+  /** Reset both display and native harness history after cancellation settles. With stored conversations it starts a
+   * new conversation and keeps the current one in the list.
    * @returns Completion of the fresh conversation initialization.
    */
   reset(): Promise<void>;
+  /** Switch to a stored conversation, or start a new one, after stopping and saving the current one.
+   * @param id - Stored conversation, or undefined for a new one.
+   * @returns Completion of the switch.
+   */
+  openConversation(id?: string): Promise<void>;
+  /** @param id - Stored conversation. @param title - New title. @returns Completion of the save. */
+  renameConversation(id: string, title: string): Promise<void>;
+  /** @param id - Stored conversation. @param pinned - Whether it stays on top. @returns Completion of the save. */
+  pinConversation(id: string, pinned: boolean): Promise<void>;
+  /** Delete a stored conversation and its native transcript; deleting the displayed one opens the next.
+   * @param id - Stored conversation.
+   * @returns Completion of the deletion.
+   */
+  removeConversation(id: string): Promise<void>;
   /** Release the document binding and harness at final product teardown.
    * @returns Completion of resource release.
    */

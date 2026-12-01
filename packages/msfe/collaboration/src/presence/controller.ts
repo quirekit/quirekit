@@ -75,8 +75,8 @@ export class PresenceController {
   private publish(): void {
     if (this.disposed || !this.channel) return;
     const { state } = this.editor, main = state.selection.main;
-    // Read-only viewers share where they are reading, never a selected range.
-    const selection = !this.focused ? null : state.readOnly ? { anchor: main.head, head: main.head } : main;
+    // Read-only viewers appear as members only; a caret would claim a place in other people's text.
+    const selection = !this.focused || state.readOnly ? null : main;
     const packet = encodePacket(this.options.session!.document.getText("source"), this.user,
       this.focused && !state.readOnly ? "editing" : "viewing", selection);
     const signature = JSON.stringify(packet);
@@ -96,7 +96,8 @@ export class PresenceController {
         if (++inspected > 100) break;
         if (id === this.channel?.clientId || id.length > 128) continue;
         const packet = decodePacket(value); if (!packet) continue;
-        const peer = resolvePacket(text, id, packet);
+        // Viewers never draw a caret, including older clients that still send one.
+        const peer = packet.activity === "viewing" ? { ...resolvePacket(text, id, packet), selection: null } : resolvePacket(text, id, packet);
         if (peer.selection && Math.max(peer.selection.anchor, peer.selection.head) > this.editor.state.doc.length) continue;
         peers.push(peer);
       }

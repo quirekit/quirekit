@@ -3,6 +3,7 @@ import type { EditorState, Mark, Transaction } from "@quirekit/pm";
 import { collectTextCaseBlocks, resolveTextCaseWord } from "./collect";
 import { convertTextCaseUnits } from "./convert";
 import type { TextCaseMode, TextCaseOptions, TextCaseStorage } from "./types";
+import { describeChangeTextCaseCommand } from "./descriptors";
 
 /** One contiguous rewrite inside a single text node. */
 interface TextCaseChange {
@@ -30,7 +31,7 @@ export function createTextCaseCommands(
   storage: TextCaseStorage
 ): { readonly changeTextCase: CommandSpec; readonly cycleTextCase: CommandSpec } {
   return {
-    changeTextCase: (mode: TextCaseMode) => (context: CommandProps) => applyTextCase(context, mode, options) !== null,
+    changeTextCase: describeChangeTextCaseCommand((mode: TextCaseMode) => (context: CommandProps) => applyTextCase(context, mode, options) !== null),
     cycleTextCase: () => (context: CommandProps) => {
       const range = resolveTextCaseRange(context.tr);
       if (range === null) return false;

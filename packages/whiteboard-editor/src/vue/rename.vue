@@ -26,7 +26,7 @@ function save(): void {
 <template>
   <QuireThemeProvider :theme="theme"><QuireIconProvider :registry="quireIconRegistry">
     <QuireDialogRoot :open="true" :close-on-interact-outside="false" @update:open="value => { if (!value) emit('close'); }">
-      <QuireDialogContent :title="text.renameBoard" size="small" class="qk-whiteboard-rename" :error-text="error ? failure(error) : ''">
+      <QuireDialogContent :title="text.renameBoard" size="mini" height="auto" class="qk-whiteboard-rename" :error-text="error ? failure(error) : ''">
         <form @submit.prevent="save"><QuireField :label="text.name"><QuireInput v-model="title" :aria-label="text.name" :maxlength="200" autofocus /></QuireField></form>
         <template #footer><QuireButton variant="ghost" @click="emit('close')">{{ text.cancel }}</QuireButton><QuireButton variant="solid" color="primary" @click="save">{{ text.saveName }}</QuireButton></template>
       </QuireDialogContent>

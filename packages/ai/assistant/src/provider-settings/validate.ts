@@ -19,7 +19,7 @@ export function validateQuireAiProviderSettings(
   if (draft.mode === "host" && hostUrl.length === 0) {
     throw new TypeError("Host URL is required for Host mode.");
   }
-  if (!Array.isArray(draft.profiles) || draft.profiles.length === 0) {
+  if (!Array.isArray(draft.profiles) || (draft.mode === "browser" && draft.profiles.length === 0)) {
     throw new TypeError("At least one browser-direct model profile is required.");
   }
   if (draft.profiles.length > 32) {
@@ -34,12 +34,13 @@ export function validateQuireAiProviderSettings(
     ids.add(validated.id);
     return validated;
   });
-  const defaultProfileId = requireBoundedText(
+  // Without any model there is nothing to default to; Host and disconnected modes allow that.
+  const defaultProfileId = profiles.length === 0 ? "" : requireBoundedText(
     draft.defaultProfileId,
     "Default profile",
     160
   );
-  if (!ids.has(defaultProfileId)) {
+  if (profiles.length > 0 && !ids.has(defaultProfileId)) {
     throw new TypeError("The default model profile is unavailable.");
   }
   return Object.freeze({
@@ -117,7 +118,8 @@ function validateProfile(
     maxOutputTokens: profile.maxOutputTokens,
     contextWindowTokens: profile.contextWindowTokens,
     contextBudgetPercent: profile.contextBudgetPercent,
-    thinkingLevel: profile.thinkingLevel
+    thinkingLevel: profile.thinkingLevel,
+    ...(typeof profile.vision === "boolean" ? { vision: profile.vision } : {})
   });
 }
 

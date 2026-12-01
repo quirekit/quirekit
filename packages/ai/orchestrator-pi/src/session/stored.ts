@@ -45,6 +45,15 @@ export interface QuireAiStoredSessions {
    * @returns Adapter for the coordinator's `openSession`.
    */
   open(saved: string | undefined, opened: (id: string) => void): (request: QuireAiPiSessionOpenRequest) => Promise<Session>;
+  /**
+   * Copies a stored conversation up to and including one of its entries, for a branched conversation.
+   * @param id - Session to copy.
+   * @param entryId - Last entry the copy keeps.
+   * @returns The copy's session id, or undefined when the session is gone.
+   */
+  fork(id: string, entryId: string): Promise<string | undefined>;
+  /** @param id - Session to delete with its files; a missing one is ignored. */
+  remove(id: string): Promise<void>;
 }
 
 /** Root of the addressed namespace. */
@@ -163,6 +172,19 @@ export function createQuireAiStoredSessions(files: QuireAiSessionFiles): QuireAi
         opened(current);
         return session;
       };
+    },
+    async fork(id, entryId) {
+      const metadata = (await repo.list({ cwd: CWD }, BACKGROUND_CONTEXT)).find(item => item.id === id);
+      if (metadata === undefined) return undefined;
+      // The conversation lane lives on the branch of the same name; the copy keeps it up to and including the entry.
+      const session = await repo.fork(metadata, { scope: "branch", branch: "document", entryId, position: "at" }, BACKGROUND_CONTEXT);
+      const copied = session.metadata.id;
+      await session.close(BACKGROUND_CONTEXT);
+      return copied;
+    },
+    async remove(id) {
+      const metadata = (await repo.list({ cwd: CWD }, BACKGROUND_CONTEXT)).find(item => item.id === id);
+      if (metadata !== undefined) await repo.delete(metadata, BACKGROUND_CONTEXT);
     }
   };
 }

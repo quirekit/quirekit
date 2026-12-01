@@ -42,3 +42,19 @@ export function dropUnusedActionTarget(candidate: unknown, registry: QuireAiRegi
   const { block, text: _text, occurrence: _occurrence, ...rest } = candidate as Record<string, unknown>;
   return action.target === "none" ? rest : { ...rest, ...(block === undefined ? {} : { block }) };
 }
+
+/** Operations that take a list of blocks where every other operation takes one `block`. */
+const listOperations = new Set(["format", "delete", "move"]);
+
+/**
+ * Accepts one `block` for an operation that takes `blocks`: models carry the `block` field of the other operations
+ * over, and the single-block meaning is unambiguous.
+ * @param candidate - Operation from the model.
+ * @returns The operation with `blocks`, or the candidate unchanged.
+ */
+export function acceptSingleBlock(candidate: unknown): unknown {
+  if (candidate === null || typeof candidate !== "object") return candidate;
+  const { op, block, blocks, ...rest } = candidate as Record<string, unknown>;
+  if (typeof op !== "string" || !listOperations.has(op) || typeof block !== "string" || blocks !== undefined) return candidate;
+  return { op, blocks: [block], ...rest };
+}

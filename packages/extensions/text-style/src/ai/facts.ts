@@ -60,9 +60,50 @@ const emphasisMark: QuireAiCapability = {
   apply: ({ commands }, value) => value === null ? commands.unsetEmphasisMark() : commands.setEmphasisMark(value as typeof emphasisMarks[number])
 };
 
-/** Direct bold, italic, case styles and emphasis marks stored on textStyle. */
+/** Format commands available to a format capability's `apply`. */
+type FormatCommands = Parameters<NonNullable<Extract<QuireAiCapability, { kind: "format" }>["apply"]>>[0]["commands"];
+
+/**
+ * Declares an on/off textStyle flag, such as hidden text or an outline effect.
+ * @param field - textStyle attribute.
+ * @param name - Format name the AI sees.
+ * @param label - Label for people.
+ * @param description - One-line description.
+ * @param set - Turns the flag on over the selected range.
+ * @param unset - Turns the flag off over the selected range.
+ * @returns Character format capability.
+ */
+function textFlag(field: string, name: string, label: string, description: string,
+  set: (commands: FormatCommands) => boolean, unset: (commands: FormatCommands) => boolean): QuireAiCapability {
+  return {
+    kind: "format", name, level: "character", description, present: { label },
+    read: target => target.level === "character"
+      && target.marks.find(mark => mark.type.name === "textStyle")?.attrs[field] === true ? true : undefined,
+    schema: { type: "boolean" },
+    apply: ({ commands }, value) => value === true ? set(commands) : unset(commands)
+  };
+}
+
+/**
+ * Text effects stored on textStyle. Complex-script values (font, size, bold, italic) are described commands
+ * instead: Word documents commonly set them on every run, and showing them would bury the text.
+ */
+const effectCapabilities: readonly QuireAiCapability[] = [
+  textFlag("hidden", "hidden", "隐藏文字", "Hidden text, which is not printed and shows only when formatting marks are shown.",
+    commands => commands.setHiddenText(true), commands => commands.unsetHiddenText()),
+  textFlag("outline", "outline", "空心", "Outline effect: letters drawn as hollow outlines.",
+    commands => commands.setTextOutline(true), commands => commands.unsetTextOutline()),
+  textFlag("shadow", "shadow", "阴影", "Shadow effect behind the letters.",
+    commands => commands.setTextShadow(true), commands => commands.unsetTextShadow()),
+  textFlag("emboss", "emboss", "阳文", "Embossed (raised) letters; turning it on removes engrave.",
+    commands => commands.setTextEmboss(true), commands => commands.unsetTextEmboss()),
+  textFlag("imprint", "engrave", "阴文", "Engraved (imprinted) letters; turning it on removes emboss.",
+    commands => commands.setTextImprint(true), commands => commands.unsetTextImprint())
+];
+
+/** Direct bold, italic, case styles, emphasis marks and text effects stored on textStyle. */
 export const textStyleAiCapabilities: readonly QuireAiCapability[] = [
-  directEmphasis("bold"), directEmphasis("italic"), caseStyle("allCaps"), caseStyle("smallCaps"), emphasisMark,
+  directEmphasis("bold"), directEmphasis("italic"), caseStyle("allCaps"), caseStyle("smallCaps"), emphasisMark, ...effectCapabilities,
   { kind: "format", name: "textScale", level: "character",
     description: "Glyph width as an integer percentage from 1 to 600; 100 is normal width. Does not change font height or character spacing.",
     present: { label: "字符缩放", value: value => `${String(value)}%` },

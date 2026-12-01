@@ -12,7 +12,7 @@ const emit = defineEmits<{ /** Closes only this viewing consumer. */ close: []; 
 const { t } = useMindEditorMessages();
 const svg = ref<SVGSVGElement>(), overview = shallowRef<MindMapOverview>();
 const viewBox = ref("0 0 1 1");
-let frame = 0, pointer: number | undefined, latest: MindMapPoint | undefined;
+let pointer: number | undefined, latest: MindMapPoint | undefined;
 const unavailable = computed(() => props.state.busy || props.state.composing);
 watch([() => props.editor, () => props.state.geometryVersion, () => props.state.busy, () => props.state.composing, () => props.state.scale], () => {
   if (unavailable.value) return;
@@ -37,9 +37,9 @@ const silhouettes = computed(() => {
 const viewport = computed(() => ({ x: -props.state.x / props.state.scale, y: -props.state.y / props.state.scale,
   width: (overview.value?.viewportWidth ?? 0) / props.state.scale, height: (overview.value?.viewportHeight ?? 0) / props.state.scale }));
 
-/** Publishes at most one world-coordinate navigation per animation frame. */
+/** Publishes the latest world-coordinate navigation as soon as it is known. */
 function flush(): void {
-  cancelAnimationFrame(frame); frame = 0; const point = latest; latest = undefined;
+  const point = latest; latest = undefined;
   if (!point || unavailable.value) return;
   try { props.editor.panTo(point); } catch (reason) { emit("error", reason); }
 }
@@ -48,7 +48,7 @@ function move(event: PointerEvent): void {
   if (pointer !== event.pointerId || unavailable.value) return;
   const matrix = svg.value?.getScreenCTM(); if (!matrix) return;
   const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-  latest = { x: point.x, y: point.y }; if (!frame) frame = requestAnimationFrame(flush);
+  latest = { x: point.x, y: point.y }; flush();
 }
 /** @param event - Minimap-owned primary pointer, never a canvas selection. */
 function start(event: PointerEvent): void {
@@ -58,7 +58,7 @@ function start(event: PointerEvent): void {
 /** @param event - Final pointer position before releasing capture. */
 function end(event: PointerEvent): void {
   if (pointer !== event.pointerId) return;
-  move(event); flush(); svg.value?.releasePointerCapture(pointer); pointer = undefined;
+  move(event); svg.value?.releasePointerCapture(pointer); pointer = undefined;
 }
 /** @param event - Local navigation keys; native IME always retains ownership. */
 function key(event: KeyboardEvent): void {
@@ -70,7 +70,7 @@ function key(event: KeyboardEvent): void {
   latest = { x: b.x + b.width / 2 + direction[0] * b.width / 10, y: b.y + b.height / 2 + direction[1] * b.height / 10 }; flush();
 }
 /** Cancels only unexecuted viewport work when this optional consumer closes. */
-function cancel(): void { cancelAnimationFrame(frame); frame = 0; pointer = undefined; latest = undefined; }
+function cancel(): void { pointer = undefined; latest = undefined; }
 onBeforeUnmount(cancel);
 </script>
 
@@ -78,7 +78,7 @@ onBeforeUnmount(cancel);
   <aside class="qk-mind-editor__overview" :aria-label="t('overview')" @mousedown.stop @click.stop @contextmenu.stop @keydown.stop>
     <header><strong>{{ t('overview') }}</strong><QuireIconButton :label="t('closeOverview')" variant="ghost" size="sm" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
     <svg ref="svg" :viewBox="viewBox" tabindex="0" role="application" :aria-label="t('overviewHint')" :aria-disabled="unavailable"
-      @pointerdown.stop="start" @pointermove.stop="move" @pointerup.stop="end" @pointercancel.stop="cancel" @keydown="key">
+      @pointerdown.stop="start" @pointermove.stop="move" @pointerup.stop="end" @pointercancel.stop="cancel" @lostpointercapture="cancel" @keydown="key">
       <path :d="silhouettes.other" class="qk-mind-editor__overview-topics" />
       <path :d="silhouettes.root" class="qk-mind-editor__overview-root" />
       <rect v-bind="viewport" class="qk-mind-editor__overview-viewport" />

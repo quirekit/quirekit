@@ -25,7 +25,7 @@ export function createMindMapNavigation(context: MindMapCommandContext, queue: R
     /** @returns One cached index per accepted source generation. */
     getOutline() {
       assertActive();
-      if (!outline || outline.version !== version()) outline = { version: version(), entries: readSimpleOutline(instance.renderer.renderTree) };
+      if (!outline || outline.version !== version()) outline = { version: version(), entries: readSimpleOutline(instance.renderer.renderTree, id => instance.renderer.findNodeByUid(id)?.dir) };
       return outline.entries;
     },
     /** @param id - Topic to reveal. @param focus - Whether canvas focus follows. @returns Whether it exists and is visible. */

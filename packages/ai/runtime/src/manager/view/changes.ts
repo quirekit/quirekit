@@ -43,7 +43,7 @@ export function describeQuireAiChanges(source: Node, candidate: Node, registry: 
     for (let index = 0; index < Math.max(removed.length, inserted.length); index += 1) {
       const a = removed[index];
       const b = inserted[index];
-      if (index < pairs && a!.section === b!.section) changes.push(describeEdit(a!, b!, registry));
+      if (index < pairs && a!.sectionKey === b!.sectionKey) changes.push(describeEdit(a!, b!, registry));
       else {
         if (a !== undefined) changes.push(describeWhole("removed", a, { from: candidatePoint, to: candidatePoint }));
         if (b !== undefined) changes.push(describeWhole("inserted", b, { from: sourcePoint, to: sourcePoint }));
@@ -80,7 +80,7 @@ function collectEntries(doc: Node, registry: QuireAiRegistry): QuireAiChangeBloc
     let paragraphFormats: ReadonlyMap<string, unknown> = new Map();
     if (block.node.isTextblock) {
       paragraphFormats = readQuireAiFormats(registry.paragraphFormats, format => format.read({ level: "paragraph", node: block.node, doc, pos: block.pos }));
-      flattenInline(block.node, registry, chars, charFormats, objects);
+      flattenInline(block.node, registry, chars, charFormats, objects, doc);
     } else {
       const presented = presentQuireAiNode(block.node, registry.blocks.get(block.node.type.name)?.label?.(block.node) ?? block.node.type.name, registry);
       if (presented.object !== undefined) objects.push(presented.object);
@@ -89,9 +89,14 @@ function collectEntries(doc: Node, registry: QuireAiRegistry): QuireAiChangeBloc
         charFormats.push(new Map());
       }
     }
+    // Body blocks pair across sections, whose numbered titles shift on a split or merge reported as a setting change;
+    // stories pair by id, as their numbered titles shift when one is inserted before them.
+    const id = block.section.story ? block.section.container.attrs.id : undefined;
+    const sectionKey = !block.section.story ? "body" : typeof id === "string" && id !== "" ? `story:${id}` : block.section.title;
     return {
       section: block.section.story ? block.section.title : undefined,
-      key: [`${block.section.title}\u0000${renderBlockLine(doc, block, null, registry)}`, ...objects.map(object => object.key)].join("\u0000"),
+      sectionKey,
+      key: [`${sectionKey}\u0000${renderBlockLine(doc, block, null, registry)}`, ...objects.map(object => object.key)].join("\u0000"),
       chars, charFormats, paragraphFormats, objects,
       range: block.node.isTextblock
         ? { from: block.pos + 1, to: block.pos + block.node.nodeSize - 1 }
@@ -107,15 +112,16 @@ function collectEntries(doc: Node, registry: QuireAiRegistry): QuireAiChangeBloc
  * @param chars - Receives characters.
  * @param formats - Receives each character's formats.
  * @param objects - Receives inline objects that show an image.
+ * @param doc - Document root, for character formats resolved through document registries.
  */
-function flattenInline(node: Node, registry: QuireAiRegistry, chars: string[], formats: ReadonlyMap<string, unknown>[], objects: QuireAiChangeObject[]): void {
+function flattenInline(node: Node, registry: QuireAiRegistry, chars: string[], formats: ReadonlyMap<string, unknown>[], objects: QuireAiChangeObject[], doc: Node): void {
   node.forEach(child => {
     if (!child.isText && !child.isLeaf) {
-      flattenInline(child, registry, chars, formats, objects);
+      flattenInline(child, registry, chars, formats, objects, doc);
       return;
     }
     const values = child.isText
-      ? readQuireAiFormats(registry.characterFormats, format => format.read({ level: "character", marks: child.marks }))
+      ? readQuireAiFormats(registry.characterFormats, format => format.read({ level: "character", marks: child.marks, doc }))
       : new Map<string, unknown>();
     const label = child.isText || child.type.name === "hardBreak" ? "" : registry.blocks.get(child.type.name)?.label?.(child) ?? child.type.name;
     const presented = label.length === 0 ? undefined : presentQuireAiNode(child, label, registry);

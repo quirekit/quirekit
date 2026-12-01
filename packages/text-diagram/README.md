@@ -1,8 +1,10 @@
 # @quirekit/text-diagram
 
-English | [简体中文](./README.zh-CN.md)
+English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages/text-diagram/README.zh-CN.md)
 
-Manages diagrams written as text, including Mermaid, PlantUML and Graphviz DOT. Stores source code, language and preview information.
+[Documentation](https://text-diagram.quirekit.com/en/) · [Live Playground](https://text-diagram.quirekit.com/en/playground) · [QuireKit](https://quirekit.com) · [GitHub](https://github.com/quirekit/quirekit)
+
+Unified text-to-diagram document model for **Mermaid**, **PlantUML**, and **Graphviz DOT** in TypeScript. Manages versioned diagram sources, Markdown code fences, validation, and preview metadata across editors and standalone apps.
 
 ## Installation
 
@@ -23,12 +25,13 @@ console.log(markdown)
 
 ## Things to know
 
-- This package stores and validates data. Use Text Diagram Editor to edit code and render a preview.
+- This package stores and validates diagram data. Pair it with `@quirekit/text-diagram-editor` for interactive source editing and live preview rendering.
 
 ## Related documentation
 
-- [Text diagram editor](../text-diagram-editor/README.md)
+- [Text Diagram Documentation & Playground](https://text-diagram.quirekit.com/en/)
+- [Text diagram editor (`@quirekit/text-diagram-editor`)](https://github.com/quirekit/quirekit/tree/main/packages/text-diagram-editor)
 
 ## License
 
-[MIT](./LICENSE.md). Third-party notices: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+MIT. See [LICENSE.md](https://github.com/quirekit/quirekit/blob/main/packages/text-diagram/LICENSE.md) and [THIRD_PARTY_NOTICES.md](https://github.com/quirekit/quirekit/blob/main/packages/text-diagram/THIRD_PARTY_NOTICES.md).

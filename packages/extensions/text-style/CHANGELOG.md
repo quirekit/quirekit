@@ -1,5 +1,13 @@
 # @quirekit/extension-text-style
 
+## 0.2.0
+
+### Patch Changes
+
+- The AI assistant can set hidden text, outline, shadow, emboss and engrave effects, complex-script fonts, sizes, bold and italic, paragraph tab stops and East Asian line-layout switches.
+
+  AI 助手可以设置隐藏文字、空心、阴影、阳文和阴文效果，复杂文种的字体、字号、加粗与倾斜，以及段落制表位和中文版式开关。
+
 ## 0.1.0
 
 ### Patch Changes

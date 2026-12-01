@@ -1,6 +1,8 @@
 # @quirekit/msfe-core
 
-[中文](README.zh-CN.md)
+English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages/msfe/core/README.zh-CN.md)
+
+[MSFE Documentation](https://msfe.quirekit.com/en/) · [Live MD Editor Demo](https://msfe.quirekit.com/en/md-editor/) · [QuireKit](https://quirekit.com) · [GitHub](https://github.com/quirekit/quirekit)
 
 A CodeMirror-based Markdown source editor core with switchable source and live presentations that preserve the underlying text.
 

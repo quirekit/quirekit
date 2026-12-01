@@ -28,12 +28,13 @@ const impactMessages = {
 
 /**
  * Projects the completed operation, grouping actual effects independently from
- * the number of technical records.
+ * the number of technical records. The technical report lists only records with
+ * a user-visible effect; routine preservation notes stay in the service log.
  *
  * @param detail - Report from the format service.
  * @param message - Product localization resolver.
  * @param downloaded - Whether the browser has dispatched the download.
- * @returns Localized outcome with complete technical evidence.
+ * @returns Localized outcome with the technical evidence of every effect.
  */
 export function createDocumentServiceReportFeedback(
   detail: ClassicEditorDocumentServiceReportDetail,
@@ -42,13 +43,12 @@ export function createDocumentServiceReportFeedback(
 ): ClassicEditorDocumentServiceFeedback {
   const effects = new Map<ClassicEditorDocumentServiceIssue["impact"], number | undefined>();
   const records: readonly ClassicEditorDocumentServiceDiagnostic[] = [...detail.warnings, ...detail.diagnostics];
-  const items = records.map(record => {
+  const items = records.flatMap(record => {
     const impact = record.impact ?? inferImpact(record);
-    if (impact !== "none" && effects.get(impact) === undefined) {
-      effects.set(impact, record.position);
-    }
+    if (impact === "none") return [];
+    if (effects.get(impact) === undefined) effects.set(impact, record.position);
     const { code, message, path, severity, disposition } = record;
-    return { code, message, path, severity, disposition };
+    return [{ code, message, path, severity, disposition }];
   });
 
   const issues: ClassicEditorDocumentServiceIssue[] = [];

@@ -127,6 +127,3 @@
 @container dv-inline (max-width: 360px) {
   .dv-inline > .dv-toolbar { grid-template-areas: "views views" "add add" "search search" "tools tools"; }
 }
-
-/* Width goes on the dialog surface through a class: a style attribute would also size the full-screen backdrop and positioner. */
-.qk-dialog__content.data-view-dialog { width: min(1180px, calc(100vw - 32px)); max-width: none; }

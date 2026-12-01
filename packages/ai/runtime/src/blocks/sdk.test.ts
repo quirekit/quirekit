@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createQuireAiBlockDocumentSdk } from "./sdk";
 import type { QuireAiBlockSelection, QuireAiTextBlock } from "./types";
-import type { QuireDocumentPreview } from "../document-sdk/types";
+import type { QuireDocumentEvent, QuireDocumentPreview } from "../document-sdk/types";
 
 /** @returns Revisioned editor fixture and a real document SDK on its native block port. */
 function fixture() {
@@ -61,6 +61,8 @@ describe("block document assistant", () => {
 
   it("rejects ambiguous matches, shows a detached preview, and commits once after approval", async () => {
     const { document, preview, text, changeDocument } = fixture();
+    const events: QuireDocumentEvent[] = [];
+    document.subscribe(event => events.push(event));
     const first = document.captureRequest();
     await document.invoke({ toolName: "document_read", input: { block: "b2" }, operationId: "read", requestId: first.id });
     document.releaseRequest(first.id);
@@ -79,6 +81,8 @@ describe("block document assistant", () => {
     expect((await document.invoke(call)).value).toMatchObject({ applied: true });
     expect(document.getOperation("write")?.receipts).toHaveLength(1);
     expect(text()).toBe("季度报告\n目标 早到，计划 准时。");
+    expect(events.filter(event => event.type === "receipt" || event.type === "preview-settled"))
+      .toMatchObject([{ type: "receipt", operationId: "write" }, { type: "preview-settled", previewId: candidate.id, decision: "approved" }]);
     changeDocument();
     await expect(document.invoke({ ...call, operationId: "old-observation" })).rejects.toMatchObject({ code: "unknown-target" });
     document.destroy();
@@ -86,6 +90,8 @@ describe("block document assistant", () => {
 
   it("rejects stale targets and writes on read-only documents without dropping read access", async () => {
     const { document, preview, changeDocument, stopEditing, setSelection, text, denyReading } = fixture();
+    const events: QuireDocumentEvent[] = [];
+    document.subscribe(event => events.push(event));
     setSelection({ anchor: { key: "native/heading", offset: 0 }, head: { key: "native/heading", offset: 4 } });
     const { id: requestId } = document.captureRequest();
     const shown = preview();
@@ -93,8 +99,11 @@ describe("block document assistant", () => {
     const result = document.invoke(call);
     const candidate = await shown;
     changeDocument();
-    document.decidePreview(candidate.id, "approved");
-    await expect(result).rejects.toMatchObject({ code: "stale-target" });
+    expect(document.decidePreview(candidate.id, "approved")).toBe(true);
+    await expect(result).rejects.toMatchObject({ code: "stale-preview", message: expect.stringContaining("was not applied") });
+    expect(document.getOperation("write")).toMatchObject({ status: "failed", committed: false, receipts: [] });
+    expect(events.filter(event => event.type === "receipt" || event.type === "preview-settled"))
+      .toEqual([{ type: "preview-settled", previewId: candidate.id, decision: "cancelled" }]);
     expect(text()).toContain("季度报告");
     stopEditing();
     const current = document.captureRequest().id;

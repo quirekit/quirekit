@@ -704,10 +704,6 @@
   justify-content: center;
 }
 
-.qk-classic-font-hub {
-  height: min(600px, calc(100dvh - 32px));
-}
-
 .qk-font-hub {
   height: 100%;
   min-height: 0;

@@ -15,6 +15,7 @@ import type {
   QuireAiPiDirectRuntimeOptions
 } from "./types";
 import { bindPiRequestPolicy } from "./request-policy";
+import { streamsThroughWorker } from "./worker/provider";
 
 const apiImplementations: Readonly<Record<QuireAiPiDirectApi, ProviderStreams>> = {
   "openai-completions": openAICompletionsApi(),
@@ -46,6 +47,8 @@ export function createQuireAiPiDirectRuntime(
     // OpenAI-compatible service accepts `system`, while many reject the newer `developer` role.
     ...(options.api === "openai-completions" ? { compat: { supportsDeveloperRole: false } } : {})
   };
+  // A fetch function cannot move to a Worker, so a runtime given one requests on the page.
+  const worker = options.fetch === undefined ? options.streamWorker : undefined;
   const provider = createProvider<QuireAiPiDirectApi>({
     id: options.id,
     name: options.providerName,
@@ -60,7 +63,8 @@ export function createQuireAiPiDirectRuntime(
       }
     },
     models: [model],
-    api: bindPiRequestPolicy(apiImplementations[options.api], options)
+    // Requests run in the stream Worker when there is one, below authentication and the request policy.
+    api: bindPiRequestPolicy(worker === undefined ? apiImplementations[options.api] : streamsThroughWorker(options.api, apiImplementations[options.api], worker), options)
   });
   const models = createModels();
   models.setProvider(provider);

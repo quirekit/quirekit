@@ -21,6 +21,7 @@ export function documentOperationId(sessionId: string, runId: string, toolCallId
  * @param runId - Stable run identity.
  * @param requestId - Captured document request.
  * @param signal - Run cancellation, including admission-time cancellation.
+ * @param seesImages - Whether the model takes image input; tools that answer with pictures are offered only then.
  * @returns Pi-owned tool ABI delegating every invocation to the SDK.
  */
 export function createDocumentPiTools(
@@ -28,9 +29,10 @@ export function createDocumentPiTools(
   sessionId: string,
   runId: string,
   requestId: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  seesImages = false
 ): AgentHarnessTool<undefined>[] {
-  return document.tools(requestId).map(descriptor => ({
+  return document.tools(requestId).filter(descriptor => seesImages || !descriptor.images).map(descriptor => ({
     name: descriptor.name,
     label: descriptor.label,
     description: descriptor.description,
@@ -60,7 +62,8 @@ export function createDocumentPiTools(
         const result = await document.invoke({
           toolName: descriptor.name, input, operationId, requestId
         }, { signal: executionSignal });
-        return { content: [{ type: "text", text: result.summary }], details: result.value };
+        const images = (result.images ?? []).map(image => ({ type: "image" as const, data: image.data, mimeType: image.mimeType }));
+        return { content: [{ type: "text", text: result.summary }, ...images], details: result.value };
       } catch (error) {
         if (executionSignal.aborted) throw error;
         throw committedDocumentToolFailure(document, operationId) ?? error;

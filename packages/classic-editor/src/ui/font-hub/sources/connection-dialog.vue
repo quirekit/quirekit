@@ -148,7 +148,7 @@ function enableSource(): void {
         ...(errorText ? { errorText } : {})
       }"
       as="form"
-      size="small"
+      size="medium"
       :title="message('addFontSource')"
       :description="
         en

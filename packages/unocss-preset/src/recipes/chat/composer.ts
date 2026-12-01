@@ -19,7 +19,8 @@ export const composerShortcuts: StaticShortcut[] = [
   ['qk-chat-rich-input__candidates', 'fixed z-50 overflow-auto', { layer: 'qk-recipes' }],
   ['qk-candidate-list', 'max-h-64 overflow-auto border border-solid border-qk-border-subtle rounded-qk-dialog bg-qk-surface-page p-qk-inline-tight shadow-qk-raised', { layer: 'qk-recipes' }],
   ['qk-candidate-list__item', 'flex min-w-0 cursor-pointer items-center gap-qk-inline rounded-qk-control px-qk-inline py-qk-inline-tight text-qk-body text-qk-text-primary', { layer: 'qk-recipes' }],
-  ['qk-candidate-list__label', 'min-w-0 truncate', { layer: 'qk-recipes' }],
+  // The name keeps its width; the description takes what is left and truncates first.
+  ['qk-candidate-list__label', 'min-w-0 max-w-[65%] shrink-0 truncate', { layer: 'qk-recipes' }],
   ['qk-candidate-list__description', 'ms-auto min-w-0 truncate text-qk-helper text-qk-text-secondary', { layer: 'qk-recipes' }]
 ];
 

@@ -34,11 +34,11 @@ describe("document-service feedback model", () => {
     for (const [resolve, title] of [[message, "导入完成"], [englishMessage, "Import completed"]] as const) {
       const result = createDocumentServiceReportFeedback(report, resolve);
       expect(result).toMatchObject({ title, tone: "success", issues: [] });
-      expect(result.items).toHaveLength(2);
+      expect(result.items).toEqual([]);
     }
   });
 
-  it("shows one explanation per effect and retains every technical record for copying", () => {
+  it("shows one explanation per effect and retains every affecting record for copying", () => {
     const diagnostics = Array.from({ length: 400 }, (_, index) => ({
       code: "DRAWING_APPEARANCE_PRESERVED", path: `document.body[${index}]`, message: "Double line.",
       impact: "appearance", severity: "warning", disposition: "approximated",
@@ -57,6 +57,17 @@ describe("document-service feedback model", () => {
     expect(copied).toContain("[1] DRAWING_APPEARANCE_PRESERVED\npath: document.body[0]");
     expect(copied).toContain("[400] DRAWING_APPEARANCE_PRESERVED\npath: document.body[399]");
     expect(copied).toContain("severity: warning\ndisposition: approximated\nmessage: Double line.");
+  });
+
+  it("leaves routine preservation notes out of the technical report", () => {
+    const result = createDocumentServiceReportFeedback({
+      ...cleanReport,
+      warnings: [{ code: "DOCX_OBJECT_PREVIEW_UNAVAILABLE", message: "No package preview.", impact: "media" }],
+      diagnostics: [{ code: "word-inline-content-control-preserved", path: "document.body[4]", message: "Preserved a content control.",
+        severity: "info", disposition: "preserved" }]
+    }, message);
+    expect(result).toMatchObject({ tone: "warning", title: "部分图像或预览不可用" });
+    expect(result.items.map(item => item.code)).toEqual(["DOCX_OBJECT_PREVIEW_UNAVAILABLE"]);
   });
 
   it("puts content and media loss first and retains unrecognized warnings for review", () => {

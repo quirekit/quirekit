@@ -1,8 +1,10 @@
 # @quirekit/classic-editor
 
-English | [简体中文](./README.zh-CN.md)
+English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages/classic-editor/README.zh-CN.md)
 
-QuireKit’s paginated document editor interface, with a toolbar, pages, selections and controls for embedded objects. Pair it with the Classic Word preset for headers, footers, tables and other Word features.
+[Classic Documentation](https://docs.quirekit.com/en/classic) · [Live Demo](https://quirekit.com/#try-classic) · [QuireKit](https://quirekit.com) · [GitHub](https://github.com/quirekit/quirekit)
+
+QuireKit’s MIT-licensed paginated Canvas/SVG document editor shell built on ProseMirror and Tiptap-compatible extensions. Provides the toolbar, page stage, selections, plugin contribution runtime, themes, and controls for embedded objects. Pair it with QuireKit's Word preset for full Word-compatible headers, footers, tables, and DOCX round-trip editing.
 
 ## Installation
 
@@ -12,7 +14,7 @@ npm install @quirekit/classic-editor
 
 ## Usage
 
-Mount it in a browser with `createClassicEditor({ element, preset, plugins })`. The Classic DOCX guide below has a complete Word example. The `preset` selects document features; `plugins` add interface features such as file actions.
+Mount it in a browser with `createClassicEditor({ element, preset, plugins })`. The `preset` selects document features; `plugins` add interface features such as file actions. See the [Classic Quick Start](https://docs.quirekit.com/en/classic/quick-start) for a full setup example.
 
 ## Things to know
 
@@ -22,9 +24,10 @@ Mount it in a browser with `createClassicEditor({ element, preset, plugins })`. 
 
 ## Related documentation
 
-- [Complete Word setup](../classic-docx/README.md)
-- [Additional Word features](../classic-pro/README.md)
+- [Classic Editor Guide](https://docs.quirekit.com/en/classic)
+- [QuireKit Core & Extension API](https://docs.quirekit.com/en/)
+- [Live Classic Editor Demo](https://quirekit.com/#try-classic)
 
 ## License
 
-[MIT](./LICENSE.md). Third-party notices: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+MIT. See [LICENSE.md](https://github.com/quirekit/quirekit/blob/main/packages/classic-editor/LICENSE.md) and [THIRD_PARTY_NOTICES.md](https://github.com/quirekit/quirekit/blob/main/packages/classic-editor/THIRD_PARTY_NOTICES.md).

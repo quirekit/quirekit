@@ -4,6 +4,7 @@ import type { QuireKitToolbarRendererScope, QuireKitToolbarRenderers } from "./t
 import ToolbarItems from "./items.vue";
 import QuireToolbarGroup from "../toolbar-group.vue";
 import { toolbarCollapseKey } from "../collapse/units";
+import { entryMemo, entryReadsContext } from "./memo";
 
 defineProps<{
   /** Legacy single-row contributions. */
@@ -33,9 +34,10 @@ const emit = defineEmits<{
 
 <template>
   <!-- One keyed anatomy retains open/focused controls across overflow modes.
-       Only collapse wrappers create boxes; other single-row modes flatten them. -->
+       Only collapse wrappers create boxes; other single-row modes flatten them.
+       v-memo skips entries the host kept by identity, so a change to a few entries patches only those. -->
   <template v-if="rows === undefined">
-    <template v-for="item in (items ?? []).filter(entry => !entry.hidden)" :key="item.value">
+    <template v-for="item in (items ?? []).filter(entry => !entry.hidden)" :key="item.value" v-memo="entryMemo(item, context, [units, renderers, $slots.item, $slots.content])">
       <QuireToolbarGroup v-if="item.kind === 'group'" :label="item.label">
         <div v-for="child in (item.children ?? []).filter(entry => !entry.hidden)" :key="child.value" :class="units ? 'qk-toolbar__unit' : undefined" :style="units ? undefined : { display: 'contents' }" :data-qk-toolbar-unit="units ? toolbarCollapseKey(item, child) : undefined">
           <ToolbarItems :items="[child]" :path="[item.value]" :disabled="!!item.disabled" :context="context" :renderers="renderers"
@@ -54,7 +56,7 @@ const emit = defineEmits<{
       </div>
     </template>
   </template>
-  <template v-else v-for="row in rows" :key="row.value">
+  <template v-else v-for="row in rows" :key="row.value" v-memo="[row, row.items.some(entryReadsContext) ? context : undefined, renderers, $slots.item, $slots.content]">
     <div v-if="!row.hidden && row.items.some(item => !item.hidden)" role="group" :aria-label="row.label" :data-qk-toolbar-row="row.value" class="qk-toolbar__row">
       <ToolbarItems :items="row.items" :path="[row.value]" :disabled="row.disabled ?? false" :context="context" :renderers="renderers"
         @execute="emit('execute', $event)" @open-change="emit('openChange', $event)">

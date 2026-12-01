@@ -31,7 +31,8 @@ export const splitterShortcuts = [
   ],
   ["qk-splitter--horizontal", "flex-row", { layer: "qk-recipes" }],
   ["qk-splitter--vertical", "flex-col", { layer: "qk-recipes" }],
-  ["qk-splitter--borderless", "rounded-none border-0", { layer: "qk-recipes" }],
+  // An application shell owns its surfaces: the frame, the radius and the page fill all go, on the root and its panels.
+  ["qk-splitter--borderless", "rounded-none border-0 bg-transparent [&>.qk-splitter\\_\\_panel]:bg-transparent", { layer: "qk-recipes" }],
   [
     "qk-splitter__panel",
     "relative min-h-0 min-w-0 overflow-auto bg-qk-surface-page [outline:none] focus-visible:bg-qk-surface-hover",

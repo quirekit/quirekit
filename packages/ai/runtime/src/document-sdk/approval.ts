@@ -3,23 +3,28 @@ import type { QuireDocumentEvent, QuireDocumentPreview } from "./types";
 import type { QuireAiEditPreviewDecision } from "../tool-host";
 
 /**
- * Waits for a decision about a detached edit. Neither review observers nor cancellation can commit it.
+ * Waits for approval of a detached edit and reports the native commit outcome.
  * @param emit - Publishes detached SDK events.
  * @returns Shared review lifecycle for a pre-commit candidate.
  */
 export function createDocumentApproval(emit: (event: QuireDocumentEvent) => void) {
   const pending = new Map<string, (decision: QuireAiEditPreviewDecision | "cancelled") => void>();
   return {
-    /** @param candidate - Exact proposed change. @param signal - Operation cancellation. @returns User decision. */
-    request(candidate: QuireDocumentPreview, signal: AbortSignal): Promise<QuireAiEditPreviewDecision> {
+    /**
+     * @param candidate - Exact proposed change.
+     * @param signal - Operation cancellation.
+     * @param apply - Synchronous validation, commit and receipt after approval.
+     * @returns The committed result, or undefined if the user declined.
+     */
+    async request<Result>(candidate: QuireDocumentPreview, signal: AbortSignal, apply: () => Result): Promise<Result | undefined> {
       signal.throwIfAborted();
       const preview = copyDocumentJson(candidate);
-      return new Promise((resolve, reject) => {
-        /** @param decision - Outcome emitted once for this candidate. */
+      const decision = await new Promise<QuireAiEditPreviewDecision>((resolve, reject) => {
+        /** @param decision - Action that releases the wait for a review. */
         function settle(decision: QuireAiEditPreviewDecision | "cancelled"): void {
           if (!pending.delete(preview.id)) return;
           signal.removeEventListener("abort", abort);
-          emit({ type: "preview-settled", previewId: preview.id, decision });
+          if (decision !== "approved") emit({ type: "preview-settled", previewId: preview.id, decision });
           if (decision === "cancelled") reject(signal.reason ?? new DOMException("Cancelled", "AbortError"));
           else resolve(decision);
         }
@@ -29,6 +34,18 @@ export function createDocumentApproval(emit: (event: QuireDocumentEvent) => void
         signal.addEventListener("abort", abort, { once: true });
         emit({ type: "preview", preview });
       });
+      if (decision === "rejected") return undefined;
+
+      // A click authorizes this exact candidate. Only the native commit can settle it as approved.
+      let applied = false;
+      try {
+        signal.throwIfAborted();
+        const result = apply();
+        applied = true;
+        return result;
+      } finally {
+        emit({ type: "preview-settled", previewId: preview.id, decision: applied ? "approved" : "cancelled" });
+      }
     },
     /** @param id - Pending candidate. @param decision - Explicit user action. @returns Whether it was accepted. */
     decide(id: string, decision: QuireAiEditPreviewDecision): boolean {

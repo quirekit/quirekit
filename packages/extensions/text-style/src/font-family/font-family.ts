@@ -10,6 +10,7 @@ import {
   type QuireAnyExtension,
   type CommandSpec
 } from "@quirekit/core";
+import { describeComplexScriptFontFamilyCommand, describeComplexScriptUnsetCommand } from "../complex-script/descriptors";
 
 /** Options for the fontFamily extension. */
 export type FontFamilyOptions = TextStyleAttributeExtensionOptions;
@@ -35,9 +36,9 @@ export const FontFamily = BaseFontFamily.extend({
       setEastAsiaFontFamily: setTextStyleAttributeCommand("fontFamilyEastAsia"),
       unsetEastAsiaFontFamily: unsetTextStyleAttributeCommand("fontFamilyEastAsia"),
       setComplexScriptFontFamily:
-        setTextStyleAttributeCommand("fontFamilyComplexScript"),
+        describeComplexScriptFontFamilyCommand(setTextStyleAttributeCommand("fontFamilyComplexScript")),
       unsetComplexScriptFontFamily:
-        unsetTextStyleAttributeCommand("fontFamilyComplexScript")
+        describeComplexScriptUnsetCommand(unsetTextStyleAttributeCommand("fontFamilyComplexScript"), "font")
     };
   }
 });

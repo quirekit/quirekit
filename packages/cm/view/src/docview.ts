@@ -417,7 +417,9 @@ export class DocView {
           if (end > from) scan(child, pos, childRect)
         } else if (pos >= from) {
           if (spaceAbove > 0) result.push(-spaceAbove)
-          result.push(height + spaceAbove)
+          // At fractional zoom a zero-height line can start a hair above the previous bottom. A negative
+          // height would read as the next line's gap marker and shift every following line by one.
+          result.push(Math.max(0, height + spaceAbove))
           spaceAbove = 0
           if (isWider) {
             let last = child.dom.lastChild

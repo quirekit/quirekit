@@ -1,6 +1,7 @@
 import type { QuireAiCapability, QuireAiFormatTarget } from "@quirekit/ai-contract";
 import { resolveWordParagraphFormatting } from "@quirekit/classic-paragraph-model";
 import { resolveWordParagraphStyleRegistry } from "../model/registry";
+import { wordCharacterStyleAiCapability } from "./character-style";
 import { wordParagraphDecorationAiCapabilities } from "./decoration";
 import { createWordStyleDefinitionAiCapabilities } from "./definitions";
 import type { WordNamedParagraphStyle, WordParagraphStyleRegistry } from "../model/types";
@@ -57,6 +58,7 @@ export const wordStylesAiCapabilities: readonly QuireAiCapability[] = [
       return style !== undefined && commands.setWordParagraphProperties({ properties: { styleId: style.id } });
     }
   },
+  wordCharacterStyleAiCapability,
   ...wordParagraphDecorationAiCapabilities,
   ...createWordStyleDefinitionAiCapabilities()
 ];

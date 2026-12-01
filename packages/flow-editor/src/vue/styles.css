@@ -46,7 +46,6 @@ html:not([data-qk-modality="pointer"]) .qk-flow-editor__surface [data-quirekit-f
 .qk-flow-editor .qk-flow-editor__palette--folded { width: auto; padding: 12px 6px; overflow: visible; }
 .qk-flow-editor__shape path.qk-flow-editor__shape-detail { fill: none; }
 
-.qk-flow-dialog { width:min(1280px,calc(100vw - 32px)); max-width:calc(100vw - 32px); }
-.qk-flow-dialog__workspace { height:min(72vh,820px); min-height:300px; }
+.qk-flow-dialog__workspace { height:100%; min-height:300px; }
 
 .qk-flow-editor [data-quirekit-flowchart][data-format-painter], .qk-flow-editor [data-format-painter] .x6-cell { cursor: copy; }

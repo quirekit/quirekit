@@ -1,5 +1,13 @@
 # @quirekit/extensions
 
+## 0.2.0
+
+### Patch Changes
+
+- The AI assistant can change text case, add or remove phonetic guides, set drop caps with their lines, font and distance, and read, create, change and apply character styles by name.
+
+  AI 助手可以更改大小写、添加或删除拼音指南、按行数、字体和距离设置首字下沉，并按名称读取、新建、修改和套用字符样式。
+
 ## 0.1.0
 
 ### Patch Changes

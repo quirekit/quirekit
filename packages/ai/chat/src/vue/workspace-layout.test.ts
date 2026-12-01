@@ -1,0 +1,84 @@
+// @vitest-environment happy-dom
+import { createApp, h, nextTick, ref } from "vue";
+import { expect, it, vi } from "vitest";
+import { createAiChatController } from "../session/controller";
+import { createChatFixture } from "../session/fixture.test-support";
+import { createAiChatMemoryConversationLibrary } from "../conversations/memory";
+import type { AiChatLayout } from "../mount/types";
+import type { AiChatWorkspaceOptions } from "../types";
+import Workspace from "./workspace.vue";
+
+/** @param options - Controller options. @param layouts - Host layouts. @returns Mounted workspace and its layout state. */
+function mount(options: AiChatWorkspaceOptions, layouts: readonly AiChatLayout[] = []) {
+  const controller = createAiChatController(options), root = document.createElement("div"); document.body.append(root);
+  const layout = ref<AiChatLayout>("side");
+  const requested = vi.fn((next: AiChatLayout) => { layout.value = next; });
+  const app = createApp({ render: () => h(Workspace, { controller, locale: "zh-CN", layout: layout.value, layouts, onLayout: requested }) });
+  app.mount(root);
+  return { controller, root, layout, requested, async unmount() { app.unmount(); root.remove(); await controller.destroy(); } };
+}
+
+it("offers the layout menu only for two or more layouts and lists conversations beside the transcript when wide", async () => {
+  const fixture = createChatFixture();
+  const single = mount(fixture.options);
+  expect(single.root.querySelector("[data-ai-layout-trigger]")).toBeNull();
+  await single.unmount();
+  const options = { ...createChatFixture().options, conversations: createAiChatMemoryConversationLibrary(), documentKey: "doc" };
+  const view = mount(options, ["side", "wide", "page"]);
+  try {
+    expect(view.root.querySelector("[data-ai-layout-trigger]")).not.toBeNull();
+    expect(view.root.querySelector("[data-ai-conversation-sidebar]")).toBeNull();
+    view.layout.value = "page";
+    await nextTick();
+    expect(view.root.querySelector(".qk-ai-chat")?.getAttribute("data-layout")).toBe("page");
+    await vi.waitFor(() => expect(view.root.querySelector("[data-ai-conversation-sidebar]")).not.toBeNull());
+    // The empty conversation of a wide layout centres the composer on the start page.
+    expect(view.root.querySelector(".qk-ai-start .qk-ai-chat__composer-region")).not.toBeNull();
+  } finally { await view.unmount(); }
+});
+
+it("puts a start task's skill in the composer as a command the model reads expanded", async () => {
+  const fixture = createChatFixture();
+  const view = mount({ ...fixture.options,
+    slashCommands: () => [{ id: "deck", label: "幻灯片设计", prompt: "读取技能 deck 并照做。" }],
+    startPage: { tasks: [{ id: "create", label: "从零做一份", skill: "deck", prompt: "主题是：" }], templates: [{ id: "t", label: "商务", prompt: "用商务风格" }] } });
+  try {
+    view.root.querySelector<HTMLButtonElement>('[data-ai-start-task="create"]')!.click();
+    await vi.waitFor(() => expect(view.controller.getSnapshot().draft).toBe("/幻灯片设计 主题是："));
+    view.controller.setDraft("/幻灯片设计 主题是：骑行");
+    await nextTick();
+    view.root.querySelector<HTMLButtonElement>(".qk-chat-composer__submit button")!.click();
+    await vi.waitFor(() => expect(fixture.options.responder.respond).toHaveBeenCalled());
+    expect(vi.mocked(fixture.options.responder.respond).mock.calls[0]![0]).toMatchObject({ prompt: "读取技能 deck 并照做。 主题是：骑行" });
+  } finally { await view.unmount(); }
+});
+
+it("holds a draft with an image for a model that cannot see it and says why", async () => {
+  const fixture = createChatFixture();
+  const view = mount(fixture.options);
+  try {
+    const input = view.root.querySelector<HTMLInputElement>('input[type="file"]')!;
+    Object.defineProperty(input, "files", { value: [new File([new Uint8Array([1, 2])], "a.png", { type: "image/png" })], configurable: true });
+    input.dispatchEvent(new Event("change"));
+    await vi.waitFor(() => expect(view.root.querySelector("[data-ai-attachment-notice]")?.textContent).toContain("当前模型不能看图"));
+    view.controller.setDraft("看看这张图");
+    await nextTick();
+    const submit = view.root.querySelector<HTMLButtonElement>(".qk-chat-composer__submit button")!;
+    expect(submit.disabled).toBe(true);
+    submit.click();
+    await nextTick();
+    expect(fixture.options.responder.respond).not.toHaveBeenCalled();
+  } finally { await view.unmount(); }
+});
+
+it("says so when compacting finds nothing to compact yet", async () => {
+  const fixture = createChatFixture({ compact: vi.fn(async () => false), respond: vi.fn(async () => ({ content: "done", context: { tokens: 700, window: 1000 } })) });
+  const view = mount(fixture.options);
+  try {
+    view.controller.setDraft("hello");
+    await view.controller.submit();
+    const compact = await vi.waitFor(() => view.root.querySelector<HTMLButtonElement>(".qk-ai-chat__status-compact")!);
+    compact.click();
+    await vi.waitFor(() => expect(view.root.querySelector("[data-ai-chat-status]")?.textContent).toContain("暂时没有可压缩的内容"));
+  } finally { await view.unmount(); }
+});

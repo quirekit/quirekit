@@ -5,7 +5,9 @@ export {
 } from "./code-block";
 export {
   codeBlockDocxCodec,
-  normalizeCodeBlockDocxContent
+  codeBlockDocxServiceKey,
+  normalizeCodeBlockDocxContent,
+  type CodeBlockDocxService
 } from "./docx";
 export {
   backtickInputRegex,

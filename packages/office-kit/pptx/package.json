@@ -1,0 +1,50 @@
+{
+  "name": "@quirekit/office-kit-pptx",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Maintained source of Office Kit's PPTX library: read, generate and edit .pptx files.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quirekit/quirekit.git",
+    "directory": "packages/office-kit/pptx"
+  },
+  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/office-kit/pptx#readme",
+  "bugs": "https://github.com/quirekit/quirekit/issues",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "UPSTREAM.json"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "fflate": "^0.8.3",
+    "uuid": "14.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "fast-check": "^4.8.0",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -15,7 +15,7 @@ export function bindMindEditorDrafts(editor: MindMapEditor, drafts: MindEditorDr
     /** @returns Same-version SVG after pending fields are committed. */
     async exportSvg() { await drafts.settled(); return editor.exportSvg(); },
     /** @param command - Explicit toolbar intent. @returns Serialized field then command completion. */
-    async execute(command) { await drafts.settled(); return editor.execute(command); },
+    async execute(command, options) { await drafts.settled(); return editor.execute(command, options); },
     /** @param document - Replacement source. @returns Undoable replacement after preserving the old form. */
     async replaceDocument(document) { await drafts.settled(); return editor.replaceDocument(document); },
     /** @param id - Captured branch. @returns Folding after pending property publication. */

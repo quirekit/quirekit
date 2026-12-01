@@ -1,17 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { resizeDrawingFrame, rotateDrawingFrame, type DrawingFrame, type DrawingResizeHandle } from "@quirekit/drawing-geometry";
-import type { EditorUIObjectFrameProps, EditorUIObjectHandle } from "./types";
+import EditorUISelection from "./selection.vue";
+import type { EditorUIObjectFrameProps } from "./types";
 // Omitted options keep their documented defaults; Vue would otherwise read an omitted boolean as false.
 const props = withDefaults(defineProps<EditorUIObjectFrameProps>(), { lockAspectRatio: true, rotatable: false });
 const emit = defineEmits<{ resize: [frame: DrawingFrame]; rotate: [frame: DrawingFrame]; preview: [frame: DrawingFrame | null] }>();
 const preview = ref<DrawingFrame | null>(null);
-const handles: readonly EditorUIObjectHandle[] = [
- { value: "north-west", x: 0, y: 0, cursor: "nwse-resize", label: "左上" }, { value: "north", x: .5, y: 0, cursor: "ns-resize", label: "上侧" },
- { value: "north-east", x: 1, y: 0, cursor: "nesw-resize", label: "右上" }, { value: "east", x: 1, y: .5, cursor: "ew-resize", label: "右侧" },
- { value: "south-east", x: 1, y: 1, cursor: "nwse-resize", label: "右下" }, { value: "south", x: .5, y: 1, cursor: "ns-resize", label: "下侧" },
- { value: "south-west", x: 0, y: 1, cursor: "nesw-resize", label: "左下" }, { value: "west", x: 0, y: .5, cursor: "ew-resize", label: "左侧" }
-];
 // Client frames are translated on scroll; refresh the offset parent with that same frame.
 const origin = computed(() => { props.frame; return props.portalTarget?.getBoundingClientRect(); });
 const current = computed(() => preview.value ?? props.frame);
@@ -21,6 +16,8 @@ function start(event: PointerEvent, handle: DrawingResizeHandle | "rotate"): voi
  if (event.button !== 0 || !(event.currentTarget instanceof HTMLElement)) return;
  event.preventDefault(); event.stopPropagation(); cancel();
  gesture = { element: event.currentTarget, pointerId: event.pointerId, point: { x: event.clientX, y: event.clientY }, handle, frame: props.frame };
+ // The selection's controls only report presses; the gesture listens on the pressed control.
+ for (const [type, listener] of [["pointermove", move], ["pointerup", finish], ["pointercancel", cancel], ["lostpointercapture", cancel]] as const) gesture.element.addEventListener(type, listener as EventListener);
  gesture.element.setPointerCapture(event.pointerId);
  document.addEventListener("keydown", key, true); props.viewport.addEventListener("scroll", cancel, { passive: true }); window.addEventListener("resize", cancel);
 }
@@ -50,6 +47,8 @@ function key(event: KeyboardEvent): void { if (event.key === "Escape") { event.p
 /** Releases every transient resource after cancellation, target loss or commit. */
 function cancel(): void {
  const old = gesture; gesture = null; preview.value = null; emit("preview", null);
+ old?.element.removeEventListener("pointermove", move); old?.element.removeEventListener("pointerup", finish);
+ old?.element.removeEventListener("pointercancel", cancel); old?.element.removeEventListener("lostpointercapture", cancel);
  if (old?.element.hasPointerCapture(old.pointerId)) old.element.releasePointerCapture(old.pointerId);
  document.removeEventListener("keydown", key, true); props.viewport.removeEventListener("scroll", cancel); window.removeEventListener("resize", cancel);
 }
@@ -57,13 +56,8 @@ watch(() => props.identity, cancel); onBeforeUnmount(cancel);
 </script>
 <template>
  <Teleport :to="portalTarget ?? viewport" :disabled="!portalTarget">
- <div data-editor-object-frame :style="{ position: portalTarget ? 'absolute' : 'fixed', zIndex: 25, pointerEvents: 'none', boxSizing: 'border-box', border: '2px solid var(--qk-color-action-primary, #505bff)', left: `${current.rect.x - (origin?.left ?? 0)}px`, top: `${current.rect.y - (origin?.top ?? 0)}px`, width: `${current.rect.width}px`, height: `${current.rect.height}px`, transform: `rotate(${current.rotation}deg)` }">
-  <button v-for="handle in handles" :key="handle.value" type="button" :aria-label="`缩放${objectLabel ?? '图片'}${handle.label}`" :data-resize-handle="handle.value"
-   :style="{ position: 'absolute', left: `${handle.x * 100}%`, top: `${handle.y * 100}%`, width: '9px', height: '9px', padding: 0, borderRadius: '50%', border: '2px solid var(--qk-color-action-primary, #505bff)', background: 'var(--qk-color-surface-page, white)', transform: 'translate(-50%, -50%)', pointerEvents: 'auto', touchAction: 'none', cursor: handle.cursor }"
-   @pointerdown="start($event, handle.value)" @pointermove="move" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" />
-  <button v-if="rotatable" type="button" :aria-label="`旋转${objectLabel ?? '图片'}`" data-rotate-handle
-   :style="{ position: 'absolute', left: '50%', top: '-24px', width: '12px', height: '12px', padding: 0, borderRadius: '50%', border: '2px solid var(--qk-color-action-primary, #505bff)', background: 'var(--qk-color-surface-page, white)', transform: 'translate(-50%, -50%)', pointerEvents: 'auto', touchAction: 'none', cursor: 'grab' }"
-   @pointerdown="start($event, 'rotate')" @pointermove="move" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" />
+ <div data-editor-object-frame :style="{ position: portalTarget ? 'absolute' : 'fixed', zIndex: 25, pointerEvents: 'none', boxSizing: 'border-box', left: `${current.rect.x - (origin?.left ?? 0)}px`, top: `${current.rect.y - (origin?.top ?? 0)}px`, width: `${current.rect.width}px`, height: `${current.rect.height}px`, transform: `rotate(${current.rotation}deg)` }">
+  <EditorUISelection :rotatable="rotatable" :rotation="current.rotation" :object-label="objectLabel ?? '图片'" @press="(handle, event) => start(event, handle)" />
   <output v-if="preview && current.rotation !== frame.rotation" style="position: absolute; left: 0; top: 100%; margin-top: 8px; background: var(--qk-color-surface-page); color: var(--qk-color-text-primary); padding: 4px 8px; border: 1px solid var(--qk-color-border-subtle); white-space: nowrap">{{ Math.round(current.rotation) }}°</output>
   <output v-else-if="preview" style="position: absolute; left: 0; top: 100%; margin-top: 8px; background: var(--qk-color-surface-page); color: var(--qk-color-text-primary); padding: 4px 8px; border: 1px solid var(--qk-color-border-subtle); white-space: nowrap">{{ Math.round(current.rect.width) }} × {{ Math.round(current.rect.height) }} px</output>
  </div>

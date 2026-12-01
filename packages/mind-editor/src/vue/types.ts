@@ -1,1 +1,1 @@
-export type { MindEditorProps, MindEditorHandle, MindEditorEmits } from "./workspace/types";
+export type { MindEditorProps, MindEditorHandle, MindEditorEmits, MindEditorTopicAction } from "./workspace/types";

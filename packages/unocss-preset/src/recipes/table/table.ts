@@ -12,7 +12,7 @@ export const tableShortcuts = [
   ["qk-table__heading--sticky", [{ position: "sticky", top: "0", "z-index": "1" }], { layer: "qk-recipes" }],
   ["qk-table__row", "data-[current]:[background-color:var(--qk-table-current-background)] data-[selected]:[background-color:var(--qk-table-current-background)]", { layer: "qk-recipes" }],
   ["qk-table__sort", [{ "margin-inline": "calc(-1 * (var(--qk-table-sort-inset) + var(--qk-button-border-width)))" }], { layer: "qk-recipes" }],
-  ["qk-table__row--selectable", "[&>.qk-table__cell]:align-middle", { layer: "qk-recipes" }],
+  ["qk-table__row--selectable", "[&>.qk-table\\_\\_cell]:align-middle", { layer: "qk-recipes" }],
   ["qk-table__selection-column", [{ width: "calc(var(--qk-control-size-height) + 2 * var(--qk-table-cell-padding, var(--qk-table-padding)))" }], { layer: "qk-recipes" }],
   ["qk-table__empty", "p-qk-group", { layer: "qk-recipes" }],
   ["qk-table__caption", "text-start pb-qk-surface font-medium", { layer: "qk-recipes" }],

@@ -40,6 +40,7 @@ import { createMdSlashTrigger } from "./slash/trigger";
 import SlashSurface from "./slash/surface.vue";
 import type { MdSlashSession } from "./slash/types";
 import type { MdEditorProps } from "./types";
+import { setMdHostInsertions } from "./insertions/registry";
 import type { MdEditableView, MdEditorView } from "../types";
 import MdProse from "./prose.vue";
 import { expandedCodeComponents } from "@quirekit/incremark/vue";
@@ -66,6 +67,7 @@ import { createFileIntent } from "./files/intent";
 import type { MdFileIntent, MdFileMode } from "./files/types";
 import { resolveMdMentions } from "./mentions/provider";
 import PanelHost from "./panels/host.vue";
+import type { MdEditorPanel, MdEditorPanelLayout } from "../panels/types";
 import { setMdDocumentTitle } from "./files/name";
 import { setMdImageStorage } from "../images/diagram";
 const props = withDefaults(defineProps<MdEditorProps>(), {
@@ -205,6 +207,13 @@ function expandOutline(): void { outlineLayout.collapsed.value = false; }
 const openPanel = shallowRef<string | null>(props.panels?.find(panel => panel.defaultOpen)?.id ?? null);
 /** @param id - Panel to show, or the open one to hide. */
 function togglePanel(id: string): void { openPanel.value = openPanel.value === id ? null : id; }
+// An open panel may widen or take the start of the page; another panel, or none, docks it back at the end.
+const panelLayout = shallowRef<MdEditorPanelLayout>("side");
+watch(openPanel, () => { panelLayout.value = "side"; });
+/** @param panel - Panel asking. @param layout - Layout it asks for, among the ones it declares. */
+function setPanelLayout(panel: MdEditorPanel, layout: MdEditorPanelLayout): void {
+  if (openPanel.value === panel.id && (layout === "side" || panel.layouts?.includes(layout))) panelLayout.value = layout;
+}
 // With a fixed toolbar the collapsed outline control sits in the toolbar row, so the document keeps no column for it.
 const outlineInToolbar = computed(() => outlineLayout.mode.value === "toggle" && toolbarMode.value === "fixed" && !narrow.value);
 const outlineLabels = computed(() => ({ outline: text.value.outline, expand: text.value.expandOutline, empty: text.value.emptyOutline }));
@@ -226,6 +235,7 @@ const hostTheme = useQuireKitTheme();
 watch(editor, (value, _previous, cleanup) => {
   if (!value) return;
   bindMdDialogTheme(value.element, () => hostTheme?.value);
+  setMdHostInsertions(value, props.insertions ?? []);
   state.value = value.state;
   let lifetime = value.documentScope;
   // Bounded immutable references drive toolbar state; no per-keystroke Markdown string.
@@ -284,7 +294,8 @@ defineExpose({ editor, openFile, showComments: () => comments?.showList(), setCo
   <QuireLocaleProvider :locale="locale">
   <div ref="root" :lang="locale" class="md-editor min-w-0 bg-qk-surface-page" @keydown.capture="switchView" :data-layout="layout" :data-block-controls="props.blockControls"
     :data-outline="outlineLayout.mode.value === 'none' ? undefined : outlineLayout.mode.value" :data-comments="comments?.layout.value === 'side' ? 'side' : undefined" :data-rails="rails ? '' : undefined"
-    :data-outline-position="outlineLayout.mode.value === 'none' ? undefined : props.outlinePosition" :data-panel-open="openPanel ?? undefined" :style="rails">
+    :data-outline-position="outlineLayout.mode.value === 'none' ? undefined : props.outlinePosition" :data-panel-open="openPanel ?? undefined"
+    :data-panel-layout="openPanel !== null && panelLayout !== 'side' ? panelLayout : undefined" :style="rails">
     <div v-if="toolbarMode === 'fixed' && editor && state && !reading" v-show="!narrow" ref="toolbarElement" class="md-editor__toolbar">
       <div v-if="outlineInToolbar && props.outlinePosition === 'start'" class="md-editor__toolbar-start">
         <OutlineToggle v-model:open="outlineOpen" :pinnable="outlineLayout.pinnable.value" placement="bottom-start" :tree="outline.tree.value"
@@ -331,14 +342,15 @@ defineExpose({ editor, openFile, showComments: () => comments?.showList(), setCo
     </aside>
     <component :is="comments.list" v-if="comments" />
     <template v-if="editor">
-      <PanelHost v-for="panel in props.panels ?? []" :key="panel.id" :panel="panel" :editor="editor" :locale="locale" :open="openPanel === panel.id" @close="openPanel = null" />
+      <PanelHost v-for="panel in props.panels ?? []" :key="panel.id" :panel="panel" :editor="editor" :locale="locale" :open="openPanel === panel.id"
+        :layout="openPanel === panel.id ? panelLayout : 'side'" @close="openPanel = null" @layout="setPanelLayout(panel, $event)" />
     </template>
     <div v-if="editor && narrow && props.panels?.length && openPanel === null" class="md-editor__panel-fab">
       <QuireIconButton v-for="panel in props.panels" :key="panel.id" :label="panel.label[locale]" variant="solid" size="lg" @click="togglePanel(panel.id)"><QuireIcon :name="panel.icon" :size="20" /></QuireIconButton>
     </div>
     <VueNodeViewHost :host="host" />
     <MobileSelection v-if="editor && state && !reading" ref="mobileSelection" :editor="editor" :state="state" :locale="locale" :root="root" :fixed="layout === 'document'" :enabled="narrow && !intent && !file && !mention && !blockInsert && !libraryOpen && !blockMenu && !emptyMenu && !mobileDock?.active"
-      :commentable="!!comments?.writable.value" @comment="openCommentDraft" />
+      :commentable="!!comments?.writable.value" :selection-actions="props.selectionActions" @comment="openCommentDraft" />
     <MobileDock v-if="toolbarMode !== 'none' && editor && state && !reading" ref="mobileDock" :editor="editor" :state="state" :locale="locale" :visible="narrow" :fixed="layout === 'document'" :root="root"
       :mentions="mentions" :docx="!!docx" :exporters="props.exporters ?? []" :template-name="hasTemplatePicker ? exportTemplate.name.value : undefined"
       @edit="edit" @file="openFile" @template="libraryOpen = true" @comments="comments?.showList()" @insert="blockInsert = $event" />
@@ -430,6 +442,15 @@ defineExpose({ editor, openFile, showComments: () => comments?.showList(), setCo
 .md-editor[data-layout="document"] > .md-editor__panel { position: fixed; inset-block: var(--md-editor-panel-top, var(--md-editor-toolbar-top, 0px)) 0; inset-inline-end: 0; z-index: var(--qk-layer-chrome); }
 .md-editor[data-layout="embedded"] > .md-editor__panel { position: absolute; inset-block: 0; inset-inline-end: 0; }
 .md-editor__panel > :deep(*) { flex: 1; min-height: 0; }
+@media (min-width: 768px) {
+  .md-editor[data-panel-layout="wide"] { --md-editor-panel-width: min(820px, 58vw); }
+  /* The full page puts the panel at the start; the document stays editable beside it as a narrower preview. */
+  .md-editor[data-panel-layout="page"] { --md-editor-panel-width: max(420px, min(64vw, 100vw - 360px)); }
+  .md-editor[data-panel-open][data-panel-layout="page"][data-layout="document"] { margin-inline: var(--md-editor-panel-width) 0; }
+  .md-editor[data-panel-open][data-panel-layout="page"][data-layout="embedded"] { padding-inline: var(--md-editor-panel-width) 0; }
+  .md-editor[data-panel-layout="page"] > .md-editor__panel { inset-inline: 0 auto; border-inline-start: 0;
+    border-inline-end: var(--qk-border-width-default) solid var(--qk-color-border-subtle); }
+}
 .md-editor__panel-fab { position: fixed; inset-inline-end: var(--qk-space-group); bottom: calc(var(--qk-space-group) + var(--md-editor-dock-height, 0px)); z-index: var(--qk-layer-chrome); display: grid; gap: var(--qk-space-inline); }
 @media (max-width: 767px) {
   .md-editor[data-panel-open][data-layout] { margin-inline-end: 0; padding-inline-end: 0; }

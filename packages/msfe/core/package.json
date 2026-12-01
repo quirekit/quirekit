@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Source-first Markdown editor framework on CodeMirror: editor state, blocks, history and live presentation.",
   "license": "MIT",
   "author": {
@@ -16,8 +16,20 @@
     "url": "git+https://github.com/quirekit/quirekit.git",
     "directory": "packages/msfe/core"
   },
-  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/msfe/core#readme",
+  "homepage": "https://msfe.quirekit.com/en/",
   "bugs": "https://github.com/quirekit/quirekit/issues",
+  "keywords": [
+    "quirekit",
+    "msfe",
+    "markdown-editor",
+    "codemirror",
+    "codemirror6",
+    "live-preview",
+    "source-first",
+    "wysiwyg-markdown",
+    "editor-framework",
+    "typescript"
+  ],
   "type": "module",
   "sideEffects": false,
   "files": [

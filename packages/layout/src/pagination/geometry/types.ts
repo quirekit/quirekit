@@ -57,7 +57,17 @@ export interface QuirePageGeometry {
   readonly balanceLastPageColumns?: boolean | undefined;
   /** Borders drawn around the pages. */
   readonly borders?: QuirePageBorders | undefined;
+  /** Vertical placement of body content on pages it does not fill; absent places it at the top. */
+  readonly verticalAlignment?: QuirePageVerticalAlignment | undefined;
+  /** Whether the next flow continues on the last page, which then keeps its content at the top. */
+  readonly lastPageShared?: boolean | undefined;
 }
+
+/**
+ * Vertical placement of body content: centered, against the bottom, or with the free space
+ * divided evenly between top-level blocks.
+ */
+export type QuirePageVerticalAlignment = "center" | "bottom" | "justify";
 
 /** Borders a section draws around its pages, in CSS pixels. */
 export interface QuirePageBorders {

@@ -97,6 +97,8 @@ export interface QuireAiPiRunRequest {
   readonly id: string;
   /** Current user instruction. */
   readonly prompt: string;
+  /** Images sent with the instruction, for a model that accepts image input. */
+  readonly images?: readonly QuireAiPiImage[] | undefined;
   /** Public document authority used by every registered tool. */
   readonly document: QuireDocumentSdk;
   /** Request target captured before asynchronous runtime resolution. */
@@ -117,6 +119,14 @@ export interface QuireAiPiRunRequest {
   readonly onTrace?: QuireAiAgentTraceObserver | undefined;
 }
 
+/** An image sent with a request. */
+export interface QuireAiPiImage {
+  /** Image bytes as base64, without a `data:` prefix. */
+  readonly data: string;
+  /** Media type, such as image/png. */
+  readonly mimeType: string;
+}
+
 /** Successful result of one complete native Pi Agent run. */
 export interface QuireAiPiRunResult {
   /** Final visible assistant response. */
@@ -127,6 +137,18 @@ export interface QuireAiPiRunResult {
   readonly operationId: string;
   /** Successful terminal state, never used for cancelled or budget-limited runs. */
   readonly status: "completed";
+  /** Context the last model turn used and the model's window, in tokens, when the provider reported usage. */
+  readonly context?: QuireAiPiContextUsage | undefined;
+  /** Last native entry of this request, where a branched conversation continues from. */
+  readonly entryId?: string | undefined;
+}
+
+/** How much of the model's context window a conversation uses. */
+export interface QuireAiPiContextUsage {
+  /** Tokens of the last model turn: input, cached input and output. */
+  readonly tokens: number;
+  /** The model's context window. */
+  readonly window: number;
 }
 
 /** Real Pi model runtime selected by an application or Host profile. */
@@ -151,6 +173,8 @@ export interface QuireAiPiCoordinatorOptions extends QuireAiPiModelRuntime {
   readonly maxModelTurns?: number | undefined;
   /** Consecutive turns without document progress that stop the run early; default unlimited within maxModelTurns. */
   readonly maxIdleTurns?: number | undefined;
+  /** Helpers one `delegate` call may start, from 2 to 4; the tool is not offered when left out. */
+  readonly maxHelpers?: number | undefined;
   /** Opens stored native state, or creates a new conversation after reset. */
   readonly openSession?: ((request: QuireAiPiSessionOpenRequest) => Promise<Session>) | undefined;
 }
@@ -174,6 +198,14 @@ export interface QuireAiAgentCoordinator {
   run(request: QuireAiPiRunRequest): Promise<QuireAiPiRunResult>;
   /** Aborts the active run and clears Pi queues. */
   abort(): void;
+  /**
+   * Adds a message to the running request, read by the model before its next step.
+   * @param text - What the person adds.
+   * @returns Whether a running request took it.
+   */
+  steer(text: string): Promise<boolean>;
+  /** @returns Whether the conversation was summarized to free context; false when there was nothing to compact. */
+  compact(): Promise<boolean>;
   /** Waits until the active run and event subscribers settle. */
   waitForIdle(): Promise<void>;
   /** Starts a new conversation after cancelling and settling current work. */

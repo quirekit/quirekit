@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import QuireThemePortal from "../theme-provider/portal.vue";
-import { useAttrs, type StyleValue } from "vue";
+import { computed, useAttrs, type StyleValue } from "vue";
 import { Dialog, useDialogContext } from "@ark-ui/vue/dialog";
-import type { QuireKitDialogSize } from "../../components/dialog/types";
+import type { QuireKitDialogLength, QuireKitDialogSize } from "../../components/dialog/types";
 import QuireIcon from "../icon/icon.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
 
@@ -14,8 +14,12 @@ interface Props {
   readonly title: string;
   /** 标题下的必要任务说明。 */
   readonly description?: string;
-  /** small、medium、large 三档任务规模。 */
+  /** mini、small、medium、large 为固定宽高，max 占满视口只留四周边距，内容变化都不改变面板大小；auto 的高度随内容。 */
   readonly size?: QuireKitDialogSize;
+  /** 自定义宽度，覆盖 size 的宽度；数字按像素。size 为 auto 且未设置时宽度随内容。 */
+  readonly width?: QuireKitDialogLength;
+  /** 自定义高度，覆盖 size 的高度；auto 表示随内容，最高不超过可用视口。 */
+  readonly height?: QuireKitDialogLength | "auto";
   /** Portal 目标元素或选择器。 */
   readonly portalTarget?: string | HTMLElement;
   /** 是否把模态层传送到 Portal 目标。 */
@@ -42,7 +46,7 @@ interface Slots {
   readonly footer?: () => unknown;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   as: "div",
   size: "medium",
   portalTarget: "body",
@@ -57,6 +61,25 @@ const attrs = useAttrs();
 const text = useQuireKitMessages("dialog");
 // Presence may retain exit frames; only the open layer may consume interaction.
 const dialog = useDialogContext();
+/** Size modifiers; auto dimensions fall back to the content while the viewport still caps them. */
+const sizeClasses = computed(() => {
+  const autoHeight = props.height === "auto" || (props.size === "auto" && props.height === undefined);
+  const autoWidth = props.size === "auto" && props.width === undefined;
+  return [`qk-dialog__content--${props.size}`, autoHeight && "qk-dialog__content--auto-height", autoWidth && "qk-dialog__content--auto-width"];
+});
+/** Custom lengths override the preset through the variables the size recipe reads. */
+const sizeStyle = computed(() => ({
+  ...(props.width === undefined ? {} : { "--qk-dialog-width": cssLength(props.width) }),
+  ...(props.height === undefined || props.height === "auto" ? {} : { "--qk-dialog-height": cssLength(props.height) })
+}));
+
+/**
+ * @param value - Pixel count or CSS length.
+ * @returns CSS length.
+ */
+function cssLength(value: QuireKitDialogLength): string {
+  return typeof value === "number" ? `${value}px` : value;
+}
 </script>
 
 <template>
@@ -66,7 +89,8 @@ const dialog = useDialogContext();
       <Dialog.Positioner :style="attrs.style as StyleValue" :inert="!dialog.open || undefined" class="qk-dialog__positioner">
         <Dialog.Content as-child
           v-bind="attrs"
-          :class="['qk-dialog__content', `qk-dialog__content--${size}`, busy && 'qk-dialog__content--busy']"
+          :class="['qk-dialog__content', ...sizeClasses, busy && 'qk-dialog__content--busy']"
+          :style="sizeStyle"
           :aria-busy="busy || undefined"
         >
           <component :is="as">

@@ -1,14 +1,20 @@
 <script setup lang="ts">
 import { useMindEditorMessages } from "../messages";
-import { computed, onMounted, ref, shallowRef, watch } from "vue";
-import { QuireButton, QuireIcon, QuireIconButton, QuireInput, QuireTreeView } from "@quirekit/ui/vue";
+import { computed, nextTick, ref, shallowRef, watch } from "vue";
+import { QuireButton, QuireContextMenu, QuireIcon, QuireIconButton, QuireInput, QuireTreeView } from "@quirekit/ui/vue";
+import type { MindMapEditorCommand } from "@quirekit/mind-map-simple";
+import { useMindEditorOutlineEditing } from "./editing";
 import type { MindMapOutlineEntry } from "@quirekit/mind-map-simple";
 import type { MindEditorNavigationProps } from "./types";
 import { findMindEditorTopics, mindEditorOutlineNodes } from "../../ui/outline";
 
 const { t } = useMindEditorMessages();
 const props = defineProps<MindEditorNavigationProps>();
-const emit = defineEmits<{ /** Closes this transient navigation consumer. */ close: []; /** Reports active-instance failures. */ error: [reason: unknown] }>();
+const emit = defineEmits<{
+  /** Collapses the outline. */ close: [];
+  /** Reports active-instance failures. */ error: [reason: unknown];
+  /** A context menu choice the editor runs, as from the canvas menu. */ command: [value: string];
+}>();
 const panel = ref<HTMLElement>(), query = ref(""), page = ref(0), current = ref(-1), note = ref("");
 const entries = shallowRef<readonly MindMapOutlineEntry[]>([]), expanded = ref<string[]>([]);
 let initialized = false;
@@ -17,6 +23,21 @@ const selected = computed(() => props.state.selectedCount === 1 && props.state.s
 const matches = computed(() => findMindEditorTopics(entries.value, query.value));
 const results = computed(() => matches.value.slice(page.value * 100, (page.value + 1) * 100));
 const unavailable = computed(() => props.state.busy || props.state.composing);
+const tree = ref<HTMLElement>();
+const editing = useMindEditorOutlineEditing({ editor: () => props.editor, state: props.state, entries: () => entries.value, expanded, tree,
+  report: reason => emit("error", reason) });
+const { renaming, draft } = editing;
+/** @param event - Right click on an outline row: it selects that topic first, like the canvas. */
+function prepareContext(event: MouseEvent): void {
+  const id = (event.target as Element).closest<HTMLElement>('[role="treeitem"]')?.dataset.value;
+  if (id && id !== props.state.selectedId) props.editor.select(id, false);
+}
+/** @param value - Context menu choice; renaming happens in place in the outline. */
+function contextCommand(value: string): void {
+  if (value === "edit-text") editing.startRename(props.state.selectedId);
+  else if (value === "add-child" || value === "add-sibling") void editing.run(value as MindMapEditorCommand);
+  else emit("command", value);
+}
 
 // Only a visible consumer follows document changes. Selection/viewport notifications
 // never rebuild this index or the shared TreeView collection.
@@ -29,7 +50,9 @@ watch([() => props.editor, () => props.version, () => props.state.busy, () => pr
   } catch (reason) { emit("error", reason); }
 }, { immediate: true });
 watch(query, () => { page.value = 0; current.value = -1; note.value = ""; });
-onMounted(() => { panel.value?.querySelector("input")?.focus({ preventScroll: true }); });
+watch(() => props.focusRequest, (request) => {
+  if (request) void nextTick(() => panel.value?.querySelector("input")?.focus({ preventScroll: true }));
+}, { immediate: true });
 
 /** @param id - Current outline/search target. @returns Completion of explicit navigation. */
 async function reveal(id: string): Promise<void> {
@@ -55,13 +78,13 @@ function searchKey(event: KeyboardEvent): void {
 /** @param event - Panel-local keyboard input; native composition keeps Escape. */
 function panelKey(event: KeyboardEvent): void {
   event.stopPropagation();
-  if (event.key === "Escape" && !event.isComposing && event.keyCode !== 229) { event.preventDefault(); emit("close"); }
+  if (event.key === "Escape" && !event.isComposing && event.keyCode !== 229) { event.preventDefault(); props.editor.focus(); }
 }
 </script>
 
 <template>
   <aside ref="panel" class="qk-mind-editor__outline" :aria-label="t('find')" @keydown="panelKey">
-    <header class="qk-mind-editor__outline-header"><strong>{{ t('find') }}</strong><QuireIconButton :label="t('closeFind')" variant="ghost" size="sm" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
+    <header class="qk-mind-editor__outline-header"><strong>{{ t('find') }}</strong><QuireIconButton :label="t('closeFind')" variant="ghost" size="sm" @click="emit('close')"><QuireIcon name="panelLeftClose" /></QuireIconButton></header>
     <QuireInput v-model="query" :aria-label="t('searchTopics')" :placeholder="t('searchPlaceholder')" width="100%" clearable @keydown="searchKey" />
     <template v-if="query.trim()">
       <div class="qk-mind-editor__outline-controls">
@@ -85,10 +108,20 @@ function panelKey(event: KeyboardEvent): void {
     </template>
     <template v-else>
       <p class="qk-mind-editor__outline-note">{{ t('topicCount', { count: entries.length }) }}</p>
-      <div class="qk-mind-editor__outline-scroll">
-        <QuireTreeView :label="t('outline')" :nodes="nodes" :selected-value="selected" v-model:expanded-value="expanded" :expand-on-click="false" lazy-mount unmount-on-exit
-          @selection-change="details => details.selectedValue[0] && reveal(details.selectedValue[0])" />
-      </div>
+      <QuireContextMenu :label="t('contextLabel')" :items="contextItems" width="300px" @select="contextCommand">
+        <template #trigger>
+          <div ref="tree" class="qk-mind-editor__outline-scroll" @keydown.capture="editing.treeKey" @contextmenu.capture="prepareContext">
+            <QuireTreeView :label="t('outline')" :nodes="nodes" :selected-value="selected" v-model:expanded-value="expanded" :expand-on-click="false" lazy-mount unmount-on-exit
+              @selection-change="details => details.selectedValue[0] && reveal(details.selectedValue[0])">
+              <template v-for="slot in ['branch', 'item'] as const" :key="slot" #[slot]="{ node }">
+                <input v-if="renaming === node.id" v-model="draft" data-qk-outline-rename class="qk-mind-editor__outline-rename" :aria-label="t('editText')"
+                  maxlength="10000" @keydown="editing.renameKey" @blur="editing.commitRename" @click.stop @pointerdown.stop @dblclick.stop />
+                <span v-else class="qk-tree-view__label" @dblclick.stop="editing.startRename(node.id)">{{ node.label }}</span>
+              </template>
+            </QuireTreeView>
+          </div>
+        </template>
+      </QuireContextMenu>
     </template>
     <p v-if="note" class="qk-mind-editor__outline-note" role="status">{{ note }}</p>
   </aside>

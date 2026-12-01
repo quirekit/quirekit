@@ -6,9 +6,14 @@ export const dialogRecipeCatalog = Object.freeze([
   "qk-dialog__backdrop",
   "qk-dialog__positioner",
   "qk-dialog__content",
+  "qk-dialog__content--mini",
   "qk-dialog__content--small",
   "qk-dialog__content--medium",
   "qk-dialog__content--large",
+  "qk-dialog__content--max",
+  "qk-dialog__content--auto",
+  "qk-dialog__content--auto-width",
+  "qk-dialog__content--auto-height",
   "qk-dialog__content--busy",
   "qk-dialog__header",
   "qk-dialog__heading",
@@ -31,14 +36,27 @@ export const dialogShortcuts = [
   [
     "qk-dialog__content",
     [
-      "grid max-h-[calc(100dvh-32px)] grid-rows-[auto_minmax(0,1fr)_auto_auto] overflow-hidden border-0 bg-qk-surface-overlay text-qk-text-primary shadow-qk-modal [outline:none]",
-      { "border-radius": "var(--qk-radius-dialog)" }
+      "grid grid-rows-[auto_minmax(0,1fr)_auto_auto] overflow-hidden border-0 bg-qk-surface-overlay text-qk-text-primary shadow-qk-modal [outline:none]",
+      {
+        "border-radius": "var(--qk-radius-dialog)",
+        // Presets and the width/height props both write these variables; the viewport always caps them.
+        width: "min(var(--qk-dialog-width), calc(100vw - 32px))",
+        height: "min(var(--qk-dialog-height), calc(100dvh - 32px))",
+        "max-width": "calc(100vw - 32px)",
+        "max-height": "calc(100dvh - 32px)"
+      }
     ],
     { layer: "qk-recipes" }
   ],
-  ["qk-dialog__content--small", "w-[min(360px,calc(100vw-32px))]", { layer: "qk-recipes" }],
-  ["qk-dialog__content--medium", "w-[min(520px,calc(100vw-32px))]", { layer: "qk-recipes" }],
-  ["qk-dialog__content--large", "w-[min(720px,calc(100vw-32px))]", { layer: "qk-recipes" }],
+  ["qk-dialog__content--mini", [{ "--qk-dialog-width": "360px", "--qk-dialog-height": "240px" }], { layer: "qk-recipes" }],
+  ["qk-dialog__content--small", [{ "--qk-dialog-width": "480px", "--qk-dialog-height": "360px" }], { layer: "qk-recipes" }],
+  ["qk-dialog__content--medium", [{ "--qk-dialog-width": "640px", "--qk-dialog-height": "480px" }], { layer: "qk-recipes" }],
+  ["qk-dialog__content--large", [{ "--qk-dialog-width": "880px", "--qk-dialog-height": "640px" }], { layer: "qk-recipes" }],
+  ["qk-dialog__content--max", [{ "--qk-dialog-width": "calc(100vw - 64px)", "--qk-dialog-height": "calc(100dvh - 64px)" }], { layer: "qk-recipes" }],
+  ["qk-dialog__content--auto", [{ "--qk-dialog-width": "640px", "--qk-dialog-height": "480px" }], { layer: "qk-recipes" }],
+  // Compound selectors outrank the base dimensions regardless of rule order.
+  ["qk-dialog__content--auto-width", "[&.qk-dialog\\_\\_content]:w-fit", { layer: "qk-recipes" }],
+  ["qk-dialog__content--auto-height", "[&.qk-dialog\\_\\_content]:h-auto", { layer: "qk-recipes" }],
   ["qk-dialog__content--busy", "", { layer: "qk-recipes" }],
   ["qk-dialog__header", "flex min-w-0 items-start justify-between gap-qk-surface px-qk-surface pt-qk-surface", { layer: "qk-recipes" }],
   ["qk-dialog__heading", "grid min-w-0 gap-qk-inline-tight", { layer: "qk-recipes" }],

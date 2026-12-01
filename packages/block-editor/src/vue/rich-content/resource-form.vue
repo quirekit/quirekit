@@ -62,7 +62,7 @@ onBeforeUnmount(()=>controller?.abort());
 </script>
 <template>
   <QuireDialogRoot open :restore-focus="false" @update:open="!$event&&close()">
-    <QuireDialogContent :title="t('{action}{kind}', { action: request.node ? t('编辑') : t('插入'), kind: t(labels[kind]!) })" :size="gallery?'medium':'small'" :error-text="t(props.error||error)">
+    <QuireDialogContent :title="t('{action}{kind}', { action: request.node ? t('编辑') : t('插入'), kind: t(labels[kind]!) })" size="medium" :error-text="t(props.error||error)">
       <div class="qk-rich-form">
         <div v-if="items.length" class="qk-rich-resource-list" :aria-label="t(gallery?t('图片顺序'):t('已选文件'))">
           <div v-for="(item,index) in items" :key="item.id" class="qk-rich-resource-row" :draggable="gallery&&!busy" @dragstart="drag($event,index)" @dragend="dragIndex=null" @dragover.prevent @drop.prevent="drop(index)">

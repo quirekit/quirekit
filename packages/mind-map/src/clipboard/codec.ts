@@ -51,9 +51,29 @@ export function textMindMapClipboard(fragment: MindMapClipboard): string {
   return lines.join("\n");
 }
 
-/** @param text - Plain text from another application. @returns Flat topics; formatting is never inferred. */
+/** Leading list marker of an outline line: `-`, `*`, `+`, `•` or `1.` / `1)`. */
+const outlineMarker = /^(?:[-*+•]|\d{1,9}[.)])\s+/u;
+
+/**
+ * Reads plain text as an indented outline, the form `textMindMapClipboard` writes and other
+ * outliners, Markdown lists and Word paste produce. Deeper indentation nests under the nearest
+ * shallower line; a tab counts as four spaces. Formatting is never inferred.
+ * @param text - Plain text from another application.
+ * @returns Topics nested by indentation.
+ */
 export function plainMindMapClipboard(text: string): MindMapClipboard {
   if (text.length > 1000000) throw new RangeError("clipboard: text budget exceeded");
-  return readMindMapClipboard({ version: 1, topics: text.replace(/\r\n?/gu, "\n").split("\n")
-    .filter(line => line.trim().length).map((line, index) => ({ id: `line-${index}`, text: line, collapsed: false, children: [] })) });
+  type Draft = { id: string; text: string; collapsed: false; children: Draft[] };
+  const topics: Draft[] = [], stack: { indent: number; node: Draft }[] = [];
+  text.replace(/\r\n?/gu, "\n").split("\n").forEach((line, index) => {
+    const content = line.trim();
+    if (!content) return;
+    const lead = /^[\t ]*/u.exec(line)![0];
+    const indent = [...lead].reduce((width, char) => width + (char === "\t" ? 4 : 1), 0);
+    const node: Draft = { id: `line-${index}`, text: content.replace(outlineMarker, "") || content, collapsed: false, children: [] };
+    while (stack.length && stack[stack.length - 1]!.indent >= indent) stack.pop();
+    (stack.length ? stack[stack.length - 1]!.node.children : topics).push(node);
+    stack.push({ indent, node });
+  });
+  return readMindMapClipboard({ version: 1, topics });
 }

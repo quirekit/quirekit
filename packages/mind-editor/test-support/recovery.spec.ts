@@ -19,8 +19,7 @@ async function record(page: Page): Promise<unknown> {
 }
 /** @param page - Workspace. @returns Visible content form. */
 async function content(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "编辑", exact: true }).click();
-  await page.getByRole("menuitem", { name: "图片、链接与备注…", exact: true }).click();
+  await page.getByRole("button", { name: "备注…", exact: true }).click();
 }
 
 test("native text survives reload without Enter, preserving focus and undo before recovery", async ({ page }) => {

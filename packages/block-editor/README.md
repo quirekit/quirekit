@@ -1,6 +1,8 @@
 # @quirekit/block-editor
 
-English | [简体中文](./README.zh-CN.md)
+English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages/block-editor/README.zh-CN.md)
+
+[Live Demo](https://quirekit.com/#try-block-editor) · [Documentation](https://docs.quirekit.com/en/) · [QuireKit](https://quirekit.com) · [GitHub](https://github.com/quirekit/quirekit)
 
 A block editor for web documents, including paragraphs, lists, images and embedded content. Use it for notes, knowledge bases and working documents. Content is stored as QuireKit JSON.
 

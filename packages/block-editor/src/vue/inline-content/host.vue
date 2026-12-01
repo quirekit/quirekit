@@ -39,7 +39,7 @@ onBeforeUnmount(() => { release(); unbind(); props.editor.off("mount", bind); pr
 <template>
   <DatePopup v-if="request?.kind === 'date' && request.position !== undefined" :editor="editor" :request="request" :error="t(error)" @select="save" @close="close" />
   <QuireDialogRoot v-else-if="request" open :restore-focus="false" @update:open="!$event && close()">
-    <QuireDialogContent :title="request.kind === 'date' ? t('正文日期') : t('插入表情')" size="small" :error-text="t(error)">
+    <QuireDialogContent :title="request.kind === 'date' ? t('正文日期') : t('插入表情')" :size="request.kind === 'date' ? 'mini' : 'small'" height="auto" :error-text="t(error)">
       <QuireDatePicker v-if="request.kind === 'date'" v-model="date" :label="t('日期')" :description="t('选择或输入年、月、日')" width="100%" :open-on-focus="false" />
       <QuireEmojiPicker v-else autofocus @select="save($event.value)" />
       <template #footer>

@@ -57,6 +57,7 @@ function remove(): void {
 </script>
 <template>
   <TaskSurface :owner="editor.element" :title="intent.existing ? text.editLink : text.insertLink" :initial-focus="initialFocus"
+    :size="documents ? 'medium' : 'small'" :height="documents ? undefined : 'auto'"
     :error="unavailable ? text.conflict : error" @close="emit('close')">
     <form :id="formId" novalidate @submit.prevent="submit">
       <DestinationFields v-model:url="url" v-model:label="label" v-model:title="title" :image="false" :locale="locale" :documents="documents"

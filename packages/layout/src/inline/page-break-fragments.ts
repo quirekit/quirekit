@@ -7,7 +7,8 @@ import { resolveQuireInlineRunPosition } from "./run-slice";
  * Restores zero-width page- and column-break source topology after renderer line breaking.
  * The renderer excludes newline clusters from paint. Their source identity and
  * forced boundary still belong to the outgoing line; the next line owns the
- * caret after the atom. No text measurement or extra paragraph is introduced.
+ * caret after the atom. No text measurement or extra paragraph is introduced. A break
+ * run without text closes its paragraph on the break's line and holds the paragraph end.
  * @param fragments - Mutable measured line fragments.
  * @param runs - Visible source runs used by the renderer.
  * @param lines - Renderer-local line boxes and logical endpoints.
@@ -20,12 +21,8 @@ export function appendInlinePageBreakFragments(
   const breaks = new Map(runs.filter(run => run.breakAfter !== undefined)
     .map(run => [run.range.from, run]));
   if (breaks.size === 0) return;
-  for (const [index, line] of lines.entries()) {
-    const endRun = runs[line.end.run];
-    if (!endRun) continue;
-    const position = resolveQuireInlineRunPosition(endRun, line.end.offset);
-    const run = breaks.get(position);
-    if (!run) continue;
+  /** @param run - Break run. @param line - Line the break ends. @param index - Line index. @param position - Break position. */
+  const append = (run: QuireInlineTextRun, line: QuireTextLineBox, index: number, position: number): void => {
     breaks.delete(position);
     const y = options.rect.y + line.rect.y;
     const previous = fragments.find(fragment => fragment.rect.y === y
@@ -37,7 +34,21 @@ export function appendInlinePageBreakFragments(
       rect: { x, y, width: 0, height: line.rect.height }, font: run.font,
       lineHeight: line.rect.height, baseline: y + line.baselineOffset,
       breakAfter: run.breakAfter, marks: run.marks,
-      caretStops: [{ position: { pos: position, bias: -1 }, localX: 0 }]
+      // A break that closes its paragraph without a line of its own also holds the paragraph end.
+      caretStops: [{ position: { pos: position, bias: -1 }, localX: 0 },
+        ...(run.text === "" ? [{ position: { pos: run.range.to, bias: 1 as const }, localX: 0 }] : [])]
     });
+  };
+  for (const [index, line] of lines.entries()) {
+    const endRun = runs[line.end.run];
+    if (!endRun) continue;
+    const position = resolveQuireInlineRunPosition(endRun, line.end.offset);
+    const run = breaks.get(position);
+    if (run) append(run, line, index, position);
+  }
+  // A paragraph holding only a closing break has no text for its line to end on.
+  const last = lines.at(-1);
+  for (const run of [...breaks.values()]) {
+    if (run.text === "" && last !== undefined) append(run, last, lines.length - 1, run.range.from);
   }
 }

@@ -1,5 +1,41 @@
 # @quirekit/unocss-preset
 
+## 0.2.0
+
+### Patch Changes
+
+- AI settings are rebuilt around providers. A settings dialog lists each provider on one line with its mark and status; a provider is added by picking it from a list with logos, signing in where the provider allows it or pasting a key, and its address, protocol and models sit under collapsed custom settings. A QuireKit AI Host is added the same way. Each provider saves on its own and the application reconnects once when the dialog closes. Provider plugins can carry a `logo`, and `QuireSelect` gains a `leading` slot for an icon before the value. The model menu becomes two levels: it shows the model and thinking level, and opens a searchable model list or the levels in place.
+
+  AI 设置改为按服务商组织：设置弹窗里每个服务商一行，显示标志和状态；添加时从带标志的列表选择服务商，可登录的直接登录，否则填写密钥，接口地址、类型和模型收在“自定义设置”里；QuireKit AI Host 也用同样方式添加。每个服务商单独保存，关闭弹窗时才重新连接一次。服务商插件可以带 `logo`，`QuireSelect` 新增 `leading` 插槽，用来在值前显示图标。模型菜单改为两级：第一级显示模型和思考强度，点开后在原位置显示可搜索的模型列表或思考档位。
+
+- Dialogs now keep a fixed size by default, so switching tabs, revealing sections or loading results no longer makes them grow; extra content scrolls inside the body. `size` offers four fixed presets (`mini` 360 × 240, `small` 480 × 360, `medium` 640 × 480 as the default, `large` 880 × 640) plus `auto`. `width` and `height` override one dimension, and `height="auto"` keeps a preset's width while the height follows the content, which suits confirmations and short forms. The editors' dialogs were reviewed and given the size that fits their content.
+
+  对话框默认固定大小：切换选项卡、展开区块或加载结果时不再变高，多出的内容在正文内滚动。`size` 提供四档固定尺寸（`mini` 360 × 240、`small` 480 × 360、默认 `medium` 640 × 480、`large` 880 × 640）和 `auto`；`width`、`height` 可单独覆盖一维，`height="auto"` 保留预设宽度、高度随内容，适合确认和短表单。各编辑器的对话框已逐个调整到合适的尺寸。
+
+- Dialogs gain a `max` size that fills the viewport and leaves a 32px margin on every side. Mind maps, whiteboards, flowcharts, data views and text diagrams opened from a document now use it, so their editors take the whole dialog.
+
+  对话框新增 `max` 尺寸：占满视口，四周各留 32px。从文档中打开的思维导图、白板、流程图、多维表格和文本图表改用它，编辑区占满整个弹窗。
+
+- Inline editable text keeps its place when it turns into an input: the preview and the input share one line box.
+
+  行内可编辑文本切换为输入框时不再上下跳动：预览与输入框使用相同的行高。
+
+- A Splitter with `bordered` set to false also drops its page fill, on the root and its panels, so an application shell keeps its own surfaces. Bordered splitters look as before.
+
+  `bordered` 设为 false 的 Splitter 同时去掉根与面板的底色，应用外壳保留自己的外观；带外框的 Splitter 外观不变。
+
+- A pressed toolbar split button now shows its pressed background across the whole button, arrow included.
+
+  工具栏拆分按钮按下时，整个按钮（含下拉箭头）都显示按下背景。
+
+- Keep a candidate's name whole in the composer's candidate list; its description takes the remaining width and truncates.
+
+  输入框候选列表里的候选名称保持完整，说明文字占用剩余宽度并截断。
+
+- Fix recipe rules that never applied because an element class inside an arbitrary variant lost its double underscore: toolbars with a units-per-row limit now wrap at that width, groups in a toolbar's overflow sheet stretch to the sheet, and cells of selectable table rows are centred vertically.
+
+  修复几条从未生效的配方规则（方括号写法里元素类名的双下划线被当成空格）：设置每行单位数的工具栏按该宽度换行，工具栏溢出面板里的分组撑满面板，可选择的表格行里单元格垂直居中。
+
 ## 0.1.0
 
 ### Patch Changes

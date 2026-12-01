@@ -38,9 +38,17 @@ it("copies complete internal objects and remaps all references and identities on
 });
 
 it.each([{ ...relation, to: "missing" }, { ...relation, to: a }, { ...group, topicIds: [a, a] },
-  { ...group, text: "x".repeat(161) }, { ...group, color: "red" }, { ...relation, topicIds: [a] }])("rejects malformed objects atomically", annotation => {
+  { ...group, text: "x".repeat(161) }, { ...group, color: "red" }, { ...relation, topicIds: [a] }, { ...relation, toSide: "middle" },
+  { ...relation, controls: [{ x: 1, y: 2 }] }, { ...relation, controls: [{ x: 1, y: Number.NaN }, { x: 0, y: 0 }] }, { ...group, fromSide: "top" }])("rejects malformed objects atomically", annotation => {
   expect(() => putMindMapAnnotation(base, annotation as never)).toThrow();
   expect(base.annotations).toBeUndefined();
+});
+
+it("keeps the attached edges and curve handles a user gave a relation", () => {
+  const shaped = { ...relation, fromSide: "bottom" as const, toSide: "left" as const, controls: [{ x: 10, y: 60 }, { x: -80, y: 0 }] as const };
+  const source = putMindMapAnnotation(base, shaped);
+  expect(source.annotations).toEqual([shaped]);
+  expect(readMindMapDocument(JSON.parse(serializeMindMap(source))).annotations).toEqual([shaped]);
 });
 
 it("rejects old carriers, duplicate identities and annotations without a bounded list", () => {

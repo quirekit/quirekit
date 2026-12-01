@@ -222,9 +222,15 @@ class LayerView {
   drawn: readonly LayerMarker[] = []
   scaleX = 1
   scaleY = 1
+  // Content can hold its own scrollers, such as wide tables. Their scrolling moves
+  // text without any editor update, so markers are remeasured directly.
+  onInnerScroll = (event: Event) => {
+    if (event.target != this.view.contentDOM) this.view.requestMeasure(this.measureReq)
+  }
 
   constructor(readonly view: EditorView, readonly layer: LayerConfig) {
     this.measureReq = {read: this.measure.bind(this), write: this.draw.bind(this)}
+    view.contentDOM.addEventListener("scroll", this.onInnerScroll, true)
     this.dom = view.scrollDOM.appendChild(document.createElement("div"))
     this.dom.classList.add("cm-layer")
     if (layer.above) this.dom.classList.add("cm-layer-above")
@@ -291,6 +297,7 @@ class LayerView {
   }
 
   destroy() {
+    this.view.contentDOM.removeEventListener("scroll", this.onInnerScroll, true)
     if (this.layer.destroy) this.layer.destroy(this.dom, this.view)
     this.dom.remove()
   }

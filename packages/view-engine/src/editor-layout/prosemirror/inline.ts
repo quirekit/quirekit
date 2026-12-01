@@ -127,6 +127,8 @@ export function collectQuireProseMirrorInlineSources(
       const directMarks = cascade.direct, resolveDirect = cascade.resolve, inheritedStyle = cascade.inherited;
       // Schema-owned line breaks occupy one source position but participate in
       // text flow, not object capability placement. Preserve their marked style.
+      // A page break closing the paragraph keeps the paragraph mark on its own line: no new line follows it.
+      const closingPageBreak = child.type.spec.quireInlineBreak === "page" && offset + child.nodeSize === node.content.size && options.splitPageBreakMark !== true;
       const sourceText = child.isText ? child.text
         : child.type.spec.linebreakReplacement === true || isQuireForcedInlineBreak(child) ? "\n" : undefined;
       if (!sourceText) {
@@ -252,7 +254,7 @@ export function collectQuireProseMirrorInlineSources(
         const grid = resolveInlineCharacterGrid(options.characterGrid, characterGrid,
           "slot" in themedRun ? themedRun.slot : undefined);
         runs.push({
-          text: projectQuireMarkedText(themedRun.text, textTransform),
+          text: closingPageBreak ? "" : projectQuireMarkedText(themedRun.text, textTransform),
           ...(isQuireForcedInlineBreak(child) ? { breakAfter: child.type.spec.quireInlineBreak as "page" | "column" } : {}),
           range: { from: from + themedRun.from, to: from + themedRun.to },
           font: finalFont,

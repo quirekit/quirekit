@@ -65,7 +65,7 @@ export function readQuireTextblockVariantContextKey(options: QuireProseMirrorBlo
     readContextObjectId(model),
     // Style signatures can be long; intern them so the key stays short per paragraph.
     context.signature == null ? `token:${readContextObjectId(context.token)}` : readSignatureId(context.signature),
-    context.justifySoftBreaks,
+    context.justifySoftBreaks, context.splitPageBreakMark === true,
     readContextObjectId(options.tableCellStyleLayer),
     JSON.stringify(options.lineGrid ?? null),
     JSON.stringify(options.characterGrid ?? null),
@@ -145,7 +145,8 @@ function computeTextblockMeasurementCacheVariant(
   const wrapVariant = options.lineBreakMode === "word" ? "" : `|wrap:${options.lineBreakMode}`;
   const characterVariant = options.characterGrid ? `|character-grid:${JSON.stringify(options.characterGrid)}` : "";
   const colorVariant = options.containerTextColor === undefined ? "" : `|container-color:${options.containerTextColor}`;
-  const styleAwareVariant = `${measurementVariant}${compatibilityVariant}|node-style:${nodeStyleVariant}${wrapVariant}${characterVariant}${colorVariant}`;
+  const styleAwareVariant = `${measurementVariant}${compatibilityVariant}|node-style:${nodeStyleVariant}${wrapVariant}${characterVariant}${colorVariant}${
+    context.finalTextblock === node ? "|final-textblock" : ""}`;
   return (options.hiddenTextViewMode ?? "normal") === "normal"
     ? styleAwareVariant
     : `${styleAwareVariant}|hidden-text:formatting-inspection`;
@@ -343,8 +344,8 @@ export function resolveBlockCollectionCacheVariant(
   const tableStyleVariant = tableStyleSignature === null ? styleVariant : `${styleVariant}|${tableStyleSignature}`;
   const wrapVariant = options.lineBreakMode === "word"
     ? tableStyleVariant : `${tableStyleVariant}|wrap:${options.lineBreakMode}`;
-  const paragraphVariant = styleContext.justifySoftBreaks
-    ? wrapVariant : `${wrapVariant}|justify-soft-breaks:false`;
+  const paragraphVariant = `${styleContext.justifySoftBreaks ? wrapVariant : `${wrapVariant}|justify-soft-breaks:false`}${
+    styleContext.splitPageBreakMark === true ? "|split-page-break-mark" : ""}`;
   const colorVariant = options.containerTextColor === undefined
     ? paragraphVariant : `${paragraphVariant}|container-color:${options.containerTextColor}`;
   return (options.hiddenTextViewMode ?? "normal") === "normal"

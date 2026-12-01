@@ -1,3 +1,4 @@
 export { readQuireGifIntrinsicSize } from "./gif";
 export { createQuireMediaGifRasterizer, createQuireMediaPngNormalizer, createQuireMediaSvgRasterizer } from "./rasterize";
-export type { QuireMediaImageRasterizer, QuireMediaPngInputType, QuireMediaRasterImage, QuireMediaSvgRasterizer } from "./types";
+export { embedQuireMediaEditableSource, extractQuireMediaEditableSource, isQuireMediaEditableSource, quireMediaEditableSourceMaxLength } from "./editable-source";
+export type { QuireMediaEditableSource, QuireMediaImageRasterizer, QuireMediaPngInputType, QuireMediaRasterImage, QuireMediaSvgRasterizer } from "./types";

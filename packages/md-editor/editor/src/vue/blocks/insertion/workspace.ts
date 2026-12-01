@@ -11,6 +11,7 @@ import { openMdMindMapDialog } from "../../mind-map/open";
 import { openMdWhiteboardDialog } from "../../whiteboard/open";
 import { openMdDataView } from "../../data-view/open";
 import type { MdBlockInsertionWriter } from "./types";
+import { mdHostInsertion, openMdHostInsertion } from "../../insertions/registry";
 import { v4 as uuidv4 } from "uuid";
 
 /** @param serialize - Feature-owned validated serializer. @param writer - Captured source destination. @returns Validation or source conflicts without leaking a partial fence. */
@@ -23,6 +24,8 @@ function save(serialize: () => string, writer: MdBlockInsertionWriter): "saved" 
 export function openBlockWorkspace(value: string, editor: MsfeEditor, writer: MdBlockInsertionWriter, close: () => void): { close(): void } | null {
   // Codec owners validate complete source. Only the commit destination changes;
   // cancellation never writes a placeholder fence into the document.
+  const host = mdHostInsertion(editor, value);
+  if (host) return openMdHostInsertion(host, source => writer.commit(source), close);
   if (value === "flowchart") {
     const document = createFlowchartEmbed(uuidv4());
     return openMdFlowchartDialog({ document, release: close,
