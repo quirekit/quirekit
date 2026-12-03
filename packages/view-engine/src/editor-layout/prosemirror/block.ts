@@ -56,7 +56,7 @@ import type {
   QuireParagraphModelProfile
 } from "../../document-profile/types";
 import { quireNeutralDocumentProfile } from "../../document-profile/defaults";
-import { resolveQuireDocumentBlockInputOptions, resolveNestedBlockInputOptions } from "./document-authorities";
+import { readQuireParagraphMarker, resolveQuireDocumentBlockInputOptions, resolveNestedBlockInputOptions } from "./document-authorities";
 import { collectQuireContainerInputSpans } from "./container-inputs";
 import { readQuireNeighbourFormatting } from "./container-inputs/markers";
 import { withQuireSpacingContext } from "./container-inputs/spacing-context";
@@ -920,7 +920,7 @@ function buildBlockInput(request: {
   if (request.node.isTextblock) {
     const contentStart = range.from + 1;
     const contentEnd = Math.max(range.to - 1, contentStart);
-    const wordNumberingMarker = request.options.wordNumberingMarkers?.get(request.from);
+    const wordNumberingMarker = readQuireParagraphMarker(request.options, request.from);
     const measurementCacheVariant = resolveTextblockMeasurementCacheVariant(
       request.node,
       request.options

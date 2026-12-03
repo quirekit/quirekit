@@ -4,7 +4,7 @@ import {Decoration, DecorationSet, addRange, BlockWrapper, WidgetType} from "./d
 import {clientRectsFor, isEquivalentPosition, Rect, scrollRectIntoView,
         getSelection, hasSelection, textRange, DOMSelectionState,
         textNodeBefore, textNodeAfter, DOMPos, maxOffset,
-        getScrollStack, restoreScrollStack, getScale} from "./dom"
+        getScrollStack, restoreScrollStack, getScale, scrollNestedIntoView} from "./dom"
 import {ViewUpdate, decorations as decorationsFacet, outerDecorations, ChangedRange, editable, blockWrappers,
         ScrollTarget, scrollHandler, getScrollMargins, logException, setEditContextFormatting} from "./extension"
 import {EditorView} from "./editorview"
@@ -558,8 +558,11 @@ export class DocView {
     }
 
     let {range} = target
-    let rect = this.coordsAt(range.head, range.assoc || (range.head > range.anchor ? -1 : 1)), other
+    let headSide = range.assoc || (range.head > range.anchor ? -1 : 1)
+    let rect = this.coordsAt(range.head, headSide), other
     if (!rect) return
+    if (scrollNestedIntoView(this.view.contentDOM, this.view.domAtPos(range.head).node, rect, 4))
+      rect = this.coordsAt(range.head, headSide) || rect
     if (!range.empty && (other = this.coordsAt(range.anchor, range.anchor > range.head ? -1 : 1)))
       rect = {left: Math.min(rect.left, other.left), top: Math.min(rect.top, other.top),
               right: Math.max(rect.right, other.right), bottom: Math.max(rect.bottom, other.bottom)}

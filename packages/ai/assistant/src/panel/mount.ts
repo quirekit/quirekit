@@ -20,6 +20,7 @@ export function mountQuireAiDocumentPanel(options: QuireAiDocumentPanelOptions):
   element.className = "qk-ai-document-panel";
   element.style.cssText = "display:flex;flex-direction:column;min-height:0;height:100%";
   let locale = options.locale;
+  let theme = options.theme ?? defaultTheme;
   let layout: AiChatLayout = "side";
   let controller: AiChatController | undefined;
   let workspace: AiChatWorkspaceMount | undefined;
@@ -74,12 +75,14 @@ export function mountQuireAiDocumentPanel(options: QuireAiDocumentPanelOptions):
         ...(options.diagnostics === undefined ? {} : { diagnostics: options.diagnostics }),
         ...(options.locateChange === undefined ? {} : { locateChange: options.locateChange }),
         ...(options.startPage === undefined ? {} : { startPage: options.startPage }),
+        ...options.workspaceOptions,
         ...(restore ? { restore: {
           conversationId: restore.conversationId, messages: restore.messages, reviews: restore.reviews,
           documentEvents: restore.documentEvents, operationMessageIds: restore.operationMessageIds
         } } : {})
       });
-      if (restore?.draft) controller.setDraft(restore.draft);
+      const draft = restore ? restore.draft : options.initialDraft;
+      if (draft) controller.setDraft(draft);
       let pending = false;
       unsubscribe = controller.subscribe(snapshot => {
         if (snapshot.pending === pending) return;
@@ -88,9 +91,14 @@ export function mountQuireAiDocumentPanel(options: QuireAiDocumentPanelOptions):
         // Settings saved during a request take effect once it ends, so the request is not cut off.
         if (!pending && reconnectWhenIdle) { reconnectWhenIdle = false; queueMicrotask(reconnect); }
       });
-      workspace = mountAiChatWorkspace({ ownerDocument: options.ownerDocument, controller, theme: defaultTheme, ...mountState() });
+      workspace = mountAiChatWorkspace({ ownerDocument: options.ownerDocument, controller, theme, ...mountState() });
       element.append(workspace.element);
       started();
+    }).catch(error => {
+      if (destroyed || attempt !== generation) return;
+      started();
+      if (options.onError) options.onError(error);
+      else throw error;
     });
   }
 
@@ -121,8 +129,9 @@ export function mountQuireAiDocumentPanel(options: QuireAiDocumentPanelOptions):
     element,
     update(state) {
       locale = state.locale;
+      if (state.theme !== undefined) theme = state.theme;
       if (state.layout !== undefined) layout = state.layout;
-      workspace?.update({ theme: defaultTheme, ...mountState() });
+      workspace?.update({ theme, ...mountState() });
     },
     async ask(text) {
       await ready;

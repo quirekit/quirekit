@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { QuireField, QuireIcon, QuireSegmented, QuireSelect } from "@quirekit/ui/vue";
-import { computed, reactive, ref } from "vue";
+import { loadQuireAiPiHostCatalog } from "@quirekit/ai-orchestrator-pi";
+import { computed, reactive, ref, watch } from "vue";
 import { quireAiProviderKey, type fetchQuireAiProviderModels } from "../catalog";
 import type { QuireAiProviderPlugin, QuireAiProviderSettingsDraft } from "../types";
 import { applyProviderEdit, connectQuireAiHost, customEdit, disconnectQuireAiHost, editOfEntry, editOfPlugin, quireAiProviderEntries, removeProviderEntry } from "./entries";
@@ -25,6 +26,8 @@ const props = defineProps<{
   readonly save: (draft: QuireAiProviderSettingsDraft) => Promise<void>;
   /** Fetch implementation for model lists. */
   readonly fetchModels?: typeof fetchQuireAiProviderModels | undefined;
+  /** Checks that a Host answers; rejects when it cannot be reached. Defaults to loading its model list. */
+  readonly checkHost?: ((hostUrl: string) => Promise<unknown>) | undefined;
 }>();
 
 /** Row whose form is open: a provider key, the Host row or the add card. */
@@ -42,7 +45,21 @@ const pluginItems = computed(() => props.plugins.map(item => ({ value: item.id, 
 const kinds = computed(() => [{ value: "provider", label: "服务商" }, { value: "custom", label: "自定义接口" },
   ...(props.managed ? [] : [{ value: "host", label: "Host 服务" }])]);
 const addInitial = computed(() => kind.value === "custom" || plugin.value === undefined ? customEdit() : editOfPlugin(plugin.value));
-const hint = computed(() => props.description ?? (viaHost.value ? "当前通过 Host 服务连接，下面的服务商暂不使用。" : "登录账号或填入 API 密钥，即可使用对应服务商的模型。"));
+const hostState = ref<"checking" | "ok" | "error">("checking");
+const hint = computed(() => props.description ?? (!viaHost.value ? "登录账号或填入 API 密钥，即可使用对应服务商的模型。"
+  : hostState.value === "error" ? "Host 服务无法连接。请启动 Host，或在下面的服务商中填入密钥直接连接。" : "当前通过 Host 服务连接，下面的服务商暂不使用。"));
+const hostStatus = computed(() => hostState.value === "ok" ? { tone: "ok" as const, text: props.draft.hostUrl }
+  : hostState.value === "error" ? { tone: "error" as const, text: `${props.draft.hostUrl} · 无法连接` }
+    : { tone: "idle" as const, text: `${props.draft.hostUrl} · 检查中` });
+
+// The Host row shows whether the Host answers now, not merely that one is configured.
+watch(() => viaHost.value ? props.draft.hostUrl : undefined, async (hostUrl) => {
+  if (hostUrl === undefined) return;
+  hostState.value = "checking";
+  const check = props.checkHost ?? ((url: string) => loadQuireAiPiHostCatalog({ hostUrl: url }));
+  const answered = await check(hostUrl).then(() => true, () => false);
+  if (props.draft.hostUrl === hostUrl) hostState.value = answered ? "ok" : "error";
+}, { immediate: true });
 
 /** @param target - Row to open, or undefined to close the open form. */
 function open(target: string | undefined): void { opened.value = target; error.value = ""; }
@@ -89,7 +106,7 @@ const removal = (entry: QuireAiProviderEntry) => `会移除它的 ${entry.profil
     <h2 class="qk-ai-models-page__title">模型</h2>
     <p class="qk-ai-models-page__hint">{{ hint }}</p>
     <ul class="qk-ai-models-page__rows">
-      <ProviderRow v-if="viaHost" label="Host 服务" :status="{ tone: 'ok', text: draft.hostUrl }" :open="opened === 'host'"
+      <ProviderRow v-if="viaHost" label="Host 服务" :status="hostStatus" :open="opened === 'host'"
         remove-description="之后改用下面的服务商直接连接。" :remove="async () => { if (!await commit(disconnectQuireAiHost(draft))) throw new Error(error); }" @edit="open('host')">
         <HostForm :initial="draft.hostUrl" :busy="busy" :error="error" @cancel="open(undefined)" @submit="commit(connectQuireAiHost(draft, $event))" />
       </ProviderRow>

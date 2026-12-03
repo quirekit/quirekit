@@ -251,6 +251,9 @@ export interface QuireDocumentSdk {
   readonly selectionReference?: QuireDocumentSelectionSource | undefined;
   /** Captures the target before model work. @param options - Initial context policy. @returns Serializable request identity. */
   captureRequest(options?: QuireDocumentCaptureOptions): QuireDocumentRequest;
+  /** @param requestId - Successfully completed model request. @param signal - Host turn lifetime.
+   * @returns Settlement of an optional deferred document write and its required review. */
+  finishRequest?(requestId: string, signal: AbortSignal): Promise<void>;
   /** Releases settled request resources. @param requestId - Captured request identity. */
   releaseRequest(requestId: string): void;
   /** Invokes a deduplicated semantic tool. @param request - JSON invocation. @param options - Local cancellation. @returns JSON domain result. */

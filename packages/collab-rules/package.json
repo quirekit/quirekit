@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/collab-rules",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/collab-rules#readme",

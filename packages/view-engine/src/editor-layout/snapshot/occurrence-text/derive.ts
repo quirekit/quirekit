@@ -1,5 +1,6 @@
 import type { Node as PMNode } from "@quirekit/pm";
 import { collectQuireSourceFlowPageBands } from "@quirekit/layout/pagination";
+import { quireOccurrencePositionKey } from "@quirekit/layout/inline";
 import type { QuirePageModelProfile } from "../../../document-profile/types";
 import type { QuirePaginationTextDiagnostic } from "../../../layout/engine/types";
 import type { SectionLayoutProduct } from "../sections/types";
@@ -64,7 +65,7 @@ export function deriveQuirePaginationText(product: SectionLayoutProduct, model: 
         reject("unsupported-pagination-text-context", "The document profile retains this stored result for an unsupported pagination policy.");
         continue;
       }
-      values.set(anchor.sourceAnchorId, value);
+      values.set(anchor.sourceAnchorId, value).set(quireOccurrencePositionKey(position), value);
       changed ||= capability.presentation.view.text !== value;
     }
   }

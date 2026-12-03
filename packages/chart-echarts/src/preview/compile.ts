@@ -11,14 +11,16 @@ import { compileWaterfallPreview } from "./waterfall";
  * Compiles the bounded, renderer-neutral cache projection into static primitives.
  * @param preview - Read-only original chart data.
  * @param fontFamily - Host-resolved document typography.
+ * @param density - Backing pixels per chart layout pixel.
  * @returns Complete chart options owned by the adapter.
  */
-export function compileChartPreviewOption(preview: ChartPreview, fontFamily: string): EChartsCoreOption {
-  const presentation = compileChartPresentation(preview, fontFamily);
+export function compileChartPreviewOption(preview: ChartPreview, fontFamily: string, density: number): EChartsCoreOption {
+  const presentation = { ...compileChartPresentation(preview, fontFamily),
+    ...(preview.frame?.fill && { backgroundColor: preview.frame.fill }) };
   const plot = preview.plot;
   switch (plot.kind) {
     case "cartesian": return { ...presentation, ...compileCartesianPreview(preview, plot) };
-    case "pie": case "doughnut": return { ...presentation, ...compileCircularPreview(preview, plot) };
+    case "pie": case "doughnut": return { ...presentation, ...compileCircularPreview(preview, plot, density) };
     case "radar": return { ...presentation, ...compileRadarPreview(preview, plot) };
     case "stock": return { ...presentation, ...compileStockPreview(preview, plot) };
     case "heatmap": return { ...presentation, ...compileHeatmapPreview(preview, plot) };

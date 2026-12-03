@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-image",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Markdown images with insertion, previews and host-provided uploads for the MSFE source editor.",
   "license": "MIT",
   "author": {

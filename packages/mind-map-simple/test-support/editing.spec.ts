@@ -55,15 +55,20 @@ test("focus and composition isolate two maps from each other and outer input", a
   await page.locator("#outside").fill("外部编辑"); await page.keyboard.press("Enter");
   expect(await page.evaluate(async () => (await window.mindMapHarness.editors[1]!.getDocument()).root.children.length)).toBe(4);
   await page.evaluate(() => window.mindMapHarness.editors[1]!.select("n0"));
-  await page.locator("#second [data-quirekit-mind-map]").dispatchEvent("compositionstart");
-  await page.locator("#second [data-quirekit-mind-map]").evaluate(element => {
+  await page.locator("#second [data-quirekit-mind-map]").dispatchEvent("compositionstart", { data: "中" });
+  expect(await page.evaluate(() => window.mindMapHarness.editors[1]!.getState().composing)).toBe(false);
+  await page.keyboard.press("F2");
+  const text = page.locator("#second .smm-node-edit-wrap");
+  await expect(text).toBeFocused();
+  await text.dispatchEvent("compositionstart");
+  await text.evaluate(element => {
     element.dispatchEvent(new CompositionEvent("compositionupdate", { data: "中", bubbles: true }));
   });
-  await page.keyboard.press("Enter");
+  await text.dispatchEvent("keydown", { key: "Enter", keyCode: 229, isComposing: true });
   expect(await page.evaluate(async () => {
     try { await window.mindMapHarness.editors[1]!.getDocument(); return false; } catch { return true; }
   })).toBe(true);
-  await page.locator("#second [data-quirekit-mind-map]").dispatchEvent("compositionend");
+  await text.dispatchEvent("compositionend");
   expect(await page.evaluate(async () => (await window.mindMapHarness.editors[1]!.getDocument()).root.children.length)).toBe(4);
   const notifications = await page.evaluate(() => [...window.mindMapHarness.notifications]);
   await page.evaluate(() => { window.mindMapHarness.editors[0]!.select("n1"); window.mindMapHarness.editors[0]!.select("n2"); });

@@ -1,0 +1,55 @@
+{
+  "name": "@quirekit/xlsx",
+  "version": "0.3.0",
+  "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quirekit/quirekit.git",
+    "directory": "packages/xlsx"
+  },
+  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/xlsx#readme",
+  "bugs": "https://github.com/quirekit/quirekit/issues",
+  "description": "XLSX file exchange for QuireKit workbooks.",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md",
+    "licenses",
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    }
+  },
+  "types": "./dist/index.d.mts",
+  "scripts": {
+    "build": "tsdown src/index.ts --format esm --dts --clean --out-dir dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run src"
+  },
+  "dependencies": {
+    "@quirekit/chart": "workspace:*",
+    "@quirekit/workbook": "workspace:*",
+    "@xmldom/xmldom": "0.9.12",
+    "fflate": "0.8.3",
+    "saxes": "5.0.1",
+    "uuid": "14.0.3"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

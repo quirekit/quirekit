@@ -48,3 +48,23 @@ export function findQuirePageBodyProjectionIntersectingRange<
     doQuireDocumentRangesIntersect(projection.page.range, range)
   );
 }
+
+/**
+ * Resolves the source range owned by collected body-flow blocks.
+ *
+ * Auxiliary story stores can follow the body in the shared document but do not
+ * extend the body layout root. A normal body-only document still resolves to
+ * the same full content range.
+ *
+ * @param inputs - Body-flow block inputs in source order.
+ * @returns Range spanning the collected body blocks, or an empty range.
+ */
+export function resolveQuireBodyFlowRange(
+  inputs: readonly { readonly range: { readonly from: number; readonly to: number } }[]
+): { readonly from: number; readonly to: number } {
+  const first = inputs[0];
+  const last = inputs.at(-1);
+  return first === undefined || last === undefined
+    ? { from: 0, to: 0 }
+    : { from: first.range.from, to: last.range.to };
+}

@@ -466,6 +466,7 @@ export const en: Messages = {
     tableAlignTop: "Align cell top",
     tableAlignCenter: "Center cell vertically",
     tableAlignBottom: "Align cell bottom",
+    tableAlignGeneral: "General cell alignment",
     tableDistributeRows: "Distribute rows",
     tableDistributeColumns: "Distribute columns",
     tableRowHeight: "Row height",

@@ -87,11 +87,12 @@ async function initializeRuntime(): Promise<void> {
  * asset: the copy beside the published `dist/index.mjs`, and the dependency asset when an application bundles this
  * package from source, where the module URL no longer tells the two apart.
  *
- * @returns Candidate HarfBuzz subset WebAssembly URLs, published copy first.
+ * @returns Candidate URLs ordered for the module's runtime.
  */
 function harfBuzzSubsetWasmUrls(): URL[] {
-  return [
-    new URL("./hb-subset.wasm", import.meta.url),
-    new URL("../../../node_modules/hb-subset-wasm/dist/hb-subset.wasm", import.meta.url)
-  ];
+  const published = new URL("./hb-subset.wasm", import.meta.url);
+  const dependency = new URL("../../../node_modules/hb-subset-wasm/dist/hb-subset.wasm", import.meta.url);
+  // The browser app can bundle the source module and emit only the dependency's WASM asset.
+  const bundled = !import.meta.url.endsWith(".mjs") && !import.meta.url.startsWith("file:");
+  return bundled ? [dependency, published] : [published, dependency];
 }

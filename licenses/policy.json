@@ -44,9 +44,7 @@
     "packages/office-kit/pptx/LICENSE": "04c19e133e48dab0970673da2ae83eed4ebbd7b511a5ff380fc184b8d8368ba0",
     "packages/office-kit/preview/LICENSE": "04c19e133e48dab0970673da2ae83eed4ebbd7b511a5ff380fc184b8d8368ba0"
   },
-  "unreleased": [
-    "@quirekit/ofd-editor"
-  ],
+  "unreleased": [],
   "authorship": {
     "author": {
       "name": "Wang Yishuai (王一帅)"

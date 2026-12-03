@@ -1,5 +1,13 @@
 # @quirekit/ofd
 
+## 0.3.0
+
+### Patch Changes
+
+- Export PDF, OFD, editable Word tables, and images from the workbook File menu. OFD shares PDF pagination and uses the bundled font subsetting asset in browser builds.
+
+  从工作簿文件菜单导出 PDF、OFD、可编辑的 Word 表格和图片。OFD 复用 PDF 分页，并在浏览器构建中使用随包提供的字体子集资源。
+
 ## 0.2.1
 
 ## 0.2.0

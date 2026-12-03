@@ -1,5 +1,13 @@
 # @quirekit/ui
 
+## 0.3.0
+
+### Patch Changes
+
+- Show General alignment with a shared cell icon. Reflect the selection's horizontal and vertical alignment independently in the workbook ribbon, including ranges with mixed alignment.
+
+  为常规对齐补充公共单元格图标。表格功能区分别显示选区的水平和垂直对齐状态，并识别各方向的混合设置。
+
 ## 0.2.1
 
 ## 0.2.0

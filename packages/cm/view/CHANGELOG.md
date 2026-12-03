@@ -1,5 +1,13 @@
 # @quirekit/cm-view
 
+## 0.3.0
+
+### Patch Changes
+
+- Pasting or moving the caret into a long code line or wide table row now scrolls only that block sideways instead of shifting the whole document.
+
+  粘贴或把光标移到很长的代码行、很宽的表格行时，只横向滚动该代码块或表格，不再让整篇文档左右偏移。
+
 ## 0.2.1
 
 ## 0.2.0

@@ -1,5 +1,17 @@
 # @quirekit/view-engine
 
+## 0.3.0
+
+### Patch Changes
+
+- Footnotes of a section set to restart on each page are numbered from the page holding each reference, at the reference and before the note text, as Word numbers them. The Footnotes and endnotes panel and the AI note numbering command offer the option.
+
+  节设置为每页重新编号时，脚注按引用所在页编号，正文引用与注释开头的编号都与 Word 一致。“脚注和尾注”面板与 AI 的注释编号命令都提供这一选项。
+
+- Footnotes can sit below the text instead of at the page bottom, and endnotes can follow each section instead of the whole document, as Word lays them out. The Footnotes and endnotes panel, the note numbering command and the AI command set the location, and DOCX keeps it both ways.
+
+  脚注可以紧跟正文排在文字下方，尾注可以排在每节结尾，排版与 Word 一致。“脚注和尾注”面板、注释编号命令与 AI 命令都可以设置位置，DOCX 导入导出保留该设置。
+
 ## 0.2.1
 
 ## 0.2.0

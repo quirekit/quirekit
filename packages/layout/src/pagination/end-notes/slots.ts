@@ -24,8 +24,10 @@ export function listQuireLastPageEndNoteSlots(
   const pageBottom = page.noteAreaBottom ?? page.bodyRect.y + page.bodyRect.height;
   if (geometry.columnRects === undefined) {
     const top = page.rect.y + page.rect.height;
+    // Notes kept beneath the text move below the end notes, so their area is reserved at the body bottom.
+    const bottom = geometry.notesBeneathText === true ? page.bodyRect.y + page.bodyRect.height : pageBottom;
     return [{ fragmentIndex, x: page.bodyRect.x, width: page.bodyRect.width, top,
-      bottom: pageBottom - (page.noteAreaHeight ?? 0), atBodyTop: top <= page.bodyRect.y + epsilon }];
+      bottom: bottom - (page.noteAreaHeight ?? 0), atBodyTop: top <= page.bodyRect.y + epsilon }];
   }
   const columns = page.columns ?? [];
   const filled = columns.filter((column) => column.rect.height > epsilon);

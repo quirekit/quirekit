@@ -1,0 +1,68 @@
+import type { XlsxPresetTableStyle } from "../types";
+
+/** Light styles with horizontal and vertical grid borders. */
+export const xlsxLightGridTableStyles: Readonly<Record<string, XlsxPresetTableStyle>> = {
+  TableStyleLight15: {
+    wholeTable: {color: [1], borders: {left: ["thin", 1], right: ["thin", 1], top: ["thin", 1], bottom: ["thin", 1], vertical: ["thin", 1], horizontal: ["thin", 1]}},
+    headerRow: {bold: true, color: [1], borders: {bottom: ["medium", 1]}},
+    totalRow: {bold: true, color: [1], borders: {top: ["double", 1]}},
+    firstColumn: {bold: true, color: [1]},
+    lastColumn: {bold: true, color: [1]},
+    firstRowStripe: {background: [0, -0.1499984740745262]},
+    firstColumnStripe: {background: [0, -0.1499984740745262]},
+  },
+  TableStyleLight16: {
+    wholeTable: {color: [1], borders: {left: ["thin", 4], right: ["thin", 4], top: ["thin", 4], bottom: ["thin", 4], vertical: ["thin", 4], horizontal: ["thin", 4]}},
+    headerRow: {bold: true, color: [1], borders: {bottom: ["medium", 4]}},
+    totalRow: {bold: true, color: [1], borders: {top: ["double", 4]}},
+    firstColumn: {bold: true, color: [1]},
+    lastColumn: {bold: true, color: [1]},
+    firstRowStripe: {background: [4, 0.7999816888943144]},
+    firstColumnStripe: {background: [4, 0.7999816888943144]},
+  },
+  TableStyleLight17: {
+    wholeTable: {color: [1], borders: {left: ["thin", 5], right: ["thin", 5], top: ["thin", 5], bottom: ["thin", 5], vertical: ["thin", 5], horizontal: ["thin", 5]}},
+    headerRow: {bold: true, color: [1], borders: {bottom: ["medium", 5]}},
+    totalRow: {bold: true, color: [1], borders: {top: ["double", 5]}},
+    firstColumn: {bold: true, color: [1]},
+    lastColumn: {bold: true, color: [1]},
+    firstRowStripe: {background: [5, 0.7999816888943144]},
+    firstColumnStripe: {background: [5, 0.7999816888943144]},
+  },
+  TableStyleLight18: {
+    wholeTable: {color: [1], borders: {left: ["thin", 6], right: ["thin", 6], top: ["thin", 6], bottom: ["thin", 6], vertical: ["thin", 6], horizontal: ["thin", 6]}},
+    headerRow: {bold: true, color: [1], borders: {bottom: ["medium", 6]}},
+    totalRow: {bold: true, color: [1], borders: {top: ["double", 6]}},
+    firstColumn: {bold: true, color: [1]},
+    lastColumn: {bold: true, color: [1]},
+    firstRowStripe: {background: [6, 0.7999816888943144]},
+    firstColumnStripe: {background: [6, 0.7999816888943144]},
+  },
+  TableStyleLight19: {
+    wholeTable: {color: [1], borders: {left: ["thin", 7], right: ["thin", 7], top: ["thin", 7], bottom: ["thin", 7], vertical: ["thin", 7], horizontal: ["thin", 7]}},
+    headerRow: {bold: true, color: [1], borders: {bottom: ["medium", 7]}},
+    totalRow: {bold: true, color: [1], borders: {top: ["double", 7]}},
+    firstColumn: {bold: true, color: [1]},
+    lastColumn: {bold: true, color: [1]},
+    firstRowStripe: {background: [7, 0.7999816888943144]},
+    firstColumnStripe: {background: [7, 0.7999816888943144]},
+  },
+  TableStyleLight20: {
+    wholeTable: {color: [1], borders: {left: ["thin", 8], right: ["thin", 8], top: ["thin", 8], bottom: ["thin", 8], vertical: ["thin", 8], horizontal: ["thin", 8]}},
+    headerRow: {bold: true, color: [1], borders: {bottom: ["medium", 8]}},
+    totalRow: {bold: true, color: [1], borders: {top: ["double", 8]}},
+    firstColumn: {bold: true, color: [1]},
+    lastColumn: {bold: true, color: [1]},
+    firstRowStripe: {background: [8, 0.7999816888943144]},
+    firstColumnStripe: {background: [8, 0.7999816888943144]},
+  },
+  TableStyleLight21: {
+    wholeTable: {color: [1], borders: {left: ["thin", 9], right: ["thin", 9], top: ["thin", 9], bottom: ["thin", 9], vertical: ["thin", 9], horizontal: ["thin", 9]}},
+    headerRow: {bold: true, color: [1], borders: {bottom: ["medium", 9]}},
+    totalRow: {bold: true, color: [1], borders: {top: ["double", 9]}},
+    firstColumn: {bold: true, color: [1]},
+    lastColumn: {bold: true, color: [1]},
+    firstRowStripe: {background: [9, 0.7999816888943144]},
+    firstColumnStripe: {background: [9, 0.7999816888943144]},
+  },
+};

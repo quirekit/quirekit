@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-collaboration-hocuspocus",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Optional Hocuspocus transport for MSFE collaboration sessions.",
   "license": "MIT",
   "author": {

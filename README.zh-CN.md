@@ -47,6 +47,9 @@ npm install @quirekit/math @quirekit/math-omml
 
 # 浏览器与 Node.js 独立 OFD 创作库
 npm install @quirekit/ofd
+
+# 浏览器与 Node.js 独立 .doc 读取、转 .docx 与本地加密 DOCX 解密库
+npm install @quirekit/lit-doc
 ```
 
 ## 包目录
@@ -59,7 +62,7 @@ npm install @quirekit/ofd
 | **流式 Markdown（Incremark）** | `@quirekit/incremark-core`、`@quirekit/incremark`、`@quirekit/incremark-react` |
 | **公式与 OMML** | `@quirekit/math`、`@quirekit/math-ui`、`@quirekit/math-omml`、`@quirekit/math-mathjax` |
 | **图表、数据与沙箱** | `@quirekit/text-diagram`、`@quirekit/flowchart`、`@quirekit/mind-map`、`@quirekit/whiteboard`、`@quirekit/chart`、`@quirekit/data-view`、`@quirekit/html-sandbox` |
-| **文档格式与校对** | `@quirekit/ofd`、`@quirekit/ocr`、`@quirekit/proofing-harper`、`@quirekit/proofing-hunspell`、`@quirekit/field-formula` |
+| **文档格式与校对** | `@quirekit/lit-doc`、`@quirekit/ofd`、`@quirekit/ocr`、`@quirekit/proofing-harper`、`@quirekit/proofing-hunspell`、`@quirekit/field-formula` |
 | **UI 与代码编辑** | `@quirekit/ui`、`@quirekit/unocss-preset`、`@quirekit/cm-*`、`@quirekit/lezer-markdown` |
 
 README 标注为内部包的，是上面这些包的依赖，不承诺 API 稳定。

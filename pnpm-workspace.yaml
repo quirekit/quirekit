@@ -95,6 +95,7 @@ packages:
   - packages/layout
   - packages/lezer-markdown
   - packages/license
+  - packages/lit-doc
   - packages/lit-docx-contract
   - packages/math
   - packages/math-mathjax
@@ -167,6 +168,10 @@ packages:
   - packages/whiteboard-docx
   - packages/whiteboard-editor
   - packages/whiteboard-excalidraw
+  - packages/workbook
+  - packages/workbook-collaboration
+  - packages/workbook-univer
+  - packages/xlsx
 
 allowBuilds:
   nx: set this to true or false

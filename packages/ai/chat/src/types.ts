@@ -365,6 +365,7 @@ export interface AiChatResponderResult {
   /** Native session entry the request ended at. */
   readonly entryId?: string | undefined;
 }
+
 /** Application-owned configuration for one independent conversation controller. */
 export interface AiChatWorkspaceOptions {
   /** Public document capability port bound to this editor instance. */
@@ -379,6 +380,8 @@ export interface AiChatWorkspaceOptions {
   readonly modelSelectionStore?: AiChatModelSelectionStore;
   /** Initial write policy; defaults to approval. */
   readonly defaultAuthorizationMode?: AiChatAuthorizationMode;
+  /** Host policy for a restricted workflow. Present it without an editable menu or saved preference. */
+  readonly fixedAuthorizationMode?: AiChatAuthorizationMode;
   /** Host wording for presets whose effect the generic labels do not describe. */
   readonly authorizationPresentation?: Partial<Record<AiChatAuthorizationMode, AiChatAuthorizationPresentation>>;
   /** Optional authorization preference storage. */
@@ -393,6 +396,8 @@ export interface AiChatWorkspaceOptions {
   readonly slashCommands?: (() => readonly AiChatSlashCommand[]) | undefined;
   /** Product title. */
   readonly title?: string;
+  /** Prompt placeholder for the host workflow. */
+  readonly composerPlaceholder?: string | undefined;
   /** Greeting, tasks and templates of an empty conversation; default a few general document tasks. */
   readonly startPage?: AiChatStartPage | ((locale: "zh-CN" | "en") => AiChatStartPage) | undefined;
   /** Whether people may add images and files to a request; default true. */

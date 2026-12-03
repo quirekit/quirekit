@@ -1,6 +1,6 @@
 import { mindMapRuntimeMessages } from "../locale";
 import type { SimpleInstance } from "../../vendor/types";
-import type { MindMapHit } from "./types";
+import type { MindMapDropTarget, MindMapHit } from "./types";
 
 /**
  * Creates a transient gesture layer outside the document SVG and export bounds.
@@ -14,8 +14,10 @@ export function createMindMapGesturePreview(mount: HTMLElement, instance: Simple
   layer.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:10;overflow:hidden;";
   const rect = document.createElement("div");
   rect.style.cssText = "position:absolute;box-sizing:border-box;border:1px solid var(--qk-mind-accent,#4855ec);background:color-mix(in srgb,var(--qk-mind-accent,#4855ec) 16%,transparent);display:none;";
+  const marker = document.createElement("div"); marker.dataset.mindDropMarker = "";
+  marker.style.cssText = "position:absolute;border-radius:2px;background:var(--qk-mind-accent,#4855ec);box-shadow:0 0 0 1px var(--qk-mind-surface,#fff);display:none;";
   const label = document.createElement("div");
-  label.style.cssText = "position:absolute;top:16px;left:50%;transform:translateX(-50%);padding:8px 14px;border:1px solid var(--qk-mind-accent,#4855ec);border-radius:6px;background:var(--qk-color-surface-page,#fff);color:var(--qk-color-text-primary,#172033);font:13px sans-serif;white-space:nowrap;";
+  label.style.cssText = "position:absolute;top:16px;left:50%;transform:translateX(-50%);padding:8px 14px;max-width:calc(100% - 24px);box-sizing:border-box;border:1px solid var(--qk-mind-accent,#4855ec);border-radius:6px;background:var(--qk-color-surface-page,#fff);color:var(--qk-color-text-primary,#172033);font:13px sans-serif;text-align:center;overflow-wrap:anywhere;";
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;opacity:.65;";
   const group = document.createElementNS(svg.namespaceURI, "g");
@@ -25,22 +27,42 @@ export function createMindMapGesturePreview(mount: HTMLElement, instance: Simple
     if (clone) { clone.classList.remove("active", "smm-node"); clone.querySelectorAll(".smm-expand-btn").forEach(button => button.remove()); group.append(clone); }
   });
   svg.append(group); layer.append(rect);
-  if (moving.length) { layer.append(svg, label); }
+  if (moving.length) { layer.append(svg, marker, label); }
   mount.append(layer);
+  /** @param target - Insertion edge of a stationary topic, projected from world coordinates. */
+  function showMarker(target: Extract<MindMapDropTarget, { kind: "reorder" }>): void {
+    const { x, y, scale } = instance.view, { hit, placement, axis } = target;
+    const left = hit.x * scale + x, top = hit.y * scale + y;
+    const width = hit.width * scale, height = hit.height * scale;
+    const before = placement === "before";
+    if (axis === "y") {
+      Object.assign(marker.style, { display: "block", left: `${left - 4}px`, top: `${top + (before ? -7 : height + 5)}px`,
+        width: `${width + 8}px`, height: "2px" });
+    } else {
+      Object.assign(marker.style, { display: "block", left: `${left + (before ? -7 : width + 5)}px`, top: `${top - 4}px`,
+        width: "2px", height: `${height + 8}px` });
+    }
+  }
   return {
     /** @param x - Container left. @param y - Container top. @param width - Width. @param height - Height. */
     rectangle(x: number, y: number, width: number, height: number): void {
       Object.assign(rect.style, { display: "block", left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
     },
-    /** @param dx - World delta x. @param dy - World delta y. @param target - Valid destination. @param invalid - Pointer is over a moved descendant. */
-    drag(dx: number, dy: number, target?: MindMapHit, invalid = false): void {
+    /** @param dx - World delta x. @param dy - World delta y. @param target - Current drop outcome. */
+    drag(dx: number, dy: number, target: MindMapDropTarget): void {
       const { x, y, scale } = instance.view;
       group.setAttribute("transform", `translate(${x} ${y}) scale(${scale}) translate(${dx} ${dy})`);
       const text = mindMapRuntimeMessages(mount.lang);
-      label.textContent = invalid ? text.invalidDrop : target ? text.attach.replace("{topic}", () => String(target.node.getData("text"))) : text.detach;
-      rect.style.display = "none";
-      if (target) this.rectangle(target.x * scale + x - 4, target.y * scale + y - 4,
-        target.width * scale + 8, target.height * scale + 8);
+      rect.style.display = "none"; marker.style.display = "none";
+      if (target.kind === "reorder" || target.kind === "attach") {
+        const { hit } = target;
+        const message = target.kind === "attach" ? text.attach : target.placement === "before" ? text.insertBefore : text.insertAfter;
+        label.textContent = message.replace("{topic}", () => String(hit.node.getData("text")));
+        if (target.kind === "reorder") showMarker(target);
+        else this.rectangle(hit.x * scale + x - 4, hit.y * scale + y - 4, hit.width * scale + 8, hit.height * scale + 8);
+      } else {
+        label.textContent = target.kind === "invalid" ? text.invalidDrop : target.kind === "float" ? text.detach : text.dragHint;
+      }
     },
     /** Removes all transient projection elements. */ dispose(): void { layer.remove(); },
   };

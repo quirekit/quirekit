@@ -1,8 +1,7 @@
-import { translateQuirePageGeometry } from "@quirekit/layout/pagination";
+import { resolveQuireContinuingPageBody, translateQuirePageGeometry } from "@quirekit/layout/pagination";
 import type { QuireDocumentRange } from "@quirekit/renderer";
 import type { QuirePageModelProfile, QuirePageSection } from "../../../document-profile/types";
 import type { QuireLayoutSnapshotOptions } from "../../types";
-import type { QuireLayoutDocument } from "../../../layout/engine/types";
 import { captureQuireLayoutProjectionSignature } from "../reuse/inputs";
 import type { CompileSectionLayout, SectionLayoutProduct } from "./types";
 import { mergeSectionDocuments } from "./merge";
@@ -63,7 +62,7 @@ export function compileSectionLayouts(options: QuireLayoutSnapshotOptions, secti
     // share the same document-space translation, independently of display zoom.
     const pageGeometry = {
       ...translateQuirePageGeometry(base, (width - base.pageRect.width) / 2, y - base.pageRect.y),
-      ...(shares ? { firstPageBodyTop: previousPage.rect.y + previousPage.rect.height, firstPageBodyBottom: readNotesTop(previousPage) } : {}),
+      ...(shares ? resolveQuireContinuingPageBody(previousPage) : {}),
       ...(sections[index + 1]?.continuesPreviousPage === true ? { balanceLastPageColumns: true, lastPageShared: true } : {}) };
     let part = compile({ ...options, pageGeometry, paginationCheckpointStore: undefined }, {
       section, pageIndexOffset: shares ? pageCount - 1 : pageCount, sharesFirstPage: shares,
@@ -95,10 +94,4 @@ export function compileSectionLayouts(options: QuireLayoutSnapshotOptions, secti
   return { document: deferProjection ? mergeSectionDocuments(parts.map(part => part.document)) : projectDocument(options), sourceDocument: mergeSectionDocuments(parts.map(part => part.sourceDocument)),
     paginationTextSources: parts.flatMap(part => part.paginationTextSources ?? []),
     projectionSignature: captureQuireLayoutProjectionSignature(options), projectDocument, viewGraphOptions: parts[0]!.viewGraphOptions };
-}
-
-/** @param page - Last page of the previous section. @returns Top of its page-bottom notes, which a continuing section stays above. */
-function readNotesTop(page: QuireLayoutDocument["pages"][number]): number {
-  const height = Math.max(page.noteAreaHeight ?? 0, ...(page.columns ?? []).map(column => column.noteAreaHeight ?? 0));
-  return (page.noteAreaBottom ?? page.bodyRect.y + page.bodyRect.height) - height;
 }

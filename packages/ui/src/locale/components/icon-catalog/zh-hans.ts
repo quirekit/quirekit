@@ -466,6 +466,7 @@ export const zhCN: Messages = {
     tableAlignTop: "单元格顶端对齐",
     tableAlignCenter: "单元格垂直居中",
     tableAlignBottom: "单元格底端对齐",
+    tableAlignGeneral: "单元格常规对齐",
     tableDistributeRows: "平均分布行",
     tableDistributeColumns: "平均分布列",
     tableRowHeight: "行高",

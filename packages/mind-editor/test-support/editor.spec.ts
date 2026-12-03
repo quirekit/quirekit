@@ -27,6 +27,64 @@ test("shared toolbar edits, undoes and saves canonical source for reopening", as
   expect(failures).toEqual([]);
 });
 
+test("new topics immediately accept typing and undo their text after a live relayout", async ({ page }) => {
+  await page.goto("/");
+  const topics = page.locator(".smm-node"), input = page.locator(".smm-node-edit-wrap");
+  const toolbar = page.getByRole("toolbar", { name: "思维导图工具栏", exact: true });
+  await expect(topics).toHaveCount(14);
+  await toolbar.getByRole("button", { name: "新增子主题", exact: true }).click();
+  await expect(input).toBeFocused({ timeout: 3000 });
+  await page.keyboard.insertText("可直接输入");
+  await expect(input).toHaveText("可直接输入");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(input).toBeFocused();
+  const placeholder = await input.textContent();
+  await page.keyboard.insertText("稍后撤销的主题");
+  await expect(input).toHaveText("稍后撤销的主题");
+  await expect(topics.filter({ hasText: /^稍后撤销的主题$/ })).toHaveCount(1);
+  await toolbar.getByRole("button", { name: "撤销", exact: true }).click();
+  await expect(input).toBeHidden();
+  await expect(topics.filter({ hasText: /^稍后撤销的主题$/ })).toHaveCount(0);
+  await expect(topics.filter({ hasText: placeholder! })).toHaveCount(1);
+  await expect(topics.filter({ hasText: /^可直接输入$/ })).toHaveCount(1);
+  await expect(topics).toHaveCount(16);
+  await toolbar.getByRole("button", { name: "重做", exact: true }).click();
+  await expect(topics.filter({ hasText: /^稍后撤销的主题$/ })).toHaveCount(1);
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await expect(input).toBeFocused();
+  await expect(input).toHaveText(placeholder!);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+});
+
+test("a collapsed parent offers quick add and Tab continues editing a new child", async ({ page }, info) => {
+  await page.goto("/");
+  const topics = page.locator(".smm-node"), input = page.locator(".smm-node-edit-wrap");
+  const parent = topics.filter({ hasText: /^本周计划$/ }), canvas = page.locator("[data-quirekit-mind-map]");
+  await expect(topics).toHaveCount(14);
+  await canvas.focus(); await page.keyboard.press("Escape");
+  await parent.click();
+  await page.keyboard.press("/");
+  await expect(topics.filter({ hasText: /^确定三个优先目标$/ })).toHaveCount(0);
+  const child = page.getByRole("button", { name: "新增子主题（Tab）", exact: true });
+  await expect(child).toBeVisible({ timeout: 3000 });
+  await page.screenshot({ path: info.outputPath("add-to-collapsed-topic.png") });
+  await child.click();
+  await expect(input).toBeFocused();
+  await expect(topics.filter({ hasText: /^确定三个优先目标$/ })).toBeVisible();
+  await page.keyboard.insertText("新建的子主题");
+  await page.keyboard.press("Tab");
+  await expect(input).toBeFocused();
+  await expect(input).toHaveText("子主题");
+  await page.keyboard.insertText("继续添加的下级主题");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "保存到本机", exact: true }).click();
+  await expect(page.getByRole("button", { name: "已保存到本机", exact: true })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("quirekit-mind-editor-preview-v1")!));
+  expect(saved.root.children[0].children.at(-1)).toMatchObject({ text: "新建的子主题", children: [{ text: "继续添加的下级主题" }] });
+});
+
 test("viewport resizes, pans with the scroll distance, zooms and returns to content without host scroll", async ({ page }, info) => {
   await page.goto("/");
   const surface = page.locator("[data-quirekit-mind-map]");
@@ -88,7 +146,7 @@ test("native text stays single and toolbar is unavailable during IME composition
   await expect(input).toHaveText("中文计划");
   await page.screenshot({ path: info.outputPath("inline-ime.png") });
   await input.evaluate(element => element.dispatchEvent(new CompositionEvent("compositionend", { data: "中文计划", bubbles: true })));
-  await expect(page.getByRole("status")).not.toHaveText("正在输入…");
+  await expect(page.getByRole("button", { name: "新增子主题", exact: true })).toBeEnabled();
   await input.press("Enter");
   await expect(page.locator(".smm-node").filter({ hasText: /^中文计划$/ })).toHaveCount(1);
   await expect(page.locator(".qk-mind-editor__document-title")).toHaveText("中文计划");

@@ -1,15 +1,7 @@
 import type { DrawingResizePolicy } from "../model/resize/types";
 import { constrainResizeExtent } from "./extent";
+import { drawingRotationAxes } from "./projection";
 import type { DrawingFrame, DrawingFramePoint, DrawingResizeHandle } from "./types";
-
-/** Coefficients this close to 0 or ±1 are exact, so right-angle rotations keep exact edges. */
-const coefficientTolerance = 1e-12;
-
-/** @param value - Rotation coefficient. @returns The coefficient, snapped to 0 or ±1 when within tolerance. */
-function snapCoefficient(value: number): number {
-  for (const exact of [0, 1, -1]) if (Math.abs(value - exact) < coefficientTolerance) return exact;
-  return value;
-}
 
 /**
  * Resizes a frame while anchoring the opposite edge or corner.
@@ -33,7 +25,7 @@ export function resizeDrawingFrame(
   policy: DrawingResizePolicy = {}
 ): DrawingFrame {
   const axis = resolveResizeHandleAxis(handle);
-  const rotation = resolveRotation(frame.rotation);
+  const rotation = drawingRotationAxes(frame.rotation);
   const documentDelta = {
     x: current.x - start.x,
     y: current.y - start.y
@@ -105,22 +97,6 @@ function resolveResizeHandleAxis(
       : handle.includes("south")
         ? 1
         : 0
-  };
-}
-
-/**
- * Resolves stable sine and cosine coefficients for one clockwise rotation.
- *
- * @param rotation - Clockwise degrees.
- * @returns Snapped local/document axis coefficients.
- */
-function resolveRotation(
-  rotation: number
-): Readonly<{ cosine: number; sine: number }> {
-  const radians = rotation * Math.PI / 180;
-  return {
-    cosine: snapCoefficient(Math.cos(radians)),
-    sine: snapCoefficient(Math.sin(radians))
   };
 }
 

@@ -12,6 +12,29 @@ function editResponse() {
 }
 
 describe("persistent Pi document coordinator", () => {
+  it("keeps a host-captured request available for final review", async () => {
+    const { runtime } = createTestRuntime([fauxAssistantMessage("Draft checked.")]);
+    const sdk = createTestDocument();
+    const coordinator = createQuireAiPiCoordinator({ ...runtime, systemPrompt: "Use the SDK." });
+    try {
+      await expect(coordinator.run(createRunRequest(sdk.document, { id: "host-owned", requestId: "host-request" })))
+        .resolves.toMatchObject({ content: "Draft checked." });
+      expect(sdk.releaseRequest).not.toHaveBeenCalled();
+    } finally { await coordinator.close(); }
+  });
+
+  it("rejects a truncated model response before a deferred edit can be finalized", async () => {
+    const { runtime } = createTestRuntime([fauxAssistantMessage("Partial result", { stopReason: "length" })]);
+    const sdk = createTestDocument();
+    const document = { ...sdk.document, finishRequest: vi.fn(async () => {}) };
+    const coordinator = createQuireAiPiCoordinator({ ...runtime, systemPrompt: "Use the SDK." });
+    try {
+      await expect(coordinator.run(createRunRequest(document, { id: "truncated" })))
+        .rejects.toMatchObject({ code: "context-exceeded" });
+      expect(document.finishRequest).not.toHaveBeenCalled();
+    } finally { await coordinator.close(); }
+  });
+
   it("uses only SDK invocation and preserves the complete native transcript across turns", async () => {
     const contexts: Context[] = [];
     const { runtime, faux } = createTestRuntime([

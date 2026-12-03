@@ -246,6 +246,8 @@ export interface LitAstDocumentSettings {
   readonly doNotExpandShiftReturn?: boolean | undefined;
   /** Whether a paragraph mark after a page break moves to the next page (`w:splitPgBreakAndParaMark`). */
   readonly splitPgBreakAndParaMark?: boolean | undefined;
+  /** Where endnotes collect (`w:endnotePr/w:pos` of the settings part), which Word reads only there. */
+  readonly endnotePosition?: "sectEnd" | "docEnd" | undefined;
   /** Whether subsequent document edits should be recorded as revisions. */
   readonly trackRevisions?: boolean | undefined;
   /** Revision categories selected for display, or null when explicitly cleared. */

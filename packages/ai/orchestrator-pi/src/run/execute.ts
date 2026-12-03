@@ -86,7 +86,8 @@ export async function executePiRun(
     emitPiRunEnd(request, startedAt, failure);
     throw failure;
   } finally {
-    if (requestId !== undefined) request.document.releaseRequest(requestId);
+    // The caller may still need its request for a review after Pi completes.
+    if (request.requestId === undefined && requestId !== undefined) request.document.releaseRequest(requestId);
   }
 }
 

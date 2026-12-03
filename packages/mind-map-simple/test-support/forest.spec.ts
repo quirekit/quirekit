@@ -77,7 +77,9 @@ test("modifier multi-selection detaches topmost subtrees once and undoes atomica
   const rect = (await nodes.filter({ hasText: /^主题 1 · 本周计划$/ }).boundingBox())!;
   const area = (await page.locator("#first").boundingBox())!;
   await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2); await page.mouse.down();
+  await page.keyboard.down("Alt");
   await page.mouse.move(area.x + area.width - 60, area.y + area.height - 40, { steps: 6 }); await page.mouse.up();
+  await page.keyboard.up("Alt");
   await expect.poll(() => page.evaluate(async () => (await window.mindMapHarness.editors[0]!.getDocument()).floatingTopics?.length)).toBe(2);
   const current = await page.evaluate(() => window.mindMapHarness.editors[0]!.getDocument());
   expect(current.floatingTopics!.map(t => t.root.id)).toEqual(["n1", "n3"]);

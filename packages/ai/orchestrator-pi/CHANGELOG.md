@@ -1,5 +1,21 @@
 # @quirekit/ai-orchestrator-pi
 
+## 0.3.0
+
+### Patch Changes
+
+- Recognize selected PNG or JPEG files with a configured vision model. Review the source and editable results, match existing headings or create a worksheet, and apply the import as one reversible workbook edit.
+
+  使用已配置的视觉模型识别所选 PNG 或 JPEG。对照原图校对结果，可匹配现有表头或新建工作表，整批写入可一次撤销。
+
+- Let the workbook assistant read A1 ranges directly on the captured worksheet or an explicitly identified worksheet. Provide reusable workbook targets and concise model tool definitions while validating the full native schemas. Allow the assistant to correct invalid command parameters before staged edits are submitted for review.
+
+  工作簿助手可在发问时捕获的工作表或明确指定的工作表上直接读取 A1 区域。返回可用于后续编辑的目标，模型工具按需获取完整参数，执行时校验原生参数。助手可在暂存编辑送审前修正错误的命令参数。
+
+- Stage and recalculate successive edits in a local workbook assistant request. Read proposed results during the turn, then review, apply, and undo the combined edit as a single transaction.
+
+  本地工作簿助手可在一轮任务中连续暂存修改并重算。助手能读取候选结果后继续操作，整批改动一次审阅、提交和撤销。
+
 ## 0.2.1
 
 ## 0.2.0

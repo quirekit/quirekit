@@ -1,13 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { drawingPresetNames, resolveDrawingPreset, resolveDrawingAdjustmentHandles, isDrawingPreset, isLineDrawingPreset, isOpenDrawingPreset, readDrawingAdjustments } from "../index";
+import { drawingPresetNames, resolveDrawingPreset, resolveDrawingAdjustmentHandles, isDrawingPreset, isLineDrawingPreset, isOpenDrawingPreset, readDrawingAdjustments, resolveDrawingConnectionSites } from "../index";
 
 describe("standard preset geometry", () => {
+  it("resolves native connection indices in declaration order, including adjustable sites", () => {
+    expect(resolveDrawingConnectionSites("rect", 80, 40)).toEqual([
+      { index: 0, x: 40, y: 0 }, { index: 1, x: 0, y: 20 },
+      { index: 2, x: 40, y: 40 }, { index: 3, x: 80, y: 20 }
+    ]);
+    expect(resolveDrawingConnectionSites("triangle", 80, 40, { adj: 25000 })[0]).toEqual({ index: 0, x: 20, y: 0 });
+    expect(resolveDrawingConnectionSites("straightConnector1", 80, 40)).toEqual([]);
+  });
   it.each(drawingPresetNames.filter(isLineDrawingPreset))('%s resolves horizontal and vertical zero-axis lines in finite path coordinates', preset => {
     for (const [width, height] of [[603, 0], [0, 603]]) {
       const geometry = resolveDrawingPreset(preset, width!, height!);
       expect(JSON.stringify(geometry)).not.toMatch(/null|NaN|Infinity/);
       expect(geometry.paths.every(path => path.width > 0 && path.height > 0)).toBe(true);
       expect(Object.values(geometry.textRect).every(Number.isFinite)).toBe(true);
+      expect(resolveDrawingConnectionSites(preset, width!, height!).every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))).toBe(true);
       for (const handle of resolveDrawingAdjustmentHandles(preset, width!, height!)) {
         if (width === 0) expect(handle.position.x).toBe(0);
         if (height === 0) expect(handle.position.y).toBe(0);

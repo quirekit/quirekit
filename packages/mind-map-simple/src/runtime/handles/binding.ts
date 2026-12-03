@@ -39,10 +39,12 @@ export function bindMindMapHandles(instance: SimpleInstance, overlay: HTMLElemen
     });
     overlay.append(button); buttons.set(kind, button);
   }
-  /** @param button - Handle. @param side - Topic side, or undefined to hide. @param box - Topic rectangle in overlay pixels. */
-  function place(button: HTMLButtonElement, side: MindMapHandleSide | undefined, box: DOMRect | undefined): void {
+  /** @param button - Handle. @param side - Topic side, or undefined to hide. @param box - Topic rectangle in overlay pixels.
+   * @param clearFold - Whether the fold control and this handle share a side.
+   */
+  function place(button: HTMLButtonElement, side: MindMapHandleSide | undefined, box: DOMRect | undefined, clearFold = false): void {
     if (!side || !box) { button.style.display = "none"; return; }
-    const center = mindMapHandleCenter(box, side);
+    const center = mindMapHandleCenter(box, side, clearFold);
     button.style.left = `${center.x}px`; button.style.top = `${center.y}px`; button.style.display = "grid";
   }
   /** Places the handles from the selected topic's world rectangle; no layout reads. */
@@ -56,8 +58,8 @@ export function bindMindMapHandles(instance: SimpleInstance, overlay: HTMLElemen
     const messages = mindMapRuntimeMessages(overlay.closest<HTMLElement>("[lang]")?.lang);
     buttons.get("child")!.title = messages.addChild; buttons.get("child")!.setAttribute("aria-label", messages.addChild);
     buttons.get("sibling")!.title = messages.addSibling; buttons.get("sibling")!.setAttribute("aria-label", messages.addSibling);
-    // A topic with children has its fold dot and first-level children on that side, too close for a handle.
-    place(buttons.get("child")!, node?.nodeData.children?.length ? undefined : sides?.child, box);
+    const hasFold = !!node && !node.isRoot && !!node.nodeData.children?.length;
+    place(buttons.get("child")!, sides?.child, box, hasFold);
     place(buttons.get("sibling")!, sides?.sibling, box);
   }
   /** @param event - Canvas press; handles step aside while a drag moves topics or the view. */

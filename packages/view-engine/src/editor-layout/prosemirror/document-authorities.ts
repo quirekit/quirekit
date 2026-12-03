@@ -104,3 +104,14 @@ export function resolveNestedBlockInputOptions(
   }
   return resized;
 }
+
+/**
+ * @param options - Collection options carrying the document's markers and this pass's candidate text.
+ * @param position - Paragraph start.
+ * @returns The paragraph's marker, showing the candidate text of the page-evaluated source it repeats.
+ */
+export function readQuireParagraphMarker(options: QuireProseMirrorBlockInputOptions, position: number): QuireListMarker | undefined {
+  const marker = options.wordNumberingMarkers?.get(position);
+  const text = marker?.occurrencePosition === undefined ? undefined : options.sourceCapabilityRegistry?.occurrenceValueAt?.(marker.occurrencePosition);
+  return text === undefined ? marker : { ...marker!, text };
+}

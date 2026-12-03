@@ -115,6 +115,30 @@ export function getScale(elt: HTMLElement, rect: DOMRect) {
   return {scaleX, scaleY}
 }
 
+// Scroll containers nested inside the content (wide code blocks, table rows) that hold
+// `start` are moved horizontally so `rect` is visible. The outer scroller never sees them,
+// so without this a caret past their visible edge would scroll the whole editor sideways.
+// Returns true when any container moved, meaning `rect` is stale.
+export function scrollNestedIntoView(content: HTMLElement, start: Node | null, rect: Rect, margin: number): boolean {
+  let moved = false
+  for (let cur = start && (start.nodeType == 1 ? start as HTMLElement : start.parentElement); cur && cur != content; cur = cur.parentElement) {
+    if (cur.scrollWidth <= cur.clientWidth || !/^(auto|scroll)$/.test(getComputedStyle(cur).overflowX)) continue
+    let box = cur.getBoundingClientRect(), {scaleX} = getScale(cur, box)
+    let left = box.left, right = box.left + cur.clientWidth * scaleX, move = 0
+    if (rect.left < left + margin) move = rect.left - left - margin
+    else if (rect.right > right - margin) move = rect.right - right + margin
+    if (!move) continue
+    let before = cur.scrollLeft
+    cur.scrollLeft += move / scaleX
+    if (cur.scrollLeft != before) {
+      let delta = (cur.scrollLeft - before) * scaleX
+      rect = {left: rect.left - delta, right: rect.right - delta, top: rect.top, bottom: rect.bottom}
+      moved = true
+    }
+  }
+  return moved
+}
+
 export function scrollRectIntoView(dom: HTMLElement, rect: Rect, side: -1 | 1,
                                    x: ScrollStrategy, y: ScrollStrategy,
                                    xMargin: number, yMargin: number, ltr: boolean) {

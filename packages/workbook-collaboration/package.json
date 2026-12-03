@@ -1,0 +1,55 @@
+{
+  "name": "@quirekit/workbook-collaboration",
+  "version": "0.3.0",
+  "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quirekit/quirekit.git",
+    "directory": "packages/workbook-collaboration"
+  },
+  "description": "Server-ordered collaboration over QuireKit workbook commands and revision patches.",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md",
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./node": {
+      "types": "./dist/node/index.d.mts",
+      "import": "./dist/node/index.mjs"
+    }
+  },
+  "types": "./dist/index.d.mts",
+  "scripts": {
+    "build": "tsdown src/index.ts src/node/index.ts --format esm --dts --clean --out-dir dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run src"
+  },
+  "dependencies": {
+    "@quirekit/collab-service": "workspace:*",
+    "@quirekit/workbook": "workspace:*",
+    "uuid": "14.0.3"
+  },
+  "devDependencies": {
+    "@quirekit/workbook-univer": "workspace:*",
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

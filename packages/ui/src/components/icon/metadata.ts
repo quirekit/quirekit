@@ -1677,6 +1677,10 @@ export const quireKitEditorIconGroups = [
         "upstream": "custom"
       },
       {
+        "name": "tableAlignGeneral",
+        "upstream": "custom"
+      },
+      {
         "name": "tableDistributeRows",
         "upstream": "align-vertical-distribute-center"
       },

@@ -36,7 +36,7 @@ export function createDocumentPiTools(
     name: descriptor.name,
     label: descriptor.label,
     description: descriptor.description,
-    parameters: descriptor.parameters,
+    parameters: descriptor.modelParameters ?? descriptor.parameters,
     executionMode: "sequential",
     replay: "never",
     // Runs before Pi's own schema check, so a rejected call gets the SDK's precise

@@ -143,6 +143,9 @@ function documentOutcomeLabel(operation: AiChatDocumentOperation, locale: "zh-CN
         return zh ? `${skipped} 项未执行，文档未修改` : `Document unchanged · ${skipped} skipped`;
       }
     }
+    if (!operation.committed && value && typeof value === "object" && "status" in value && value.status === "staged") {
+      return zh ? "草稿步骤" : "Draft step";
+    }
     if (!operation.committed) return zh ? "文档无改动" : "Document unchanged";
   }
   return operation.committed ? (zh ? "已修改文档" : "Document updated") : undefined;
@@ -177,6 +180,9 @@ export function failureLabel(code: string | undefined, locale: "zh-CN" | "en"): 
     "no-progress": "连续几次修改都没有生效，已停止；已生效的修改仍保留。可展开上面的步骤查看原因。",
     "stale-preview": "文档已更新，这次修改未写入。",
     "provider-failed": "模型请求失败，请检查连接后继续。",
+    "stale-revision": "工作簿已更新，这批草稿已失效。请基于当前内容重新发起任务。",
+    "permission-denied": "当前权限不足以应用草稿。请检查工作簿和选区权限。",
+    "draft-discarded": "草稿步骤失败，这批修改已丢弃。可展开步骤查看失败原因。",
     "rate-limited": "模型服务商限流或额度不足，可以稍后重试，或换个模型。",
     "context-exceeded": "对话超出了模型的上下文长度，可以压缩对话记录，或换个上下文更长的模型。",
     "invalid-response": "模型返回无效结果，请检查模型能力或重试。",
@@ -190,6 +196,9 @@ export function failureLabel(code: string | undefined, locale: "zh-CN" | "en"): 
     "no-progress": "Several edits in a row changed nothing, so the turn stopped. Applied changes remain; expand the steps above to see why.",
     "stale-preview": "The document changed. This proposed edit was not applied.",
     "provider-failed": "The model request failed. Check the connection before continuing.",
+    "stale-revision": "The workbook changed. Start a new request using the current revision.",
+    "permission-denied": "You no longer have permission to apply the draft.",
+    "draft-discarded": "An edit step failed and the draft was discarded. Expand the steps to inspect the failure.",
     "rate-limited": "The provider is rate limiting or out of quota. Try again later or switch models.",
     "context-exceeded": "The conversation exceeds the model's context. Compact it or switch to a model with a longer context.",
     "invalid-response": "The model returned an invalid response. Check its capabilities or try again.",

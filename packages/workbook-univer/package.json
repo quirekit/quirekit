@@ -1,0 +1,68 @@
+{
+  "name": "@quirekit/workbook-univer",
+  "version": "0.3.0",
+  "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quirekit/quirekit.git",
+    "directory": "packages/workbook-univer"
+  },
+  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/workbook-univer#readme",
+  "bugs": "https://github.com/quirekit/quirekit/issues",
+  "description": "Univer calculation and browser grid projections for QuireKit workbooks.",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md",
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./browser": {
+      "types": "./dist/browser/index.d.mts",
+      "import": "./dist/browser/index.mjs"
+    }
+  },
+  "types": "./dist/index.d.mts",
+  "scripts": {
+    "build": "tsdown src/index.ts src/browser/index.ts --format esm --dts --clean --out-dir dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run src"
+  },
+  "dependencies": {
+    "@quirekit/drawing-geometry": "workspace:*",
+    "@univerjs/core": "1.6.2",
+    "@univerjs/engine-formula": "1.6.2",
+    "@univerjs/preset-sheets-core": "1.6.2",
+    "@univerjs/presets": "1.6.2",
+    "@univerjs/sheets": "1.6.2",
+    "@univerjs/sheets-conditional-formatting": "1.6.2",
+    "@univerjs/sheets-conditional-formatting-ui": "1.6.2",
+    "@univerjs/sheets-formula": "1.6.2",
+    "rxjs": "7.8.2",
+    "uuid": "14.0.3"
+  },
+  "peerDependencies": {
+    "@quirekit/workbook": "workspace:*"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -8,6 +8,7 @@ import {
   type QuireProseMirrorBlockInputOptions
 } from "../prosemirror";
 import { layoutQuireBlockDocument } from "../../layout/engine";
+import { resolveQuireBodyFlowRange } from "@quirekit/layout/pagination";
 import { applyQuirePageWrapSlots } from "./page-wrap/apply";
 import type { QuirePageWrapFeedback } from "./page-wrap/types";
 import type { QuireInfiniteLayoutCompilation, QuireInfiniteLayoutBodyRefiner } from "./compilation/types";
@@ -247,8 +248,12 @@ export function compileQuireInfiniteLayoutDocument(
     // measured at the body flow width rather than the full body width.
     const footnoteSources = options.pageGeometry === undefined ? []
       : readStories("footnotes", "layout:footnote-sources", noteOptions, compileQuirePageFootnoteSources, frameExtentSignature);
-    const endnoteSources = options.pageGeometry === undefined || !endsDocument ? []
-      : readStories("endnotes", "layout:endnote-sources", noteOptions, compileQuirePageEndnoteSources, frameExtentSignature);
+    // End notes measure once for the document; a section-end flow keeps those referenced from its own body.
+    const sectionEnd = pageModel.endnotesAtSectionEnd?.(state.doc) === true, flowRange = document.range;
+    const endnoteSources = options.pageGeometry === undefined || !(endsDocument || sectionEnd) ? []
+      : readStories("endnotes", "layout:endnote-sources", noteOptions, compileQuirePageEndnoteSources, frameExtentSignature)
+        .filter(note => !sectionEnd || (note.referencePosition === undefined ? endsDocument
+          : note.referencePosition >= flowRange.from && note.referencePosition < flowRange.to));
     const compilation: QuireInfiniteLayoutCompilation = {
       document, pageBandSources, wordDrawingTextSources, footnoteSources,
       endnoteSources, textMeasurer, viewGraphOptions
@@ -266,22 +271,3 @@ export function compileQuireInfiniteLayoutDocument(
   }
 }
 
-/**
- * Resolves the source range owned by collected body-flow blocks.
- *
- * Auxiliary story stores can follow the body in the shared document but do not
- * extend the body layout root. A normal body-only document still resolves to
- * the same full content range.
- *
- * @param inputs - Body-flow block inputs in source order.
- * @returns Range spanning the collected body blocks, or an empty range.
- */
-function resolveQuireBodyFlowRange(
-  inputs: readonly { readonly range: { readonly from: number; readonly to: number } }[]
-): { readonly from: number; readonly to: number } {
-  const first = inputs[0];
-  const last = inputs.at(-1);
-  return first === undefined || last === undefined
-    ? { from: 0, to: 0 }
-    : { from: first.range.from, to: last.range.to };
-}

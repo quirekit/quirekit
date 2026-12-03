@@ -11,7 +11,7 @@ export { copyMindMapTopics, pasteMindMapTopics } from "./clipboard/operations";
 export { mindMapClipboardMime, parseMindMapClipboard, serializeMindMapClipboard, textMindMapClipboard, plainMindMapClipboard } from "./clipboard/codec";
 export type { MindMapClipboard, MindMapPasteResult } from "./clipboard/types";
 export { createMindMapDraft } from "./draft/session";
-export { editMindMapStructure } from "./structure/operations";
+export { editMindMapStructure, reorderMindMapTopics } from "./structure/operations";
 export { revealMindMapTopic } from "./structure/reveal";
 export { formatMindMapTopics } from "./formatting/operations";
 export { putMindMapAnnotation, removeMindMapAnnotation } from "./annotations/operations";

@@ -51,6 +51,7 @@ export function compileQuirePageEndnoteSources(
     return story === undefined ? [] : [{
       noteId: endnote.id,
       storyId: endnote.storyId,
+      referencePosition: endnote.referencePosition,
       ...compileQuireStorySourceLayout(story, "endnote", options)
     }];
   });

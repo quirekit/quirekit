@@ -67,7 +67,7 @@ export const editorIconGroups = [
     ["tableBorderLeft", "custom"], ["tableBorderRight", "custom"],
     ["tableBorderDiagonalDown", "custom"], ["tableBorderDiagonalUp", "custom"],
     ["tableBorderNone", "custom"], ["tableAlignTop", "custom"],
-    ["tableAlignCenter", "custom"], ["tableAlignBottom", "custom"],
+    ["tableAlignCenter", "custom"], ["tableAlignBottom", "custom"], ["tableAlignGeneral", "custom"],
     ["tableDistributeRows", "align-vertical-distribute-center"], ["tableDistributeColumns", "align-horizontal-distribute-center"],
     ["tableRowHeight", "custom"], ["tableStyle", "custom"],
     ["tableInsert", "custom"], ["tableDelete", "custom"],

@@ -47,6 +47,10 @@ export function createQuireAcceptedPageFragment(
     ? resultSourceFragments
     : fallbackSourceContext?.sourceFragments;
 
+  const height = (options.pageLeadingBand?.height ?? 0) + options.result.consumedHeight;
+  // Notes placed beneath the text end their area there; pagination reserved the same height either way.
+  const beneath = options.geometry.notesBeneathText === true && options.result.notes !== undefined
+    ? { noteAreaBottom: options.geometry.bodyRect.y + height + (options.result.noteAreaHeight ?? 0) } : {};
   return {
     pageIndex: options.pageIndex,
     range: options.result.range,
@@ -58,8 +62,7 @@ export function createQuireAcceptedPageFragment(
       x: options.geometry.bodyRect.x,
       y: options.geometry.bodyRect.y,
       width: options.geometry.bodyRect.width,
-      height: (options.pageLeadingBand?.height ?? 0) +
-        options.result.consumedHeight
+      height
     },
     ...(sourceFlowBand === null
       ? {}
@@ -76,7 +79,8 @@ export function createQuireAcceptedPageFragment(
     ),
     ...(options.result.notes === undefined
       ? {}
-      : { notes: options.result.notes, noteAreaHeight: options.result.noteAreaHeight })
+      : { notes: options.result.notes, noteAreaHeight: options.result.noteAreaHeight }),
+    ...beneath
   };
 }
 

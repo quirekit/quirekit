@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/editor-ui",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -36,6 +36,10 @@
     "./vue": {
       "types": "./dist/vue.d.mts",
       "import": "./dist/vue.mjs"
+    },
+    "./vue/localization": {
+      "types": "./dist/localization.d.mts",
+      "import": "./dist/localization.mjs"
     },
     "./vue/formatting": {
       "types": "./dist/formatting.d.mts",

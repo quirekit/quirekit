@@ -1,5 +1,25 @@
 # @quirekit/ai-chat
 
+## 0.3.0
+
+### Patch Changes
+
+- Mount a real browser worksheet over the workbook session, keep native cell edits in canonical history, and open and save the supported XLSX cell and formula subset through a shared package writer.
+
+  浏览器工作表接入工作簿会话，格内输入与 AI 修改共用历史。XLSX 支持的单元格和公式通过同一包写出路径完成打开与保存。
+
+- Switch the workbook assistant to the saved model connection in place, keeping the open workbook and the conversation draft.
+
+  保存模型连接后，表格助手原地切换，保留当前工作簿和对话草稿。
+
+- Stage and recalculate successive edits in a local workbook assistant request. Read proposed results during the turn, then review, apply, and undo the combined edit as a single transaction.
+
+  本地工作簿助手可在一轮任务中连续暂存修改并重算。助手能读取候选结果后继续操作，整批改动一次审阅、提交和撤销。
+
+- Open scoped AI fill and data analysis from the worksheet Data ribbon. Review proposed values for empty cells before publishing one undoable edit, and analyze a captured range using native filters and aggregates with a locatable source.
+
+  从工作表数据页发起 AI 填充和选区数据分析。审阅空格的填充值后一次写入并可撤销。分析使用选定范围、原生筛选和聚合，提供可定位的来源。
+
 ## 0.2.1
 
 ## 0.2.0

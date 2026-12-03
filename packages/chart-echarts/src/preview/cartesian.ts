@@ -25,8 +25,21 @@ export function compileCartesianPreview(preview: ChartPreview, plot: Extract<Cha
       totals.set(series.group, denominators);
     }
   }
+  const insets = chartPlotInsets(preview);
+  const legend = preview.presentation.legend;
+  const multipleAxes = plot.xAxes.length > 1 || plot.yAxes.length > 1;
+  // Reserve legend space while letting ECharts fit actual tick labels on both sides of the same plot.
+  const grid = multipleAxes && [...plot.xAxes, ...plot.yAxes].some(axis => axis.atEdge) ? {
+    ...insets,
+    outerBounds: {
+      left: legend === "left" ? insets.left - 7 : 8,
+      right: legend === "right" ? insets.right - 7 : 8,
+      top: legend === "top" ? insets.top - 7 : preview.presentation.title ? 34 : 8,
+      bottom: legend === "bottom" ? 38 : 8
+    }
+  } : insets;
   return {
-    grid: chartPlotInsets(preview),
+    grid,
     xAxis: plot.xAxes.map((axis, index) => compilePreviewAxis(axis, true, index)),
     yAxis: plot.yAxes.map((axis, index) => compilePreviewAxis(axis, false, index)),
     series: plot.series.map(series => compileSeries(preview, series, largestBubble,
@@ -58,13 +71,16 @@ function compileSeries(preview: ChartPreview, series: ChartPreviewCartesianSerie
     };
   }
   const bar = series.kind === "bar";
+  const labels = series.dataLabels ?? preview.presentation.dataLabels;
   return {
     ...common, type: bar ? "bar" : "line", data: categoryValues(series, denominators),
     ...(series.grouping === "standard" ? {} : { stack: `plot-${series.group}` }),
     ...(series.kind === "area" ? { areaStyle: { opacity: 0.75 } } : {}),
-    connectNulls: series.connectNulls, smooth: series.smooth, showSymbol: series.markers, symbolSize: 5,
+    // A markerless native line or area series still needs an attachment point for each authored label.
+    connectNulls: series.connectNulls, smooth: series.smooth, showSymbol: series.markers || series.dataLabels === true,
+    symbolSize: series.markers || series.dataLabels === undefined ? 5 : 1,
     clip: true, barMaxWidth: 48,
-    label: { show: preview.presentation.dataLabels, position: bar && series.horizontal ? "right" : "top",
+    label: { show: labels, position: bar && series.horizontal ? "right" : "top",
       formatter: (point: { dataIndex: number }) => String(series.values[point.dataIndex] ?? "") }
   };
 }

@@ -1,0 +1,98 @@
+{
+  "name": "@quirekit/lit-doc",
+  "version": "0.3.0",
+  "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quirekit/quirekit.git",
+    "directory": "packages/lit-doc"
+  },
+  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/lit-doc#readme",
+  "bugs": "https://github.com/quirekit/quirekit/issues",
+  "keywords": [
+    "quirekit",
+    "doc",
+    "docx",
+    "doc-to-docx",
+    "word",
+    "legacy-word",
+    "ms-doc",
+    "cfb",
+    "ooxml",
+    "ms-offcrypto",
+    "browser",
+    "nodejs",
+    "typescript"
+  ],
+  "description": "Standalone TypeScript legacy Word (.doc) reader, DOC-to-DOCX converter, and local encrypted DOCX opener for browsers and Node.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/worker.mjs",
+    "./dist/conversion-worker.mjs"
+  ],
+  "files": [
+    "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md",
+    "README.zh-CN.md",
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./open": {
+      "types": "./dist/open.d.mts",
+      "import": "./dist/open.mjs"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.mts",
+      "import": "./dist/browser.mjs"
+    },
+    "./worker": "./dist/worker.mjs",
+    "./conversion": {
+      "types": "./dist/conversion.d.mts",
+      "import": "./dist/conversion.mjs"
+    },
+    "./conversion/browser": {
+      "types": "./dist/conversion-browser.d.mts",
+      "import": "./dist/conversion-browser.mjs"
+    },
+    "./conversion/worker": "./dist/conversion-worker.mjs",
+    "./conversion/worker-runtime": {
+      "types": "./dist/conversion-worker-runtime.d.mts",
+      "import": "./dist/conversion-worker-runtime.mjs"
+    }
+  },
+  "types": "./dist/index.d.mts",
+  "scripts": {
+    "build": "tsdown --config tsdown.config.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run src"
+  },
+  "dependencies": {
+    "@noble/ciphers": "1.3.0",
+    "@noble/hashes": "1.8.0",
+    "@quirekit/lit-docx-contract": "workspace:*",
+    "fflate": "0.8.3",
+    "saxes": "5.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

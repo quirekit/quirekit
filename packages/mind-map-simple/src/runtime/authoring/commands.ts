@@ -26,7 +26,10 @@ export function createMindMapCommandHandler(context: MindMapCommandContext) {
     if (command === "remove") { await structure.remove(nodes.map(item => String(item.getData("uid")))); return; }
     if (!["undo", "redo"].includes(command) && nodes.length !== 1) return;
     if (command === "add-sibling" && node?.getData("_quirekitFree")) {
-      await structure.add({ x: node.left - instance.renderer.root.left, y: node.top - instance.renderer.root.top + node.height + 48 }); return;
+      await structure.add({ x: node.left - instance.renderer.root.left, y: node.top - instance.renderer.root.top + node.height + 48 });
+      const created = instance.renderer.activeNodeList[0];
+      if (created && created !== node && options.editText !== false) await instance.renderer.textEdit.show({ node: created });
+      return;
     }
     if (command === "edit-text") {
       if (node) await instance.renderer.textEdit.show({ node });

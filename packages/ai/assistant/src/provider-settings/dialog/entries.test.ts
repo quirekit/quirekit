@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { quireAiBuiltinProviders } from "../providers";
 import type { QuireAiProviderSettingsDraft } from "../types";
 import { validateQuireAiProviderSettings } from "../validate";
-import { applyProviderEdit, connectQuireAiHost, disconnectQuireAiHost, editOfEntry, editOfPlugin, quireAiProviderEntries, removeProviderEntry } from "./entries";
+import { applyProviderEdit, connectQuireAiHost, customEdit, disconnectQuireAiHost, editOfEntry, editOfPlugin, quireAiProviderEntries, removeProviderEntry } from "./entries";
 
 const deepseek = quireAiBuiltinProviders.find(plugin => plugin.id === "deepseek")!;
 const kimi = quireAiBuiltinProviders.find(plugin => plugin.id === "kimi")!;
@@ -42,5 +42,13 @@ describe("provider entries", () => {
     expect(removeProviderEntry(hosted, entry!).mode).toBe("host");
     expect(disconnectQuireAiHost(hosted).mode).toBe("browser");
     expect(disconnectQuireAiHost({ ...hosted, profiles: [] }).mode).toBe("local");
+  });
+
+  it("leaves the Host when a provider is saved with a key, and keeps it for a provider saved without one", () => {
+    const hosted = connectQuireAiHost(empty, "http://127.0.0.1:4789");
+    const edit = { ...customEdit(), label: "DeepSeek", baseUrl: "https://api.deepseek.com", models: [{ id: "deepseek-chat" }] };
+    expect(applyProviderEdit(hosted, undefined, { ...edit, apiKey: "" }).mode).toBe("host");
+    const direct = applyProviderEdit(hosted, undefined, { ...edit, apiKey: " sk-test " });
+    expect(direct).toMatchObject({ mode: "browser", hostUrl: "http://127.0.0.1:4789", defaultProfileId: direct.profiles[0]!.id });
   });
 });

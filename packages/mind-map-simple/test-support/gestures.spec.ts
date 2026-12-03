@@ -1,9 +1,46 @@
 import { expect, test } from "./browser";
 import type {} from "./types";
 
+test("dropping in a sibling gap reorders once and dropping on blank canvas keeps the branch attached", async ({ page }, info) => {
+  await page.goto("/"); await page.waitForFunction(() => Boolean(window.mindMapHarness));
+  const before = await page.evaluate(async () => {
+    const h = window.mindMapHarness;
+    const source = h.document(8);
+    await h.mount(8); h.editors[0]!.setZoom(0.75);
+    return source;
+  });
+  const nodes = page.locator("#first .smm-node");
+  const moved = nodes.filter({ hasText: /^主题 7 · 本周计划$/ });
+  const first = (await nodes.filter({ hasText: /^主题 5 · 本周计划$/ }).boundingBox())!;
+  const second = (await nodes.filter({ hasText: /^主题 6 · 本周计划$/ }).boundingBox())!;
+  const start = (await moved.boundingBox())!;
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2); await page.mouse.down();
+  await page.evaluate(() => window.mindMapHarness.trace.start());
+  await page.mouse.move(first.x + first.width / 2, (first.y + first.height + second.y) / 2, { steps: 6 });
+  await expect(page.locator("[data-mind-drop-marker]")).toBeVisible({ timeout: 3000 });
+  expect(await page.evaluate(() => window.mindMapHarness.trace.read())).toMatchObject({ events: [], sourceReads: 0, historyReads: 0 });
+  await page.locator("#first").screenshot({ path: info.outputPath("sibling-drop.png") });
+  await page.mouse.up();
+  const result = await page.evaluate(() => window.mindMapHarness.editors[0]!.getDocument());
+  expect(result.version).toBe(1);
+  expect(result.root.children[0]!.children.map(node => node.id)).toEqual(["n5", "n7", "n6"]);
+  await page.evaluate(() => window.mindMapHarness.editors[0]!.execute("undo"));
+  expect(await page.evaluate(() => window.mindMapHarness.editors[0]!.getDocument())).toEqual(before);
+  await page.evaluate(() => window.mindMapHarness.editors[0]!.execute("redo"));
+  expect(await page.evaluate(() => window.mindMapHarness.editors[0]!.getDocument())).toEqual(result);
+  const canvas = (await page.locator("#first").boundingBox())!, reordered = (await moved.boundingBox())!;
+  const changes = await page.evaluate(() => window.mindMapHarness.notifications[0]);
+  await page.mouse.move(reordered.x + reordered.width / 2, reordered.y + reordered.height / 2); await page.mouse.down();
+  await page.mouse.move(canvas.x + 20, canvas.y + 20, { steps: 5 }); await page.mouse.up();
+  expect(await page.evaluate(() => window.mindMapHarness.editors[0]!.getDocument())).toEqual(result);
+  expect(await page.evaluate(() => window.mindMapHarness.notifications[0])).toBe(changes);
+});
+
 test("marquee tracks selection during movement without layout, serialization or viewport drift", async ({ page }, info) => {
   await page.goto("/"); await page.waitForFunction(() => Boolean(window.mindMapHarness));
-  await page.evaluate(async () => { await window.mindMapHarness.mount(); window.mindMapHarness.editors[0]!.setZoom(0.65); });
+  await page.evaluate(async () => {
+    await window.mindMapHarness.mount(21, "first", { pointerMode: "select" }); window.mindMapHarness.editors[0]!.setZoom(0.65);
+  });
   const surface = (await page.locator("#first").boundingBox())!;
   const before = await page.evaluate(() => window.mindMapHarness.editors[0]!.getState());
   const nodes = page.locator("#first .smm-node");
@@ -29,7 +66,7 @@ test("marquee tracks selection during movement without layout, serialization or 
   await page.keyboard.press("ControlOrMeta+z"); await expect(nodes).toHaveCount(21);
 });
 
-test("root pans, branch detaches with children at the scaled drop point and one undo restores it", async ({ page }, info) => {
+test("root pans, Alt detaches a branch with children at the scaled drop point and one undo restores it", async ({ page }, info) => {
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto("/"); await page.waitForFunction(() => Boolean(window.mindMapHarness));
   await page.evaluate(async () => { await window.mindMapHarness.mount(); window.mindMapHarness.editors[0]!.setZoom(0.75); });
@@ -49,8 +86,10 @@ test("root pans, branch detaches with children at the scaled drop point and one 
   const end = { x: area.x + area.width * 0.65, y: area.y + area.height - 65 };
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2); await page.mouse.down();
   await page.mouse.move(end.x, end.y, { steps: 8 });
+  await expect(page.getByText(/拖到同级主题之间排序/)).toBeVisible();
+  await page.keyboard.down("Alt");
   await expect(page.getByText("松开成为自由主题", { exact: true })).toBeVisible();
-  await page.mouse.up();
+  await page.mouse.up(); await page.keyboard.up("Alt");
   await expect.poll(() => page.evaluate(async () => (await window.mindMapHarness.editors[0]!.getDocument()).floatingTopics?.length)).toBe(1);
   const detached = await page.evaluate(() => window.mindMapHarness.editors[0]!.getDocument());
   expect(detached.floatingTopics![0]!.root.children.map(n => n.id)).toEqual(["n5", "n6", "n7", "n8"]);

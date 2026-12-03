@@ -28,3 +28,29 @@ test("organization and timeline retain forest positions, edits, full snapshots a
   }
   expect(await page.evaluate(() => window.mindMapHarness.errors)).toEqual([]);
 });
+
+for (const layout of ["organization", "timeline"] as const) {
+  test(`${layout} reorders root branches along the horizontal axis`, async ({ page }) => {
+    await page.goto("/"); await page.waitForFunction(() => Boolean(window.mindMapHarness));
+    await page.evaluate(async value => {
+      const harness = window.mindMapHarness;
+      await harness.mount(5);
+      const editor = harness.editors[0]!;
+      await editor.setLayout(value); await editor.fit();
+    }, layout);
+    const topics = page.locator("#first .smm-node");
+    const first = (await topics.filter({ hasText: /^主题 1 · 本周计划$/ }).boundingBox())!;
+    const second = (await topics.filter({ hasText: /^主题 2 · 本周计划$/ }).boundingBox())!;
+    const moved = (await topics.filter({ hasText: /^主题 3 · 本周计划$/ }).boundingBox())!;
+    await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height / 2); await page.mouse.down();
+    await page.mouse.move((first.x + first.width + second.x) / 2, first.y + first.height / 2, { steps: 5 });
+    const marker = page.locator("[data-mind-drop-marker]");
+    await expect(marker).toBeVisible();
+    await expect(marker).toHaveCSS("width", "2px");
+    await page.mouse.up();
+    const source = await page.evaluate(() => window.mindMapHarness.editors[0]!.getDocument());
+    expect(source.root.children.map(topic => topic.id)).toEqual(["n1", "n3", "n2", "n4"]);
+    expect(source.floatingTopics).toEqual([]);
+    expect(await page.evaluate(() => window.mindMapHarness.errors)).toEqual([]);
+  });
+}

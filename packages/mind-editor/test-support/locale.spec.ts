@@ -121,6 +121,16 @@ test("detached authoring dialogs keep their host language through conflict feedb
   const task = page.getByRole("dialog", { name: "Edit mind map", exact: true });
   await expect(task.getByRole("toolbar", { name: "Mind map toolbar", exact: true })).toBeVisible();
   await expect(task.getByRole("button", { name: "Save mind map", exact: true })).toBeEnabled();
+  await task.getByRole("button", { name: "Add subtopic", exact: true }).click();
+  const native = task.locator(".smm-node-edit-wrap");
+  await expect(native).toBeFocused();
+  await page.keyboard.insertText("First branch");
+  await page.keyboard.press("Tab");
+  await expect(native).toHaveText("Subtopic");
+  await expect(native).toBeFocused();
+  await page.keyboard.insertText("Nested topic");
+  await page.keyboard.press("Enter");
+  await expect(task.locator(".smm-node")).toHaveCount(3);
   await task.getByRole("button", { name: "Save mind map", exact: true }).click();
   const feedback = page.getByRole("alertdialog", { name: "Unable to save mind map", exact: true });
   await expect(feedback).toContainText("Your draft is retained");

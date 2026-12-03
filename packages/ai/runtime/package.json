@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/ai-runtime",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -35,6 +35,10 @@
       "types": "./dist/source/index.d.mts",
       "import": "./dist/source/index.mjs"
     },
+    "./workbook": {
+      "types": "./dist/workbook/index.d.mts",
+      "import": "./dist/workbook/index.mjs"
+    },
     "./slides": {
       "types": "./dist/slides/index.d.mts",
       "import": "./dist/slides/index.mjs"
@@ -46,7 +50,7 @@
   },
   "types": "./dist/index.d.mts",
   "scripts": {
-    "build": "tsdown src/index.ts src/source/index.ts src/slides/index.ts src/blocks/index.ts --format esm --dts --clean --out-dir dist",
+    "build": "tsdown src/index.ts src/source/index.ts src/workbook/index.ts src/slides/index.ts src/blocks/index.ts --format esm --dts --clean --out-dir dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run src"
   },
@@ -58,7 +62,17 @@
     "typebox": "1.1.38",
     "uuid": "14.0.3"
   },
+  "peerDependencies": {
+    "@quirekit/workbook": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@quirekit/workbook": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@quirekit/workbook": "workspace:*",
+    "@quirekit/workbook-univer": "workspace:*",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

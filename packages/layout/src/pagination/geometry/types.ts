@@ -61,6 +61,8 @@ export interface QuirePageGeometry {
   readonly verticalAlignment?: QuirePageVerticalAlignment | undefined;
   /** Whether the next flow continues on the last page, which then keeps its content at the top. */
   readonly lastPageShared?: boolean | undefined;
+  /** Whether a single-column page's notes follow its last body line instead of sitting at the page bottom. */
+  readonly notesBeneathText?: boolean | undefined;
 }
 
 /**
@@ -107,6 +109,8 @@ export interface QuireResolvedPageGeometry {
   readonly columnRects?: readonly QuireRect[] | undefined;
   /** Page borders shown on this page. */
   readonly borders?: QuirePagePaintedBorders | undefined;
+  /** Whether single-column notes follow the last body line. */
+  readonly notesBeneathText?: boolean | undefined;
 }
 
 

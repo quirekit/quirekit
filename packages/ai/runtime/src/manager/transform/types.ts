@@ -1,9 +1,19 @@
-/** One plain-text model completion requested by a transform. */
+/** An inline, already approved raster in a provider-neutral request. */
+export interface QuireAiModelImage {
+  /** MIME type of the raster payload. */
+  readonly mimeType: "image/png" | "image/jpeg";
+  /** Original image bytes in padded base64, without a data URL prefix. */
+  readonly data: string;
+}
+
+/** One text-producing model completion requested by a document operation. */
 export interface QuireAiModelCompletionRequest {
   /** System prompt; identical across the calls of one transform so provider prefix caching applies. */
   readonly system: string;
   /** User message holding one group of segments. */
   readonly prompt: string;
+  /** User-selected images for a vision-enabled task. */
+  readonly images?: readonly QuireAiModelImage[] | undefined;
   /** Cancellation of the transform. */
   readonly signal: AbortSignal;
 }

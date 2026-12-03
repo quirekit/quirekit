@@ -116,12 +116,18 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
     const pending = options.beforeMutation?.();
     return pending ? pending.then(() => queue.run(action)) : queue.run(action);
   }
-  /** @param command - Accepted operation. @returns Serialized command completion. */
+  /** @param command - Accepted operation. @param commandOptions - Options for opening topic input. @returns Serialized command completion. */
   function execute(command: MindMapEditorCommand, commandOptions: MindMapCommandOptions = {}): Promise<void> {
     // Opening native input is a cancellable focus intent, not a source mutation.
     // Keep its latest-request-wins gate instead of queueing stale edit targets.
     if (command === "edit-text") return queue.busy() ? Promise.resolve() : applyCommand(command);
-    return mutate(() => applyCommand(command, commandOptions));
+    const history = command === "undo" || command === "redo";
+    if (history && input.isComposing()) return Promise.resolve();
+    return mutate(async () => {
+      // IME can take ownership while the history request is waiting for draft preflight or the queue.
+      if (history && input.isComposing()) return;
+      await applyCommand(command, commandOptions);
+    });
   }
   const disposeTextEdit = bindSimpleTextEdit(instance, mount, reportError);
   const disposeSelection = bindSimpleSelectionProjection(instance);

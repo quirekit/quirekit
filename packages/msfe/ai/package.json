@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-ai",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Connects MSFE to the QuireKit AI core: source document port, AI change highlighting and document SDK.",
   "license": "MIT",
   "author": {

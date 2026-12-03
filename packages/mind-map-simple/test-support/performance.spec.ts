@@ -4,7 +4,9 @@ import type {} from "./types";
 
 test("thousand-node marquee performs no document reads, history snapshots or layout during tracking", async ({ page }, info) => {
   await page.goto("/"); await page.waitForFunction(() => Boolean(window.mindMapHarness));
-  await page.evaluate(async () => { await window.mindMapHarness.mount(1000); window.mindMapHarness.editors[0]!.setZoom(0.1); });
+  await page.evaluate(async () => {
+    await window.mindMapHarness.mount(1000, "first", { pointerMode: "select" }); window.mindMapHarness.editors[0]!.setZoom(0.1);
+  });
   const box = (await page.locator("[data-quirekit-mind-map]").boundingBox())!;
   // The host clips its rounded corners. A point only 2 px inside its bounding
   // rectangle is not necessarily inside the canvas's actual pointer surface.

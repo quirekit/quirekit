@@ -40,7 +40,8 @@ export function customEdit(): QuireAiProviderEdit {
  * @param entry - Provider being edited; undefined when adding.
  * @param edit - The form.
  * @param plugin - Plugin the provider comes from, for the limits of new models.
- * @returns Settings with the provider replaced in place, or appended.
+ * @returns Settings with the provider replaced in place, or appended. Saving a provider with a key leaves the Host,
+ * since filling in a key asks for that provider's models.
  */
 export function applyProviderEdit(draft: QuireAiProviderSettingsDraft, entry: QuireAiProviderEntry | undefined, edit: QuireAiProviderEdit,
   plugin?: QuireAiProviderPlugin): QuireAiProviderSettingsDraft {
@@ -65,7 +66,7 @@ export function applyProviderEdit(draft: QuireAiProviderSettingsDraft, entry: Qu
   const at = entry === undefined ? -1 : draft.profiles.findIndex(profile => own.has(profile.id));
   const rest = draft.profiles.filter(profile => !own.has(profile.id));
   const next = at < 0 ? [...rest, ...profiles] : [...rest.slice(0, at), ...profiles, ...rest.slice(at)];
-  return settle(draft, next, profiles[0]?.id);
+  return settle(edit.apiKey.trim() === "" ? draft : disconnectQuireAiHost(draft), next, profiles[0]?.id);
 }
 
 /** @param draft - Current settings. @param entry - Provider to remove. @returns Settings without its models. */

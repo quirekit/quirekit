@@ -9,8 +9,9 @@ test("repeated disposal drains pending edits and restores global listener owners
     EventTarget.prototype.addEventListener = function(type, listener, options) {
       if (this === window || this === document || this === document.body) {
         const key = (this === window ? 'window' : this === document ? 'document' : 'body') + ':' + type;
-        if (!owned.has(key)) owned.set(key, new Set());
-        owned.get(key).add(listener);
+        if (!owned.has(key)) owned.set(key, new Map());
+        const listeners = owned.get(key);
+        if (!listeners.has(listener) || listeners.get(listener)?.aborted) listeners.set(listener, options?.signal);
       }
       return originalAdd.call(this, type, listener, options);
     };
@@ -19,7 +20,9 @@ test("repeated disposal drains pending edits and restores global listener owners
       owned.get(key)?.delete(listener);
       return originalRemove.call(this, type, listener, options);
     };
-    window.listenerCounts = () => Object.fromEntries([...owned].filter(([,set]) => set.size).map(([key,set]) => [key,set.size]));
+    // The browser removes signal-owned subscriptions on abort without calling removeEventListener.
+    window.listenerCounts = () => Object.fromEntries([...owned].map(([key,listeners]) => [key,
+      [...listeners.values()].filter(signal => !signal?.aborted).length]).filter(([,count]) => count));
   ` });
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto("/"); await page.waitForFunction(() => Boolean(window.mindMapHarness));

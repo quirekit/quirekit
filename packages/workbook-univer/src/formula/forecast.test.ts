@@ -1,0 +1,101 @@
+import { openWorkbook, parseWorkbookRange, readWorkbookChartData, workbookDateSerial,
+  type WorkbookSession, type WorkbookSnapshot } from "@quirekit/workbook";
+import { expect, it } from "vitest";
+import { openUniverWorkbookCalculation } from "../calculation";
+
+/** @param pairs - Typed history in chronological order. @param dateSystem - Workbook calendar.
+ * @returns Two-column source with one title row. */
+function history(pairs: readonly (readonly [number, number])[], dateSystem: "1900" | "1904" = "1900"): WorkbookSnapshot {
+  return { id: "forecast-source", name: "History", version: 1, revision: 0, dateSystem, sheets: [{
+    id: "history", name: "历史", cells: [["期次", "实收金额"], ...pairs].flatMap((values, row) =>
+      values.map((value, column) => ({ row, column, input: { kind: "value", value } })))
+  }] };
+}
+
+/** @param workbook - Calculated revision. @param sheetId - Result owner.
+ * @param a1 - Single-cell A1 coordinate. @returns Authored and calculated data at that address. */
+function cell(workbook: WorkbookSession, sheetId: string, a1: string) {
+  const { startRow: row, startColumn: column } = parseWorkbookRange(sheetId, a1);
+  return workbook.readCell({ sheetId, row, column });
+}
+
+it("recalculates an editable forecast and its chart when source amounts change", async () => {
+  const pairs = [100, 115, 120, 143, 150, 162].map((value, index) => [index + 1, value] as const);
+  const book = await openWorkbook(history(pairs), { calculation: openUniverWorkbookCalculation });
+  const target = parseWorkbookRange("history", "A1:B7");
+  const options = { name: "实收预测", timeColumn: "A", valueColumn: "B", periods: 2 };
+  try {
+    const action = { kind: "createForecastReport", options } as const;
+    const preview = book.previewTableAssembly(target, action);
+    expect(preview).toMatchObject({ kind: action.kind, dataRows: 6, outputs: [{ forecast: { points: [
+      { row: 7, time: 7, label: "7", value: expect.closeTo(175.4666666667, 8) },
+      { row: 8, time: 8, label: "8", value: expect.closeTo(187.980952381, 8) }
+    ] } }] });
+    const candidate = book.prepare({ operationId: "predict", baseRevision: 0,
+      commands: [{ name: action.kind, target, params: options }] });
+    expect(book.worksheets()).toHaveLength(1);
+    expect(candidate.chartChanges).toHaveLength(1);
+    await book.commit(candidate.id);
+    const id = book.worksheets().find(sheet => sheet.name === "实收预测")!.id;
+    expect(cell(book, id, "C8")).toMatchObject({
+      input: { kind: "formula", formula: "=FORECAST(A8,$B$2:$B$7,$A$2:$A$7)" },
+      result: { status: "value", value: expect.closeTo(175.4666666667, 8) }
+    });
+    expect(book.readFormat({ sheetId: id, row: 7, column: 2 })).toMatchObject({ shrinkToFit: true, numberFormat: expect.stringContaining("0.00##") });
+    expect(cell(book, id, "B13").result).toEqual({ status: "value", value: expect.closeTo(0.9783300469, 8) });
+    expect(cell(book, id, "D4").hyperlink).toMatchObject({ target: { kind: "worksheet", range: parseWorkbookRange("history", "A4:B4") } });
+    const update = book.prepare({ operationId: "revise-history", baseRevision: 1,
+      commands: [{ name: "setCells", target: parseWorkbookRange("history", "B4"), params: { value: 130 } }] });
+    await book.commit(update.id);
+    expect(cell(book, id, "C8").result).toEqual({ status: "value", value: expect.closeTo(176.1333333333, 8) });
+    const data = readWorkbookChartData(book.charts()[0]!, { read: book.readCell });
+    expect(data.categories).toEqual(["1", "2", "3", "4", "5", "6", "7", "8"]);
+    expect(data.series).toMatchObject([
+      { values: [100, 115, 130, 143, 150, 162, null, null] },
+      { values: [null, null, null, null, null, 162, expect.closeTo(176.1333333333, 8), expect.closeTo(188.3619047619, 8)] }
+    ]);
+    await book.undo("restore-history");
+    await book.undo("remove-forecast");
+    expect(book.charts()).toHaveLength(0);
+    expect(book.worksheets().map(sheet => sheet.id)).toEqual(["history"]);
+  } finally { await book.close(); }
+});
+
+it.each([[1, 31, 59], [31, 60, 88]])("previews and calculates the calendar month after 1900 serials %d and %d", async (first, last, expected) => {
+  const book = await openWorkbook(history([[first, 10], [last, 40]]), { calculation: openUniverWorkbookCalculation });
+  const target = parseWorkbookRange("history", "A1:B3");
+  const action = { kind: "createForecastReport", options: { timeColumn: "A", valueColumn: "B", cadence: "months", periods: 1, copyFormats: false } } as const;
+  try {
+    const preview = book.previewTableAssembly(target, action);
+    expect(preview.outputs[0]?.forecast?.points[0]?.time).toBe(expected);
+    const candidate = book.prepare({ operationId: "historic-calendar", baseRevision: 0,
+      commands: [{ name: action.kind, target, params: action.options }] });
+    await book.commit(candidate.id);
+    const id = book.worksheets()[1]!.id;
+    expect(cell(book, id, "A4").result).toEqual({ status: "value", value: expected });
+    expect(book.readFormat({ sheetId: id, row: 3, column: 0 })?.numberFormat).toBe("yyyy-mm-dd");
+  } finally { await book.close(); }
+});
+
+it.each(["1900", "1904"] as const)("continues month-end dates without losing their epoch in a %s workbook", async dateSystem => {
+  const december = workbookDateSerial(2023, 12, 31, dateSystem);
+  const january = workbookDateSerial(2024, 1, 31, dateSystem);
+  const book = await openWorkbook(history([[december, 10], [january, 41]], dateSystem), { calculation: openUniverWorkbookCalculation });
+  const target = parseWorkbookRange("history", "A1:B3");
+  const action = { kind: "createForecastReport", options: { timeColumn: "A", valueColumn: "B", periods: 2, cadence: "months" } } as const;
+  try {
+    const copies = book.tableAssemblyCopies(target, action);
+    const [copy] = copies;
+    expect(copy?.dateSystem).toBe(dateSystem);
+    expect(copy?.formulaResults).toContainEqual({ sheetId: copy!.sheets[0]!.id, row: 3, column: 0,
+      result: { status: "value", value: workbookDateSerial(2024, 2, 29, dateSystem) } });
+    const result = await openWorkbook(copy!, { calculation: openUniverWorkbookCalculation });
+    try {
+      const id = result.worksheets()[0]!.id;
+      expect(cell(result, id, "A5").result).toEqual({ status: "value", value: workbookDateSerial(2024, 3, 31, dateSystem) });
+      const graph = readWorkbookChartData(result.charts()[0]!, { read: result.readCell });
+      expect(graph.categories).toEqual(["2023-12-31", "2024-01-31", "2024-02-29", "2024-03-31"]);
+      expect(graph.series[1]?.values).toEqual([null, 41, 70, 101]);
+    } finally { await result.close(); }
+  } finally { await book.close(); }
+});

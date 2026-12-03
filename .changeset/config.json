@@ -100,6 +100,7 @@
       "@quirekit/layout",
       "@quirekit/lezer-markdown",
       "@quirekit/license",
+      "@quirekit/lit-doc",
       "@quirekit/lit-docx-contract",
       "@quirekit/math",
       "@quirekit/math-mathjax",
@@ -171,7 +172,11 @@
       "@quirekit/whiteboard",
       "@quirekit/whiteboard-docx",
       "@quirekit/whiteboard-editor",
-      "@quirekit/whiteboard-excalidraw"
+      "@quirekit/whiteboard-excalidraw",
+      "@quirekit/workbook",
+      "@quirekit/workbook-collaboration",
+      "@quirekit/workbook-univer",
+      "@quirekit/xlsx"
     ]
   ],
   "linked": [],

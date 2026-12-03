@@ -50,10 +50,15 @@ export function appendQuireEndNotes(options: QuireEndNotePlacementOptions): read
     slots = listQuireAppendedPageEndNoteSlots(fragments.length - 1, geometry);
   }
 
-  // Phase 2: attach the areas to their fragments.
+  // Phase 2: attach the areas to their fragments. Notes placed beneath the text of a
+  // single-column page follow the end notes, as Word treats those as part of the text.
+  const beneath = options.pageGeometry.notesBeneathText === true;
   return fragments.map((fragment, index) => {
     const placed = areas.get(index);
-    return placed === undefined ? fragment : { ...fragment, endNoteAreas: placed };
+    if (placed === undefined) return fragment;
+    const follow = beneath && fragment.columns === undefined && fragment.noteAreaBottom !== undefined;
+    return { ...fragment, endNoteAreas: placed,
+      ...(follow ? { noteAreaBottom: Math.max(...placed.map(area => area.rect.y + area.rect.height)) + (fragment.noteAreaHeight ?? 0) } : {}) };
   });
 }
 

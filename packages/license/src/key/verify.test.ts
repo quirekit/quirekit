@@ -40,6 +40,24 @@ describe("license key verification", () => {
     const project = await issue({ plan: "open-source", licensee: "某开源项目", products: ["docx"] });
     expect(await verifyQuireKitLicenseKey(project, { product: "docx", publicKey })).toMatchObject({ status: "licensed", plan: "open-source", licensee: "某开源项目" });
   });
+  it("recognizes signed Sheets licenses and the export products they include", async () => {
+    const key = await issue({ products: ["sheets"], domains: ["example.com"] });
+    const location = { publicKey, hostname: "example.com" };
+    for (const product of ["sheets", "docx", "export"] as const) {
+      expect(await verifyQuireKitLicenseKey(key, { ...location, product })).toMatchObject({ status: "licensed", id: "test-1" });
+    }
+    expect(await verifyQuireKitLicenseKey(key, { ...location, product: "classic" })).toMatchObject({ reason: "product" });
+    expect(await verifyQuireKitLicenseKey(key, { ...location, product: "sheets", hostname: "elsewhere.example" })).toMatchObject({ reason: "domain" });
+    expect(await verifyQuireKitLicenseKey(await issue(), { ...location, product: "sheets" })).toMatchObject({ reason: "product" });
+  });
+  it("verifies a presentation entitlement independently of the document and sheet products", async () => {
+    const key = await issue({ products: ["pptx"], domains: ["example.com"] });
+    const location = { publicKey, hostname: "example.com" };
+    expect(await verifyQuireKitLicenseKey(key, { ...location, product: "pptx" })).toMatchObject({ status: "licensed" });
+    expect(await verifyQuireKitLicenseKey(key, { ...location, product: "sheets" })).toMatchObject({ reason: "product" });
+    expect(await verifyQuireKitLicenseKey(key, { ...location, product: "pptx", hostname: "elsewhere.example" })).toMatchObject({ reason: "domain" });
+    expect(await verifyQuireKitLicenseKey(await issue(), { ...location, product: "pptx" })).toMatchObject({ reason: "product" });
+  });
   it("rejects malformed keys, foreign signatures and tampered payloads", async () => {
     expect((await verifyQuireKitLicenseKey("not-a-key", { product: "classic", publicKey })).reason).toBe("malformed");
     const key = await issue();
@@ -67,11 +85,14 @@ describe("license key verification", () => {
     expect(coversProduct(["classic-pro"], "classic")).toBe(true);
     expect(coversProduct(["classic-pro"], "docx")).toBe(true);
     expect(coversProduct(["md"], "docx") && coversProduct(["md"], "export")).toBe(true);
+    expect(coversProduct(["ofd"], "docx") && coversProduct(["ofd"], "export")).toBe(true);
+    expect(coversProduct(["ofd"], "classic") || coversProduct(["ofd"], "md")).toBe(false);
+    expect(coversProduct(["classic-pro"], "ofd") || coversProduct(["export"], "ofd")).toBe(false);
     expect(coversProduct(["classic"], "docx")).toBe(true);
     expect(coversProduct(["classic"], "classic-pro")).toBe(false);
     expect(coversProduct(["classic-pro"], "export")).toBe(false);
     expect(coversProduct(["docx"], "classic")).toBe(false);
-    expect(coversProduct(["*"], "md")).toBe(true);
+    expect(coversProduct(["*"], "md") && coversProduct(["*"], "ofd")).toBe(true);
   });
   it("matches exact hosts and wildcard subdomains", () => {
     expect(hostMatches("example.com", "EXAMPLE.com")).toBe(true);

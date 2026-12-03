@@ -1,5 +1,6 @@
 import type { AiChatLayout, AiChatLocale, AiChatWorkspaceOptions } from "@quirekit/ai-chat";
 import type { QuireAiSkillLibrary, QuireDocumentSdk } from "@quirekit/ai-runtime";
+import type { QuireKitTheme } from "@quirekit/ui";
 import type { QuireAiModelConnection } from "../connection/types";
 import type { QuireAiProviderSettingsHandle } from "../provider-settings/types";
 import type { QuireAiConversationDatabaseOptions } from "../stores/conversations";
@@ -27,6 +28,8 @@ export interface QuireAiDocumentPanelDocumentOptions {
 export interface QuireAiDocumentPanelOptions {
   /** Document that owns the created element. */
   readonly ownerDocument: Document;
+  /** Theme inherited from the active editor. */
+  readonly theme?: QuireKitTheme | undefined;
   /**
    * Creates the document SDK of the open document once the connection resolves; the panel destroys it.
    * @param options - Write policy and the document key.
@@ -62,6 +65,13 @@ export interface QuireAiDocumentPanelOptions {
   readonly locateChange?: AiChatWorkspaceOptions["locateChange"];
   /** Greeting, tasks and templates of an empty conversation. */
   readonly startPage?: AiChatWorkspaceOptions["startPage"];
+  /** Presentation and fixed authorization for an editor-owned task. */
+  readonly workspaceOptions?: Pick<AiChatWorkspaceOptions, "title" | "composerPlaceholder" | "attachments"
+    | "fixedAuthorizationMode" | "authorizationPresentation" | "resolveImage"> | undefined;
+  /** Draft offered when the panel first starts with an empty conversation. */
+  readonly initialDraft?: string | undefined;
+  /** @param error - Connection or panel assembly failure. Reports the failure in the host editor. */
+  readonly onError?: ((error: unknown) => void) | undefined;
   /** Layouts the host arranges for the panel; the layout menu shows for two or more. Default the side panel only. */
   readonly layouts?: readonly AiChatLayout[] | undefined;
   /**
@@ -83,7 +93,7 @@ export interface QuireAiDocumentPanel {
   /** Element the host places in its panel. */
   readonly element: HTMLElement;
   /** @param state - Changed product language, and the layout the host now shows. */
-  update(state: { readonly locale: AiChatLocale; readonly layout?: AiChatLayout | undefined }): void;
+  update(state: { readonly locale: AiChatLocale; readonly layout?: AiChatLayout | undefined; readonly theme?: QuireKitTheme | undefined }): void;
   /**
    * Sends a request as if the person typed it, for buttons of the host such as confirming a plan: at once when the
    * assistant is idle, queued after the running request otherwise.

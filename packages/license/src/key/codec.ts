@@ -20,7 +20,7 @@ export const quireKitOemCertificatePrefix = "qkc1_";
 export const quireKitSubLicensePrefix = "qks1_";
 
 const plans = new Set(["community", "education", "nonprofit", "commercial", "enterprise", "open-source"]);
-const products = new Set<string>(["classic", "classic-pro", "export", "md", "docx", "*"] satisfies (QuireKitProduct | "*")[]);
+const products = new Set<string>(["classic", "classic-pro", "export", "md", "docx", "ofd", "sheets", "pptx", "*"] satisfies (QuireKitProduct | "*")[]);
 const isoDate = /^\d{4}-\d{2}-\d{2}$/u;
 
 /**

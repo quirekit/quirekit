@@ -18,6 +18,7 @@ for shape in shapes:
         "textRect": [shape.find(ns + "rect").attrib[c] for c in ["l", "t", "r", "b"]] if shape.find(ns + "rect") is not None else ["l", "t", "r", "b"],
         "paths": [],
         "handles": [],
+        "connections": [[site.find(ns + "pos").attrib[c] for c in ["x", "y"]] for site in shape.findall(ns + "cxnLst/" + ns + "cxn")],
     }
     for handle in shape.findall(ns + "ahLst/*"):
         item = {"kind": "xy" if handle.tag == ns + "ahXY" else "polar",

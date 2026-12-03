@@ -1,4 +1,4 @@
-export { createQuireInlineSourceCapabilityRegistry } from "./registry";
+export { createQuireInlineSourceCapabilityRegistry, quireOccurrencePositionKey } from "./registry";
 export { createQuireInlineSourceCapabilitySignature } from "./signature";
 export type {
   QuireInlineSourceActivationMetadata,

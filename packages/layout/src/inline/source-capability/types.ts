@@ -189,4 +189,11 @@ export interface QuireInlineSourceCapabilityRegistry<TActivation extends QuireIn
   readonly resolve: (
     input: QuireInlineSourceCapabilityResolverInput
   ) => QuireInlineSourceCapabilityResolverResult<TActivation> | undefined;
+  /**
+   * Reads the candidate text of the page-evaluated source at a body position, for generated text that repeats it.
+   *
+   * @param position - Absolute position of the source.
+   * @returns Candidate text of this measurement pass, or undefined before pagination supplies one.
+   */
+  readonly occurrenceValueAt?: ((position: number) => string | undefined) | undefined;
 }

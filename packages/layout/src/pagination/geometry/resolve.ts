@@ -31,6 +31,7 @@ export function resolveQuirePageGeometryForIndex(
   return {
     pageRect,
     ...(borders === undefined ? {} : { borders }),
+    ...(pageGeometry.notesBeneathText === true && (columns === undefined || columns.length < 2) ? { notesBeneathText: true } : {}),
     bodyRect,
     ...(marginRect && (marginRect.x !== bodyRect.x || marginRect.y !== bodyRect.y
       || marginRect.width !== bodyRect.width || marginRect.height !== bodyRect.height) ? { marginRect } : {}),

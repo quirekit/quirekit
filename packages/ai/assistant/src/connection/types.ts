@@ -1,5 +1,6 @@
 import type { AiChatModelDescriptor, AiChatProviderStatus, AiChatResponderRequest } from "@quirekit/ai-chat";
 import type { QuireAiPiHostHeaderResolver, QuireAiPiModelRuntime, QuireAiPiStreamWorker } from "@quirekit/ai-orchestrator-pi";
+import type { QuireAiModelPort } from "@quirekit/ai-runtime";
 import type { QuireAiBrowserProviderCatalog } from "../provider-settings";
 
 /** Resolves the Pi model runtime for the model selected in a request. */
@@ -30,6 +31,8 @@ export interface QuireAiModelConnection {
   readonly availableModels?: readonly AiChatModelDescriptor[] | undefined;
   /** Model runtime resolver; absent while no model is connected. */
   readonly resolveAgentRuntime?: QuireAiRuntimeResolver | undefined;
+  /** @param modelId - Selected configured model. @returns A completion port for a scoped function or transform. */
+  resolveModelPort?(modelId: string): QuireAiModelPort;
   /** Safe visible connection state. */
   readonly providerStatus: AiChatProviderStatus;
 }

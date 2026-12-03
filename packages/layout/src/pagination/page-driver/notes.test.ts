@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { QuireMeasuredContainer, QuireMeasuredContainerItem } from "../container";
 import { resolveQuirePageGeometryForIndex, type QuirePageGeometry } from "../geometry";
 import { driveQuireMeasuredContainerPages } from "../page-driver";
+import { appendQuireEndNotes, resolveQuireContinuingPageBody, resolveQuirePageFootnoteAreas } from "../end-notes";
 
 /** Single-column pages with a 100px body. */
 const pageGeometry: QuirePageGeometry = {
@@ -133,5 +134,45 @@ describe("notes on a balanced column page", () => {
     expect(resolveQuirePageGeometryForIndex({ ...pageGeometry, firstPageBodyTop: 40, firstPageBodyBottom: 90 }, 0).bodyRect)
       .toEqual({ x: 0, y: 40, width: 100, height: 50 });
     expect(resolveQuirePageGeometryForIndex({ ...pageGeometry, firstPageBodyBottom: 90 }, 1).bodyRect.height).toBe(100);
+  });
+});
+
+describe("notes beneath the text", () => {
+  const beneath: QuirePageGeometry = { ...pageGeometry, notesBeneathText: true };
+
+  it("ends each page's notes right below its last line and paginates as at the page bottom", () => {
+    const { fragments } = driveQuireMeasuredContainerPages({
+      container: container(10, { 1: { notes: [{ id: "a", height: 25 }] } }),
+      pageGeometry: beneath,
+      noteSeparatorHeight: 5
+    });
+
+    expect(fragments.map((page) => page.range)).toEqual([{ from: 0, to: 7 }, { from: 7, to: 10 }]);
+    // Seven 10px lines from y=10 end at 80; the 30px area follows them.
+    expect(fragments[0]?.noteAreaBottom).toBe(110);
+    const short = driveQuireMeasuredContainerPages({
+      container: container(3, { 0: { notes: [{ id: "a", height: 25 }] } }), pageGeometry: beneath, noteSeparatorHeight: 5
+    }).fragments[0]!;
+    expect(resolveQuirePageFootnoteAreas(short)?.[0]?.rect).toEqual({ x: 0, y: 40, width: 100, height: 30 });
+  });
+
+  it("puts the notes after the end notes and starts a continuing section below both", () => {
+    const { fragments } = driveQuireMeasuredContainerPages({
+      container: container(3, { 0: { notes: [{ id: "a", height: 25 }] } }), pageGeometry: beneath, noteSeparatorHeight: 5
+    });
+    const [page] = appendQuireEndNotes({ fragments, pageGeometry: beneath, notes: [{ id: "e", height: 10 }],
+      separatorHeight: 5, continuationSeparatorHeight: 3 });
+    // End notes take the text bottom (40); the 30px note area follows their 15px area.
+    expect(page?.endNoteAreas?.[0]?.rect.y).toBe(40);
+    expect(resolveQuirePageFootnoteAreas(page!)?.[0]?.rect.y).toBe(55);
+    expect(resolveQuireContinuingPageBody(page!)).toEqual({ firstPageBodyTop: 85, firstPageBodyBottom: 110 });
+    expect(resolveQuireContinuingPageBody(fragments[0]!)).toEqual({ firstPageBodyTop: 70, firstPageBodyBottom: 110 });
+  });
+
+  it("keeps a continuing section above notes at the page bottom", () => {
+    const { fragments } = driveQuireMeasuredContainerPages({
+      container: container(3, { 0: { notes: [{ id: "a", height: 25 }] } }), pageGeometry, noteSeparatorHeight: 5
+    });
+    expect(resolveQuireContinuingPageBody(fragments[0]!)).toEqual({ firstPageBodyTop: 40, firstPageBodyBottom: 80 });
   });
 });

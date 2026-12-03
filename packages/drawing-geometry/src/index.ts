@@ -1,13 +1,13 @@
 export { drawingPresetNames } from "./presets/names";
 export { isDrawingPreset, isLineDrawingPreset, isOpenDrawingPreset, readDrawingAdjustments } from "./presets/catalog";
 export type { DrawingPresetName, DrawingPathFill } from "./presets/types";
-export { resolveDrawingPreset } from "./evaluation/resolve";
+export { drawingConnectionSiteCount, resolveDrawingConnectionSites, resolveDrawingPreset } from "./evaluation/resolve";
 export { resolveDrawingCustomGeometry } from "./evaluation/custom";
-export { applyDrawingLineEnds, resolveDrawingLineEnd } from "./line-ends";
-export type { DrawingLineEndMarker, DrawingLineEndPlacement, ResolvedDrawingLineEnd } from "./line-ends";
+export { applyDrawingLineEnds, resolveDrawingLineEnd, resolveDrawingLinePath } from "./line-ends";
+export type { DrawingLineEndMarker, DrawingLineEndPlacement, DrawingLinePathOptions, ResolvedDrawingLineEnd, ResolvedDrawingLinePath } from "./line-ends";
 export { drawingShapeCatalog } from "./catalog";
 export type { DrawingShapeCatalogGroup, DrawingShapeCatalogItem } from "./catalog";
-export type { DrawingCustomGeometry, DrawingGeometryPoint, DrawingGeometrySegment, ResolvedDrawingPath, ResolvedDrawingGeometry } from "./evaluation/types";
+export type { DrawingConnectionSite, DrawingCustomGeometry, DrawingGeometryPoint, DrawingGeometrySegment, ResolvedDrawingPath, ResolvedDrawingGeometry } from "./evaluation/types";
 export { resolveDrawingAdjustmentHandles } from "./adjustments/resolve";
 export { solveDrawingAdjustment } from "./adjustments/solve";
 export type { DrawingAdjustmentAxis, DrawingAdjustmentHandle, DrawingAdjustmentRequest } from "./adjustments/types";
@@ -24,5 +24,5 @@ export type {
   DrawingWrapDistances, DrawingWrapInput, DrawingWrapMode, DrawingWrapSide
 } from "./model/anchor";
 export type { DrawingResizePolicy, DrawingResizeWidthSnap } from "./model/resize/types";
-export { mergeDrawingOverflow, moveDrawingFrame, outsetDrawingFrameRect, resizeDrawingFrame, resolveDrawingOutsideOutline, rotateDrawingFrame } from "./frame";
-export type { DrawingFrame, DrawingFramePoint, DrawingFrameRect, DrawingOutsideOutline, DrawingOverflow, DrawingResizeHandle } from "./frame";
+export { drawingFrameRotation, projectDrawingInkBounds, rotatedDrawingBounds, transformDrawingPoint, mergeDrawingOverflow, moveDrawingFrame, outsetDrawingFrameRect, resizeDrawingFrame, resolveDrawingOutsideOutline, rotateDrawingFrame } from "./frame";
+export type { DrawingFrame, DrawingFrameMatrix, DrawingFramePoint, DrawingFrameRect, DrawingOutsideOutline, DrawingOverflow, DrawingResizeHandle } from "./frame";

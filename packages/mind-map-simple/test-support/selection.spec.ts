@@ -3,7 +3,9 @@ import type {} from "./types";
 
 test("blank click followed by a quick marquee preserves selection after the second release", async ({ page }, info) => {
   await page.goto("/"); await page.waitForFunction(() => Boolean(window.mindMapHarness));
-  await page.evaluate(async () => { await window.mindMapHarness.mount(5); window.mindMapHarness.editors[0]!.setZoom(0.8); });
+  await page.evaluate(async () => {
+    await window.mindMapHarness.mount(5, "first", { pointerMode: "select" }); window.mindMapHarness.editors[0]!.setZoom(0.8);
+  });
   const area = (await page.locator("#first").boundingBox())!;
   const start = { x: area.x + 12, y: area.y + 12 }, end = { x: area.x + area.width - 12, y: area.y + area.height - 12 };
   await page.mouse.click(start.x, start.y);
@@ -42,7 +44,9 @@ test("click then branch drag does not turn its trailing double-click into anothe
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   await page.mouse.click(x, y);
   await page.mouse.down({ clickCount: 2 });
+  await page.keyboard.down("Alt");
   await page.mouse.move(x, y + 150, { steps: 6 }); await page.mouse.up({ clickCount: 2 });
+  await page.keyboard.up("Alt");
   await expect(page.locator("[data-mind-gesture]")).toHaveCount(0);
   await expect.poll(() => page.evaluate(async () => (await window.mindMapHarness.editors[0]!.getDocument()).floatingTopics?.map(topic => topic.root.id)))
     .toEqual(["n1"]);

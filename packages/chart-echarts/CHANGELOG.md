@@ -1,5 +1,21 @@
 # @quirekit/chart-echarts
 
+## 0.3.0
+
+### Patch Changes
+
+- Preserve authored chart backgrounds and outlines in XLSX previews and exports. Render manual pie and doughnut placement, rotation, and slice paint so worksheet cells can show through transparent charts.
+
+  XLSX 预览和导出保留原生图表填充与边线。饼图和环形图按手工绘图区、起始角和扇区样式绘制，透明区域可显示下方单元格。
+
+- Preview native XLSX combination charts on their authored axes and retain each series’ source range. Respect fixed chart anchors, percentage ticks, and partial chart coverage in worksheet image and PDF exports.
+
+  XLSX 组合图预览沿用原生坐标轴及各系列的数据范围。网格、图片和 PDF 支持固定位置的图框、百分比刻度与选区内的图表裁剪。
+
+- Display imported workbook layouts, cell formats, merged ranges, and anchored chart previews from the original XLSX package.
+
+  呈现 XLSX 原文件的行列布局、单元格格式、合并区域和锚定图表预览。
+
 ## 0.2.1
 
 ## 0.2.0

@@ -1,13 +1,16 @@
 import { ipv4BlockPrefix, isIpv4 } from "./address";
 import type { QuireKitLicenseContext, QuireKitLicenseReason, QuireKitProduct } from "../types";
 
-/** Product lines each licensed product also covers: the professional tier includes the standard one, Classic the DOCX it uses internally, and MD the DOCX and PDF/OFD exports behind its Word and fixed-layout export. */
+/** Product lines included with each license for the features built into that product. */
 const includedProducts: Readonly<Record<QuireKitProduct, readonly QuireKitProduct[]>> = {
   "classic-pro": ["classic", "docx"],
   classic: ["docx"],
   export: [],
   md: ["docx", "export"],
-  docx: []
+  docx: [],
+  ofd: ["docx", "export"],
+  sheets: ["docx", "export"],
+  pptx: []
 };
 
 /** Entitlement facts of a verified key or certificate chain. */

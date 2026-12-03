@@ -72,7 +72,8 @@ export function createDocumentSdkShell(options: QuireDocumentSdkShellOptions,
       const state = requestId === undefined ? requests.capture() : requests.get(requestId);
       try {
         return copyDocumentJson(state.tools.filter(tool => tool.effect === "read" || engine.isEditable()).map(tool => ({ name: tool.name, label: tool.label, description: tool.description,
-          parameters: tool.parameters, ...(tool.outputSchema === undefined ? {} : { outputSchema: tool.outputSchema }), effect: tool.effect,
+          parameters: tool.parameters, ...(tool.modelParameters === undefined ? {} : { modelParameters: tool.modelParameters }),
+          ...(tool.outputSchema === undefined ? {} : { outputSchema: tool.outputSchema }), effect: tool.effect,
           ...(tool.images ? { images: true } : {}) })));
       } finally { if (requestId === undefined) requests.release(state.identity.id); }
     },

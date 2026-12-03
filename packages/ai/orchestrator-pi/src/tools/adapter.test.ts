@@ -1,3 +1,4 @@
+import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
 import { createTestDocument } from "../testing/fixtures";
 import { createDocumentPiTools } from "./adapter";
@@ -15,6 +16,19 @@ describe("document Pi tools", () => {
     const [tool] = createDocumentPiTools(fixture.document, "session", "run", "request-1", new AbortController().signal);
     const args = { value: "x" };
     expect(tool!.prepareArguments!(args)).toBe(args);
+  });
+
+  it("advertises the compact schema while checking the full SDK arguments", () => {
+    const fixture = createTestDocument();
+    const modelParameters = Type.Object({ value: Type.Unknown() });
+    const document = {
+      ...fixture.document,
+      tools: () => fixture.document.tools().map(tool => ({ ...tool, modelParameters })),
+      checkInput: () => "The SDK requires a text value."
+    };
+    const [tool] = createDocumentPiTools(document, "session", "run", "request-1", new AbortController().signal);
+    expect(tool!.parameters).toBe(modelParameters);
+    expect(() => tool!.prepareArguments!({ value: 42 })).toThrow("requires a text value");
   });
 
   it("offers tools that answer with pictures only to models that see images, and passes the pictures on", async () => {

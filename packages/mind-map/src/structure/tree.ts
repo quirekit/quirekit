@@ -6,6 +6,11 @@ export function copyStructureTree(node: MindMapNode): MutableMindMapNode {
   return { ...node, children: node.children.map(copyStructureTree) };
 }
 
+/** @param root - Main root in the balanced layout. Freezes its auto sides before sibling order changes. */
+export function pinMindMapStructureSides(root: MutableMindMapNode): void {
+  root.children.forEach((child, index) => { child.side ??= index % 2 === 0 ? "right" : "left"; });
+}
+
 /** @param node - Candidate tree. @param id - Stable identity. @param parent - Tree owner.
  * @param grandparent - Parent's owner. @returns Structural location, including collapsed descendants. */
 export function locateStructureTopic(node: MutableMindMapNode, id: string, parent?: MutableMindMapNode,

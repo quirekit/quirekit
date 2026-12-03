@@ -23,6 +23,18 @@ export function installSimplePlainInput(instance: SimpleInstance): void {
     // caret placeholder without replacing children or resetting native selection.
     if (input?.lastChild?.nodeName === "BR") input.appendChild(input.ownerDocument.createElement("br"));
     const rect = (options as { rect?: SimpleTextRect } | undefined)?.rect;
-    if (input && rect) alignSimpleInputText(input, rect);
+    if (!input || !rect) return;
+    alignSimpleInputText(input, rect);
+    // A DOM range can be painted over the topic without transferring keyboard focus.
+    // Preserve the vendor's selected placeholder or caret when focusing explicitly.
+    const owner = input.ownerDocument;
+    if (owner.activeElement !== input) {
+      const selection = owner.getSelection();
+      const range = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+      input.focus({ preventScroll: true });
+      if (selection && range && input.contains(range.commonAncestorContainer)) {
+        selection.removeAllRanges(); selection.addRange(range);
+      }
+    }
   };
 }

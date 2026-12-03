@@ -1,0 +1,27 @@
+import { Type } from "typebox";
+import { workbookBorderSides, workbookCellBorderSchema, workbookCellFormatSchema } from "../presentation/format";
+import { defineWorkbookCommand } from "./definition";
+
+/** Range formatting surfaced in the common workbook command catalog. */
+export const setCellFormat = defineWorkbookCommand({
+  description: "Formats the target cells, including blank cells. Set only the desired fields. Number formats change display while preserving values and formulas. Use null for automatic text color, no fill, general alignment, or removing borders.",
+  target: "range",
+  category: "Format",
+  params: workbookCellFormatSchema,
+  run({ target, format }, patch) {
+    for (let row = target.startRow; row <= target.endRow; row++) {
+      for (let column = target.startColumn; column <= target.endColumn; column++) format(row, column, patch);
+    }
+  }
+});
+
+/** Formats the geometry of a selection through the existing style transaction. */
+export const setRangeBorders = defineWorkbookCommand({
+  description: "Apply native cell borders to a worksheet rectangle. Use outside for its four perimeter edges, inside for shared interior edges, all for both, or top/right/bottom/left for one outer edge. Pass border: null to clear the chosen edges. Choose a target that contains any touched merged cells completely.",
+  target: "range", category: "Format",
+  params: Type.Object({
+    placement: Type.Enum(["all", "outside", "inside", ...workbookBorderSides]),
+    border: Type.Union([workbookCellBorderSchema, Type.Null()])
+  }, { additionalProperties: false }),
+  run({ rangeBorders }, options) { rangeBorders(options); }
+});

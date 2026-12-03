@@ -36,6 +36,17 @@ export function createQuireInlineSourceCapabilityRegistry<TActivation extends Qu
       // source identity remain untouched before the semantic resolver runs.
       const value = input.sourceAnchorId === undefined ? undefined : occurrenceValues?.get(input.sourceAnchorId);
       return byNodeType.get(input.nodeType)?.resolve(value === undefined ? input : { ...input, occurrenceValue: value });
-    }
+    },
+    occurrenceValueAt: position => occurrenceValues?.get(quireOccurrencePositionKey(position))
   };
+}
+
+/**
+ * Keys a page-evaluated source's candidate text by its body position, beside its anchor identity.
+ *
+ * @param position - Absolute position of the source.
+ * @returns Key in the candidate-text map.
+ */
+export function quireOccurrencePositionKey(position: number): string {
+  return `position:${position}`;
 }

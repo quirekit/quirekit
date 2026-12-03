@@ -29,6 +29,8 @@ export interface PresetPath {
 export interface PresetDefinition {
   /** Standard local adjustment handles, in declaration order. */
   readonly handles: readonly PresetAdjustmentHandle[];
+  /** Local horizontal and vertical connection expressions in native index order. */
+  readonly connections: readonly (readonly [string, string])[];
   /** Defaults overridden only by matching explicit adjustment names. */
   readonly adjustments: readonly DrawingGuide[];
   /** Ordered derived values. */

@@ -139,7 +139,8 @@ async function run(value: string): Promise<void> {
     else if (value === "export-json" || value === "export-svg" || value === "export-png" || value === "export-xmind" || value === "export-markdown" || value === "export-outline" || value === "export-pdf") {
       importReport.value = await downloadMindMap(instance, value.slice(7) as "json" | "svg" | "png" | "xmind" | "markdown" | "outline" | "pdf", theme.value.color.surface.page, t);
     } else await instance.execute(value as MindMapEditorCommand);
-    if (value !== "edit-text" && !value.startsWith("annotation:") && !importReport.value?.diagnostics.length) instance.focus();
+    const { editingText, composing } = instance.getState();
+    if (editor.value === instance && !editingText && !composing && !value.startsWith("annotation:") && !importReport.value?.diagnostics.length) instance.focus();
   } catch (reason) { report(reason); }
   finally { busy.value = false; }
 }
@@ -183,7 +184,7 @@ function prepareContext(event: MouseEvent): void {
 }
 /** Continues the shared menu's deferred focus return at the canvas input owner. */
 function focusContext(): void {
-  if (editor.value && !loading.value && !state.composing) editor.value.focus();
+  if (editor.value && !loading.value && !state.editingText && !state.composing) editor.value.focus();
 }
 const handle: MindEditorHandle = {
   /** @returns Clear completion after explicit successful save or cancellation. */

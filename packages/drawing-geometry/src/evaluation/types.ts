@@ -47,3 +47,12 @@ export interface ResolvedDrawingGeometry {
   /** Normalized text rectangle, before authored body insets. */
   readonly textRect: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 }
+/** Position of a standard preset connection site in its local frame. */
+export interface DrawingConnectionSite {
+  /** Zero-based position in the DrawingML connection list. */
+  readonly index: number;
+  /** Local horizontal coordinate. */
+  readonly x: number;
+  /** Local vertical coordinate. */
+  readonly y: number;
+}

@@ -48,6 +48,9 @@ npm install @quirekit/math @quirekit/math-omml
 
 # Standalone browser & Node.js OFD authoring library
 npm install @quirekit/ofd
+
+# Standalone browser & Node.js legacy .doc to .docx converter & encrypted DOCX decryptor
+npm install @quirekit/lit-doc
 ```
 
 ## Packages
@@ -60,7 +63,7 @@ npm install @quirekit/ofd
 | **Streaming Markdown (Incremark)** | `@quirekit/incremark-core`, `@quirekit/incremark`, `@quirekit/incremark-react` |
 | **Formulas & OMML** | `@quirekit/math`, `@quirekit/math-ui`, `@quirekit/math-omml`, `@quirekit/math-mathjax` |
 | **Diagrams, data & sandbox** | `@quirekit/text-diagram`, `@quirekit/flowchart`, `@quirekit/mind-map`, `@quirekit/whiteboard`, `@quirekit/chart`, `@quirekit/data-view`, `@quirekit/html-sandbox` |
-| **Document formats & proofing** | `@quirekit/ofd`, `@quirekit/ocr`, `@quirekit/proofing-harper`, `@quirekit/proofing-hunspell`, `@quirekit/field-formula` |
+| **Document formats & proofing** | `@quirekit/lit-doc`, `@quirekit/ofd`, `@quirekit/ocr`, `@quirekit/proofing-harper`, `@quirekit/proofing-hunspell`, `@quirekit/field-formula` |
 | **UI & code editing** | `@quirekit/ui`, `@quirekit/unocss-preset`, `@quirekit/cm-*`, `@quirekit/lezer-markdown` |
 
 Packages whose README marks them as internal are dependencies of the packages above and carry

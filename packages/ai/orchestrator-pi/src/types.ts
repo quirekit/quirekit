@@ -101,7 +101,7 @@ export interface QuireAiPiRunRequest {
   readonly images?: readonly QuireAiPiImage[] | undefined;
   /** Public document authority used by every registered tool. */
   readonly document: QuireDocumentSdk;
-  /** Request target captured before asynchronous runtime resolution. */
+  /** Host-captured request that the caller releases after any follow-up review. */
   readonly requestId?: string | undefined;
   /** Optional profile change, preserving this conversation's transcript. */
   readonly runtime?: QuireAiPiModelRuntime | undefined;

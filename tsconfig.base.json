@@ -22,6 +22,24 @@
       "@quirekit/extension-authoring": [
         "packages/extension-authoring/src/index.ts"
       ],
+      "@quirekit/workbook": [
+        "packages/workbook/src/index.ts"
+      ],
+      "@quirekit/workbook-collaboration": [
+        "packages/workbook-collaboration/src/index.ts"
+      ],
+      "@quirekit/workbook-collaboration/node": [
+        "packages/workbook-collaboration/src/node/index.ts"
+      ],
+      "@quirekit/workbook-univer": [
+        "packages/workbook-univer/src/index.ts"
+      ],
+      "@quirekit/workbook-univer/browser": [
+        "packages/workbook-univer/src/browser/index.ts"
+      ],
+      "@quirekit/xlsx": [
+        "packages/xlsx/src/index.ts"
+      ],
       "@quirekit/ofd/preservation": [
         "packages/ofd/src/preservation/index.ts"
       ],
@@ -283,6 +301,9 @@
       "@quirekit/ai-runtime": [
         "packages/ai/runtime/src/index.ts"
       ],
+      "@quirekit/ai-runtime/workbook": [
+        "packages/ai/runtime/src/workbook/index.ts"
+      ],
       "@quirekit/ai-runtime/source": [
         "packages/ai/runtime/src/source/index.ts"
       ],
@@ -501,6 +522,24 @@
       ],
       "@quirekit/layout/text": [
         "packages/layout/src/text/index.ts"
+      ],
+      "@quirekit/lit-doc": [
+        "packages/lit-doc/src/index.ts"
+      ],
+      "@quirekit/lit-doc/open": [
+        "packages/lit-doc/src/open/index.ts"
+      ],
+      "@quirekit/lit-doc/browser": [
+        "packages/lit-doc/src/browser/index.ts"
+      ],
+      "@quirekit/lit-doc/conversion": [
+        "packages/lit-doc/src/conversion/index.ts"
+      ],
+      "@quirekit/lit-doc/conversion/browser": [
+        "packages/lit-doc/src/browser/conversion/index.ts"
+      ],
+      "@quirekit/lit-doc/conversion/worker-runtime": [
+        "packages/lit-doc/src/worker/conversion/index.ts"
       ],
       "@quirekit/lit-docx-contract": [
         "packages/lit-docx-contract/dist/index.d.mts"

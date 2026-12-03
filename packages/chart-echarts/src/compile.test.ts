@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { assertChartSpec, changeChartGrouping, createChartSpec } from "@quirekit/chart";
+import { assertChartSpec, changeChartGrouping, createChartSpec, type ChartPreview } from "@quirekit/chart";
 import { compileChartOption } from "./compile";
+import { compileChartPreviewOption } from "./preview/compile";
 import * as echarts from "echarts/core";
 import { BarChart, LineChart, PieChart } from "echarts/charts";
 import { GridComponent, LegendComponent, TitleComponent } from "echarts/components";
@@ -61,4 +62,68 @@ describe("static simple-1 compiler", () => {
     const radius = (option.series as Array<{ radius: number[] }>)[0]!.radius;
     expect(radius[1]).toBeGreaterThan(0); expect(radius[1]).toBeLessThanOrEqual(24); expect(radius[0]! / radius[1]!).toBeCloseTo(0.6);
   });
+});
+
+it("resolves manual chart edges and offsets, with automatic geometry for an invalid rectangle", () => {
+  const spec = createChartSpec("doughnut", "native");
+  const plot = {
+    kind: "doughnut", firstSliceAngle: 135, holeRatio: 0.65,
+    layout: { x: { mode: "factor", fraction: 0.05 }, y: { mode: "edge", fraction: 0.1 },
+      width: { mode: "edge", fraction: 0.8 }, height: { mode: "factor", fraction: 0.6 } },
+    series: [{ name: "Q", values: [1, null, 3], categories: ["One", "Gap", "Three"],
+      paint: { fill: "#111111", outline: { color: "#FFFFFF", width: 0 } },
+      points: { 2: { fill: "#224466", outline: null } } }]
+  } satisfies ChartPreview["plot"];
+  const preview: ChartPreview = { ...spec, extent: { width: 400, height: 200 },
+    presentation: { ...spec.presentation, title: "", legend: "none" }, frame: { fill: "#EEEEEE" }, plot };
+  expect(compileChartPreviewOption(preview, "Arial", 2)).toMatchObject({
+    backgroundColor: "#EEEEEE",
+    series: [{ center: [196, 80], radius: [39, 60], startAngle: -45, data: [
+      { name: "One", itemStyle: { color: "#111111", borderColor: "#FFFFFF", borderWidth: 0.5 } },
+      { name: "Three", itemStyle: { color: "#224466" } }
+    ] }]
+  });
+  const invalid: ChartPreview = { ...preview, plot: { ...plot, layout: { ...plot.layout, x: { mode: "edge", fraction: 0.95 } } } };
+  expect(compileChartPreviewOption(invalid, "Arial", 1).series).toMatchObject([{ center: [214, 100] }]);
+});
+
+it("renders each combination series on its own scale and formats the fractional axis without changing the points", () => {
+  echarts.use([BarChart, LineChart, GridComponent, LegendComponent, TitleComponent, SVGRenderer]);
+  const spec = createChartSpec("column", "combo");
+  const preview: ChartPreview = {
+    ...spec, extent: { width: 440, height: 260 },
+    presentation: { ...spec.presentation, title: "Revenue and margin", legend: "bottom" },
+    plot: {
+      kind: "cartesian",
+      xAxes: [
+        { categories: ["Jan", "Feb", "Mar"], visible: true, gridlines: false, position: "bottom", atEdge: true },
+        { categories: ["Jan", "Feb", "Mar"], visible: false, gridlines: false, position: "top", atEdge: true }
+      ],
+      yAxes: [
+        { visible: true, gridlines: true, min: 0, max: 6000, interval: 2000, position: "left", atEdge: true,
+          numberFormat: { decimals: 0, useGrouping: true } },
+        { visible: true, gridlines: false, min: 0, max: 0.4, interval: 0.1, position: "right", atEdge: true,
+          numberFormat: { decimals: 0, useGrouping: false, percent: true } }
+      ],
+      series: [
+        { name: "Revenue", kind: "bar", group: 0, xAxis: 0, yAxis: 0, values: [2000, 4000, 3000],
+          grouping: "standard", horizontal: false, connectNulls: false, markers: false, smooth: false },
+        { name: "Margin", kind: "line", group: 1, xAxis: 1, yAxis: 1, values: [0.1, 0.3, 0.2],
+          grouping: "standard", horizontal: false, connectNulls: false, markers: true, smooth: false }
+      ]
+    }
+  };
+  const renderer = echarts.init(null, undefined, { renderer: "svg", ssr: true, ...preview.extent });
+  try {
+    const option = compileChartPreviewOption(preview, "Arial", 1);
+    expect(option.series).toMatchObject([{ yAxisIndex: 0 }, { yAxisIndex: 1, data: [0.1, 0.3, 0.2] }]);
+    renderer.setOption(option);
+    const svg = renderer.renderToSVGString();
+    expect(svg).toContain(">6,000</text>");
+    expect(svg).toContain(">40%</text>");
+    const [columnX, columnY] = renderer.convertToPixel({ seriesIndex: 0 }, [1, 4000]) as number[];
+    const [lineX, lineY] = renderer.convertToPixel({ seriesIndex: 1 }, [1, 0.3]) as number[];
+    expect(lineX).toBeCloseTo(columnX!, 4);
+    expect(lineY).toBeLessThan(columnY! - 5);
+  } finally { renderer.dispose(); }
 });

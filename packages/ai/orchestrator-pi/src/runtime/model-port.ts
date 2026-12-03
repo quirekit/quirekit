@@ -29,10 +29,14 @@ export function createQuireAiPiModelPort(
   // "off" is expressed by leaving reasoning out of the request.
   const reasoning = selected === undefined || selected === "off" ? undefined : selected;
   const port: QuireAiModelPort = {
-    async complete({ system, prompt, signal }) {
+    async complete({ system, prompt, images, signal }) {
+      if (images?.length && !runtime.model.input.includes("image")) throw new Error("This model does not accept images.");
+      const content = images?.length
+        ? [{ type: "text" as const, text: prompt }, ...images.map(image => ({ type: "image" as const, ...image }))]
+        : prompt;
       const message = await runtime.models.completeSimple(runtime.model, {
         systemPrompt: system,
-        messages: [{ role: "user" as const, content: prompt, timestamp: Date.now() }]
+        messages: [{ role: "user" as const, content, timestamp: Date.now() }]
       }, { signal, ...(reasoning === undefined ? {} : { reasoning }) });
       if (message.stopReason === "error" || message.stopReason === "aborted") {
         signal.throwIfAborted();

@@ -49,6 +49,8 @@ export interface QuireDocumentToolDescriptor<Parameters extends TSchema = TSchem
   readonly description: string;
   /** JSON input schema, also used for local validation. */
   readonly parameters: Parameters;
+  /** Optional concise model-facing input schema. The SDK still requires the full parameters schema before execution. */
+  readonly modelParameters?: TSchema;
   /** Optional domain result schema for consumer validation. */
   readonly outputSchema?: TSchema;
   /** Document side-effect class; writes are serialized at the editor boundary. */

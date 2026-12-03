@@ -1,9 +1,10 @@
 /**
  * Commercial product lines a license key can cover. `classic` is the standard Classic online
  * document editor, `classic-pro` adds review, forms and official templates, `export` is the
- * PDF/OFD add-on, `md` the MD Editor enhancements and `docx` the standalone DOCX SDK.
+ * PDF/OFD add-on, `md` the MD Editor enhancements, `docx` the standalone DOCX SDK, and `ofd`
+ * the standalone OFD editor.
  */
-export type QuireKitProduct = "classic" | "classic-pro" | "export" | "md" | "docx";
+export type QuireKitProduct = "classic" | "classic-pro" | "export" | "md" | "docx" | "ofd" | "sheets" | "pptx";
 
 /** License plans; every plan removes the evaluation notice for the products it covers. `open-source` keys are issued to reviewed open-source projects; `community` keys are no longer issued but still verify. */
 export type QuireKitPlan = "community" | "education" | "nonprofit" | "commercial" | "enterprise" | "open-source";

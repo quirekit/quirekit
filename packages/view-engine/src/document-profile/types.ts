@@ -71,6 +71,8 @@ export interface QuirePageEndnote {
   readonly id: string;
   /** Story holding the note body, listed by `listStories`. */
   readonly storyId: string;
+  /** Absolute position of the body reference; notes without one collect at the document end. */
+  readonly referencePosition?: number | undefined;
 }
 
 /** Separator rule geometry above page-bottom notes, in CSS pixels. */
@@ -107,6 +109,8 @@ export interface QuireListMarker {
   readonly indentation: unknown;
   /** Numbering-level indentation token. */
   readonly levelIndentation: unknown;
+  /** Body position of a page-evaluated source whose text the marker repeats once pagination supplies it. */
+  readonly occurrencePosition?: number | undefined;
 }
 
 /** Marker typography shared by measurement and paint. */
@@ -319,6 +323,8 @@ export interface QuirePageModelProfile {
   readonly footnoteSeparator: QuirePageNoteSeparator;
   /** Lists end notes placed after the last body content, in display order; their separator matches the footnotes'. */
   readonly listEndnotes: (doc: ProseMirrorNode) => readonly QuirePageEndnote[];
+  /** Whether each section's end notes follow that section's body instead of the document's; absent means not. */
+  readonly endnotesAtSectionEnd?: ((doc: ProseMirrorNode) => boolean) | undefined;
   /** Resolves the line grid a container establishes: undefined when it owns none, null when its grid is off. */
   readonly lineGrid: (node: ProseMirrorNode) => QuireLineGrid | null | undefined;
   /** Resolves container character constraints in layout pixels; undefined inherits and null disables. */

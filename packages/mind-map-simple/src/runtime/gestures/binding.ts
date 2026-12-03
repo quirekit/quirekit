@@ -1,8 +1,9 @@
 import type { SimpleInstance, SimpleNode } from "../../vendor/types";
 import { setMindMapSelection } from "../../vendor/selection";
+import { createMindMapDropResolver, mindMapDropLocation } from "./drop";
 import { createMindMapGesturePreview } from "./preview";
 import { belongsToMindMapSelection, mindMapHits } from "./selection";
-import type { MindMapGestureOptions } from "./types";
+import type { MindMapDropTarget, MindMapGestureOptions } from "./types";
 
 /**
  * Owns pointer gestures; every pointer event is applied when it arrives, so a quick drag ends exactly
@@ -56,9 +57,9 @@ export function bindMindMapGestures(instance: SimpleInstance, mount: HTMLElement
     const rootHits = hits.filter(item => roots.has(item.node));
     const startX = event.clientX, startY = event.clientY, startView = { ...instance.view };
     const main = { x: instance.renderer.root.left, y: instance.renderer.root.top };
+    const resolveDrop = mode === "drag" ? createMindMapDropResolver(hits, rootHits, moving, instance.opt.layout, startView.scale) : undefined;
     let x = startX, y = startY, dragging = false, lastX = 0, lastY = 0;
-    let destination: (typeof hits)[number] | undefined;
-    let invalid = false;
+    let detach = event.altKey, destination: MindMapDropTarget | undefined;
     let preview: ReturnType<typeof createMindMapGesturePreview> | undefined;
     const gesture = new AbortController();
     /** @param active - Whether the pointer is still pressed, so it can be captured. Applies the latest pointer; never reads or writes the persistent tree. */
@@ -81,14 +82,10 @@ export function bindMindMapGestures(instance: SimpleInstance, mount: HTMLElement
         const r = l + Math.abs(dx) / scale, b = t + Math.abs(dy) / scale;
         const found = hits.filter(item => item.x <= r && item.x + item.width >= l && item.y <= b && item.y + item.height >= t).map(item => item.node);
         setMindMapSelection(instance, additive ? [...new Set([...initialSelection, ...found])] : found);
-      } else {
+      } else if (resolveDrop) {
         const worldX = (x - bounds.left - startView.x) / scale, worldY = (y - bounds.top - startView.y) / scale;
-        // A small move can still end inside the dragged root's old rectangle.
-        // Ignore those roots as drop targets, but reject their descendants.
-        const hovered = hits.find(item => !roots.has(item.node) && worldX >= item.x && worldX <= item.x + item.width && worldY >= item.y && worldY <= item.y + item.height);
-        invalid = !!hovered && belongsToMindMapSelection(hovered.node, roots);
-        destination = invalid ? undefined : hovered;
-        preview.drag(dx / scale, dy / scale, destination, invalid);
+        destination = resolveDrop(worldX, worldY, detach);
+        preview.drag(dx / scale, dy / scale, destination);
       }
     }
     /** Clears every listener and transient element for this gesture. */
@@ -109,23 +106,35 @@ export function bindMindMapGestures(instance: SimpleInstance, mount: HTMLElement
     /** @param next - Latest event belonging to the initiating pointer. */
     function move(next: PointerEvent): void {
       if (next.pointerId !== event.pointerId) return;
-      x = next.clientX; y = next.clientY;
+      x = next.clientX; y = next.clientY; detach = next.altKey;
       flush(true);
     }
-    /** @param next - Release, or lost capture, of the initiating pointer; its position is flushed before commit. */
+    /** @param next - Alt/Option changes the preview even when the pointer is stationary. */
+    function modifier(next: KeyboardEvent): void {
+      if (next.key !== "Alt" || detach === next.altKey) return;
+      detach = next.altKey;
+      if (dragging && mode === "drag") { next.preventDefault(); flush(false); }
+    }
+    /** @param next - Release or lost capture. Commits the last reliable coordinates. */
     function up(next: PointerEvent): void {
       if (next.pointerId !== event.pointerId) return;
-      x = next.clientX; y = next.clientY; flush(false); cleanup();
+      if (next.type === "pointerup") { x = next.clientX; y = next.clientY; detach = next.altKey; }
+      flush(false); cleanup();
       if (!dragging && clearOnClick) setMindMapSelection(instance, []);
-      if (dragging && mode === "drag" && !invalid && !options.blocked()) {
-        void options.drop({ ...(destination ? { parentId: destination.id } : {}), moves: rootHits.map(item => ({ id: item.id,
+      const location = mindMapDropLocation(destination);
+      if (location && !options.blocked()) {
+        void options.drop({ ...location, moves: rootHits.map(item => ({ id: item.id,
           position: { x: item.x + (x - startX) / startView.scale - main.x, y: item.y + (y - startY) / startView.scale - main.y },
-          side: item.node.dir ?? "right" })) }).catch(options.report);
+          side: item.node.dir === "left" ? "left" : "right" })) }).catch(options.report);
       }
     }
     window.addEventListener("pointermove", move, { signal: gesture.signal });
     window.addEventListener("pointerup", up, { signal: gesture.signal });
     window.addEventListener("pointercancel", cancel, { signal: gesture.signal });
+    if (mode === "drag") {
+      window.addEventListener("keydown", modifier, { capture: true, signal: gesture.signal });
+      window.addEventListener("keyup", modifier, { capture: true, signal: gesture.signal });
+    }
     // Releasing outside the browser window can report the lost capture before the release itself;
     // it ends the gesture at its last position like a release, so a quick drag is never undone.
     mount.addEventListener("lostpointercapture", up, { signal: gesture.signal });

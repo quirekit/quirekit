@@ -1,5 +1,25 @@
 # @quirekit/ai-assistant
 
+## 0.3.0
+
+### Patch Changes
+
+- The model settings show whether the AI Host answers, and saving a provider with an API key switches from the Host to that provider, so its models appear right away.
+
+  模型设置会显示 AI Host 能否连接；为服务商填好 API 密钥并保存后，会从 Host 切换到该服务商直连，模型立即可用。
+
+- Switch the workbook assistant to the saved model connection in place, keeping the open workbook and the conversation draft.
+
+  保存模型连接后，表格助手原地切换，保留当前工作簿和对话草稿。
+
+- Recognize selected PNG or JPEG files with a configured vision model. Review the source and editable results, match existing headings or create a worksheet, and apply the import as one reversible workbook edit.
+
+  使用已配置的视觉模型识别所选 PNG 或 JPEG。对照原图校对结果，可匹配现有表头或新建工作表，整批写入可一次撤销。
+
+- Create and refresh AI worksheet formulas using a configured model. Review each formula and text result before applying a batch that supports undo, collaboration, and XLSX round trips.
+
+  使用已配置的模型创建或刷新工作簿 AI 函数。确认公式与结果后批量写入，支持撤销、协作和 XLSX 往返。
+
 ## 0.2.1
 
 ## 0.2.0

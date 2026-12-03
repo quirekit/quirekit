@@ -17,6 +17,8 @@ export interface QuirePageNoteSourceLayout extends QuireStorySourceLayout {
   readonly noteId: string;
   /** Story holding the note body. */
   readonly storyId: string;
+  /** Absolute position of the body reference, when the note has one there. */
+  readonly referencePosition?: number | undefined;
 }
 
 /** Measured body of one endnote placed after the body flow. */

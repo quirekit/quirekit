@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-bold",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Bold syntax and toggle command for the MSFE Markdown source editor.",
   "license": "MIT",
   "author": {

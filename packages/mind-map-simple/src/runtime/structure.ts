@@ -1,5 +1,5 @@
 import { mindMapRuntimeMessages } from "./locale";
-import { setMindMapLayout, focusMindMapBranch, applyMindMapContent, addMindMapFloatingTopic, moveMindMapTopic, removeMindMapTopics, pasteMindMapTopics, readMindMapDocument, serializeMindMap, editMindMapStructure, revealMindMapTopic, formatMindMapTopics, putMindMapAnnotation, removeMindMapAnnotation, setMindMapTopicDetails,
+import { setMindMapLayout, focusMindMapBranch, applyMindMapContent, addMindMapFloatingTopic, moveMindMapTopic, removeMindMapTopics, pasteMindMapTopics, readMindMapDocument, serializeMindMap, editMindMapStructure, reorderMindMapTopics, revealMindMapTopic, formatMindMapTopics, putMindMapAnnotation, removeMindMapAnnotation, setMindMapTopicDetails,
   type MindMapClipboard, type MindMapDocument, type MindMapPoint, type MindMapLayout, type MindMapStructureCommand, type MindMapStylePatch, type MindMapAnnotation, type MindMapDetailsPatch, type MindMapContentUpdate } from "@quirekit/mind-map";
 import { fromSimpleTree, toSimpleTree } from "../codec/mapping";
 import type { SimpleInstance } from "../vendor/types";
@@ -100,9 +100,10 @@ export function createMindMapStructure(instance: SimpleInstance, base: MindMapDo
     async remove(ids: readonly string[]): Promise<void> { await commit(removeMindMapTopics(current(), ids)); },
     /** @param drop - Topmost selected subtrees and their resolved destination. @returns One history entry for the whole gesture. */
     async drop(drop: MindMapDrop): Promise<void> {
-      let source = current();
-      for (const move of drop.moves) source = moveMindMapTopic(source, move.id, drop.parentId ?? move.position, move.side);
-      await commit(source, drop.moves.map(move => move.id));
+      const source = current(), ids = drop.moves.map(move => move.id);
+      const next = drop.kind === "reorder" ? reorderMindMapTopics(source, ids, drop.anchorId, drop.placement)
+        : drop.moves.reduce((tree, move) => moveMindMapTopic(tree, move.id, drop.kind === "attach" ? drop.parentId : move.position, move.side), source);
+      if (next !== source) await commit(next, ids);
     },
   };
 }

@@ -20,7 +20,7 @@ export function createAiChatController(options: AiChatWorkspaceOptions): AiChatC
     destroyed: false, resetting: false, active: undefined, queue: new Map(), listeners: new Set(),
     snapshot: Object.freeze({ conversationId: createChatId("conversation"), draft: "", messages: [], models,
       selectedModelId: options.primaryModel.id, thinkingLevel: chatThinkingLevelFor(options.primaryModel, undefined), pinnedModelIds: [],
-      authorizationMode: options.defaultAuthorizationMode ?? "request-approval",
+      authorizationMode: options.fixedAuthorizationMode ?? options.defaultAuthorizationMode ?? "request-approval",
       reviews: [], documentEvents: [], operationMessageIds: {}, ...(options.restore ? restoredConversation(options.restore) : {}), pending: false, queued: [] })
   };
   const unsubscribe = options.document.subscribe(event => acceptDocumentEvent(state, event));
@@ -80,7 +80,7 @@ export function createAiChatController(options: AiChatWorkspaceOptions): AiChatC
       return switching(() => conversations.branch(messageId));
     },
     selectAuthorizationMode(mode) {
-      if (state.snapshot.pending || state.destroyed) return;
+      if (state.snapshot.pending || state.destroyed || options.fixedAuthorizationMode) return;
       preferenceRevision += 1;
       publish(state, { authorizationMode: mode });
       void Promise.resolve().then(() => options.authorizationModeStore?.saveAuthorizationMode(mode)).catch(() => undefined);
@@ -154,6 +154,7 @@ export function createAiChatController(options: AiChatWorkspaceOptions): AiChatC
   async function restorePreferences(): Promise<void> {
     const revision = preferenceRevision;
     void modelPreferences.restore();
+    if (options.fixedAuthorizationMode !== undefined) return;
     const authorization = await Promise.resolve().then(() => options.authorizationModeStore?.loadAuthorizationMode()).then(
       value => value, () => undefined);
     if (state.destroyed || state.snapshot.pending || preferenceRevision !== revision) return;

@@ -31,10 +31,11 @@ test("replacement rejects malformed source, composing input, and readonly withou
     const e = window.mindMapHarness.editors[0]!, source = await e.getDocument(); let rejected = 0;
     const replacement = { ...source, root: { ...source.root, text: "外部内容" } };
     try { await e.replaceDocument({ ...replacement, version: 99 as 1 }); } catch { rejected++; }
-    const surface = document.querySelector("#first [data-quirekit-mind-map]")!;
-    surface.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    e.select(source.root.id); await e.execute("edit-text");
+    const input = document.querySelector("#first .smm-node-edit-wrap")!;
+    input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
     try { await e.replaceDocument(replacement); } catch { rejected++; }
-    surface.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+    input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
     e.setReadOnly(true); try { await e.replaceDocument(replacement); } catch { rejected++; }
     return { rejected, source, after: await e.getDocument() };
   });

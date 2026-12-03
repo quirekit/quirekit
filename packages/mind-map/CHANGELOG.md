@@ -1,5 +1,13 @@
 # @quirekit/mind-map
 
+## 0.3.0
+
+### Patch Changes
+
+- Reorder sibling topics at a visible drop line, and hold Alt or Option when dragging an attached branch into empty space to detach it. Keep the add-subtopic handle available on parent topics, focus the title immediately after creation, and let native composition finish before applying map history commands.
+
+  拖到插入线可调整同级主题的顺序，按住 Alt 或 Option 拖到空白处可分离分支。已有子主题的节点也能继续添加子主题，新建后直接聚焦标题输入框，撤销和重做会尊重原生输入法的候选状态。
+
 ## 0.2.1
 
 ## 0.2.0

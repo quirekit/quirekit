@@ -21,7 +21,7 @@ import { bindMindMapIme } from "./ime";
 export function bindMindMapInput(mount: HTMLElement, instance: SimpleInstance,
   execute: (command: MindMapEditorCommand) => Promise<void>, reportError: (error: unknown) => void,
   readOnly: () => boolean, stateChanged: () => void, busy: () => boolean, cancel: () => void, draftChanged?: () => void): MindMapInputBinding {
-  const ime = bindMindMapIme(mount, stateChanged);
+  const ime = bindMindMapIme(mount, instance, stateChanged);
   /** @param event - Editing event that must not reach the surrounding editor. */
   function stopBubbling(event: Event): void { event.stopPropagation(); }
   /** Observes native input before the vendor stops bubbling; leaves its default text/undo lifecycle intact. */
@@ -37,12 +37,15 @@ export function bindMindMapInput(mount: HTMLElement, instance: SimpleInstance,
     if ((event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) && !ime.isComposing()
       && !(event.target as Element).closest("[contenteditable]")) return;
     // The outer document editor must not interpret keys used by its embedded editor.
-    // Keep native text editing intact; only plain Enter commits the text overlay.
+    // Plain Enter confirms a topic title. Plain Tab commits it before creating a child.
     event.stopPropagation();
     if (ime.handleKey(event)) return;
     if ((event.target as Element).closest("[contenteditable]")) {
-      if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const plain = !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
+      if (plain && event.key === "Enter") {
         event.preventDefault(); instance.renderer.textEdit.hideEditTextBox(); mount.focus({ preventScroll: true });
+      } else if (plain && event.key === "Tab" && !readOnly()) {
+        event.preventDefault(); void execute("add-child").catch(reportError);
       }
       return;
     }
@@ -62,7 +65,8 @@ export function bindMindMapInput(mount: HTMLElement, instance: SimpleInstance,
       if (event.key === "Enter") command = "add-parent";
     } else if (!event.altKey && !event.shiftKey) {
       const commands: Record<string, MindMapEditorCommand> = {
-        Tab: "add-child", Enter: "add-sibling", Delete: "remove", Backspace: "remove", "/": "toggle-collapse", F2: "edit-text",
+        Tab: "add-child", Enter: instance.renderer.activeNodeList[0]?.isRoot ? "add-child" : "add-sibling",
+        Delete: "remove", Backspace: "remove", "/": "toggle-collapse", F2: "edit-text",
       };
       command = commands[event.key];
     }

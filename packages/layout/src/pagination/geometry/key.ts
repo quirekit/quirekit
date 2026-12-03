@@ -23,6 +23,7 @@ export function createQuirePaginationGeometryKey(
     `first-bottom:${options.pageGeometry.firstPageBodyBottom ?? ""}`,
     `balance:${options.pageGeometry.balanceLastPageColumns === true ? 1 : 0}`,
     `borders:${JSON.stringify(options.pageGeometry.borders ?? null)}`,
+    `notes-beneath:${options.pageGeometry.notesBeneathText === true ? 1 : 0}`,
     `widows:${options.widows ?? ""}`,
     `orphans:${options.orphans ?? ""}`,
     `clips:${serializeQuirePaginationClipRects(options.projectionClipRects)}`

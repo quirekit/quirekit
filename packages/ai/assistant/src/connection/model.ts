@@ -1,6 +1,7 @@
-import type { AiChatModelDescriptor } from "@quirekit/ai-chat";
+import type { AiChatModelDescriptor, AiChatThinkingLevel } from "@quirekit/ai-chat";
 import {
-  createQuireAiPiDirectRuntime, createQuireAiPiHostRuntime, loadQuireAiPiHostCatalog, type QuireAiPiDirectRuntimeOptions, type QuireAiPiStreamWorker
+  createQuireAiPiDirectRuntime, createQuireAiPiHostRuntime, createQuireAiPiModelPort, loadQuireAiPiHostCatalog,
+  type QuireAiPiDirectRuntimeOptions, type QuireAiPiStreamWorker
 } from "@quirekit/ai-orchestrator-pi";
 import { createQuireAiPiStreamWorker } from "@quirekit/ai-orchestrator-pi/worker-client";
 import type { QuireAiBrowserModelConfig, QuireAiBrowserProviderCatalog } from "../provider-settings";
@@ -72,16 +73,19 @@ function browserConnection(options: QuireAiModelConnectionOptions, catalog: Quir
     ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
     ...(streamWorker === undefined ? {} : { streamWorker })
   })]));
+  /** @param id - Selected browser profile. @param thinkingLevel - Optional per-conversation override.
+   * @returns Runtime for both conversations and scoped completions. */
+  function runtimeFor(id: string, thinkingLevel?: AiChatThinkingLevel) {
+    const runtime = runtimes.get(id);
+    if (!runtime) throw new TypeError("The selected browser-direct model is unavailable.");
+    const configured = catalog.profiles.find(profile => profile.id === id)?.thinkingLevel ?? "off";
+    return { ...runtime, thinkingLevel: configured !== "off" && thinkingLevel !== undefined ? thinkingLevel : configured };
+  }
   return {
     primaryModel,
     availableModels: models.filter(model => model.id !== primaryModel.id),
-    resolveAgentRuntime: ({ model, thinkingLevel }) => {
-      const runtime = runtimes.get(model.id);
-      if (runtime === undefined) throw new TypeError("The selected browser-direct model is unavailable.");
-      const configured = catalog.profiles.find(profile => profile.id === model.id)?.thinkingLevel ?? "off";
-      // A level chosen in the menu applies only to a model configured to reason; its runtime was created for reasoning.
-      return { ...runtime, thinkingLevel: configured !== "off" && thinkingLevel !== undefined ? thinkingLevel : configured };
-    },
+    resolveAgentRuntime: ({ model, thinkingLevel }) => runtimeFor(model.id, thinkingLevel),
+    resolveModelPort: id => createQuireAiPiModelPort(runtimeFor(id)),
     providerStatus: { state: "connected", label: { "zh-CN": `浏览器直连 · ${models.length} 个模型`, en: `Browser direct · ${models.length} models` } }
   };
 }
@@ -110,15 +114,20 @@ async function hostConnection(options: QuireAiModelConnectionOptions, hostUrl: s
   const primaryModel = models.find(({ id }) => id === catalog.defaultProfileId);
   if (primaryModel === undefined) throw new TypeError("The AI Host catalog has no default profile.");
   const streamWorker = streamWorkerOf(options.streamWorker);
-  const runtimes = new Map(catalog.profiles.map(profile => [profile.id, createQuireAiPiHostRuntime({ hostUrl, profile, ...transport, ...(streamWorker === undefined ? {} : { streamWorker }) })]));
+  const runtimes = new Map(catalog.profiles.map(profile => [profile.id, createQuireAiPiHostRuntime({
+    hostUrl, profile, ...transport, ...(streamWorker === undefined ? {} : { streamWorker })
+  })]));
+  /** @param id - Selected server model profile. @returns Runtime authorized by this connection. */
+  function runtimeFor(id: string) {
+    const runtime = runtimes.get(id);
+    if (!runtime) throw new TypeError("The selected AI Host model profile is unavailable.");
+    return runtime;
+  }
   return {
     primaryModel,
     availableModels: models.filter(({ id }) => id !== primaryModel.id),
-    resolveAgentRuntime: ({ model }) => {
-      const runtime = runtimes.get(model.id);
-      if (runtime === undefined) throw new TypeError("The selected AI Host Agent profile is unavailable.");
-      return runtime;
-    },
+    resolveAgentRuntime: ({ model }) => runtimeFor(model.id),
+    resolveModelPort: id => createQuireAiPiModelPort(runtimeFor(id)),
     providerStatus: { state: "connected", label: { "zh-CN": "已连接模型 Host", en: "Model Host connected" } }
   };
 }

@@ -32,10 +32,11 @@ export { resolveQuirePageBorders, resolveQuirePageGeometryForIndex, translateQui
 export { groupQuireTextFragmentsIntoLines } from "./lines";
 export {
   findQuirePageBodyProjectionForRange,
-  findQuirePageBodyProjectionIntersectingRange
+  findQuirePageBodyProjectionIntersectingRange,
+  resolveQuireBodyFlowRange
 } from "./ranges";
 export { driveQuireMeasuredContainerPages } from "./page-driver";
-export { appendQuireEndNotes } from "./end-notes";
+export { appendQuireEndNotes, resolveQuireContinuingPageBody, resolveQuirePageFootnoteAreas } from "./end-notes";
 export { createQuirePaginationQueryIndex } from "./query-index";
 export { createQuireMeasuredRowLineSlices } from "./row-measurement";
 export {

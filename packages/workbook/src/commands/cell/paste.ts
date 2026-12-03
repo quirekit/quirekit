@@ -1,0 +1,91 @@
+import { WorkbookError } from "../../model/error";
+import { workbookColumns, workbookTransactionCellLimit } from "../../model/range";
+import type { WorkbookRange } from "../../model/types";
+import { defineWorkbookCommand } from "../definition";
+import type { WorkbookCommandContext } from "../types";
+import { workbookMatrixLinks } from "./links";
+import { workbookPasteSchema } from "./schema";
+import type { WorkbookPasteOptions } from "./types";
+
+/** Canonical clipboard transfer and rectangular format writer. */
+export const pasteCells = defineWorkbookCommand({
+  description: "Paste cell inputs, format patches, or both in one edit. Use rowOffsets for non-contiguous destination rows, onlyFormulas to keep other inputs, and source coordinates when copied formulas should shift relative references. Supply values instead of formulas to paste calculated values.",
+  target: "range", category: "Cells", params: workbookPasteSchema,
+  run({ paste }, options) { paste(options); }
+});
+
+/** @param values - Position indexes in the declared source or destination. @returns Whether all offsets increase strictly. */
+function ordered(values: readonly number[]): boolean {
+  return values.every((value, index) => index === 0 || value > values[index - 1]!);
+}
+
+/** @param target - Validated containing rectangle. @param options - Schema-validated matrix and optional geometry.
+ * @param context - Transaction-local input, style and formula operations.
+ * @param authorize - Checks and records the exact writes before they affect the draft. */
+export function applyWorkbookPaste(target: WorkbookRange, options: WorkbookPasteOptions,
+  context: Pick<WorkbookCommandContext, "set" | "format" | "translateFormula" | "includeImageAssets">,
+  authorize: (ranges: readonly WorkbookRange[]) => void): void {
+  const { cells, formats, rowOffsets, source, onlyFormulas, imageAssets, hyperlinks } = options;
+  const height = rowOffsets?.length ?? target.endRow - target.startRow + 1;
+  const width = target.endColumn - target.startColumn + 1;
+  if (height * width > workbookTransactionCellLimit) throw new WorkbookError("resource-limit", "Choose a smaller paste range.");
+  if (rowOffsets && (!ordered(rowOffsets) || rowOffsets[height - 1]! > target.endRow - target.startRow)) {
+    throw new WorkbookError("invalid-input", "Choose increasing paste rows within the target.");
+  }
+  if ((!cells && !formats) || (!cells && (source || hyperlinks || imageAssets || onlyFormulas))) {
+    throw new WorkbookError("invalid-input", "Provide cell inputs or formats for the paste.");
+  }
+  if (cells && (cells.length !== height || cells.some(row => row.length !== width))
+    || formats && (formats.indexes.length !== height || formats.indexes.some(row => row.length !== width
+      || row.some(index => index !== null && index >= formats.styles.length)))) {
+    throw new WorkbookError("invalid-input", "The paste matrices must match the destination rows and columns and use valid style indexes.");
+  }
+  if (source && (!ordered(source.rows) || source.rows.length !== (source.transpose ? width : height)
+    || source.startColumn + (source.transpose ? height : width) > workbookColumns)) {
+    throw new WorkbookError("invalid-input", "The original formula coordinates must match the copied matrix.");
+  }
+  const links = workbookMatrixLinks(hyperlinks, height, width);
+
+  /** @param row - Matrix row. @param column - Matrix column. @returns Whether a format or input targets that cell. */
+  function writes(row: number, column: number): boolean {
+    const style = formats?.indexes[row]?.[column];
+    return style != null || Boolean(cells && (!onlyFormulas || cells[row]![column]?.kind === "formula"));
+  }
+
+  // Coalesce real destinations before running any write, including gaps in a filtered selection or a formulas-only paste.
+  const scopes: WorkbookRange[] = [];
+  for (let row = 0; row < height; row++) {
+    const destination = target.startRow + (rowOffsets?.[row] ?? row);
+    let column = 0;
+    while (column < width) {
+      if (!writes(row, column)) { column++; continue; }
+      const startColumn = target.startColumn + column;
+      do { column++; } while (column < width && writes(row, column));
+      const endColumn = target.startColumn + column - 1;
+      const last = scopes.at(-1);
+      if (last?.endRow === destination - 1 && last.startColumn === startColumn && last.endColumn === endColumn) {
+        scopes[scopes.length - 1] = { ...last, endRow: destination };
+      } else scopes.push({ sheetId: target.sheetId, startRow: destination, endRow: destination, startColumn, endColumn });
+    }
+  }
+  authorize(scopes);
+  if (imageAssets) context.includeImageAssets(imageAssets);
+  for (let row = 0; row < height; row++) {
+    const destinationRow = target.startRow + (rowOffsets?.[row] ?? row);
+    for (let column = 0; column < width; column++) {
+      const destinationColumn = target.startColumn + column;
+      const input = cells?.[row]?.[column];
+      if (input !== undefined && (!onlyFormulas || input?.kind === "formula")) {
+        let next = input;
+        if (input?.kind === "formula" && source) {
+          const rows = destinationRow - source.rows[source.transpose ? column : row]!;
+          const columns = destinationColumn - source.startColumn - (source.transpose ? row : column);
+          if (rows || columns) next = { kind: "formula", formula: context.translateFormula(input.formula, rows, columns) };
+        }
+        context.set(destinationRow, destinationColumn, next, links && (links.get(row * width + column) ?? null));
+      }
+      const style = formats?.indexes[row]?.[column];
+      if (style != null) context.format(destinationRow, destinationColumn, formats!.styles[style]!);
+    }
+  }
+}

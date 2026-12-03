@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readMindMapDocument, serializeMindMap, parseMindMap } from "../model/document";
 import type { MindMapNode } from "../model/types";
-import { editMindMapStructure } from "./operations";
+import { editMindMapStructure, reorderMindMapTopics } from "./operations";
 
 /** @param id - Stable test identity. @param children - Ordered descendants. @returns A literal topic. */
 function node(id: string, children: MindMapNode[] = []): MindMapNode { return { id, text: id, collapsed: false, children }; }
@@ -39,6 +39,24 @@ describe("portable mind-map structure editing", () => {
     expect(moved.root.children.map(child => child.side)).toEqual(["right", "left", "right", "left"]);
     expect(editMindMapStructure(source, ["f2"], "move-up").document.floatingTopics?.[0]?.root.children.map(child => child.id)).toEqual(["f2", "f1"]);
     expect(editMindMapStructure(source, ["a1"], "move-down").document.root.children[0]?.children[0]?.children[0]?.id).toBe("deep");
+  });
+  it("inserts a block in source order while preserving opposite-side slots and annotations", () => {
+    const original = readMindMapDocument({ ...source, version: 4,
+      root: { ...source.root, children: [...source.root.children, node("e")] },
+      annotations: [{ id: "link", kind: "relation", text: "", from: "deep", to: "e" }] });
+    const reordered = reorderMindMapTopics(original, ["c", "a"], "e", "after");
+    expect(reordered.root.children.map(child => child.id)).toEqual(["e", "b", "a", "d", "c"]);
+    expect(reordered.root.children.map(child => child.side)).toEqual(["right", "left", "right", "left", "right"]);
+    expect(reordered.root.children[2]?.children).toEqual(original.root.children[0]?.children);
+    expect(reordered.annotations).toEqual(original.annotations);
+    expect(reordered.floatingTopics).toEqual(original.floatingTopics);
+  });
+  it("reorders inside a free subtree and keeps other parents, other sides and unchanged slots as no-ops", () => {
+    const result = reorderMindMapTopics(source, ["f2"], "f1", "before");
+    expect(result.floatingTopics?.[0]?.root.children.map(child => child.id)).toEqual(["f2", "f1"]);
+    for (const selection of [["a"], ["d"], ["root"], ["c", "a2"]]) {
+      expect(reorderMindMapTopics(source, selection, "c", "before")).toBe(source);
+    }
   });
   it.each(["add-parent", "indent", "outdent", "move-up", "move-down"] as const)("keeps main-root %s a no-op", command => {
     expect(editMindMapStructure(source, ["root"], command).document).toBe(source);

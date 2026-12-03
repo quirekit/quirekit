@@ -82,6 +82,10 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
         }
       });
       controller.signal.throwIfAborted();
+      if (!active.previewExpired && options.document.finishRequest) {
+        await options.document.finishRequest(requestId, controller.signal);
+        controller.signal.throwIfAborted();
+      }
       // An expired approval has a local outcome even if the responder claims the write succeeded.
       if (active.previewExpired) {
         fail();
@@ -93,7 +97,8 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
       completed = true;
     } catch (error) { fail(error); }
     finally {
-      // Stopped and failed turns are reviewed too: what they already wrote stays pending, not lost.
+      // Existing tracked changes remain reviewable on stopped turns. The optional
+      // staged edit only finalizes after successful model execution.
       if (requestId !== undefined) {
         if (!state.destroyed) {
           try { options.document.reviewRequest(requestId); } catch { /* Review is optional; the turn still settles. */ }
@@ -119,6 +124,6 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
  */
 function readErrorCode(error: unknown): string {
   if (error !== null && typeof error === "object" && "code" in error && typeof error.code === "string"
-    && ["cancelled", "timeout", "turn-budget-exceeded", "no-progress", "provider-failed", "session-failed", "busy", "closed", "document-mismatch", "invalid-response"].includes(error.code)) return error.code;
+    && ["cancelled", "timeout", "turn-budget-exceeded", "no-progress", "provider-failed", "session-failed", "busy", "closed", "document-mismatch", "invalid-response", "stale-revision", "permission-denied", "draft-discarded"].includes(error.code)) return error.code;
   return "session-failed";
 }

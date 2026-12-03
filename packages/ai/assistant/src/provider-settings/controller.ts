@@ -106,7 +106,8 @@ function resolveInitialConnection(
             maxOutputTokens: profile.maxOutputTokens,
             contextWindowTokens: profile.contextWindowTokens,
             contextBudgetPercent: profile.contextBudgetPercent,
-            thinkingLevel: profile.thinkingLevel
+            thinkingLevel: profile.thinkingLevel,
+            ...(profile.vision !== undefined && { vision: profile.vision })
           }))
         }
       };

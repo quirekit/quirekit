@@ -41,8 +41,9 @@ const queueAvailable = computed(() => !disconnected.value && (generating.value |
 const hasContent = computed(() => props.snapshot.draft.trim() !== "" || files.attachments.value.length > 0);
 const queueCaptureFailed = ref(false);
 const hint = computed(() => composerHint(props.controller.options, props.snapshot, { generating: generating.value, steer: canSteer.value, disconnected: disconnected.value, queue: queueAvailable.value }, props.locale));
-const placeholder = computed(() => props.prominent ? (zh.value ? "描述你想做的内容，可添加图片与文件" : "Describe what you want to make; add images and files if useful")
-  : zh.value ? "想写点什么，或修改哪里？" : "What would you like to write or change?");
+const placeholder = computed(() => props.controller.options.composerPlaceholder
+  ?? (props.prominent ? (zh.value ? "描述你想做的内容，可添加图片与文件" : "Describe what you want to make; add images and files if useful")
+    : zh.value ? "想写点什么，或修改哪里？" : "What would you like to write or change?"));
 
 /** @param query - Text after `/`. @param signal - Cancels a superseded lookup. @returns Matching commands. */
 function slashCandidates(query: QuireKitChatInputQuery, signal: AbortSignal): readonly QuireKitChatInputCandidate[] {
@@ -153,7 +154,11 @@ defineExpose({ focus, addToDraft, placeTask, compact, openModelMenu: () => model
       <template #tools>
         <QuireIconButton v-if="canAttach" :label="zh ? '添加图片与文件' : 'Add images and files'" :title="zh ? '添加图片与文件' : 'Add images and files'" size="xs" variant="ghost"
           data-ai-attach @click="picker?.click()"><QuireIcon name="paperclip" :size="16" /></QuireIconButton>
-        <AuthorizationSelect :locale="locale" :model-value="snapshot.authorizationMode" :disabled="snapshot.pending" :presentation="controller.options.authorizationPresentation" @update:model-value="controller.selectAuthorizationMode" />
+        <QuireTypography v-if="controller.options.fixedAuthorizationMode" as="span" variant="helper">
+          {{ controller.options.authorizationPresentation?.[snapshot.authorizationMode]?.label
+            ?? (snapshot.authorizationMode === 'request-approval' ? (zh ? '请求批准' : 'Request approval') : (zh ? '完全访问' : 'Full access')) }}
+        </QuireTypography>
+        <AuthorizationSelect v-else :locale="locale" :model-value="snapshot.authorizationMode" :disabled="snapshot.pending" :presentation="controller.options.authorizationPresentation" @update:model-value="controller.selectAuthorizationMode" />
       </template>
       <template #actions>
         <template v-if="queueAvailable && generating && hasContent">
