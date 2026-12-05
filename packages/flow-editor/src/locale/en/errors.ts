@@ -107,7 +107,7 @@ export const errors = {
   "颜色必须为六位 HEX": "Enter a six-digit HEX color.",
   "流程图尚未就绪": "The diagram is not ready.",
   "编辑目标已改变，请重新打开": "The editing target changed. Reopen the editor.",
-  "正文中的图形已被修改，当前草稿仍保留。请导出草稿后重新打开。": "The diagram in the document has changed. Your draft is retained. Export it before reopening.",
+  "文档内容已更新。当前草稿仍保留，导出后可重新打开编辑。": "The document has changed. Your draft is retained. Export it to reopen for editing.",
   "文档已变为只读，当前草稿未提交。": "The document is now read-only. Your draft was not saved.",
   "原图形或文档已被移除，当前草稿未提交。": "The original diagram or document was removed. Your draft was not saved."
 } as const;

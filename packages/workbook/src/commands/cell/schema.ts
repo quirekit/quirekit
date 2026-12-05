@@ -28,6 +28,7 @@ const storedLink = Type.Object({
 }, { additionalProperties: false });
 const literalValue = Type.Union([Type.String({ maxLength: workbookCellTextLimit }), Type.Number(), Type.Boolean()]);
 const formulaInput = Type.String({ pattern: "^=", minLength: 2, maxLength: 8_192 });
+const expandTable = Type.Optional(Type.Boolean({ description: "Extend an editable native table when writing consecutive rows directly below its current data. Existing columns are retained. Leave declared calculated columns empty to generate their row formulas automatically. The table must have no totals row." }));
 const cellInput = Type.Union([
   Type.Null(),
   Type.Object({
@@ -58,15 +59,17 @@ export const workbookCellAttachmentsSchema = {
 /** A typed single-cell replacement or a matrix of exact authored cell records. */
 export const workbookSetCellsSchema = Type.Union([
   Type.Object({
-    value: Type.Union([literalValue, Type.Null()], { description: "Literal text, number or boolean. Null clears the target cell." })
+    value: Type.Union([literalValue, Type.Null()], { description: "Literal text, number or boolean. Null clears the target cell." }),
+    expandTable
   }, { additionalProperties: false }),
-  Type.Object({ formula: formulaInput }, { additionalProperties: false }),
-  Type.Object({ cells: workbookCellMatrixSchema, ...workbookCellAttachmentsSchema }, { additionalProperties: false })
+  Type.Object({ formula: formulaInput, expandTable }, { additionalProperties: false }),
+  Type.Object({ cells: workbookCellMatrixSchema, expandTable, ...workbookCellAttachmentsSchema }, { additionalProperties: false })
 ], { examples: [{ value: 10 }, { formula: "=SUM(A1:A3)" }, { cells: [[{ kind: "value", value: 10 }]] }] });
 
 /** Parameter contract for one revision-bound, optionally sparse paste operation. */
 export const workbookPasteSchema = Type.Object({
   cells: Type.Optional(workbookCellMatrixSchema),
+  expandTable,
   formats: Type.Optional(Type.Object({
     styles: Type.Array(workbookCellFormatSchema, { minItems: 1, maxItems: workbookTransactionCellLimit, description: "The distinct format patches to apply." }),
     indexes: Type.Array(Type.Array(Type.Union([Type.Null(), Type.Integer({ minimum: 0 })]), { minItems: 1 }),

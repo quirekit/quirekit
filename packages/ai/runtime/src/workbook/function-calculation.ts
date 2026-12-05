@@ -1,4 +1,4 @@
-import { WorkbookError, workbookAiFormulaBatchLimit, workbookAiFormulaLabels, type WorkbookAiFormulaEntry } from "@quirekit/workbook";
+import { WorkbookError, workbookAiFormulaBatchLimit, workbookAiFormulaLabels, type WorkbookAiFunctionInput } from "@quirekit/workbook";
 import type { QuireAiModelPort } from "../manager/transform/types";
 
 const instructions = [
@@ -13,7 +13,7 @@ const instructions = [
 
 /** @param response - Text returned by the configured model. @param entries - Ordered functions for this batch.
  * @returns Validated scalar text in worksheet order. */
-function readResults(response: string, entries: readonly WorkbookAiFormulaEntry[]): readonly string[] {
+function readResults(response: string, entries: readonly WorkbookAiFunctionInput[]): readonly string[] {
   let body: unknown;
   try { body = JSON.parse(response.trim().replace(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/iu, "$1")); }
   catch {
@@ -41,7 +41,7 @@ function readResults(response: string, entries: readonly WorkbookAiFormulaEntry[
 
 /** @param model - Selected host model connection. @param entries - Confirmed operands and function parameters.
  * @param signal - Lifetime owned by the worksheet preview. @returns One validated result per accepted output cell. */
-export async function evaluateWorkbookAiFormulas(model: QuireAiModelPort, entries: readonly WorkbookAiFormulaEntry[], signal: AbortSignal): Promise<readonly string[]> {
+export async function evaluateWorkbookAiFormulas(model: QuireAiModelPort, entries: readonly WorkbookAiFunctionInput[], signal: AbortSignal): Promise<readonly string[]> {
   if (!entries.length || entries.length > workbookAiFormulaBatchLimit) throw new WorkbookError("resource-limit", "请选择可处理的 AI 函数批次。");
   const output: string[] = [];
   // Bound the response at a provider call boundary. Publish only after every group is valid.

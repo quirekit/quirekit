@@ -123,6 +123,8 @@ export function presentWorkbookCandidate(
   const cleanup = presentWorkbookCleanupEffects(candidate.cleanupEffects?.slice(0, 20));
   const assembly = presentWorkbookTableEffects(candidate.tableAssemblyEffects, updatedNames);
   const assemblyCount = candidate.tableAssemblyEffects?.length ?? 0;
+  const mergeAutoRefresh = candidate.mergeAutoRefreshChanges?.map(({ sheetId, after }) =>
+    `${after ? "Enable" : "Disable"} automatic refresh for "${updatedNames.get(sheetId) ?? sheetId}".`) ?? [];
   const header = `${candidate.changedCells} changed cells. Preview shows ${cells.length}.`;
   const calculation = candidate.calculationSettingsChange;
   const recalculation = candidate.recalculation;
@@ -177,6 +179,7 @@ export function presentWorkbookCandidate(
         ? [presentWorkbookDefinedName(change.after, id => updatedNames.get(id) ?? id)] : []), definedNameCount: nameCount }),
       ...(cleanup.length && { cleanupEffects: cleanup }),
       ...(assembly.length && { tableAssemblyEffects: assembly, tableAssemblyCount: assemblyCount }),
+      ...(mergeAutoRefresh.length && { mergeAutoRefreshChanges: candidate.mergeAutoRefreshChanges }),
       ...(validation.addedCount && { validations: validation.added, validationCount: validation.addedCount }),
       ...(checkboxes.addedCount && { checkboxes: checkboxes.added, checkboxCount: checkboxes.addedCount }),
       ...(conditional.afterCount && { conditionalFormats: conditional.after, conditionalFormatCount: conditional.afterCount }),
@@ -189,7 +192,7 @@ export function presentWorkbookCandidate(
       ...worksheets, ...positions, ...shifts, ...sorting, ...filtering, ...views, ...describeWorkbookDimensions(dimensions, updatedNames), ...charts, ...pictures, ...names, ...pivotText, ...tableText, ...commentText, ...mergeText, ...rules, ...checkboxText, ...conditionalText,
       ...shapesAfter.map(shape => describeWorkbookShape(shape, updatedNames, nextShapeNames)),
       ...(shapeCount > shapeChanges.length ? [`${shapeCount} total shape changes.`] : []),
-      ...cleanup.map(effect => describeWorkbookCleanup(effect, sheetNames)), ...assembly.map(describeWorkbookTableEffect),
+      ...cleanup.map(effect => describeWorkbookCleanup(effect, sheetNames)), ...assembly.map(describeWorkbookTableEffect), ...mergeAutoRefresh,
       ...(assemblyCount > assembly.length ? [`${assemblyCount} table operations in total.`] : []), ...cells.map(cell => `${cell.target}  ${cell.after}`)].join("\n"),
     formatOnly: false
   };

@@ -6,6 +6,7 @@ describe("classifyProviderFailure", () => {
     expect(classifyProviderFailure("429 Too Many Requests")).toBe("rate-limited");
     expect(classifyProviderFailure("provider_error Rate limit reached for requests")).toBe("rate-limited");
     expect(classifyProviderFailure("Insufficient Balance")).toBe("rate-limited");
+    expect(classifyProviderFailure("400 Arrearage: Access denied, please make sure your account is in good standing.")).toBe("rate-limited");
   });
 
   it("names an exceeded context window", () => {

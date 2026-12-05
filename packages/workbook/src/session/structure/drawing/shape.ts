@@ -1,23 +1,25 @@
 import type { WorkbookRange } from "../../../model/types";
+import { relocateWorkbookDrawingAnchor } from "../../../presentation/drawing/anchor";
 import { createWorkbookDrawingProjection } from "../../../presentation/drawing/layout";
+import { moveWorkbookDrawingAnchor } from "../../../presentation/drawing/move";
 import type { WorkbookDrawingProjection } from "../../../presentation/drawing/types";
 import { copyWorkbookShapeConnector, workbookConnectorEndpoints, workbookConnectorPlacement } from "../../../presentation/shape/connector";
 import { assertWorkbookShapeConnections, isWorkbookShapeConnection, workbookShapeConnectionSites } from "../../../presentation/shape/connections";
 import { copyWorkbookFloatingShape, maximumWorkbookShapes, mergeWorkbookShape } from "../../../presentation/shape/model";
 import type { WorkbookFloatingShape, WorkbookShapeAction, WorkbookShapeConnection } from "../../../presentation/shape/types";
 import type { WorkbookDrawingPoint } from "../../../presentation/types";
-import type { WorkbookAxisSplice } from "../../../structure/types";
+import type { WorkbookAxisMove, WorkbookAxisSplice } from "../../../structure/types";
 import type { WorkbookDraftSource } from "../../types";
 import { createWorkbookDrawingDraft } from "./store";
 
 /** @param shape - Live or edited drawing. @returns Whether its placement depends on another shape. */
-function attached(shape: WorkbookFloatingShape | undefined): boolean {
+export function attached(shape: WorkbookFloatingShape | undefined): boolean {
   return Boolean(shape?.connector?.startConnection || shape?.connector?.endConnection);
 }
 
 /** @param shape - An upright connector. @param projection - Current authored geometry.
  * @param lookup - Shape identities from this draft. @returns Exact fallback placement after resolving attached ends. */
-function placeConnector(shape: WorkbookFloatingShape, projection: WorkbookDrawingProjection,
+export function placeConnector(shape: WorkbookFloatingShape, projection: WorkbookDrawingProjection,
   lookup: (id: string) => WorkbookFloatingShape | undefined): WorkbookFloatingShape {
   const connector = shape.connector!;
   const ends = workbookConnectorEndpoints(shape.anchor, connector);
@@ -36,7 +38,7 @@ function placeConnector(shape: WorkbookFloatingShape, projection: WorkbookDrawin
 }
 
 /** @param shape - Connection after disconnection at the same position. @returns A legal free line, even at a collapsed site. */
-function detachPoint(shape: WorkbookFloatingShape): WorkbookFloatingShape {
+export function detachPoint(shape: WorkbookFloatingShape): WorkbookFloatingShape {
   const { anchor } = shape;
   const { from, to } = anchor;
   if (from.row !== to.row || from.column !== to.column || from.x !== to.x || from.y !== to.y) return shape;
@@ -44,6 +46,16 @@ function detachPoint(shape: WorkbookFloatingShape): WorkbookFloatingShape {
   const step = 1 / 9525;
   return { ...shape, anchor: { ...anchor, ...(from.x >= 100000
     ? { from: { ...from, x: from.x - step } } : { to: { ...to, x: to.x + step } }) } };
+}
+
+/** @param line - Shape with ordered line endpoints. @param move - Cells transported to the destination.
+ * @returns A frame that retains the start and end identities through changes of direction. */
+function moveConnector(line: WorkbookFloatingShape, move: WorkbookAxisMove): WorkbookFloatingShape {
+  const { anchor, reversed } = moveWorkbookDrawingAnchor(line.anchor, move);
+  if (anchor === line.anchor) return line;
+  if (!reversed) return { ...line, anchor };
+  const flip = move.axis === "row" ? "flipVertical" : "flipHorizontal";
+  return { ...line, anchor, connector: { ...line.connector, [flip]: !line.connector?.[flip] } };
 }
 
 /** @param before - Previous drawing. @param after - Successor drawing. @returns Whether its connection sites can move or disappear. */
@@ -117,12 +129,47 @@ export function createWorkbookShapeDraft(source: Pick<WorkbookDraftSource, "auth
   return {
     /** @returns Number of live shapes and lines in the draft. */
     get size() { return drawings.size; },
+    get: drawings.get,
+    values: drawings.values,
+    /** @param shape - Transfer resolved against the final graph. @param before - Original identity for a move.
+     * @param priorFrame - Effective original footprint of an attached line. */
+    transfer(shape: WorkbookFloatingShape, before?: WorkbookFloatingShape, priorFrame?: WorkbookFloatingShape["anchor"]): void {
+      if (before) drawings.replace(before, shape, priorFrame);
+      else drawings.edit(shape.anchor.sheetId, { kind: "create", value: shape });
+    },
     edit,
     assertShiftAllowed: drawings.assertShiftAllowed,
     deleteWorksheet: drawings.deleteWorksheet,
     changes: drawings.changes,
-    /** @param sourceId - Source worksheet. @param sheetId - New worksheet. */
-    duplicate(sourceId: string, sheetId: string): void { drawings.duplicate(sourceId, sheetId, copyConnections); },
+    /** @param sourceId - Source worksheet. @param sheetId - New worksheet. @param copyGroups - Maps shared ancestors in the copy. */
+    duplicate(sourceId: string, sheetId: string, copyGroups: (shape: WorkbookFloatingShape) => WorkbookFloatingShape): void {
+      drawings.duplicate(sourceId, sheetId, (shape, ids) => copyConnections(copyGroups(shape), ids));
+    },
+    /** @param move - Move applied to the current geometry.
+     * @param priorAppearance - Imported row and column layout just before the move.
+     * @param priorDimensions - Explicit dimensions just before the move. */
+    move(move: WorkbookAxisMove, priorAppearance: Parameters<typeof createWorkbookDrawingProjection>[0],
+      priorDimensions: Parameters<typeof createWorkbookDrawingProjection>[1]): void {
+      const { sheetId } = move;
+      const before = [...drawings.values()].filter(shape => shape.anchor.sheetId === sheetId);
+      const previous = new Map(before.map(shape => [shape.id, shape]));
+      // Move the targets first so every attached connector can use their new locations.
+      for (const shape of before) {
+        if (attached(shape)) continue;
+        const next = shape.connector ? detachPoint(moveConnector(shape, move))
+          : { ...shape, anchor: relocateWorkbookDrawingAnchor(shape.anchor, move) };
+        drawings.replace(shape, next);
+      }
+      let oldProjection: WorkbookDrawingProjection | undefined, projection: WorkbookDrawingProjection | undefined;
+      for (const line of before) {
+        if (!attached(line)) continue;
+        oldProjection ??= createWorkbookDrawingProjection(priorAppearance, priorDimensions);
+        projection ??= createWorkbookDrawingProjection(appearance(sheetId), dimensions(sheetId));
+        const prior = placeConnector(line, oldProjection, id => previous.get(id));
+        const next = placeConnector(moveConnector(prior, move), projection, drawings.get);
+        drawings.replace(line, next, prior.anchor);
+      }
+    },
     /** @param splice - Position change after the draft has mapped row and column geometry. */
     relocate(splice: WorkbookAxisSplice): void {
       drawings.relocate(splice);

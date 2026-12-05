@@ -1,4 +1,4 @@
-import { openWorkbook, parseWorkbookRange, type WorkbookSnapshot } from "@quirekit/workbook";
+import { openWorkbook, parseWorkbookRange, prepareWorkbookEdit, type WorkbookSnapshot } from "@quirekit/workbook";
 import { openUniverWorkbookCalculation } from "@quirekit/workbook-univer";
 import { expect, it } from "vitest";
 import type { QuireDocumentPreview, QuireDocumentSdk } from "../document-sdk/types";
@@ -286,6 +286,24 @@ it("previews the same key-based reconciliation that the assistant approves and u
     const report = workbook.worksheets().find(sheet => sheet.name === "Report")!;
     expect(workbook.readCell({ sheetId: report.id, row: 1, column: 4 }).result).toEqual({ status: "value", value: 50 });
     expect(workbook.readCell({ sheetId: report.id, row: 4, column: 5 }).result).toEqual({ status: "value", value: 35 });
+
+    const directory = await sdk.invoke({ operationId: "reconciliation-rules", toolName: "document_read", input: {} });
+    expect(directory.value).toMatchObject({ sheets: expect.arrayContaining([expect.objectContaining({ sheetId: report.id, hasReconciliationRule: true })]) });
+    const reuse = { ledger: options.ledger, ruleSheetId: report.id, name: "Repeated report" };
+    const repeated = await sdk.invoke({ operationId: "reconcile-next-preview", toolName: "document_read", input: {
+      query: { op: "previewTableAssembly", target, params: { action: { kind: "reconcileTables", options: reuse } } }
+    } });
+    expect(repeated.value).toMatchObject({ reconciliation: { totals } });
+    const retryCandidate = nextPreview(sdk);
+    const retry = sdk.invoke({ operationId: "reconcile-next-publish", toolName: "document_edit",
+      input: { operations: [{ op: "reconcileTables", target, params: reuse }] } });
+    const retryReview = await retryCandidate;
+    expect(retryReview.candidateText).toContain('"Repeated report"');
+    expect(sdk.decidePreview(retryReview.id, "approved")).toBe(true);
+    expect((await retry).value).toMatchObject({ status: "committed", receipt: { tableAssemblyEffects: [{ kind: "reconcileTables", reconciliation: { totals } }] } });
+    await workbook.undo("undo-reconcile-next-ai");
+    expect(workbook.worksheets().some(({ name }) => name === "Repeated report")).toBe(false);
+    expect(workbook.worksheets().find(({ id }) => id === report.id)?.reconciliationRule).toEqual(report.reconciliationRule);
     await workbook.undo("undo-reconcile-ai");
     expect(workbook.snapshot().sheets).toEqual(original.sheets);
   } finally { sdk.destroy(); await workbook.close(); }
@@ -317,7 +335,9 @@ it("discovers a saved merge and reviews its changed and cleared areas through th
     ] });
     await workbook.commit(edit.id);
     const directory = await sdk.invoke({ operationId: "merge-directory", toolName: "document_read", input: {} });
-    expect(directory.value).toMatchObject({ sheets: expect.arrayContaining([expect.objectContaining({ sheetId, mergeResult: { range: "A1:A4", ref: expect.any(String) } })]) });
+    expect(directory.value).toMatchObject({ sheets: expect.arrayContaining([expect.objectContaining({
+      sheetId, mergeResult: { range: "A1:A4", ref: expect.any(String), autoRefresh: false }
+    })]) });
     const help = await sdk.invoke({ operationId: "refresh-help", toolName: "document_help", input: { names: ["remergeTables"] } });
     expect(help.value).toMatchObject({ entries: [{ name: "remergeTables", effect: "write", risk: "policy" }] });
     const target = { sheetId, range: "A1" };
@@ -341,5 +361,75 @@ it("discovers a saved merge and reviews its changed and cleared areas through th
     expect(workbook.readCell(expired).input).toBeNull();
     await workbook.undo("undo-approved-refresh");
     expect(workbook.readCell(expired).input).toEqual({ kind: "value", value: "0012" });
+
+    const setting = nextPreview(sdk);
+    const enable = sdk.invoke({ operationId: "enable-merge-refresh", toolName: "document_edit", input: {
+      operations: [{ op: "setMergeAutoRefresh", target, params: { enabled: true } }]
+    } });
+    const settingReview = await setting;
+    expect(settingReview.candidateText).toContain('Enable automatic refresh for "Combined".');
+    expect(workbook.tableMergeRecipes()[0]!.options.autoRefresh).toBeUndefined();
+    expect(sdk.decidePreview(settingReview.id, "approved")).toBe(true);
+    expect((await enable).value).toMatchObject({ status: "committed", receipt: { mergeAutoRefreshChanges: [{ sheetId, before: false, after: true }] } });
+    const reread = await sdk.invoke({ operationId: "auto-merge-directory", toolName: "document_read", input: {} });
+    expect(reread.value).toMatchObject({ sheets: expect.arrayContaining([expect.objectContaining({
+      sheetId, mergeResult: expect.objectContaining({ autoRefresh: true })
+    })]) });
+
+    const derived = nextPreview(sdk);
+    const changeSource = sdk.invoke({ operationId: "edit-merge-source", toolName: "document_edit", input: {
+      operations: [{ op: "setCells", target: { sheetId: "north", range: "A2" }, params: { value: "0009" } }]
+    } });
+    const derivedReview = await derived;
+    expect(derivedReview.candidateText).toContain('Clear the old result at "Combined" A4.');
+    expect(sdk.decidePreview(derivedReview.id, "approved")).toBe(true);
+    expect((await changeSource).value).toMatchObject({ status: "committed", receipt: { tableAssemblyEffects: [{ kind: "remergeTables" }] } });
+    expect(workbook.readCell({ sheetId, row: 1, column: 0 }).input).toMatchObject({ value: "0009" });
+    await workbook.undo("undo-auto-refresh-source");
+    expect(workbook.readCell(expired).input).toMatchObject({ value: "0012" });
   } finally { sdk.destroy(); await workbook.close(); }
+});
+
+it("refreshes saved merges on explicit calculation while honoring the workbook's manual mode", async () => {
+  const source = parseWorkbookRange("north", "A1:A2");
+  const workbook = await openWorkbook({ id: "manual-auto-merge", name: "Orders", version: 1, revision: 0, sheets: [
+    { id: "north", name: "North", cells: [
+      { row: 0, column: 0, input: { kind: "value", value: "Amount" } },
+      { row: 1, column: 0, input: { kind: "formula", formula: "=B2*2" } },
+      { row: 1, column: 1, input: { kind: "value", value: 5 } }
+    ] },
+    { id: "south", name: "South", cells: [
+      { row: 0, column: 0, input: { kind: "value", value: "Amount" } },
+      { row: 1, column: 0, input: { kind: "value", value: 30 } }
+    ] }
+  ] }, { calculation: openUniverWorkbookCalculation });
+  try {
+    const create = workbook.prepare({ operationId: "create-recalculated-merge", baseRevision: 0, commands: [{
+      name: "mergeTables", target: source, params: { autoRefresh: true, sources: [{ sheetId: "north", range: "A1:A2" },
+        { sheetId: "south", range: "A1:A2" }] }
+    }] });
+    const receipt = await workbook.commit(create.id);
+    const { sheetId } = receipt.tableAssemblyEffects![0]!.targets[0]!;
+    const address = { sheetId, row: 1, column: 0 };
+    const manual = await prepareWorkbookEdit(workbook, { operationId: "switch-manual", baseRevision: workbook.revision, commands: [
+      { name: "setWorkbookCalculationMode", target: "workbook", params: { mode: "manual" } }
+    ] });
+    await workbook.commit(manual.candidate.id);
+    const changed = await prepareWorkbookEdit(workbook, { operationId: "write-manual-precedent", baseRevision: workbook.revision, commands: [
+      { name: "setCells", target: parseWorkbookRange("north", "B2"), params: { value: 10 } }
+    ] });
+    await workbook.commit(changed.candidate.id);
+    expect(workbook.readCell(address).input).toMatchObject({ value: 10 });
+
+    const recalculate = await prepareWorkbookEdit(workbook, { operationId: "recalculate-source", baseRevision: workbook.revision, commands: [
+      { name: "recalculate", target: "workbook", params: { sheetId: "north" } }
+    ] });
+    expect(recalculate.candidate.tableAssemblyEffects).toMatchObject([{ kind: "remergeTables" }]);
+    await workbook.commit(recalculate.candidate.id);
+    expect(workbook.readCell(address).input).toMatchObject({ value: 20 });
+    await workbook.undo("undo-manual-recalculate");
+    expect(workbook.readCell(address).input).toMatchObject({ value: 10 });
+    await workbook.redo("redo-manual-recalculate");
+    expect(workbook.readCell(address).input).toMatchObject({ value: 20 });
+  } finally { await workbook.close(); }
 });

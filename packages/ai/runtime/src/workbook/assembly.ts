@@ -45,7 +45,8 @@ export function presentWorkbookTableEffects(effects: readonly WorkbookTableAssem
   return effects.slice(0, 12).map(({ sources, targets, cleared, reconciliation, summary, forecast, ...effect }) => ({
     ...effect, ...(reconciliation && { reconciliation: presentReconciliation(reconciliation) }),
     ...(summary && { metrics: summary.map(({ label, row, cells }) => ({ label, row, columnCount: cells.length })) }),
-    ...(forecast && { forecast: { cadence: forecast.cadence, step: forecast.step, periodCount: forecast.points.length, chart: Boolean(forecast.chart) } }),
+    ...(forecast && { forecast: { cadence: forecast.cadence, step: forecast.step, periodCount: forecast.points.length,
+      seasonalPeriod: forecast.seasonalPeriod, confidenceLevel: forecast.confidenceLevel, chart: Boolean(forecast.chart) } }),
     ...(cleared?.length && { cleared: cleared.map(range => namedRange(range, sheetName)) }),
     sourceCount: sources.length, targetCount: targets.length,
     sources: sources.slice(0, 4).map(range => namedRange(range, sheetName)),
@@ -69,7 +70,11 @@ export function describeWorkbookTableEffect(effect: ReturnType<typeof presentWor
     const [cell, source] = effect.sources;
     if (cell && source) detail.unshift(`PivotTable value at "${cell.sheet}" ${cell.range} uses the cached source "${source.sheet}" ${source.range}.`);
   }
-  if (forecast) detail.push(`Create ${forecast.periodCount} future points using a step of ${forecast.step} ${forecast.cadence}.`);
+  if (forecast) {
+    detail.push(`Create ${forecast.periodCount} future points using a step of ${forecast.step} ${forecast.cadence}.`);
+    if (forecast.seasonalPeriod !== undefined) detail.push(`Fit an additive seasonal cycle of ${forecast.seasonalPeriod} observations.`);
+    if (forecast.confidenceLevel !== undefined) detail.push(`Calculate prediction bounds with coverage ${forecast.confidenceLevel}.`);
+  }
   if (reconciliation) {
     const { matchedRows, unmatchedRows, flaggedRows, invalidPrimaryRows } = reconciliation;
     detail.unshift(`Match ${matchedRows} ledger rows. Report ${unmatchedRows} without a counterpart, ${flaggedRows} flagged ledger rows, and ${invalidPrimaryRows} ineligible primary rows.`);

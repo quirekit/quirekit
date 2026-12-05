@@ -6,11 +6,14 @@ import { WorkbookError } from "../../model/error";
 import type { WorkbookRange } from "../../model/types";
 import { isWorkbookRelocationCommand, workbookDraftTargets } from "../ranges";
 import type { WorkbookDraft, WorkbookDraftSource, WorkbookEdit } from "../types";
+import { refreshAutomaticWorkbookMerges } from "./automatic-merge";
+import { finishesAutomaticMergeStep, WorkbookMergeCalculationRequired } from "./calculation";
 import { createWorkbookRangeDraftExecutor } from "./execute";
 import { createWorkbookDraftModel } from "./model";
 import { buildWorkbookDraftPatch } from "./patch";
 import { createWorkbookDraftScope } from "./scope";
 import { createWorkbookWholeDraftCommands } from "./commands/whole";
+import type { WorkbookDraftCheckpoint } from "./types";
 
 /**
  * Executes a batch against a detached sparse overlay, in the order of its declared commands.
@@ -24,6 +27,7 @@ export function prepareWorkbookDraft(
   calls: WorkbookEdit["commands"],
   source: WorkbookDraftSource
 ): WorkbookDraft {
+  if (calls.slice(0, -1).some(call => finishesAutomaticMergeStep(call, source))) throw new WorkbookMergeCalculationRequired();
   return createWorkbookDraftPlanner(commands, source,
     calls.some(({ name }) => isWorkbookRelocationCommand(name)),
     source.pivotTables().length > 0 || calls.some(({ name }) => Object.hasOwn(workbookPivotCommands, name))
@@ -47,10 +51,11 @@ export function createWorkbookDraftPlanner(
   const whole = createWorkbookWholeDraftCommands(commands, model);
   const execute = createWorkbookRangeDraftExecutor(commands, model, scope, whole.context);
   let previous: WorkbookEdit["commands"] = [];
+  let previousDraft: WorkbookDraft | undefined;
 
   /** @param calls - Next command group after the previous calculation checkpoint.
-   * @returns Steps that pause only when a command needs predicate calculations. The final value is the entire reversible edit. */
-  function* prepare(calls: WorkbookEdit["commands"]): Generator<readonly WorkbookFormulaProbe[], WorkbookDraft, readonly boolean[]> {
+   * @returns Calculation checkpoints followed by the entire reversible edit. */
+  function* prepare(calls: WorkbookEdit["commands"]): Generator<WorkbookDraftCheckpoint, WorkbookDraft, readonly boolean[]> {
     if (!calls.length) workbookDraftTargets(calls, commands.targetScope);
     const ordered = [...previous, ...calls];
     flags.singleCommand = ordered.length === 1;
@@ -73,26 +78,47 @@ export function createWorkbookDraftPlanner(
       if (target === "workbook" || commands.targetScope(call.name) === "workbook") whole.execute(call, target);
       else {
         const pending = execute(call, target);
-        if (pending) pending.complete(yield pending.probes);
+        if (pending) pending.complete(yield { kind: "predicates", probes: pending.probes });
       }
     }
     previous = ordered;
-    return buildWorkbookDraftPatch(model, scope, Object.freeze(ranges), scopes);
+    const targetsForReview = Object.freeze(ranges);
+    /** @returns The current overlay against the committed workbook. */
+    const build = () => buildWorkbookDraftPatch(model, scope, targetsForReview, scopes);
+    const updates = refreshAutomaticWorkbookMerges(model, scope, previousDraft, build(), build);
+    let result = updates.next();
+    while (!result.done) {
+      yield { kind: "merge", draft: result.value };
+      flags.inputsChanged = false;
+      result = updates.next();
+    }
+    return previousDraft = result.value;
   }
 
   return {
     /** @param calls - Next command group. @returns Its reversible patch if there are no new predicates to calculate. */
     append(calls: WorkbookEdit["commands"]): WorkbookDraft {
       const result = prepare(calls).next();
-      if (!result.done) throw new WorkbookPredicateCalculationRequired();
+      if (!result.done) {
+        if (result.value.kind === "merge") throw new WorkbookMergeCalculationRequired();
+        throw new WorkbookPredicateCalculationRequired();
+      }
       return result.value;
     },
     /** @param calls - Next command group. @param test - Solves predicates against the current checkpoint.
+     * @param project - Installs a new calculation before completing a source edit.
      * @returns Its reversible patch after deferred steps are completed. */
-    async appendCalculated(calls: WorkbookEdit["commands"], test: (probes: readonly WorkbookFormulaProbe[]) => Promise<readonly boolean[]>): Promise<WorkbookDraft> {
+    async appendCalculated(calls: WorkbookEdit["commands"], test: (probes: readonly WorkbookFormulaProbe[]) => Promise<readonly boolean[]>,
+      project: (draft: WorkbookDraft) => Promise<void>): Promise<WorkbookDraft> {
       const ordered = prepare(calls);
       let step = ordered.next();
-      while (!step.done) step = ordered.next(await test(step.value));
+      while (!step.done) {
+        if (step.value.kind === "predicates") step = ordered.next(await test(step.value.probes));
+        else {
+          await project(step.value.draft);
+          step = ordered.next([]);
+        }
+      }
       return step.value;
     },
     /** Allows data commands to consume formula results at the newly installed draft checkpoint. */

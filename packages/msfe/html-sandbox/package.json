@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-html-sandbox",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Sandboxed HTML blocks stored as Markdown fences in the MSFE source editor.",
   "license": "MIT",
   "author": {

@@ -1,3 +1,4 @@
+import { MIND_MAP_TEXT_TARGET } from "../input/target";
 import type { SimpleInstance } from "../../vendor/types";
 import { setMindMapSelection } from "../../vendor/selection";
 import { MIND_MAP_OVERLAY_ATTRIBUTE } from "../overlay/layer";
@@ -62,7 +63,7 @@ export function bindMindMapAnnotationSelection(instance: SimpleInstance, mount: 
   /** @param event - Keys while an annotation is selected; handled before the canvas's topic shortcuts. */
   function key(event: KeyboardEvent): void {
     const target = event.target as Element;
-    if (selected === null || event.isComposing || !mount.contains(target) || target.closest(`[${MIND_MAP_OVERLAY_ATTRIBUTE}],[contenteditable],input,textarea`)) return;
+    if (selected === null || event.isComposing || !mount.contains(target) || target.closest(`[${MIND_MAP_OVERLAY_ATTRIBUTE}],${MIND_MAP_TEXT_TARGET}`)) return;
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); select(null); }
     else if ((event.key === "Delete" || event.key === "Backspace") && !options.blocked()) {
       event.preventDefault(); event.stopPropagation();

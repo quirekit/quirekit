@@ -4,10 +4,17 @@ import { child, children, readIndex } from "../../opc/xml";
 
 const printName = /^_xlnm\.(Print_Area|Print_Titles)$/u;
 const printReference = /^(?:'((?:[^']|'')+)'|([^'!,\s]+))!(\$[A-Z]{1,3}\$[1-9]\d*(?::\$[A-Z]{1,3}\$[1-9]\d*)?|\$[A-Z]{1,3}:\$[A-Z]{1,3}|\$[1-9]\d*:\$[1-9]\d*)(?=\s*(?:,|$))/iu;
+/** WPS stores its repeated bottom title as an absolute worksheet-scoped row reference. */
+export const bottomPrintName = "Print_Bottom_Titles";
 
-/** @param definition - Native defined-name node. @returns Whether Excel reserves this name for printing. */
+/** @param definition - Native defined-name node. @returns Whether the name describes a supported Excel or WPS print setting. */
 export function isPrintName(definition: Element): boolean {
-  return printName.test(definition.getAttribute("name") ?? "");
+  const name = definition.getAttribute("name") ?? "";
+  if (printName.test(name)) return true;
+  if (name !== bottomPrintName || readIndex(definition, "localSheetId") === undefined) return false;
+  const expression = definition.textContent?.trim() ?? "";
+  const match = printReference.exec(expression);
+  return Boolean(match && match[0] === expression && /^\$\d/u.test(match[3]!));
 }
 
 /**

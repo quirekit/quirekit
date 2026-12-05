@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/pm-transform",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "QuireKit vendored ProseMirror transform boundary.",
   "license": "MIT",
   "repository": {

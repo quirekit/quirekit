@@ -30,6 +30,7 @@ export type QuireAiWorkbookTask = WorkbookTaskSource & (
   | { readonly kind: "fill"; readonly destination: WorkbookRange }
   | { readonly kind: "split"; readonly destination: WorkbookRange }
   | { readonly kind: "formula"; readonly destination: WorkbookRange }
+  | { readonly kind: "wrap" }
 );
 
 /** Chart and its actual data at the revision presented for approval. */

@@ -41,10 +41,7 @@ export function locateWorkbookCells(anchor: WorkbookAddress, query: WorkbookLoca
     if (selected.sheetId !== sheetId) throw new WorkbookError("invalid-input", "定位范围必须在当前工作表内。");
   }
   if (query.kind === "region") return [reader.region(anchor)];
-  if (query.kind === "last") {
-    const used = reader.used();
-    return used ? [point({ sheetId, row: used.endRow, column: used.endColumn })] : [];
-  }
+  if (query.kind === "last") return [point(reader.last())];
   const scope = selected ?? (query.kind === "blank" || query.kind === "visible" || query.kind.endsWith("-differences")
     ? reader.used() ?? point(anchor) : whole);
   if (query.kind === "merged") return orderedWorkbookLocations(reader.merges(scope));

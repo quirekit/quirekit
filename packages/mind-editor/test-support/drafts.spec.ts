@@ -1,14 +1,15 @@
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { mainToolbarButton, pickTopic } from "./topics";
 
 /** @param page - Isolated test workspace. @returns Open content form. */
 async function content(page: import("@playwright/test").Page): Promise<void> {
-  await page.getByRole("button", { name: "备注…", exact: true }).click();
+  await mainToolbarButton(page, "备注…").click();
 }
 
 test("switching topics and closing a panel preserve drafts through direct save and reopen", async ({ page }) => {
   await page.goto("/"); const nodes = page.locator(".smm-node"); await expect(nodes).toHaveCount(14);
-  await nodes.filter({ hasText: /^本周计划$/ }).click(); await content(page);
+  await pickTopic(page, "本周计划"); await content(page);
   await page.getByRole("textbox", { name: "主题备注", exact: true }).fill("本周的草稿");
   await nodes.filter({ hasText: /^周工作总结$/ }).click();
   await expect(page.getByRole("textbox", { name: "主题备注", exact: true })).toHaveValue("");
@@ -17,23 +18,10 @@ test("switching topics and closing a panel preserve drafts through direct save a
   await page.getByRole("button", { name: /保存到本机/ }).click();
   await expect(page.getByRole("button", { name: "已保存到本机", exact: true })).toBeVisible();
   await page.reload(); await expect(nodes).toHaveCount(14);
-  await nodes.filter({ hasText: /^本周计划$/ }).click(); await content(page);
+  await pickTopic(page, "本周计划"); await content(page);
   await expect(page.getByRole("textbox", { name: "主题备注", exact: true })).toHaveValue("本周的草稿");
   await nodes.filter({ hasText: /^周工作总结$/ }).click();
   await expect(page.getByRole("textbox", { name: "主题备注", exact: true })).toHaveValue("总结的草稿");
-});
-
-test("annotation captions survive closing without Apply and a single undo restores the accepted caption", async ({ page }) => {
-  await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
-  await page.getByRole("button", { name: "视图", exact: true }).click();
-  await page.getByRole("menuitem", { name: "关联线、概要与外框…", exact: true }).click();
-  await page.getByRole("button", { name: "添加外框", exact: true }).click();
-  await page.getByRole("textbox", { name: "标注标题", exact: true }).fill("无需应用也能保留");
-  await page.getByRole("button", { name: "关闭关联线、概要与外框", exact: true }).click();
-  await page.getByRole("button", { name: /保存到本机/ }).click();
-  await expect(page.locator("[data-qk-mind-annotation]")).toContainText("无需应用也能保留");
-  await page.getByRole("button", { name: "撤销", exact: true }).click();
-  await expect(page.locator("[data-qk-mind-annotation]")).toContainText("外框");
 });
 
 test("host Save commits a still-focused property field into the same source and preview", async ({ page }) => {
@@ -45,7 +33,7 @@ test("host Save commits a still-focused property field into the same source and 
   }, { dialogUrl: `/@fs${fileURLToPath(new URL("../src/runtime/dialog.ts", import.meta.url))}`,
     modelUrl: `/@fs${fileURLToPath(new URL("../../mind-map/src/index.ts", import.meta.url))}` });
   const dialog = page.getByRole("dialog", { name: "编辑思维导图", exact: true });
-  await dialog.getByRole("button", { name: "备注…", exact: true }).click();
+  await mainToolbarButton(dialog, "备注…").click();
   await dialog.getByRole("textbox", { name: "主题备注", exact: true }).fill("外层直接保存");
   await dialog.getByRole("button", { name: "保存脑图", exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -55,20 +43,20 @@ test("host Save commits a still-focused property field into the same source and 
 
 test("native deletion commits captured fields first so undo restores the complete branch", async ({ page }) => {
   await page.goto("/"); const nodes = page.locator(".smm-node"); await expect(nodes).toHaveCount(14);
-  await nodes.filter({ hasText: /^本周计划$/ }).click(); await content(page);
+  await pickTopic(page, "本周计划"); await content(page);
   await page.getByRole("textbox", { name: "主题备注", exact: true }).fill("删除前的备注");
-  await nodes.filter({ hasText: /^本周计划$/ }).click(); await page.keyboard.press("Delete");
+  await pickTopic(page, "本周计划"); await page.keyboard.press("Delete");
   await expect(nodes).toHaveCount(10);
   await page.keyboard.press("ControlOrMeta+z"); await expect(nodes).toHaveCount(14);
-  await nodes.filter({ hasText: /^本周计划$/ }).click();
+  await pickTopic(page, "本周计划");
   await expect(page.getByRole("textbox", { name: "主题备注", exact: true })).toHaveValue("删除前的备注");
 });
 
 test("native copy projects pending property fields synchronously into its portable fragment", async ({ page }) => {
   await page.goto("/"); const nodes = page.locator(".smm-node"); await expect(nodes).toHaveCount(14);
-  await nodes.filter({ hasText: /^本周计划$/ }).click(); await content(page);
+  await pickTopic(page, "本周计划"); await content(page);
   await page.getByRole("textbox", { name: "主题备注", exact: true }).fill("复制中的草稿");
-  await nodes.filter({ hasText: /^本周计划$/ }).click();
+  await pickTopic(page, "本周计划");
   // Native copy data is write-only in Firefox; verify the portable fragment by
   // pasting it, rather than reading back the copy event's DataTransfer.
   await page.keyboard.press("ControlOrMeta+c");

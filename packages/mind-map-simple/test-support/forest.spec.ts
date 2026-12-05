@@ -55,7 +55,7 @@ test("cancel, readonly, IME and disposal do not commit incomplete drags", async 
     if (action === "readonly") await page.evaluate(() => window.mindMapHarness.editors[0]!.setReadOnly(false));
   }
   await page.evaluate(async () => { const e = window.mindMapHarness.editors[1]!; e.select("n0"); await e.execute("edit-text"); });
-  const input = page.locator('#second [contenteditable="true"]');
+  const input = page.locator('#second [contenteditable="true"]:not([data-qk-mind-typing])');
   await input.dispatchEvent("compositionstart", { data: "" });
   const second = (await page.locator("#second").boundingBox())!;
   await page.mouse.move(second.x + 10, second.y + 10); await page.mouse.down();

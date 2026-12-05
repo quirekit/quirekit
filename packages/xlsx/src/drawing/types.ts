@@ -1,4 +1,5 @@
 import type { WorkbookChart, WorkbookFloatingPicture, WorkbookFloatingShape } from "@quirekit/workbook";
+import type { XlsxSlicerDrawingPart, XlsxSlicerFrame } from "./slicer/types";
 
 /** Native part and frame identities for a chart mapped to the workbook model. */
 export interface XlsxChartPart {
@@ -48,7 +49,11 @@ export interface XlsxDrawingGraph {
   readonly pictures: readonly XlsxPicturePart[];
   /** Shapes and text boxes in native order. */
   readonly shapes: readonly XlsxShapePart[];
+  /** Drawing-local numeric IDs of the native groups retained in the workbook model. */
+  readonly groupFrames?: ReadonlyMap<string, number>;
+  /** Registered slicer view references anchored among the native drawing objects. */
+  readonly slicers: readonly XlsxSlicerFrame[];
 }
 
 /** Native frames which can be serialized together in one drawing. */
-export type XlsxDrawingFrame = XlsxChartPart | XlsxPicturePart | XlsxShapePart;
+export type XlsxDrawingFrame = XlsxChartPart | XlsxPicturePart | XlsxShapePart | XlsxSlicerDrawingPart;

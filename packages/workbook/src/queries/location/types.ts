@@ -27,6 +27,8 @@ export interface WorkbookLocationQuery {
 export interface WorkbookLocationReader {
   /** @returns Bounds of authored cells and calculated result rectangles, if any. */
   used(): WorkbookRange | null;
+  /** @returns The last used cell, including explicit formatting, or A1 on an empty sheet. */
+  last(): WorkbookAddress;
   /** @param address - Active cell. @returns Its connected data block. */
   region(address: WorkbookAddress): WorkbookRange;
   /** @param scope - Worksheet rectangle. @returns Authored inputs and their scalar results. */

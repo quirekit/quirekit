@@ -1,5 +1,13 @@
 # @quirekit/chart-echarts
 
+## 0.3.1
+
+### Patch Changes
+
+- Create editable XY scatter charts with independent series ranges, numeric axes, and five line and marker styles. Charts update with source data and support undo, AI review, room synchronization, and native XLSX round trips.
+
+  创建可编辑的 XY 散点图，每个系列可指定独立范围，两个数值轴可设置上下界，支持五种连线和标记样式。图表随源数据更新，并支持撤销、AI 审阅、房间同步及原生 XLSX 保存重开。
+
 ## 0.3.0
 
 ### Patch Changes

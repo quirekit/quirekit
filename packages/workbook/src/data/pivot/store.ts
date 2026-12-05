@@ -3,6 +3,7 @@ import { workbookRangesOverlap } from "../../model/range";
 import type { WorkbookWorksheetIdentity } from "../../structure/types";
 import { copyWorkbookPivotExpansionPoints } from "./hierarchy/catalog";
 import { copyWorkbookPivot, maximumWorkbookPivotTables } from "./model";
+import { assertWorkbookPivotSlicers } from "./slicer/model";
 import type { WorkbookPivotChange, WorkbookPivotTable } from "./types";
 
 /** @param before - Existing pivot or null. @param after - Proposed pivot or null. @returns Serialized state equality. */
@@ -28,6 +29,7 @@ function validateCatalog(entries: readonly WorkbookPivotTable[], worksheets: rea
     ids.add(entry.id);
     prior.push(entry);
   }
+  if (prior.some(table => table.slicers?.length)) assertWorkbookPivotSlicers(prior, sheets);
   return Object.freeze(prior);
 }
 

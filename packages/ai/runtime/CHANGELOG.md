@@ -1,5 +1,101 @@
 # @quirekit/ai-runtime
 
+## 0.3.1
+
+### Patch Changes
+
+- Add dashboard background pictures that persist in XLSX and appear in PNG, PDF and clipboard exports. Apply them through the same undoable workbook command in the editor and AI review.
+
+  仪表盘支持选择图片背景，保存到 XLSX 后可在 QuireKit 中恢复，PNG、PDF 和剪贴板图片使用同一背景。手工编辑与 AI 审阅共用可撤销的工作簿命令。
+
+- Edit fixed-size floating pictures in native XLSX files. Pictures can move with their anchor cells and keep their size as row heights and column widths change. The drawing toolbar and workbook commands can switch between placement modes.
+
+  支持编辑原生 XLSX 中的固定尺寸浮动图片。图片可跟随起点单元格移动，在行高和列宽变化时保持尺寸。绘图工具栏和工作簿命令均可切换定位方式。
+
+- Allow manual workbooks to recalculate before XLSX saves. Preserve the native save option and formula caches, and let the assistant configure the option through workbook review.
+
+  手动计算模式支持保存 XLSX 前重新计算。保存原生选项与公式缓存，AI 可以通过工作簿审批设置此选项。
+
+- Set, update, or clear native table calculated columns from table settings or the workbook assistant. Rules follow new rows and are preserved in XLSX, while individual overrides are kept by default.
+
+  支持在表格设置和工作簿 AI 中创建、更新和移除原生计算列。公式可随新增数据行续填并保存到 XLSX，默认保留单格例外。
+
+- Edit XLSX workbooks with native scalar calculated columns. Extend those formulas when rows join the table, preserve individual cell values and formulas, and include generated formulas in AI review, undo, and XLSX export.
+
+  支持编辑含原生标量计算列的 XLSX。扩展表行时自动续填计算公式，保留单格手工输入，将生成的公式纳入 AI 审阅、撤销和 XLSX 导出。
+
+- Add worksheet slicers for ordinary PivotTables. A slicer filters connected reports together, supports undo and collaboration, and travels with its native XLSX selection, placement, and report connections.
+
+  普通数据透视表支持工作表切片器。一个切片器可以联动筛选多张同源报表，支持撤销和协作，并将选择、位置和报表连接保存为原生 XLSX。
+
+- Build presentations on a school's or company's own template. Upload a PowerPoint file under Design → Template, and the deck uses its pages, colours and fonts; the AI assistant fills those pages instead of designing its own. Hosts can offer their templates through the `templates` option.
+
+  演示文稿可以使用学校或公司的固定模板。在“设计 → 模板”中上传 PPT 文件，稿件就使用它的页面、配色和字体，AI 助手也按这些页面填写内容。宿主可以用 `templates` 选项提供自己的模板。
+
+- Repeat worksheet rows at the bottom of each printed page in PDF and OFD. The shared print layout command supports approval and undo, and XLSX preserves the setting as the worksheet-scoped WPS print title.
+
+  支持在 PDF 和 OFD 的每页底部重复工作表行。打印设置与 AI 共用可审阅、可撤销的工作簿命令，XLSX 使用 WPS 的工作表局部底端标题定义保存该设置。
+
+- Keep conversations with Qwen models on Alibaba Cloud cached from one request to the next, which lowers input costs, and turn their thinking off when the thinking level is off. An overdue provider account is now reported as a quota problem instead of a connection failure, and tool arguments that a model writes as JSON text are accepted.
+
+  阿里云上的通义模型在多轮请求之间稳定命中缓存，降低输入费用；思考档位设为关闭时真正关闭思考。服务商账号欠费时提示额度问题，不再提示检查连接；模型把工具参数写成 JSON 文本时也能正常执行。
+
+- Save the approved reconciliation rule on its result sheet. Reuse rules in the current workbook or load them from a local XLSX to reconcile a new period, with exact column mapping, review, and undo.
+
+  将确认过的对账口径保存在主结果表中。支持复用当前工作簿的口径或从本地 XLSX 载入上期口径，核对本期列映射与差额后生成结果，支持整笔撤销。
+
+- Allow saved workbook merges to refresh with their sources. Review the affected output, keep source changes and generated cells in one undo step, and retain the setting when reopening XLSX files.
+
+  支持工作簿内保存的合并结果随来源更新。可以审核受影响的结果范围，一次撤销恢复源数据和汇总，重开 XLSX 后继续使用自动更新。
+
+- Generate forecasts with an optional seasonal cycle and prediction intervals. The workbook calculates editable formulas and chart series from the selected history. AI analysis presents the calculated result for review before writing it to the workbook.
+
+  预测支持指定季节周期和预测区间。工作簿根据选定的历史数据生成可重算的公式和图表系列，AI 数据分析在写入前展示实际计算结果供审阅。
+
+- Translate a visible text selection with a configured model. Review and copy the literal results, or write them back in one undoable workbook edit.
+
+  用已配置的模型翻译选区中的可见文字。支持逐格核对和复制译文，也可以确认后一次写回并撤销。
+
+- Preview duplicate records by comparison columns and highlight every matching row with a color for its group. The workbench and AI share the same undoable formatting command, and the fills persist in XLSX.
+
+  按比较列预览重复记录，并使用组内一致的颜色高亮每条匹配行。工作台与 AI 共用可撤销的格式命令，填色随 XLSX 保存。
+
+- Turn selected worksheet text into structured records with a configured model. Review the extracted table and insert it beside the source, replace the reviewed text, or create a new worksheet in one undoable edit.
+
+  用已配置的模型从选区文字提取记录。核对表格后可插入原文右侧、替换原文或新建工作表，整笔操作可撤销。
+
+- Extend native tables when entering or pasting consecutive data rows immediately below them. Publish new records, the table range and updated structured references together for manual and reviewed AI edits, with undo and native XLSX export.
+
+  在原生表尾连续录入或粘贴时扩展数据行。人工和 AI 审阅共用工作簿事务，同步更新记录、表范围和结构化引用，支持一次撤销与原生 XLSX 保存。
+
+- Add a workbook option to calculate at displayed precision. The editor and AI use the same reversible edit to round numeric inputs and formula results. XLSX files retain the native setting.
+
+  新增工作簿「计算以显示精度为准」选项。编辑器和 AI 共用可撤销的工作簿命令，按数字格式舍入数值与公式结果。XLSX 保留对应的原生计算设置。
+
+- Group and ungroup worksheet shapes, connectors and floating pictures from the grid or in an AI edit. A group moves and changes drawing order as one unit, and supported groups remain editable after saving and reopening XLSX.
+
+  可在网格中或通过 AI 修改，将工作表形状、连接线和浮动图片组合或解除组合。组合可以整体移动和调整层级，支持的组合保存为 XLSX 后仍可编辑。
+
+- Change worksheet drawing layers from the contextual toolbar or grid menu. The workbench and AI use the same undoable command, and XLSX preserves the order of shapes, pictures, connectors and charts.
+
+  从绘图工具栏或右键菜单调整工作表对象层级。工作台与 AI 共用可撤销的命令，XLSX 保留形状、图片、连接线和图表的前后顺序。
+
+- Set horizontal and vertical print centering independently in the sheet editor or through AI review. Save both settings in native XLSX and use them in page previews, PDF and OFD.
+
+  打印设置支持独立开启水平和垂直居中。工作台与 AI 审阅使用同一工作簿命令，原生 XLSX 保存设置，分页预览、PDF 和 OFD 按各页应用。
+
+- Create editable XY scatter charts with independent series ranges, numeric axes, and five line and marker styles. Charts update with source data and support undo, AI review, room synchronization, and native XLSX round trips.
+
+  创建可编辑的 XY 散点图，每个系列可指定独立范围，两个数值轴可设置上下界，支持五种连线和标记样式。图表随源数据更新，并支持撤销、AI 审阅、房间同步及原生 XLSX 保存重开。
+
+- Add reviewed smart wrapping for selected worksheet notes. Insert line breaks at exact phrases while preserving the original characters and rich text, then save and undo the text and wrap format together.
+
+  为所选单元格中的说明文字提供可审阅的智能换行。按原文片段插入换行，保留字符和富文本，并将文本和换行格式一并保存和撤销。
+
+- Choose, customize, and clear worksheet tab colors from the tab menu. Tab colors support undo, room synchronization, AI approval, and native XLSX round trips.
+
+  在工作表标签菜单选择、自定义和清除标签颜色。设色支持撤销、房间同步、AI 审批和原生 XLSX 保存重开。
+
 ## 0.3.0
 
 ### Patch Changes

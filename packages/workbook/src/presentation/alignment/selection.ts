@@ -46,9 +46,9 @@ export function indexWorkbookAlignment(sheetId: string, source: WorkbookAppearan
     const inheritedStyle = sheet?.rows.get(row)?.style ?? columns?.[column] ?? 0;
     const inherited = style(inheritedStyle);
     const id = sourceStyle ?? inheritedStyle;
-    const effective = override?.horizontal !== undefined || override?.vertical !== undefined
+    const effective = override?.horizontal !== undefined || override?.vertical !== undefined || override?.indent !== undefined
       ? alignmentTotals(source?.styles[id] ?? source?.normal, override) : style(id);
-    if (effective[0] === inherited[0] && effective[2] === inherited[2]) return;
+    if (effective[0] === inherited[0] && effective[2] === inherited[2] && effective[4] === inherited[4]) return;
     const totals: AlignmentTotals = [...effective];
     addAlignmentTotals(totals, inherited, -1);
     points.push({ row, column, totals });
@@ -64,11 +64,11 @@ export function indexWorkbookAlignment(sheetId: string, source: WorkbookAppearan
     }
   }
   for (const [key, override] of overrides ?? []) {
-    if (override.horizontal === undefined && override.vertical === undefined) continue;
+    if (override.horizontal === undefined && override.vertical === undefined && override.indent === undefined) continue;
     const row = Math.floor(key / workbookColumns), column = key % workbookColumns;
     if (!hidden.has(row) && sheet?.cellStyles[row]?.[column] === undefined) addPoint(row, column, undefined, override);
   }
-  const accumulate = indexWorkbookStyleDeltas<AlignmentTotals>(sheetId, points, () => [0, 0, 0, 0], (into, from) => {
+  const accumulate = indexWorkbookStyleDeltas<AlignmentTotals>(sheetId, points, () => [0, 0, 0, 0, 0, 0], (into, from) => {
     addAlignmentTotals(into, from);
     return into;
   });
@@ -81,7 +81,7 @@ export function indexWorkbookAlignment(sheetId: string, source: WorkbookAppearan
     const first = firstWorkbookRowAtOrAfter(styledRows, startRow);
     const after = firstWorkbookRowAtOrAfter(styledRows, endRow + 1);
     const inheritedRows = visibleRows - (after - first);
-    const totals: AlignmentTotals = [0, 0, 0, 0];
+    const totals: AlignmentTotals = [0, 0, 0, 0, 0, 0];
     addAlignmentTotals(totals, rowPrefix[after]!, width);
     addAlignmentTotals(totals, rowPrefix[first]!, -width);
     if (columnPrefix) {

@@ -18,6 +18,82 @@ const appearance: WorkbookAppearance = { styles: [], sheets: new Map([["orders",
   tables: [{ name: "Sales", range, columns: ["订单号", "金额"], header: true, totals: false, elements: {} }]
 }]]) };
 
+it("reviews a table append together with the row input and rebinds its cross-sheet references", async () => {
+  const id = "orders-table", formula = "=SUM(OrdersTable[实收])", calculatedFormula = "=[@金额]*2";
+  const report = { sheetId: "report", row: 0, column: 0 };
+  const firstNewRow = { sheetId: "orders", row: 3, column: 1 };
+  const calculated = { ...firstNewRow, column: 2 };
+  const tableRange = parseWorkbookRange("orders", "A1:C3");
+  const workbook = await openWorkbook({ ...source, structuredTables: [{ id, name: "OrdersTable", range: tableRange,
+    columns: ["订单号", "金额", "实收"], header: true, totals: false, showFilter: true,
+    calculatedColumns: [{ column: 2, formula: calculatedFormula }] }], sheets: [{ ...source.sheets[0]!, cells: [
+      ...source.sheets[0]!.cells, { row: 0, column: 2, input: { kind: "value", value: "实收" } },
+      { row: 1, column: 2, input: { kind: "formula", formula: calculatedFormula } },
+      { row: 2, column: 2, input: { kind: "formula", formula: calculatedFormula } }
+    ] }, {
+      ...source.sheets[1]!, cells: [{ row: 0, column: 0, input: { kind: "formula", formula } }]
+    }] }, { calculation: openUniverWorkbookCalculation });
+  const sdk = createQuireAiWorkbookSdk(workbook, { authorizationMode: () => "request-approval" });
+  const previews: string[] = [];
+  const stop = sdk.subscribe(event => {
+    if (event.type !== "preview") return;
+    expect(workbook.structuredTableAt(firstNewRow)).toBeUndefined();
+    expect(workbook.readCell(firstNewRow).input).toBeNull();
+    expect(workbook.readCell(calculated).input).toBeNull();
+    previews.push(event.preview.candidateText);
+    sdk.decidePreview(event.preview.id, "approved");
+  });
+  try {
+    const help = await sdk.invoke({ toolName: "document_help", operationId: "append-table-help", input: { names: ["setCells"] } });
+    expect(JSON.stringify(help.value)).toContain('"expandTable"');
+    const table = await sdk.invoke({ toolName: "document_read", operationId: "read-calculated-column",
+      input: { structuredTables: { name: "OrdersTable", offset: 2 } } });
+    expect(table.value).toMatchObject({ columns: [{ column: "C", calculatedFormula }] });
+    await expect(sdk.invoke({ toolName: "document_edit", operationId: "append-order", input: { operations: [
+      { op: "setCells", target: { sheetId: "orders", range: "A4:B4" }, params: { expandTable: true,
+        cells: [[{ kind: "value", value: "0010" }, { kind: "value", value: 35 }]] } }
+    ] } })).resolves.toMatchObject({ value: { status: "committed", receipt: { structuredTableChanges: [{ id, after: { range: "A1:C4" } }] } } });
+    expect(previews).toEqual([expect.stringContaining("Update structured table OrdersTable at A1:C3 to OrdersTable in 订单!A1:C4")]);
+    expect(previews[0]).toContain("C4");
+    expect(workbook.readCell(calculated)).toMatchObject({ input: { formula: calculatedFormula }, result: { value: 70 } });
+    expect(workbook.readCell(report)).toMatchObject({ input: { formula }, result: { value: 410 } });
+    await workbook.undo("undo-appended-order");
+    expect(workbook.structuredTableAt(firstNewRow)).toBeUndefined();
+    expect(workbook.readCell(calculated).input).toBeNull();
+    expect(workbook.readCell(report).result).toMatchObject({ value: 340 });
+  } finally {
+    stop();
+    sdk.destroy();
+    await workbook.close();
+  }
+});
+
+it("surfaces a calculated column permission request even when only its declaration changes", async () => {
+  const id = "orders-table", formula = "=A2*2";
+  const workbook = await openWorkbook({ ...source, structuredTables: [{ id, name: "OrdersTable", range,
+    columns: ["订单号", "金额"], header: true, totals: false, showFilter: true }] }, { calculation: openUniverWorkbookCalculation });
+  const sdk = createQuireAiWorkbookSdk(workbook, { authorizationMode: () => "request-approval" });
+  const reviews: string[] = [];
+  const stop = sdk.subscribe(event => {
+    if (event.type !== "preview") return;
+    expect(workbook.directory().structuredTables?.[0]?.calculatedColumns).toBeUndefined();
+    reviews.push(event.preview.candidateText);
+    sdk.decidePreview(event.preview.id, "approved");
+  });
+  try {
+    await expect(sdk.invoke({ toolName: "document_edit", operationId: "new-calculated-template", input: { operations: [
+      { op: "setStructuredTableCalculatedColumns", target: { sheetId: "orders", range: "A1" }, params: { id, columns: [{ column: "B", formula }] } }
+    ] } })).resolves.toMatchObject({ value: { status: "committed", receipt: { changedCells: 0, structuredTableChanges: [
+      { id, calculatedColumnChanges: [{ column: "B", before: null, after: formula }] }
+    ] } } });
+    expect(reviews).toEqual([expect.stringContaining('Set the calculated formula for OrdersTable column B to "=A2*2".')]);
+    expect(workbook.readCell({ sheetId: "orders", row: 1, column: 1 }).input).toEqual({ kind: "value", value: 120 });
+    const result = await sdk.invoke({ toolName: "document_read", operationId: "read-new-calculated-template",
+      input: { structuredTables: { name: "OrdersTable", offset: 1 } } });
+    expect(result.value).toMatchObject({ data: "A2:B3", columns: [{ column: "B", calculatedFormula: formula }] });
+  } finally { stop(); sdk.destroy(); await workbook.close(); }
+});
+
 it("reviews conversion into ordinary cells without publishing the table removal before approval", async () => {
   const id = "orders-table";
   const address = { sheetId: "report", row: 0, column: 0 };

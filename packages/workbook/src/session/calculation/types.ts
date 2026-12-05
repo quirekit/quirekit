@@ -32,6 +32,8 @@ export interface WorkbookCalculationTransition {
   readonly wasManual: boolean;
   /** The installed workbook will use deferred calculation. */
   readonly manual: boolean;
+  /** Base number formats also participate in this revision's calculation. */
+  readonly precisionAsDisplayed: boolean;
   /** New revision of this publication. */
   readonly revision: number;
   /** Edit changes literal inputs, formulas, or calculation dependencies. */

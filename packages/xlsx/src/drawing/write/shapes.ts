@@ -4,7 +4,7 @@ import { emuPerCssPixel } from "../namespaces";
 import { drawingTransformXml, writeXlsxDrawingPlacement } from "../placement/transform";
 import type { XlsxDrawingAxes } from "../placement/types";
 import type { XlsxShapePart } from "../types";
-import { drawingAnchorXml, drawingCreationIdXml } from "./anchor";
+import { drawingCreationIdXml } from "./anchor";
 import { chartXmlText } from "./text";
 
 /** @param left - Source shape. @param right - Committed shape. @returns Whether native placement and appearance can be reused. */
@@ -90,8 +90,8 @@ function shapePlacement(shape: WorkbookFloatingShape, targets: ReadonlyMap<strin
 }
 
 /** @param part - Planned anchored shape. @param targets - Shape frames with allocated IDs. @param axes - Current worksheet geometry.
- * @returns One native edit-ready worksheet shape, including text boxes. */
-export function shapeFrame({ shape, frameId }: XlsxShapePart, targets: ReadonlyMap<string, XlsxShapePart>, axes?: XlsxDrawingAxes): string {
+ * @returns Native shape content with its sheet placement, ready for an individual anchor or group. */
+export function shapeFrame({ shape, frameId }: XlsxShapePart, targets: ReadonlyMap<string, XlsxShapePart>, axes?: XlsxDrawingAxes) {
   const { id, preset, name, alt, text, style, adjustments, rotation, connector } = shape;
   const textbox = preset === "textBox";
   const description = alt ? ` descr="${chartXmlText(alt)}"` : "";
@@ -101,13 +101,14 @@ export function shapeFrame({ shape, frameId }: XlsxShapePart, targets: ReadonlyM
   const markers = connector ? lineEnd("headEnd", connector.headEnd) + lineEnd("tailEnd", connector.tailEnd) : "";
   const paint = `${solid(style.fill)}<a:ln w="${Math.round(style.strokeWidth * emuPerCssPixel)}">${solid(style.stroke)}${markers}</a:ln>`;
   const placement = shapePlacement(shape, targets, axes);
-  const transform = drawingTransformXml(rotation, placement.frame, placement.flipHorizontal, placement.flipVertical);
+  const frame = placement.frame ?? (shape.groupPath && axes?.bounds(shape.anchor));
+  const transform = drawingTransformXml(rotation, frame, placement.flipHorizontal, placement.flipVertical);
   const properties = `<xdr:spPr>${transform}${geometry}${paint}</xdr:spPr>`;
   if (connector) {
     const bindings = connection("stCxn", connector.startConnection, targets) + connection("endCxn", connector.endConnection, targets);
     const props = `<xdr:nvCxnSpPr>${identity}${bindings ? `<xdr:cNvCxnSpPr>${bindings}</xdr:cNvCxnSpPr>` : "<xdr:cNvCxnSpPr/>"}</xdr:nvCxnSpPr>`;
-    return drawingAnchorXml(placement.anchor, `<xdr:cxnSp>${props}${properties}</xdr:cxnSp>`);
+    return { anchor: placement.anchor, frame, xml: `<xdr:cxnSp>${props}${properties}</xdr:cxnSp>` };
   }
   const props = `<xdr:nvSpPr>${identity}<xdr:cNvSpPr${textbox ? ' txBox="1"' : ""}/></xdr:nvSpPr>`;
-  return drawingAnchorXml(placement.anchor, `<xdr:sp>${props}${properties}${shapeText(text, style)}</xdr:sp>`);
+  return { anchor: placement.anchor, frame, xml: `<xdr:sp>${props}${properties}${shapeText(text, style)}</xdr:sp>` };
 }

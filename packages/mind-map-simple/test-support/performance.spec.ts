@@ -71,7 +71,7 @@ test("records live input layout for 100/500/1000 nodes without serializing the s
       const editor = h.editors[index]!;
       editor.setZoom(1); await editor.center(); editor.select("n0"); await editor.execute("edit-text");
     }, size);
-    const input = page.locator('#first [contenteditable="true"]');
+    const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
     const samples = [];
     for (let sample = 0; sample < 5; sample++) {
       await page.evaluate(() => window.mindMapHarness.trace.start());

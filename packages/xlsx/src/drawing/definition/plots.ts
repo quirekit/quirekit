@@ -6,6 +6,7 @@ import type { Element } from "@xmldom/xmldom";
 import { children, isTrue, readIndex } from "../../opc/xml";
 import { chartNamespace } from "../namespaces";
 import { readCartesianAxisPairs } from "../presentation/cartesian/axes";
+import { readScatterAxes, readScatterStyle } from "../presentation/cartesian/scatter";
 import { chartChild, chartValue } from "../presentation/properties";
 import type { XlsxChartDefinitionPlots, XlsxChartDefinitionSeries } from "./types";
 
@@ -40,6 +41,13 @@ export function readChartPlots(area: Element): XlsxChartDefinitionPlots | undefi
   const grouping = chartGrouping(first);
   const dataLabels = isTrue(chartValue(chartChild(first, "dLbls"), "showVal"));
   if (plots.length === 1) {
+    if (first.localName === "scatterChart") {
+      const axes = readScatterAxes(area, first), scatterStyle = readScatterStyle(first);
+      if (!axes || !scatterStyle) return;
+      return { type: "scatter", grouping: "standard", scatterStyle, dataLabels,
+        series: children(first, "ser").map(node => ({ node })),
+        valueAxes: { horizontal: chartValueScale(axes.x), primary: chartValueScale(axes.y) } };
+    }
     const type = chartType(first);
     if (type) return { type, grouping, dataLabels, series: children(first, "ser").map(node => ({ node })) };
     return;

@@ -15,6 +15,13 @@ export function relationshipsPath(owner: string): string {
   return `${owner.slice(0, index + 1)}_rels/${owner.slice(index + 1)}.rels`;
 }
 
+/** @param path - OPC relationships part. @returns Its owning package part, or an empty path for the package root. */
+export function relationshipOwnerPath(path: string): string | undefined {
+  if (path === "_rels/.rels") return "";
+  const match = /^(.*\/)?_rels\/([^/]+)\.rels$/u.exec(path);
+  return match ? (match[1] ?? "") + match[2] : undefined;
+}
+
 /**
  * @param owner - Part containing the relationship.
  * @param target - URI relative to that part.

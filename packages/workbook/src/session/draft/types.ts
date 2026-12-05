@@ -1,7 +1,7 @@
 import type { WorkbookFillIntent } from "../../data/fill/types";
 import type { WorkbookCalculationSettings } from "../../formula/settings/types";
 import type { WorkbookRecalculation } from "../../formula/results/types";
-import type { WorkbookFormulaPlan } from "../../formula/types";
+import type { WorkbookFormulaPlan, WorkbookFormulaProbe } from "../../formula/types";
 import type { WorkbookCommandContext } from "../../commands/types";
 import type { WorkbookRange } from "../../model/types";
 import type { WorkbookDraft, WorkbookDraftSource } from "../types";
@@ -62,6 +62,11 @@ export interface WorkbookRangeDraft {
 
 /** Completes a formula-dependent operation at its current checkpoint. */
 export type ApplyWorkbookDraftCalculation = <Result>(plan: WorkbookFormulaPlan<Result>, apply: (result: Result) => void) => void;
+
+/** A calculation needed before the draft can produce its final writes. */
+export type WorkbookDraftCheckpoint =
+  | { readonly kind: "predicates"; readonly probes: readonly WorkbookFormulaProbe[] }
+  | { readonly kind: "merge"; readonly draft: WorkbookDraft };
 
 /** Retained source capabilities indexed by the worksheet's original identity. */
 export interface WorkbookDraftSourceRestrictions {

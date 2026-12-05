@@ -74,7 +74,7 @@ export function mergeInputs(range: WorkbookRange, action: Extract<WorkbookMergeA
   }
   if (action.center || input !== primary.input || (action.mode === "join" && covered.length)) {
     const format = patchWorkbookCellFormat(primary.format, {
-      ...(action.center && { horizontal: "center" }), ...(action.mode === "join" && covered.length && { wrap: true })
+      ...(action.center && { horizontal: "center", indent: 0 }), ...(action.mode === "join" && covered.length && { wrap: true })
     });
     overlay.set({ ...primary, input, format });
   }

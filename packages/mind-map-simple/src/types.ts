@@ -14,10 +14,13 @@ export interface MindMapCommandOptions {
   readonly editText?: boolean;
 }
 
-/** Derived UI state; reading it never serializes the document tree. */
+/** Topic content shown as a small mark after its text. */
+export type MindMapDetailField = "link" | "note" | "kind" | "ref";
+
 /** What dragging empty canvas does: move the canvas, or draw a marquee that selects topics. */
 export type MindMapPointerMode = "pan" | "select";
 
+/** Derived UI state; reading it never serializes the document tree. */
 export interface MindMapEditorState {
   /** Current main-root text, read directly without traversing or serializing the tree. */ readonly rootText: string;
   /** Current structure-command availability from selected parent/sibling geometry. */ readonly structure: Readonly<Record<MindMapStructureCommand, boolean>>;
@@ -71,6 +74,8 @@ export interface SimpleMindMapOptions {
   readonly onChange?: (changeCount: number) => void;
   /** Passive draft invalidation, including uncommitted native input; does not read source or history. */
   readonly onDraftChange?: () => void;
+  /** Receives a click on a topic mark, after its topic is selected. */
+  readonly onOpenDetail?: (field: MindMapDetailField) => void;
   /** Reports errors from event-driven commands; direct method calls reject instead. */
   readonly onError?: (error: unknown) => void;
   /** @returns Completion of host-owned property drafts before native structural edits or snapshots. */

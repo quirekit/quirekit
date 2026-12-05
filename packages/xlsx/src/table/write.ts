@@ -9,6 +9,7 @@ import type { XlsxPackage } from "../package/types";
 import type { XlsxDifferentialStyle } from "../styles/types";
 import { writeXlsxOwnerSort } from "../worksheet/sort/write";
 import { encodeXlsxText } from "../worksheet/text";
+import { writeXlsxCalculatedColumns } from "./calculated";
 import { writeXlsxTableFilter } from "./filter";
 import { assertXlsxStructuredTableWrites, indexTableEdgeInputs, xlsxTableContentType } from "./ownership";
 import { writeXlsxTableTotals, xlsxTableTotals } from "./totals";
@@ -85,6 +86,7 @@ function writeTableDefinition(root: Element, next: WorkbookStructuredTable, addS
   const fields = ensureTableChild(root, "tableColumns");
   if (!sameWorkbookStructuredTableLayout(prior ?? null, next)) writeTableLayout(root, fields, next, prior);
   if (totals) writeXlsxTableTotals(root, next, totals);
+  writeXlsxCalculatedColumns(fields, next, prior);
   const rebuilt = writeXlsxTableFilter(root, next, child(root, "sortState") ?? fields, addStyle, prior);
   const from = prior?.sorts, to = next.sorts;
   // Rebuilding the filter drops its WPS marker, so serialize table-side header keys as standard body coordinates too.

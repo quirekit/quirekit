@@ -29,7 +29,7 @@ test("blank click followed by a quick marquee preserves selection after the seco
   const node = page.locator("#first .smm-node").filter({ hasText: /^主题 1 · 本周计划$/ });
   await node.click();
   expect(await page.evaluate(() => window.mindMapHarness.editors[0]!.getState().selectedId)).toBe("n1");
-  await node.dblclick(); await expect(page.locator('#first [contenteditable="true"]')).toBeVisible();
+  await node.dblclick(); await expect(page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])')).toBeVisible();
   await page.keyboard.press("Enter");
   await page.mouse.dblclick(start.x, start.y);
   await expect.poll(() => page.evaluate(async () => (await window.mindMapHarness.editors[0]!.getDocument()).floatingTopics?.length)).toBe(1);
@@ -50,7 +50,7 @@ test("click then branch drag does not turn its trailing double-click into anothe
   await expect(page.locator("[data-mind-gesture]")).toHaveCount(0);
   await expect.poll(() => page.evaluate(async () => (await window.mindMapHarness.editors[0]!.getDocument()).floatingTopics?.map(topic => topic.root.id)))
     .toEqual(["n1"]);
-  await expect(page.locator('#first [contenteditable="true"]')).toBeHidden();
+  await expect(page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])')).toBeHidden();
   await page.evaluate(() => window.mindMapHarness.editors[0]!.execute("undo"));
   expect(await page.evaluate(() => window.mindMapHarness.editors[0]!.getDocument()))
     .toEqual(await page.evaluate(() => window.mindMapHarness.document(5)));

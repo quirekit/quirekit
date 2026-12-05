@@ -3,6 +3,7 @@ import { workbookPivotCaptions, workbookPivotFieldNames, workbookPivotNumberSour
 import { boundedText, presentWorkbookRange } from "../view";
 import { describeWorkbookPivotFieldSettings, describeWorkbookPivotLevel, describeWorkbookPivotMemberGroups,
   presentWorkbookPivotFieldSettings, presentWorkbookPivotMemberGroups } from "./pivot-fields";
+import { describeWorkbookPivotSlicers, presentWorkbookPivotSlicers } from "./pivot/slicers";
 
 /** @param table - Native definition or directory summary. @returns Layout and typed filter summaries without cache records. */
 export function presentWorkbookPivot(table: WorkbookPivotTable | WorkbookPivotSummary) {
@@ -13,7 +14,8 @@ export function presentWorkbookPivot(table: WorkbookPivotTable | WorkbookPivotSu
       dateFields: table.cache.dateFields, timeFields: table.cache.timeFields,
       numberFields: [...workbookPivotNumberSources(table.cache).keys()] } : table;
   const captions = workbookPivotCaptions({ fields }, values);
-  const used = new Set([...rowFields, ...columnFields, ...values.map(value => value.field), ...filters.map(filter => filter.field)]);
+  const used = new Set([...rowFields, ...columnFields, ...values.map(value => value.field), ...filters.map(filter => filter.field),
+    ...(table.slicers?.map(group => group.field) ?? [])]);
   return { id, name, source: presentWorkbookRange(source), output: presentWorkbookRange(output), rowFields, columnFields,
     valuesAxis: workbookPivotValuesAxis(table), showDetails: table.showDetails !== false, showExpandCollapse: table.showExpandCollapse !== false,
     ...(table.collapsedItems?.length && { collapsedItems: table.collapsedItems.slice(0, 16).map(({ field, level, memberLevel, items }) => ({
@@ -21,6 +23,7 @@ export function presentWorkbookPivot(table: WorkbookPivotTable | WorkbookPivotSu
       ...(items.length > 8 && { truncated: true })
     })) }),
     ...(table.fieldSettings?.length && { fieldSettings: presentWorkbookPivotFieldSettings(table.fieldSettings) }),
+    ...(table.slicers?.length && { slicers: presentWorkbookPivotSlicers(table), slicerCount: table.slicers.length }),
     ...(table.valuesHeaderRow && { valuesHeaderRow: true }),
     ...(table.reportLayout && { reportLayout: table.reportLayout }),
     ...(reportPresentation && { reportPresentation: { blankRows: reportPresentation.blankRows,
@@ -96,7 +99,7 @@ export function describeWorkbookPivotChange({ before, after }: WorkbookPivotChan
     + (after ? ` using "${names.get(source.sheetId) ?? source.sheetId}" ${source.range} (${after.cache.records.length} records).` : ".")
     + change + grouping + numericGrouping + describeWorkbookPivotMemberGroups(before, after) + placement + reportLayout + describeValueDisplays(before, after)
     + describeCalculatedFields(before, after) + describeExpansion(before, after) + describeResultPresentation(before, after)
-    + describeWorkbookPivotFieldSettings(before, after) + details;
+    + describeWorkbookPivotFieldSettings(before, after) + describeWorkbookPivotSlicers(before, after, names) + details;
 }
 
 /** @param label - Class of result. @param before - Prior caption. @param after - Proposed caption.

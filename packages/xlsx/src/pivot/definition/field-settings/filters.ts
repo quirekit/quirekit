@@ -46,10 +46,10 @@ export function readXlsxPivotAxisSettings(root: Element, axis: readonly number[]
     measured.set(field, { order, filter: readXlsxPivotMeasureFilter(readXlsxPivotFilterColumn(entry), type, measure) });
   }
 
-  // Native sort and manual members live on the axis field. Numeric filter order
-  // comes from the filter list unless its entries all declare an explicit order.
+  // Native manual members live on the field even if it is outside the layout.
+  // Conditional filters use only the axes. Their explicit order is preserved when present.
   const fields = new Map<number, WorkbookPivotFieldSettings>();
-  for (const field of axis) {
+  for (const field of new Set([...axis, ...preferences.keys()])) {
     const preference = preferences.get(field);
     const selection = preference?.members;
     const filter = measured.get(field)?.filter ?? labels.get(field) ?? (selection && { kind: "members" as const,

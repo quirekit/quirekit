@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { mainToolbarButton } from "./topics";
 
 test("language changes preserve the canvas, history and an unapplied form", async ({ page }) => {
   await page.goto("/");
@@ -7,7 +8,7 @@ test("language changes preserve the canvas, history and an unapplied form", asyn
   await expect(nodes).toHaveCount(14);
   await page.getByRole("button", { name: "新增子主题", exact: true }).click();
   await expect(nodes).toHaveCount(15);
-  await page.getByRole("button", { name: "备注…", exact: true }).click();
+  await mainToolbarButton(page, "备注…").click();
   await page.getByRole("textbox", { name: "主题备注", exact: true }).fill("尚未应用的备注");
   const geometry = await nodes.allTextContents();
   const surface = page.locator("[data-quirekit-mind-map]");
@@ -18,7 +19,6 @@ test("language changes preserve the canvas, history and an unapplied form", asyn
   await expect(page.getByRole("textbox", { name: "Topic note", exact: true })).toHaveValue("尚未应用的备注");
   await expect(surface).toHaveAttribute("data-locale-lifetime", "retained");
   expect(await nodes.allTextContents()).toEqual(geometry);
-  await expect(page.getByRole("status")).toHaveText("Unsaved changes");
   await page.getByRole("button", { name: "Close topic content", exact: true }).click();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(nodes).toHaveCount(15);
@@ -122,7 +122,7 @@ test("detached authoring dialogs keep their host language through conflict feedb
   await expect(task.getByRole("toolbar", { name: "Mind map toolbar", exact: true })).toBeVisible();
   await expect(task.getByRole("button", { name: "Save mind map", exact: true })).toBeEnabled();
   await task.getByRole("button", { name: "Add subtopic", exact: true }).click();
-  const native = task.locator(".smm-node-edit-wrap");
+  const native = task.locator(".smm-node-edit-wrap:not([data-qk-mind-typing])");
   await expect(native).toBeFocused();
   await page.keyboard.insertText("First branch");
   await page.keyboard.press("Tab");

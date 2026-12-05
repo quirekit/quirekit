@@ -13,9 +13,9 @@ const blankSheet: WorkbookSheetAppearance = { rows: new Map(), columns: [], merg
 
 /** @param source - Verified native tables from a source file. @returns Definitions for a checkpoint created before table metadata was persisted. */
 export function retainedWorkbookStructuredTables(source?: WorkbookAppearance): readonly WorkbookStructuredTable[] {
-  return [...source?.sheets.values() ?? []].flatMap(({ tables }) => (tables ?? []).flatMap(({ id, name, range, columns, header, totals, filter }) =>
+  return [...source?.sheets.values() ?? []].flatMap(({ tables }) => (tables ?? []).flatMap(({ id, name, range, columns, header, totals, filter, calculatedColumns }) =>
     id && columns?.length ? [{ id, name, range, columns, header, totals, showFilter: Boolean(filter),
-      ...(filter?.value.columns.length && { filter: filter.value }) }] : []));
+      ...(filter?.value.columns.length && { filter: filter.value }), ...(calculatedColumns && { calculatedColumns }) }] : []));
 }
 
 /** @param source - Positioned source appearance. @param tables - Authored definitions in the same sheet coordinates.
@@ -34,12 +34,13 @@ export function projectWorkbookStructuredTables(source: WorkbookAppearance | und
   }
   const grouped = new Map<string, WorkbookSourceTable[]>();
   for (const table of tables) {
-    const { id, name, columns, range, header, totals, showFilter } = table;
+    const { id, name, columns, range, header, totals, showFilter, calculatedColumns } = table;
     const saved = native.get(id);
     const filter = showFilter ? { value: table.filter ?? { range: workbookStructuredTableFilterRange(table), columns: [], hiddenRows: [] },
     hiddenButtons: (saved?.filter?.hiddenButtons ?? []).filter(column => column >= range.startColumn && column <= range.endColumn) } : undefined;
     const items = grouped.get(range.sheetId) ?? [];
-    items.push({ id, name, range, columns, header, totals, elements: saved?.elements ?? source?.newTableStyle ?? defaultStyle, filter });
+    items.push({ id, name, range, columns, header, totals, ...(calculatedColumns && { calculatedColumns }),
+      elements: saved?.elements ?? source?.newTableStyle ?? defaultStyle, filter });
     grouped.set(range.sheetId, items);
   }
   for (const [sheetId, layout] of grouped) {

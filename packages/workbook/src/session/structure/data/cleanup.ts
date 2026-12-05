@@ -28,18 +28,19 @@ export function applyWorkbookCleanup(
   const exampleFill = action.kind === "fillFromExamples";
   const formulaValues = action.kind === "convertFormulasToValues";
   const cellContents = formulaValues || action.kind === "removeCellSpaces";
-  const audit = action.kind === "highlightInvalidMobileNumbers" || action.kind === "highlightInvalidCitizenIds";
+  const highlightRows = action.kind === "highlightDuplicateRows";
+  const marks = highlightRows || action.kind === "highlightInvalidMobileNumbers" || action.kind === "highlightInvalidCitizenIds";
   const extract = action.kind === "extractCitizenIdInfo";
   if (formulaValues && inputsChanged) {
     throw new WorkbookError("calculation-unavailable", "Calculate the preceding edits before converting formulas to values, then preview again.");
   }
-  const hidden = (action.kind === "deduplicateRows" || exampleFill) && !action.options.includeHidden ? new Set(filter) : undefined;
+  const hidden = (action.kind === "deduplicateRows" || exampleFill || highlightRows) && !action.options.includeHidden ? new Set(filter) : undefined;
   const plan = planWorkbookDataCleanup(target, action, {
     dateSystem: source.dateSystem, sheetName: overlay.sheetName,
     intersectsMerge: merges.intersects, covered: merges.covered, mergedRanges: merges.overlapping,
     input: address => overlay.get(address).input,
     ...(background && { background }),
-    result: formulaValues ? source.result : address => draftDataResult(overlay, source, address, inputsChanged, exampleFill || audit || extract),
+    result: formulaValues ? source.result : address => draftDataResult(overlay, source, address, inputsChanged, exampleFill || marks || extract),
     hasSpill: address => Boolean(source.formulaSpillAt(address)),
     spillRange: address => source.formulaSpillAt(address)?.range,
     occupied: address => Boolean(overlay.get(address).hyperlink),
@@ -82,7 +83,7 @@ export function applyWorkbookCleanup(
   for (const { address, input, format } of writes) {
     const cell = overlay.get(address);
     changedInputs ||= !sameWorkbookCell(cell.input, input);
-    overlay.set({ ...cell, input: input && copyWorkbookCell(input), hyperlink: input || cellContents || audit ? cell.hyperlink : null,
+    overlay.set({ ...cell, input: input && copyWorkbookCell(input), hyperlink: input || cellContents || marks ? cell.hyperlink : null,
       format: format ? patchWorkbookCellFormat(cell.format, format) : cell.format });
   }
   const effect: WorkbookDataCleanupEffect = Object.freeze({

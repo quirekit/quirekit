@@ -145,6 +145,7 @@ THE SOFTWARE.
 ## XLSX row reader
 
 The worksheet reader uses saxes 5.0.1 (ISC) and its xmlchars 2.2.0 dependency
-(MIT). Their notices are distributed in `licenses/`.
+(MIT). Their notices are distributed in `licenses/`. Preview verification uses
+@noble/hashes 1.8.0 under the MIT license distributed with that dependency.
 
 工作表行读取使用 saxes 5.0.1（ISC）及其 xmlchars 2.2.0（MIT）依赖。许可证随包放在 `licenses/`。

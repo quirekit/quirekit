@@ -129,3 +129,48 @@ it("checks the protected formulas rewritten indirectly by an edit on another wor
     expect(result.sheets[1]?.cells[0]?.input).toMatchObject({ kind: "formula", formula: expect.stringMatching(/B3$/u) });
   } finally { room.destroy(); await room.drain(); store.close(); }
 });
+
+it("keeps whole worksheet protection over newly inserted cells and the exposed tail", async () => {
+  const store = openSqliteWorkbookRoomStore(":memory:");
+  store.create("book", seed);
+  const room = await openWorkbookRoom({ id: "book", term: store.acquire("book"), store, member });
+  /** @returns The latest room position for an ordinary coeditor. */
+  const synced = () => room.sync("editor", null);
+  const full = parseWorkbookRange("data", "A1:XFD1048576");
+  const partial = parseWorkbookRange("data", "B2");
+  const corner = parseWorkbookRange("data", "A1");
+  try {
+    expect(synced().protection?.supportsWholeWorksheet).toBe(true);
+    for (const [operationId, range] of [["partial", partial], ["whole", full]] as const) {
+      await room.submit("owner", { kind: "protect", operationId, basis: synced().head, action: { kind: "add", range } });
+    }
+    const whole = synced().protection!.ranges[1]!;
+    await room.submit("owner", { kind: "edit", operationId: "insert-corner", basis: synced().head, commands: [
+      { name: "insertRows", target: corner, params: { position: "before" } },
+      { name: "insertColumns", target: corner, params: { position: "before" } }
+    ] });
+    await expect(room.submit("editor", { kind: "edit", operationId: "write-new-corner", basis: synced().head,
+      commands: [set("A1", "越权")] })).rejects.toMatchObject({ code: "permission-denied" });
+    expect(synced().protection!.ranges[1]).toEqual(whole);
+    expect(synced().protection!.ranges[0]!.range).toEqual(parseWorkbookRange("data", "C3"));
+
+    await room.submit("owner", { kind: "undo", operationId: "undo-corner", basis: synced().head });
+    expect(synced().protection!.ranges[1]).toEqual(whole);
+    expect(synced().protection!.ranges[0]!.range).toEqual(partial);
+    await room.submit("owner", { kind: "redo", operationId: "redo-corner", basis: synced().head });
+    await room.submit("owner", { kind: "edit", operationId: "delete-corner", basis: synced().head, commands: [
+      { name: "deleteRows", target: corner, params: {} }, { name: "deleteColumns", target: corner, params: {} }
+    ] });
+    await expect(room.submit("editor", { kind: "edit", operationId: "write-tail", basis: synced().head,
+      commands: [set("XFD1048576", "越权")] })).rejects.toMatchObject({ code: "permission-denied" });
+    expect(synced().protection!.ranges[1]).toEqual(whole);
+
+    await room.submit("owner", { kind: "protect", operationId: "release-whole", basis: synced().head,
+      action: { kind: "remove", id: whole.id } });
+    expect(synced().protection!.ranges.map(rule => rule.range)).toEqual([partial]);
+    await expect(room.submit("editor", { kind: "edit", operationId: "write-after-release", basis: synced().head,
+      commands: [set("A1", "可编辑")] })).resolves.toMatchObject({ receipt: { changedCells: 1 } });
+    await expect(room.submit("editor", { kind: "edit", operationId: "write-partial", basis: synced().head,
+      commands: [set("B2", "越权")] })).rejects.toMatchObject({ code: "permission-denied" });
+  } finally { room.destroy(); await room.drain(); store.close(); }
+});

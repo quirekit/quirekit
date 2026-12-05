@@ -58,6 +58,57 @@ it("previews typed duplicate keys and preserves row data, formats and unaffected
   } finally { await workbook.close(); }
 });
 
+it("marks each duplicate group in place using typed results and the reviewed write scopes", async () => {
+  const records = [["Order", "Region", "Amount"], ["A", "East", 250], ["B", "North", 125], ["A", "East", 250],
+    ["a", "East", 250], ["B", "North", 125], ["A", "East", 250], [null, null, null], ["A", "South", 250]];
+  const cells = records.flatMap((record, row) => record.flatMap((value, column) => value === null ? [] : [{ row, column,
+    input: row === 5 && column === 2 ? { kind: "formula" as const, formula: "=100+25" } : { kind: "value" as const, value } }]));
+  let allowed = true;
+  const workbook = await openWorkbook({
+    ...seed,
+    formulaResults: [{ sheetId: "source", row: 5, column: 2, result: { status: "value", value: 125 } }],
+    sheets: [{
+      id: "source", name: "Orders", cells,
+      hyperlinks: [{ row: 3, column: 0, hyperlink: { target: { kind: "external", href: "https://example.test/order" } } }],
+      formats: [{ row: 1, column: 2, format: { bold: true, background: "#f1ebd9" } }],
+      dimensions: { rows: [{ first: 6, last: 6, hidden: true }], columns: [] }
+    }]
+  }, { authorizeWrite: targets => allowed && targets.every(target => target.startRow >= 1 && target.endRow <= 5) });
+  try {
+    const range = parseWorkbookRange("source", "A1:C9");
+    const options = { columns: ["A", "B", "C"], header: true };
+    const kind = "highlightDuplicateRows";
+    expect(workbook.previewDataCleanup(range, { kind, options })).toMatchObject({ groupCount: 2, matchedRows: 4, changedCells: 12,
+      skippedRows: 2, sample: [{ row: 1, group: 1 }, { row: 2, group: 2 }, { row: 3, group: 1 }, { row: 5, group: 2 }] });
+    expect(workbook.previewDataCleanup(range, { kind, options: { ...options, caseSensitive: false, includeHidden: true } }))
+      .toMatchObject({ matchedRows: 6, skippedRows: 1 });
+    const edit = prepare(workbook, { name: kind, target: range, params: options });
+    allowed = false;
+    await expect(workbook.commit(edit.id)).rejects.toMatchObject({ code: "permission-denied" });
+    expect(workbook.revision).toBe(0);
+    allowed = true;
+    await workbook.commit(edit.id);
+    /** @param row - Physical row. @param column - Physical column. @returns Style after applying a group fill. */
+    function format(row: number, column: number) { return workbook.readFormat({ sheetId: "source", row, column }); }
+    expect(format(1, 0).background).toBeTruthy();
+    expect(format(1, 2)).toMatchObject({ bold: true, background: format(1, 0).background });
+    expect(format(3, 1).background).toBe(format(1, 0).background);
+    expect(format(2, 0).background).not.toBe(format(1, 0).background);
+    expect(format(4, 2).background).toBeFalsy();
+    expect(format(6, 2).background).toBeFalsy();
+    expect(read(workbook, "C6")).toEqual({ kind: "formula", formula: "=100+25" });
+    expect(workbook.readCell({ sheetId: "source", row: 3, column: 0 }).hyperlink?.target).toEqual({ kind: "external", href: "https://example.test/order" });
+    await workbook.undo("restore-number-and-style");
+    expect(format(1, 2)).toMatchObject({ bold: true, background: "#f1ebd9" });
+    expect(format(3, 1).background).toBeFalsy();
+
+    const previous = prepare(workbook, { name: kind, target: range, params: options });
+    await workbook.commit(prepare(workbook, { name: "setCells", target: parseWorkbookRange("source", "C2"), params: { value: 251 } }).id);
+    await expect(workbook.commit(previous.id)).rejects.toMatchObject({ code: "stale-revision" });
+    expect(format(3, 1).background).toBeFalsy();
+  } finally { await workbook.close(); }
+});
+
 it("previews quoted fields, applies native dates and checks only the actual destination for write permission", async () => {
   let allowed = true;
   const workbook = await openWorkbook(seed, { authorizeWrite: ranges => allowed && ranges.every(range => range.sheetId === "output") });

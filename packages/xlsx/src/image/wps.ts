@@ -3,7 +3,8 @@ import { readRelationships, relationshipsPath } from "../opc/relationships";
 import { child, children, parsePart, relationshipNs, rootOf } from "../opc/xml";
 import type { XlsxImageAssetReader } from "./types";
 
-const wpsCellImagesNs = "http://www.wps.cn/officeDocument/2017/etCustomData";
+/** Namespace that owns the WPS sheet cell image registry. */
+export const wpsCellImagesNs = "http://www.wps.cn/officeDocument/2017/etCustomData";
 const spreadsheetDrawingNs = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
 const drawingNs = "http://schemas.openxmlformats.org/drawingml/2006/main";
 

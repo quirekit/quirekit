@@ -15,6 +15,7 @@ export function describeWorkbookCleanup(effect: ReturnType<typeof presentWorkboo
   const { output, kind, affected, collisions, fields, extractedField } = effect;
   const target = `"${names.get(output.sheetId) ?? output.sheetId}" ${output.range}`;
   if (kind === "deduplicateRows") return `Remove ${affected} duplicate ${affected === 1 ? "row" : "rows"} inside ${target}.`;
+  if (kind === "highlightDuplicateRows") return `Apply group backgrounds to ${affected} ${affected === 1 ? "cell" : "cells"} in duplicate rows inside ${target}.`;
   if (kind === "convertTextToNumbers") return `Convert ${affected} text ${affected === 1 ? "value" : "values"} to numbers in ${target}.`;
   if (kind === "removeCellSpaces") return `Remove ordinary spaces from literal text in ${affected} ${affected === 1 ? "cell" : "cells"} in ${target}.`;
   if (kind === "convertFormulasToValues") return `Store calculated results as values in ${affected} ${affected === 1 ? "cell" : "cells"} in ${target}.`;
@@ -39,6 +40,8 @@ export function presentWorkbookCleanupPreview(preview: WorkbookDataCleanupPrevie
   switch (details.kind) {
     case "deduplicateRows": return { ...scope, ...details,
       sample: details.sample.map(({ row, retainedRow }) => ({ row: row + 1, retainedRow: retainedRow + 1 })) };
+    case "highlightDuplicateRows": return { ...scope, ...details,
+      sample: details.sample.map(({ row, group, background }) => ({ row: row + 1, group, background })) };
     case "convertTextToNumbers": return { ...scope, ...details,
       sample: details.sample.map(({ address, before, after }) => ({ cell: formatWorkbookColumn(address.column) + (address.row + 1), before, after })) };
     case "removeCellSpaces":

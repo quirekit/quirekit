@@ -19,7 +19,7 @@ test("opening the preview creates editable maps without a test driver", async ({
 
   await page.locator("#first .smm-node").filter({ hasText: "时间管理" }).click();
   await page.getByRole("button", { name: "编辑文字", exact: true }).click();
-  const input = page.locator('#first [contenteditable="true"]');
+  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
   await expect(input).toBeVisible();
   await input.fill("我的思维导图");
   await input.press("Enter");

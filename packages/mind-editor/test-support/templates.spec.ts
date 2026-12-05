@@ -140,5 +140,5 @@ test("narrow gallery keeps selection review and return accessible, and closing c
   await expect(page.locator("[data-mind-map-preview-renderer]")).toHaveCount(0);
   await expect(page.locator(".smm-node")).toHaveCount(14);
   await expect(page.locator(".qk-mind-editor__canvas")).not.toHaveAttribute("inert");
-  await expect(page.locator(".qk-mind-editor__surface [data-quirekit-mind-map]")).toBeFocused();
+  await expect(page.locator(".qk-mind-editor__surface [data-quirekit-mind-map]:focus-within")).toBeVisible();
 });

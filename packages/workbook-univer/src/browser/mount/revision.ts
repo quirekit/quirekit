@@ -12,9 +12,9 @@ import type { GridMountContext } from "./types";
  * @param positions - Current worksheet and viewport authority. @param images - Native cell image observer.
  * @returns Detaches the single revision subscription for the mount. */
 export function bindGridMountRevisions({ univer, univerAPI, options, state, replay }: GridMountContext,
-  { workbook, decorations, replayRevision, conditionalBars, conditionalIcons, colorScales, pivotLabels, checkboxes, comments, anchor, overlays, outline }:
+  { workbook, decorations, replayRevision, conditionalBars, conditionalIcons, colorScales, centerAcross, cellAlignment, pivotLabels, checkboxes, comments, anchor, overlays, outline }:
     Pick<ReturnType<typeof bindGridMountPresentation>, "workbook" | "decorations" | "replayRevision" | "conditionalBars" | "conditionalIcons" | "colorScales"
-      | "pivotLabels" | "checkboxes" | "comments" | "anchor" | "overlays" | "outline">,
+      | "centerAcross" | "cellAlignment" | "pivotLabels" | "checkboxes" | "comments" | "anchor" | "overlays" | "outline">,
   { activeSheetId, restore, notify, refreshFilters }: Pick<ReturnType<typeof createGridMountPositions>, "activeSheetId" | "restore" | "notify" | "refreshFilters">,
   images: ReturnType<typeof bindGridCellImages>) {
   const { workbook: session } = options;
@@ -31,6 +31,8 @@ export function bindGridMountRevisions({ univer, univerAPI, options, state, repl
       }
       decorations.update(event.changes, event.receipt.validationChanges);
       images.update(event.changes);
+      centerAcross(event);
+      cellAlignment(event);
       const restoredSelection = replay(() => replayRevision(event, state.ready && !state.drawings?.selected));
       const conditionalSheets = conditionalBars(event);
       for (const sheetId of colorScales(event)) conditionalSheets.add(sheetId);

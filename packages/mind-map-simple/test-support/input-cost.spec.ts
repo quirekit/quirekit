@@ -8,7 +8,7 @@ test("profiles SVG work in a thousand-node native input frame", async ({ page },
     await window.mindMapHarness.mount(1000); const editor = window.mindMapHarness.editors[0]!;
     editor.select("n0"); await editor.execute("edit-text");
   });
-  const input = page.locator('#first [contenteditable="true"]'); await expect(input).toBeFocused();
+  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])'); await expect(input).toBeFocused();
   await page.evaluate(() => {
     const counts = { reads: {} as Record<string, number>, writes: {} as Record<string, number>, identical: 0, bounds: 0, boxes: 0, boxMs: 0, styles: 0 };
     const read = Element.prototype.getAttribute, write = Element.prototype.setAttribute, box = SVGGraphicsElement.prototype.getBBox;

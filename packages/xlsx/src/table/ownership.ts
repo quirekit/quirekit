@@ -46,7 +46,9 @@ export function supportsXlsxStructuredFormulas(snapshot: WorkbookSnapshot, appea
   const names = new Map(snapshot.sheets.map(({ id, name }) => [id, name]));
   const projection = createWorkbookStructuredFormulaProjection(appearance, id => names.get(id));
   if (!projection.tables.length) return true;
-  return snapshot.sheets.every(({ id: sheetId, cells }) => cells.every(({ row, column, input }) =>
+  return projection.tables.every(({ id, range, header, calculatedColumns }) => calculatedColumns?.every(({ column, formula }) =>
+    projection.project(formula, { sheetId: range.sheetId, row: range.startRow + Number(header), column }, id) !== undefined) ?? true)
+    && snapshot.sheets.every(({ id: sheetId, cells }) => cells.every(({ row, column, input }) =>
     input.kind !== "formula" || projection.project(input.formula, { sheetId, row, column }) !== undefined));
 }
 
@@ -79,9 +81,10 @@ export function canWriteXlsxSourceTables(parts: Readonly<Record<string, Uint8Arr
 
 /** @param tables - Original writable table layouts. @returns Workbook definitions keyed to existing OPC parts. */
 export function xlsxStructuredTableDefinitions(tables: readonly XlsxSourceTable[]): WorkbookStructuredTable[] {
-  return tables.map(({ layout: { id, name, range, header, totals, columns, filter }, sorts, hiddenTotals }) =>
+  return tables.map(({ layout: { id, name, range, header, totals, columns, filter, calculatedColumns }, sorts, hiddenTotals }) =>
     ({ id: id!, name, range, header, totals, columns: columns!, showFilter: Boolean(filter),
-      ...(filter?.value.columns.length && { filter: filter.value }), ...(sorts && { sorts }), ...(hiddenTotals && { hiddenTotals }) }));
+      ...(filter?.value.columns.length && { filter: filter.value }), ...(sorts && { sorts }), ...(hiddenTotals && { hiddenTotals }),
+      ...(calculatedColumns && { calculatedColumns }) }));
 }
 
 /** @param original - Native workbook state. @param next - Desired authored values.

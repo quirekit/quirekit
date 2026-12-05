@@ -1,6 +1,10 @@
 export { WorkbookError } from "./model/error";
+export type { WorkbookExtractedTextTable } from "./data/text-table/types";
+export { readWorkbookExtractedTextTable, validWorkbookTextTableHeaders, workbookTextTableColumnLimit,
+  workbookTextTableFieldLimit, workbookTextTableRowLimit, workbookTextTableSourceCellLimit, workbookTextTableSourceLimit } from "./data/text-table/validation";
 export { fitsExcelNumber } from "./model/number";
 export { formatWorkbookClockTime, formatWorkbookDate, workbookDateSerial, workbookDateTimeSeconds } from "./model/date";
+export { isWorkbookCalendarFormat } from "./presentation/number-format/mask";
 export { parseWorkbookInput } from "./model/input";
 export { indexWorkbookRanges } from "./model/range-index";
 export { isWorkbookSpreadsheetErrorCode, sameWorkbookCell, sameWorkbookInputValue, workbookCellTextLimit, workbookLiteralResult } from "./model/cell";
@@ -21,7 +25,9 @@ export { copyWorkbookCalculationSettings, defaultWorkbookCalculationSettings, ma
 export type * from "./data/pivot/types";
 export type * from "./data/pivot/hierarchy/types";
 export type * from "./data/pivot/field-settings/types";
-export { readWorkbookPivotFieldOptions } from "./data/pivot/field-settings/edit";
+export type * from "./data/pivot/slicer/types";
+export { canUseWorkbookPivotSlicerField, copyWorkbookPivotSlicerView, sameWorkbookPivotSlicerSource, workbookPivotSlicerFieldSettings } from "./data/pivot/slicer/model";
+export { listWorkbookPivotSourceMemberFields, readWorkbookPivotFieldOptions } from "./data/pivot/field-settings/edit";
 export { compareWorkbookPivotMembers, workbookPivotMemberCaption } from "./data/pivot/field-settings/labels";
 export { isWorkbookPivotMeasureFilter, workbookPivotValueOperators } from "./data/pivot/field-settings/measure/settings";
 export { workbookPivotLabelLimit, workbookPivotLabelOperators } from "./data/pivot/field-settings/model";
@@ -102,9 +108,18 @@ export { copyWorkbookHyperlink, normalizeWorkbookHyperlinkHref, sameWorkbookHype
 export { createWorkbookImageAsset, workbookImagePresentation } from "./presentation/image/asset";
 export { readWorkbookRaster, workbookImageByteLimit, workbookImagePixelLimit } from "./presentation/image/raster";
 export type * from "./presentation/chart/types";
-export type { WorkbookFloatingPicture, WorkbookPictureChange } from "./presentation/drawing/types";
+export type { WorkbookDiagramKind, WorkbookFloatingPicture, WorkbookPictureChange } from "./presentation/drawing/types";
 export { copyWorkbookDrawingAnchor, workbookDrawingAnchorRange } from "./presentation/drawing/anchor";
-export { copyWorkbookFloatingPicture, maximumWorkbookPictures, sameWorkbookFloatingPicture } from "./presentation/drawing/picture";
+export { copyWorkbookFloatingPicture, maximumWorkbookPictures, sameWorkbookFloatingPicture, workbookFixedPictureAnchor } from "./presentation/drawing/picture";
+export type { WorkbookCapturedDrawing } from "./presentation/drawing/transfer/types";
+export type { WorkbookDrawingLayerDirection } from "./presentation/drawing/types";
+export { orderWorkbookDrawings } from "./presentation/drawing/stack";
+export type { WorkbookDrawingGroupRef, WorkbookDrawingLayer } from "./presentation/drawing/group/types";
+export { maximumWorkbookDrawingGroupDepth } from "./presentation/drawing/group/path";
+export { assertWorkbookDrawingGroups, workbookDrawingLayers } from "./presentation/drawing/group/stack";
+export { createWorkbookDrawingGroupTransform, workbookDrawingGroupFrame, workbookDrawingGroupHasExternalTargets,
+  workbookTransformedBoundConnector } from "./presentation/drawing/group/transform";
+export { copyWorkbookDiagramSource, copyWorkbookFlowchartSource, workbookPictureDiagramKind } from "./presentation/drawing/diagram";
 export type { WorkbookConnectorEndpoints, WorkbookConnectorFrame, WorkbookFloatingShape, WorkbookShapeChange, WorkbookShapeConnection, WorkbookShapeConnector, WorkbookShapePreset, WorkbookShapeStyle } from "./presentation/shape/types";
 export { copyWorkbookFloatingShape, defaultWorkbookShapeStyle, maximumWorkbookShapes, workbookShapePresets, workbookShapeTextLimit } from "./presentation/shape/model";
 export { isWorkbookConnectorPreset, workbookConnectorEndpoints, workbookLineEndSizes, workbookLineEndTypes } from "./presentation/shape/connector";
@@ -116,7 +131,7 @@ export { copyWorkbookCheckboxes, indexWorkbookCheckboxes, sameWorkbookCheckboxes
 export type { WorkbookCheckboxChange } from "./presentation/checkbox/types";
 export {
   copyWorkbookChart, defaultWorkbookChartAnchor, isCircularWorkbookChart, maximumWorkbookCharts,
-  maximumWorkbookChartPoints, maximumWorkbookChartSeries, maximumWorkbookChartText, sameWorkbookChart, workbookChartAnchorRange,
+  maximumWorkbookChartPoints, maximumWorkbookChartSeries, maximumWorkbookChartText, sameWorkbookChart, sameWorkbookChartContent, workbookChartAnchorRange,
   workbookChartDataRanges, workbookChartPalette, workbookChartSources, workbookChartTypes
 } from "./presentation/chart/model";
 export {
@@ -124,9 +139,11 @@ export {
 } from "./presentation/chart/combination";
 export type * from "./presentation/dashboard/types";
 export { copyWorkbookDashboard, sameWorkbookDashboard, workbookDashboardFieldCount, workbookDashboardRange, workbookDashboardRanges } from "./presentation/dashboard/model";
-export { maximumWorkbookDashboardCells, maximumWorkbookDashboardComponents, workbookDashboardAggregates, workbookDashboardChartTypes, workbookDashboardThemes } from "./presentation/dashboard/schema";
+export { maximumWorkbookDashboardCells, maximumWorkbookDashboardComponents, workbookDashboardAggregates,
+  workbookDashboardBackgroundImages, workbookDashboardChartTypes, workbookDashboardThemes } from "./presentation/dashboard/schema";
 export { readWorkbookDashboard, readWorkbookDashboardComponent, readWorkbookDashboardRecords } from "./presentation/dashboard/read";
 export { bindWorkbookChartRange, readWorkbookChartData } from "./presentation/chart/data";
+export { workbookChartScatterStyles, workbookScatterAppearance } from "./presentation/chart/scatter";
 export type * from "./presentation/view/types";
 export type * from "./presentation/view/named/types";
 export type * from "./presentation/view/rows/types";
@@ -147,6 +164,11 @@ export {
   minimumWorkbookZoomPercent, relocateWorkbookWorksheetView, sameWorkbookWorksheetView
 } from "./presentation/view/settings";
 export { defaultWorkbookNormalFont, sourceWorkbookStyleId, workbookBorderSides, workbookBorderStrokes, workbookCellIndentWidth } from "./presentation/format";
+export { supportsWorkbookIndent, workbookCellIndentEdges, workbookCellIndentLevel, workbookIndentLimit } from "./presentation/alignment/indent";
+export { workbookCenterAcrossSpans } from "./presentation/alignment/center-across";
+export { workbookFillCopies } from "./presentation/alignment/fill";
+export { distributesWorkbookLines, workbookVerticalLineSpacing } from "./presentation/alignment/vertical";
+export type { WorkbookCenteredTextRole, WorkbookCenteredTextSpan } from "./presentation/alignment/types";
 export { workbookCellFont } from "./presentation/selection/font";
 export { workbookSourceTableAt } from "./presentation/table/styles/source";
 export type * from "./presentation/table/styles/types";
@@ -180,7 +202,8 @@ export type * from "./data/search/types";
 export { workbookSearchQueryLimit } from "./data/search/pattern";
 export type { WorkbookLocationDataType, WorkbookLocationKind, WorkbookLocationQuery } from "./queries/location/types";
 export type { WorkbookCitizenIdExtractionOptions, WorkbookCitizenIdExtractionPreview, WorkbookDataCleanupAction,
-  WorkbookDataCleanupEffect, WorkbookDataCleanupPreview, WorkbookDeduplicationOptions, WorkbookExtractedTextRow, WorkbookExtractedTextSplit,
+  WorkbookDataCleanupEffect, WorkbookDataCleanupPreview, WorkbookDeduplicationOptions, WorkbookDuplicateHighlightPreview,
+  WorkbookDuplicateHighlightSample, WorkbookRowComparisonOptions, WorkbookExtractedTextRow, WorkbookExtractedTextSplit,
   WorkbookNumberAuditKind, WorkbookNumberAuditPreview, WorkbookNumberTextOptions, WorkbookSplitColumnType, WorkbookTextSplitOptions } from "./data/cleanup/types";
 export { workbookPatternFillColumnLimit } from "./data/cleanup/pattern-fill/types";
 export type { WorkbookFillPart, WorkbookFillPattern, WorkbookPatternFillBands, WorkbookPatternFillOptions, WorkbookPatternFillPreview } from "./data/cleanup/pattern-fill/types";
@@ -196,14 +219,19 @@ export { maximumWorkbookConditionalFormats, maximumWorkbookConditionalRanges, wo
   workbookConditionalTextLimit } from "./presentation/conditional/schema";
 export { workbookCleanupActionSchema, workbookSplitActionSchema, workbookSplitLabelsSchema } from "./data/cleanup/schema";
 export { workbookSplitLabelLength, workbookSplitLabelLimit } from "./data/cleanup/text-split/labels";
-export { maximumWorkbookForecastPeriods, maximumWorkbookTableOutputs, workbookTableAssemblyActionSchema } from "./data/assembly/schema";
+export { maximumWorkbookFilterExportValueLength, maximumWorkbookFilterExportValues, maximumWorkbookForecastPeriods,
+  maximumWorkbookTableOutputs, workbookTableAssemblyActionSchema } from "./data/assembly/schema";
+export { createWorkbookTableNames } from "./data/assembly/names";
 export { copyWorkbookMergeRecipe, sameWorkbookMergeRecipe } from "./data/assembly/merge/model";
-export type { WorkbookMergeRecipe, WorkbookMergeRecipeChange, WorkbookRemergeOptions } from "./data/assembly/merge/types";
+export type { WorkbookMergeAutoRefreshChange, WorkbookMergeRecipe, WorkbookMergeRecipeChange, WorkbookRemergeOptions } from "./data/assembly/merge/types";
 export type { WorkbookForecastCadence, WorkbookForecastOptions, WorkbookForecastOutput, WorkbookForecastPoint } from "./data/assembly/forecast/types";
 export { workbookSummaryMetricLabels, workbookSummaryMetrics } from "./data/assembly/summary/metrics";
-export type { WorkbookReconciliationOptions, WorkbookReconciliationSummary, WorkbookReconciliationTotal } from "./data/assembly/reconciliation/types";
+export { copyWorkbookReconciliationRule, sameWorkbookReconciliationRule, workbookReconciliationFieldOffset,
+  workbookReconciliationTitle } from "./data/assembly/reconciliation/rule";
+export type { WorkbookReconciliationField, WorkbookReconciliationOptions, WorkbookReconciliationReuseOptions, WorkbookReconciliationRule,
+  WorkbookReconciliationSummary, WorkbookReconciliationTotal } from "./data/assembly/reconciliation/types";
 export type {
-  WorkbookFilterExportMode, WorkbookFilterExportOptions, WorkbookMergeTablesOptions, WorkbookPivotDetailOptions, WorkbookSplitRecordsOptions, WorkbookTableAssemblyAction, WorkbookTableAssemblyEffect,
+  WorkbookFilterExportMode, WorkbookFilterExportOptions, WorkbookFilterExportSelection, WorkbookMergeTablesOptions, WorkbookPivotDetailOptions, WorkbookSplitRecordsOptions, WorkbookTableAssemblyAction, WorkbookTableAssemblyEffect,
   WorkbookTableAssemblyPreview, WorkbookTableCopiesOptions, WorkbookTableDestination, WorkbookTableOptions,
   WorkbookTableOutputPreview, WorkbookTableSource, WorkbookTableValue, WorkbookSummaryMetric, WorkbookSummaryReportOptions, WorkbookSummaryReportRow, WorkbookUniqueValuesOptions
 } from "./data/assembly/types";
@@ -236,6 +264,6 @@ export { workbookTableStyleFormats, workbookTableStyleIndex, workbookTableStyleP
 export type { WorkbookTableStyleOptions, WorkbookTableStylePalette, WorkbookTableStylePreset } from "./presentation/table-style/types";
 export { projectWorkbookAppearance } from "./structure/appearance";
 export { isWorkbookWorksheetVisible, isWorkbookWorksheetVisibilityChange, isWorkbookWorksheetMetadataChange, resolveActiveWorkbookWorksheet,
-  validateWorkbookWorksheetName, workbookWorksheetVisibility } from "./structure/worksheets";
+  validateWorkbookWorksheetName, workbookWorksheetTabColor, workbookWorksheetVisibility, worksheetWriteRange } from "./structure/worksheets";
 export * from "./data/scan/types";
 export * from "./data/scan/limits";

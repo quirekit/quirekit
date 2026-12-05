@@ -5,7 +5,7 @@ import type { WorkbookRange } from "../../../model/types";
 import { relocateWorkbookDrawingAnchor, workbookDrawingAnchorRange } from "../../../presentation/drawing/anchor";
 import type { WorkbookDrawingAnchor } from "../../../presentation/types";
 import type { WorkbookDrawingAction, WorkbookDrawingChange, WorkbookDrawingKind, WorkbookPlacedDrawing } from "../../../presentation/drawing/types";
-import type { WorkbookAxisSplice } from "../../../structure/types";
+import type { WorkbookAxisMove, WorkbookAxisSplice } from "../../../structure/types";
 import type { WorkbookDraftSource } from "../../types";
 
 /** @param source - Published object identities and authorization. @param checkSheet - Worksheet check in draft coordinates.
@@ -21,12 +21,17 @@ export function createWorkbookDrawingDraft<Definition extends WorkbookPlacedDraw
   /** @returns Values at the draft revision, without allocating a map for an unrelated operation. */
   function values(): Iterable<Definition> { return draft?.values() ?? originals; }
 
+  /** @param drawing - Current placed object. @returns Occupied cells in the authored layout. */
+  function footprint(drawing: Definition): WorkbookRange {
+    return kind.footprint?.(drawing) ?? workbookDrawingAnchorRange(drawing.anchor);
+  }
+
   /** @param before - Shape or picture at the current step. @param after - Next state.
    * @param priorFrame - Extra effective bounds if a bound drawing was reprojected from its saved anchor. */
   function stage(before: Definition | null, after: Definition | null, priorFrame?: WorkbookDrawingAnchor): void {
     if (JSON.stringify(before) === JSON.stringify(after)) return;
     if (after) checkSheet(after.anchor.sheetId);
-    const targets = [before, after].flatMap(drawing => drawing ? [workbookDrawingAnchorRange(drawing.anchor)] : []);
+    const targets = [before, after].flatMap(drawing => drawing ? [footprint(drawing)] : []);
     if (priorFrame) targets.push(workbookDrawingAnchorRange(priorFrame));
     source.authorize(targets);
     scopes.push(...targets);
@@ -80,17 +85,18 @@ export function createWorkbookDrawingDraft<Definition extends WorkbookPlacedDraw
     replace(before: Definition, after: Definition, priorFrame?: WorkbookDrawingAnchor): void {
       stage(before, kind.copy(after), priorFrame);
     },
-    /** @param splice - Axis change in draft coordinates. */
-    relocate(splice: WorkbookAxisSplice): void {
+    /** @param edit - Axis change in draft coordinates. */
+    relocate(edit: WorkbookAxisSplice | WorkbookAxisMove): void {
       for (const drawing of values()) {
-        if (drawing.anchor.sheetId !== splice.sheetId) continue;
-        stage(drawing, kind.copy({ ...drawing, anchor: relocateWorkbookDrawingAnchor(drawing.anchor, splice) }));
+        if (drawing.anchor.sheetId !== edit.sheetId) continue;
+        const anchor = kind.relocate?.(drawing, edit) ?? relocateWorkbookDrawingAnchor(drawing.anchor, edit);
+        if (anchor !== drawing.anchor) stage(drawing, kind.copy({ ...drawing, anchor }));
       }
     },
     /** @param scope - Movement footprint. @param action - User-facing name of the structural operation. */
     assertShiftAllowed(scope: WorkbookRange, action = "局部插删"): void {
       for (const drawing of values()) {
-        if (workbookRangesOverlap(workbookDrawingAnchorRange(drawing.anchor), scope)) {
+        if (workbookRangesOverlap(footprint(drawing), scope)) {
           throw new WorkbookError("command-unavailable", `${action}涉及绘图对象位置，请调整选区。`);
         }
       }

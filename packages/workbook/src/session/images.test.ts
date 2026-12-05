@@ -137,3 +137,47 @@ it("moves floating pictures atomically and reuses their media through sheet copy
     expect(follower.session.snapshot()).toEqual(session.snapshot());
   } finally { await Promise.all([session.close(), follower.session.close()]); }
 });
+
+it("authorizes the full fixed-size picture and retains its extent when its origin row is removed", async () => {
+  const log: WorkbookJournalEntry[] = [];
+  const covered = parseWorkbookRange("items", "C3");
+  let protect = false;
+  const authority = await openWorkbookJournal(seed, { drawingDigitWidth: 9, persist(entry) { log.push(entry); },
+    authorizeWrite: ranges => !protect || ranges.every(range => range.startRow > covered.endRow || range.endRow < covered.startRow
+      || range.startColumn > covered.endColumn || range.endColumn < covered.startColumn) });
+  const viewer = await openWorkbookJournal(seed, { isEditable: () => false });
+  const { session } = authority;
+  const target = parseWorkbookRange("items", "B2");
+  const id = "51f9d46d-be2c-45ae-a07f-ec2b2b319728";
+  try {
+    await session.commit(prepare(session, "add-fixed-picture", { name: "createFloatingPicture", target, params: {
+      id, assetId: png.id, imageAssets: [png],
+      position: { from: { cell: "B2", x: 5, y: 4 }, to: { cell: "D5", x: 5, y: 14 } }
+    } }).id);
+    await session.commit(prepare(session, "fix-picture-size", { name: "updateFloatingPicture", target, params: { id, resizeWithCells: false } }).id);
+    const first = session.pictures()[0]!;
+    expect(first).toMatchObject({ resizeWithCells: false, anchor: { to: { row: 1, column: 1, x: 145, y: 68 } } });
+    const guarded = prepare(session, "set-fixed-picture-name", { name: "updateFloatingPicture", target, params: { id, name: "Guarded" } });
+    protect = true;
+    await expect(session.commit(guarded.id)).rejects.toMatchObject({ code: "permission-denied" });
+    expect(session.pictures()).toEqual([first]);
+    protect = false;
+
+    await session.commit(prepare(session, "widen-picture-column", { name: "setWorksheetDimension", target,
+      params: { axis: "column", size: 24 } }).id);
+    expect(session.pictures()).toEqual([first]);
+    await session.commit(prepare(session, "insert-picture-row", { name: "insertRows", target, params: { position: "before" } }).id);
+    expect(session.pictures()[0]?.anchor).toMatchObject({ from: { row: 2 }, to: { row: 2 } });
+    await session.commit(prepare(session, "delete-origin-row", { name: "deleteRows", target: parseWorkbookRange("items", "B3"), params: {} }).id);
+    const relocated = session.pictures()[0]!;
+    expect(relocated).toMatchObject({ resizeWithCells: false, anchor: {
+      from: { row: 2, column: 1, x: 5, y: 0 }, to: { row: 2, column: 1, x: 145, y: 64 }
+    } });
+    await session.undo("undo-picture-deletion");
+    expect(session.pictures()[0]?.anchor.from.y).toBe(4);
+    await session.redo("redo-picture-deletion");
+    expect(session.pictures()).toEqual([relocated]);
+    for (const entry of log) await viewer.replay(structuredClone(entry));
+    expect(viewer.session.snapshot()).toEqual(session.snapshot());
+  } finally { await Promise.all([session.close(), viewer.session.close()]); }
+});

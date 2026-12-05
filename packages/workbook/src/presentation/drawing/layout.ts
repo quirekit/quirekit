@@ -43,9 +43,9 @@ function rowOffsets(appearance: WorkbookSheetAppearance | undefined, dimensions:
   };
 }
 
-/** @param appearance - Saved column layout. @param dimensions - Effective overrides.
+/** @param appearance - Saved column layout. @param dimensions - Effective overrides. @param digitWidth - Normal font's digit width.
  * @returns A dense column prefix in EMUs, bounded by the spreadsheet column limit. */
-function columnOffsets(appearance: WorkbookSheetAppearance | undefined, dimensions: WorkbookWorksheetDimensions): Float64Array {
+function columnOffsets(appearance: WorkbookSheetAppearance | undefined, dimensions: WorkbookWorksheetDimensions, digitWidth: number): Float64Array {
   const standard = appearance?.defaultColumnWidth ?? defaultWorkbookDimensions.column;
   const widths = new Float64Array(workbookColumns);
   const hidden = new Uint8Array(workbookColumns);
@@ -61,7 +61,7 @@ function columnOffsets(appearance: WorkbookSheetAppearance | undefined, dimensio
   for (const { first, last } of workbookOutlineHidden(dimensions.outline?.column)) hidden.fill(1, first, last + 1);
   const prefix = new Float64Array(workbookColumns + 1);
   for (let column = 0; column < workbookColumns; column++) {
-    prefix[column + 1] = prefix[column]! + (hidden[column] ? 0 : workbookColumnPixels(widths[column]!, referenceDigitWidth) * emuPerPixel);
+    prefix[column + 1] = prefix[column]! + (hidden[column] ? 0 : workbookColumnPixels(widths[column]!, digitWidth) * emuPerPixel);
   }
   return prefix;
 }
@@ -80,10 +80,12 @@ function marker(count: number, offset: (index: number) => number, pixels: number
 }
 
 /** @param appearance - Imported baseline. @param dimensions - Staged row and column fields.
+ * @param digitWidth - Trusted Normal font metric when preparing geometry in a browser.
  * @returns A deterministic headless projection for authorization and the saved fallback endpoints. */
-export function createWorkbookDrawingProjection(appearance: WorkbookSheetAppearance | undefined, dimensions: WorkbookWorksheetDimensions): WorkbookDrawingProjection {
+export function createWorkbookDrawingProjection(appearance: WorkbookSheetAppearance | undefined, dimensions: WorkbookWorksheetDimensions,
+  digitWidth = referenceDigitWidth): WorkbookDrawingProjection {
   const row = rowOffsets(appearance, dimensions);
-  const columns = columnOffsets(appearance, dimensions);
+  const columns = columnOffsets(appearance, dimensions, digitWidth);
   /** @param index - Column boundary. @returns Its absolute position in EMUs. */
   const column = (index: number) => columns[index]!;
   /** @param point - Cell marker. @returns Absolute CSS pixels in authored layout. */

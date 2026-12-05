@@ -27,7 +27,7 @@ export function readChartSources(series: readonly Element[], sheetId: string, sh
   const result: WorkbookDrawingSource[] = [];
   const seen = new Set<string>();
   for (const item of series) {
-    for (const [key, role] of [["cat", "categories"], ["val", "values"]] as const) {
+    for (const [key, role] of [["cat", "categories"], ["val", "values"], ["xVal", "x-values"], ["yVal", "values"]] as const) {
       const data = child(item, key);
       const reference = data && (child(data, "numRef") ?? child(data, "strRef"));
       const formula = reference && child(reference, "f")?.textContent;

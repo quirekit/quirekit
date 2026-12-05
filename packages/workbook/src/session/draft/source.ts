@@ -8,7 +8,7 @@ import type { WorkbookDraftSourceRestrictions } from "./types";
 /**
  * Exposes the current committed state to a planner that will stage its own sparse overlay.
  * @param workbook - Live published workbook.
- * @param options - Optional restriction on changing the worksheet directory.
+ * @param options - Optional worksheet restriction and trusted picture layout metric.
  * @param restrictions - Retained layout restrictions keyed by original worksheet identity.
  * @param assertWrite - Authorizes the final exact ranges.
  * @param commentActor - Trusted identity for edits to discussions.
@@ -16,7 +16,7 @@ import type { WorkbookDraftSourceRestrictions } from "./types";
  */
 export function createWorkbookDraftSource(
   workbook: Awaited<ReturnType<typeof openWorkbookPublication>>,
-  options: Pick<WorkbookSessionOptions, "worksheetRestriction">,
+  options: Pick<WorkbookSessionOptions, "worksheetRestriction" | "drawingDigitWidth">,
   restrictions: WorkbookDraftSourceRestrictions,
   assertWrite: (ranges: readonly WorkbookRange[]) => void,
   commentActor: () => WorkbookCommentActor | null
@@ -30,6 +30,7 @@ export function createWorkbookDraftSource(
     dateSystem: workbook.dateSystem,
     imageAsset: workbook.imageAsset,
     readHyperlink: workbook.hyperlink,
+    drawingDigitWidth: options.drawingDigitWidth,
     ...(options.worksheetRestriction && { worksheetRestriction: options.worksheetRestriction }),
     axisRestriction: sheetId => axisRestrictions.get(sheetId),
     cellShiftRestriction: sheetId => cellShiftRestrictions.get(sheetId),
@@ -41,6 +42,7 @@ export function createWorkbookDraftSource(
     inputsInRange: range => workbook.store.inputsInRange(range),
     result: calculation.read,
     formatResult: calculation.formatResult,
+    roundDisplayedNumber: calculation.roundDisplayedNumber,
     formulaSpillAt: workbook.formulaSpillAt,
     formulaSpills: workbook.formulaSpills,
     dataValidations: workbook.dataValidations,

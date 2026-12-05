@@ -2,14 +2,24 @@ import { validate as validateUuid } from "uuid";
 import { WorkbookError } from "../../model/error";
 import { copyWorkbookImageCell, workbookImageAltLimit } from "../image/asset";
 import { assertWorkbookDrawingOrder, copyWorkbookDrawingAnchor, copyWorkbookDrawingRotation } from "./anchor";
-import type { WorkbookFloatingPicture } from "./types";
+import { copyWorkbookDiagramSource, workbookPictureDiagramKind } from "./diagram";
+import { copyWorkbookDrawingGroupPath } from "./group/path";
+import type { WorkbookDrawingAnchor } from "../types";
+import type { WorkbookFloatingPicture, WorkbookPictureAction } from "./types";
 
 /** Maximum number of floating pictures in one editable workbook. */
 export const maximumWorkbookPictures = 256;
 
+/** @param anchor - Picture origin in worksheet coordinates. @param size - Fixed unrotated dimensions in CSS pixels.
+ * @returns Two offsets relative to the same cell so both corners follow the same origin. */
+export function workbookFixedPictureAnchor({ sheetId, from }: Pick<WorkbookDrawingAnchor, "sheetId" | "from">,
+  { width, height }: { readonly width: number; readonly height: number }): WorkbookDrawingAnchor {
+  return { sheetId, from, to: { ...from, x: from.x + width, y: from.y + height } };
+}
+
 /** @param picture - Proposed native picture. @returns Validated immutable model detached from its caller. */
 export function copyWorkbookFloatingPicture(picture: WorkbookFloatingPicture): WorkbookFloatingPicture {
-  const { id, assetId, anchor, order, name, alt, crop, flipHorizontal, flipVertical } = picture;
+  const { id, assetId, anchor, order, name, alt, crop, flipHorizontal, flipVertical, resizeWithCells } = picture;
   copyWorkbookImageCell({ kind: "image", assetId, alt });
   if (!validateUuid(id) || order === undefined || typeof name !== "string" || name.length > workbookImageAltLimit
     || flipHorizontal !== undefined && typeof flipHorizontal !== "boolean"
@@ -31,10 +41,27 @@ export function copyWorkbookFloatingPicture(picture: WorkbookFloatingPicture): W
     }
   }
   const rotation = copyWorkbookDrawingRotation(picture.rotation);
+  const diagram = workbookPictureDiagramKind(picture);
+  const groupPath = copyWorkbookDrawingGroupPath(picture.groupPath);
+  if (resizeWithCells !== undefined && typeof resizeWithCells !== "boolean"
+    || resizeWithCells === false && (groupPath || anchor.from.row !== anchor.to.row || anchor.from.column !== anchor.to.column)) {
+    throw new WorkbookError("invalid-input", "A fixed-size picture must be anchored to a single cell outside a drawing group.");
+  }
   return Object.freeze({ id: id.toLowerCase(), assetId, name, anchor: copyWorkbookDrawingAnchor(anchor), order, ...(alt && { alt }),
+    ...(resizeWithCells === false && { resizeWithCells }),
+    ...(groupPath && { groupPath }),
+    ...(diagram && { [diagram]: copyWorkbookDiagramSource(diagram, picture[diagram]!) }),
     ...(rotation && { rotation }),
     ...(margins && Object.values(margins).some(Boolean) && { crop: Object.freeze(margins) }),
     ...(flipHorizontal && { flipHorizontal: true }), ...(flipVertical && { flipVertical: true }) });
+}
+
+/** @param before - Prior picture. @param patch - Requested geometry, media or diagram change.
+ * @returns Picture candidate with its editable source bound to the matching preview. */
+export function mergeWorkbookFloatingPicture(before: WorkbookFloatingPicture,
+  patch: Extract<WorkbookPictureAction, { kind: "update" }>["patch"]): WorkbookFloatingPicture {
+  const retainsPreview = patch.assetId === undefined || patch.assetId === before.assetId;
+  return { ...before, ...(!retainsPreview && { flowchart: undefined, mindMap: undefined }), ...patch };
 }
 
 /** @param left - Prior picture. @param right - Successor picture. @returns Whether both canonical values are equal. */

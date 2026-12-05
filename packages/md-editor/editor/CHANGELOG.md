@@ -1,5 +1,13 @@
 # @quirekit/md-editor
 
+## 0.3.1
+
+### Patch Changes
+
+- Export the workbook, a worksheet, or a selection as editable QuireKit multi-view tables. Review the field types and optionally group records in a board before downloading the Markdown document. MD Editor keeps a single extension when re-saving an opened Markdown file.
+
+  将工作簿、当前工作表或选区导出为可编辑的 QuireKit 多维表格。下载 Markdown 前可核对字段类型，也可选择一列生成分组看板。MD Editor 重新保存已经打开的 Markdown 文件时只添加一次扩展名。
+
 ## 0.3.0
 
 ## 0.2.1

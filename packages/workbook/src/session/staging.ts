@@ -1,11 +1,10 @@
 import type { createWorkbookCommands } from "../commands/registry";
 import { assertWorkbookCommentActor } from "../comments/model";
 import type { WorkbookValidationError } from "../data/validation/evaluation/evaluate";
-import { sameWorkbookSortState } from "../data/sort/state";
-import { summarizeWorkbookFormulaSpills } from "../formula/results/cache";
 import { WorkbookError } from "../model/error";
 import { assertWorkbookStagedSpillWrites } from "./calculation/spill";
-import { describeWorkbookDraft } from "./candidates";
+import { describeWorkbookDraft, describeWorkbookStagedStep } from "./candidates";
+import { workbookDraftCalculationGroups } from "./draft/calculation";
 import { createWorkbookDraftPlanner } from "./draft/planner";
 import { readDraftConditionalMatches, readDraftConditionalThreshold } from "./calculation/colors";
 import { createWorkbookDraftView, projectWorkbookDraft } from "./inspect";
@@ -15,27 +14,8 @@ import { workbookDraftTargets } from "./ranges";
 import { assertWorkbookCommitCaller, staleRevision } from "./request";
 import type {
   WorkbookCandidate, WorkbookCommitOptions, WorkbookDraft, WorkbookDraftSource, WorkbookEdit,
-  WorkbookSessionOptions, WorkbookStagedStep
+  WorkbookSessionOptions
 } from "./types";
-
-/** @param draft - Authorized calculated draft. @returns Summary shared by local and remote staging. */
-function describeStage(draft: WorkbookDraft): WorkbookStagedStep {
-  const formulaSpillChanges = summarizeWorkbookFormulaSpills(draft.formulaResultsChange);
-  let sortChangeCount = draft.sortChanges?.length ?? 0;
-  for (const { before, after } of draft.structuredTableChanges ?? []) {
-    for (const scope of ["table", "filter"] as const) {
-      if (!sameWorkbookSortState(before?.sorts?.[scope], after?.sorts?.[scope])) sortChangeCount++;
-    }
-  }
-  return Object.freeze({ changedCells: draft.changes.length, positionChanges: draft.positionEdits?.length ?? 0,
-    ...(draft.chartChanges?.length && { chartChangeCount: draft.chartChanges.length }),
-    ...(draft.pictureChanges?.length && { pictureChangeCount: draft.pictureChanges.length }),
-    ...(draft.shapeChanges?.length && { shapeChangeCount: draft.shapeChanges.length }),
-    ...(sortChangeCount && { sortChangeCount }),
-    ...(draft.recalculation && { recalculation: draft.recalculation }),
-    ...(formulaSpillChanges && { formulaSpillChanges }),
-    ...(draft.calculationSettingsChange && { calculationSettingsChange: draft.calculationSettingsChange }) });
-}
 
 /** @param workbook - Published version and source for isolated calculations.
  * @param options - Original workbook calculation and appearance settings.
@@ -62,6 +42,9 @@ export function createWorkbookStaging(
     const stepEnds: number[] = [];
     let open = true, busy = false;
     let patch: WorkbookDraft | undefined;
+    let projected: WorkbookDraft | undefined;
+    let projectedPendingWrites = false;
+    let recalculationBasis: WorkbookDraft["formulaResultsChange"];
     let projection: Awaited<ReturnType<typeof projectWorkbookDraft>> | undefined;
     let warning: WorkbookValidationError | undefined;
 
@@ -92,6 +75,8 @@ export function createWorkbookStaging(
       caller.signal?.removeEventListener("abort", discard);
       releaseProjection();
       patch = undefined;
+      projected = undefined;
+      recalculationBasis = undefined;
       warning = undefined;
       releaseSlot();
     }
@@ -103,6 +88,23 @@ export function createWorkbookStaging(
       catch (error) { discard(); throw error; }
       if (!patch || !projection) throw new WorkbookError("invalid-input", "Add a command before reading or preparing the staged edit.");
       return { patch, projection };
+    }
+
+    /** @param next - Authorized prefix whose dependent formula values are needed.
+     * @param pendingDerivedWrites - Input validation waits for the complete draft. */
+    async function installProjection(next: WorkbookDraft, pendingDerivedWrites = false): Promise<void> {
+      assertCurrent(next);
+      if (projected === next && (!projectedPendingWrites || pendingDerivedWrites)) return;
+      if (patch && projection) assertWorkbookStagedSpillWrites(projection.formulaSpills(), patch, next);
+      releaseProjection();
+      warning = undefined;
+      projection = await projectWorkbookDraft(workbook, options, source.authorize, source.commentActor,
+        next, () => assertCurrent(next), { pendingDerivedWrites, recalculationBasis, onValidationWarning: issue => { warning = issue; } });
+      assertCurrent(next);
+      patch = projection.projectedDraft;
+      projected = next;
+      projectedPendingWrites = pendingDerivedWrites;
+      if (next.recalculation) recalculationBasis ??= patch.formulaResultsChange;
     }
 
     assertCurrent();
@@ -127,14 +129,8 @@ export function createWorkbookStaging(
         try {
           assertCurrent();
           const copied = structuredClone(calls);
-          const groups: WorkbookEdit["commands"][] = [];
-          let first = 0;
-          for (let index = 1; index < copied.length; index++) if (commands.readsCalculatedValues(copied[index]!.name)) {
-            groups.push(copied.slice(first, index));
-            first = index;
-          }
-          groups.push(first ? copied.slice(first) : copied);
-          if (first) workbookDraftTargets([...allCalls, ...copied], commands.targetScope);
+          const groups = workbookDraftCalculationGroups(copied, commands, source);
+          if (groups.length > 1) workbookDraftTargets([...allCalls, ...copied], commands.targetScope);
 
           // A command that consumes results sees prior writes and visibility through a calculated checkpoint.
           for (const group of groups) {
@@ -143,20 +139,13 @@ export function createWorkbookStaging(
               const matches = await (projection ?? workbook).calculation.testFilterFormulas(probes);
               assertCurrent();
               return matches;
-            });
-            assertCurrent();
-            if (patch && projection) assertWorkbookStagedSpillWrites(projection.formulaSpills(), patch, next);
-            releaseProjection();
-            warning = undefined;
-            projection = await projectWorkbookDraft(workbook, options, source.authorize, source.commentActor,
-              next, () => assertCurrent(next), { onValidationWarning: issue => { warning = issue; } });
-            assertCurrent(next);
-            patch = projection.projectedDraft;
+            }, next => installProjection(next, true));
+            await installProjection(next);
             planner.calculated();
             allCalls.push(...group);
             stepEnds.push(allCalls.length);
           }
-          return describeStage(patch!);
+          return describeWorkbookStagedStep(patch!);
         } catch (error) {
           discard();
           throw error;
@@ -184,7 +173,7 @@ export function createWorkbookStaging(
           entry: { version: 1 as const, workbookId: workbook.store.id, kind: "commit" as const,
             receipt: { ...projection.projectedReceipt, operationId }, draft: patch },
           candidate: describeWorkbookDraft({ operationId, baseRevision }, patch),
-          step: describeStage(patch),
+          step: describeWorkbookStagedStep(patch),
           ...(warning && { warning: { count: warning.count, issues: warning.issues } })
         });
       },

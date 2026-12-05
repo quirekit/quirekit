@@ -14,6 +14,7 @@ export const maximumWorkbookPivotCells = 100_000;
 export const maximumWorkbookPivotFields = 128;
 
 const lastDate = { "1900": workbookDateSerial(9999, 12, 31, "1900"), "1904": workbookDateSerial(9999, 12, 31, "1904") };
+const canonicalCaches = new WeakSet<WorkbookPivotCache>();
 
 /** @param value - Native source scalar. @returns Collation key that preserves cell types. */
 export function workbookPivotKey(value: WorkbookPivotValue): string {
@@ -61,6 +62,7 @@ export function copyWorkbookPivotCache(cache: WorkbookPivotCache, width: number)
   if (cache.fields.length !== width || cache.records.length * width > maximumWorkbookPivotCells) {
     throw new WorkbookError("invalid-input", "数据透视表的缓存与源字段不匹配。");
   }
+  if (canonicalCaches.has(cache)) return cache;
   const fields = canonicalFields(cache.fields);
   const records = Object.freeze(cache.records.map(record => {
     if (record.length !== width) throw new WorkbookError("invalid-input", "数据透视表的源记录字段数不一致。");
@@ -82,9 +84,11 @@ export function copyWorkbookPivotCache(cache: WorkbookPivotCache, width: number)
     || records.some(record => !isWorkbookClockSerial(record[field]))))) {
     throw new WorkbookError("invalid-input", "数据透视表的时间缓存与源记录不一致。");
   }
-  return Object.freeze({ fields, records,
+  const canonical = Object.freeze({ fields, records,
     ...(dateFields.length && { dateFields: Object.freeze(dateFields), dateSystem }),
     ...(timeFields.length && { timeFields: Object.freeze(timeFields) }) });
+  canonicalCaches.add(canonical);
+  return canonical;
 }
 
 /** @param range - Region including a single header row. @param read - Same-revision input and formula result reader.

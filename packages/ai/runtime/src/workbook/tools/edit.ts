@@ -36,11 +36,14 @@ export function createWorkbookEditTool(
       task?.kind === "fill" ? "Propose checked literal values for blank cells inside the accepted destination. All results wait for one approval."
         : task?.kind === "split" ? 'Use one splitTextToColumns operation with the accepted source as target and params {"previewRef":"reference from previewDataCleanup"}. The host applies the reviewed split to the accepted output and asks for approval.'
         : task?.kind === "formula" ? "Propose only Excel formulas inside the accepted destination. Use setCells for an exact formula and fillFormula for a translated range. The application calculates the proposal and waits for approval."
+        : task?.kind === "wrap" ? "Propose line breaks with insertCellLineBreaks, targeting one literal text cell per operation inside the accepted selection. All proposals wait for one approval."
         : task?.kind === "analysis" ? "Propose a result using an available analysis command. Use the accepted data range as the target. Charts and new analysis worksheets wait for one approval."
         : stages
         ? "Add a batch of workbook commands to the current draft. After its reply, document_read can query recalculated cells and new sheets. The host publishes the entire draft after the turn and the required user approval."
         : "Apply one ordered batch of workbook commands per request. All operations are validated and published together. The reply describes the actual commit.",
       'Each operation has op, target and params. For range commands use {"sheetId":"worksheet-id","range":"A1:B4"} or {"ref":"the-returned-ref"} from document_read. Call document_help for the exact target scope and params.',
+      commands.some(({ name }) => name === "reconcileTables")
+        ? "Use one reconcileTables operation to create both the reconciliation result and its ledger detail with formulas and source links. To reuse a saved rule, use the earlier report's sheetId as params.ruleSheetId, the current primary range as target, and the current ledger range as params.ledger." : "",
       commands.some(({ name }) => name === "setWorksheetFilterFollow")
         ? 'To include data beyond blank rows while keeping existing filter criteria and hidden rows, use setWorksheetFilterFollow with params {"followUsedRows":true}. Use the worksheet directory\'s current autoFilter.range as the target range. setWorksheetFilter replaces all criteria.' : "",
       describeWholeWorkbookWrites(commands),

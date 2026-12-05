@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { mainToolbarButton } from "./topics";
 test("whole-map themes and new layouts share undo, saved source and bilingual controls", async ({ page }, info) => {
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
-  await page.getByRole("button", { name: "主题格式", exact: true }).click();
+  await mainToolbarButton(page, "主题格式").click();
   await page.getByRole("button", { name: "海洋", exact: true }).click();
   await page.getByRole("button", { name: /保存到本机/ }).click();
   await expect(page.getByRole("button", { name: "已保存到本机", exact: true })).toBeVisible();

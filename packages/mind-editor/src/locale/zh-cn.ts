@@ -250,7 +250,7 @@ export const zhCN = {
   "firstDifferences": "显示前 20 处差异。",
   "failed": "操作未完成",
   "dismiss": "知道了",
-  "saveConflict": "正文中的脑图已被修改，当前草稿仍保留。请导出草稿后重新打开。",
+  "saveConflict": "文档内容已更新。当前草稿仍保留，导出后可重新打开编辑。",
   "saveReadOnly": "文档已变为只读，当前草稿未提交。",
   "saveMissing": "原脑图或文档已被移除，当前草稿未提交。",
   "saveComposition": "请完成文字输入后再保存",

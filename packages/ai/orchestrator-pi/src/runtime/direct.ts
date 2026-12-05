@@ -14,6 +14,7 @@ import type {
   QuireAiPiDirectApi,
   QuireAiPiDirectRuntimeOptions
 } from "./types";
+import { qwenRequests } from "./qwen";
 import { bindPiRequestPolicy } from "./request-policy";
 import { streamsThroughWorker } from "./worker/provider";
 
@@ -32,6 +33,7 @@ const apiImplementations: Readonly<Record<QuireAiPiDirectApi, ProviderStreams>> 
 export function createQuireAiPiDirectRuntime(
   options: QuireAiPiDirectRuntimeOptions
 ): QuireAiPiModelRuntime {
+  const qwen = qwenRequests(options);
   const model: Model<QuireAiPiDirectApi> = {
     id: options.modelId,
     name: options.modelId,
@@ -45,7 +47,7 @@ export function createQuireAiPiDirectRuntime(
     maxTokens: options.maxTokens,
     // The base URL is often a same-origin gateway, so URL detection cannot recognize the provider; every
     // OpenAI-compatible service accepts `system`, while many reject the newer `developer` role.
-    ...(options.api === "openai-completions" ? { compat: { supportsDeveloperRole: false } } : {})
+    ...(options.api === "openai-completions" ? { ...qwen, compat: { supportsDeveloperRole: false, ...qwen.compat } } : {})
   };
   // A fetch function cannot move to a Worker, so a runtime given one requests on the page.
   const worker = options.fetch === undefined ? options.streamWorker : undefined;

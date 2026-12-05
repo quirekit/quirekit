@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/pm-schema-list",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "QuireKit vendored ProseMirror schema-list boundary.",
   "license": "MIT",
   "repository": {

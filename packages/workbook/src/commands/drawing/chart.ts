@@ -10,6 +10,7 @@ import {
   defaultWorkbookChartAnchor, maximumWorkbookChartSeries, maximumWorkbookChartText, workbookChartBlankPolicies,
   workbookChartGroupings, workbookChartLegends, workbookChartTypes
 } from "../../presentation/chart/model";
+import { workbookChartScatterStyles } from "../../presentation/chart/scatter";
 import type { WorkbookChartBinding } from "../../presentation/chart/types";
 import { defineWorkbookCommand } from "../definition";
 import { resolveWorkbookDrawingPosition, workbookDrawingPositionSchema } from "./schema";
@@ -37,19 +38,24 @@ const binding = Type.Object({
     nameCell: Type.Optional(Type.Object(targetRef.properties, { additionalProperties: false,
       description: "One cell for a live series label. If both fields are supplied, the title cell takes precedence." })),
     values: targetRef,
+    xValues: Type.Optional(Type.Object(targetRef.properties, { additionalProperties: false,
+      description: "Scatter series horizontal values, one row or column with the same number of cells as values (Y). Omit for one-based point indexes." })),
     plot: Type.Optional(plot)
   }, { additionalProperties: false }), { minItems: 1, maxItems: maximumWorkbookChartSeries })
-}, { additionalProperties: false, description: "Categories and each value series use the same number of positions. Use one row or column per vector." });
+}, { additionalProperties: false, description: "Use one row or column per vector. Category charts share one category vector. Scatter charts bind each series' own X and Y with matching lengths." });
 const options = {
   title: Type.Optional(Type.String({ maxLength: maximumWorkbookChartText })),
   grouping: Type.Optional(Type.Union(workbookChartGroupings.map(value => Type.Literal(value)))),
+  scatterStyle: Type.Optional(Type.Union(workbookChartScatterStyles.map(value => Type.Literal(value)), {
+    description: "Scatter display style. marker shows only points; line and smooth omit markers; lineMarker and smoothMarker show both."
+  })),
   legend: Type.Optional(Type.Union(workbookChartLegends.map(value => Type.Literal(value)))),
   dataLabels: Type.Optional(Type.Boolean()),
   blankPolicy: Type.Optional(Type.Union(workbookChartBlankPolicies.map(value => Type.Literal(value)))),
   showHidden: Type.Optional(Type.Boolean()),
   position: Type.Optional(workbookDrawingPositionSchema),
-  valueAxes: Type.Optional(Type.Object({ primary: Type.Optional(scale), secondary: Type.Optional(scale) },
-    { additionalProperties: false, description: "Combination chart value axis settings. Supplying this object replaces both axes' settings. An empty object restores automatic bounds and general ticks." })),
+  valueAxes: Type.Optional(Type.Object({ primary: Type.Optional(scale), secondary: Type.Optional(scale), horizontal: Type.Optional(scale) },
+    { additionalProperties: false, description: "Numeric axis settings. For a scatter chart use horizontal for X and primary for Y. For a combination chart use primary and secondary. An empty object restores automatic settings." })),
   binding: Type.Optional(binding)
 };
 
@@ -59,13 +65,13 @@ function resolveBinding(input: Static<typeof binding>): WorkbookChartBinding {
   const range = ({ sheetId, range }: Static<typeof targetRef>) => parseWorkbookRange(sheetId, range);
   return {
     ...(input.categories && { categories: range(input.categories) }),
-    series: input.series.map(({ name, nameCell, values, plot }) => {
+    series: input.series.map(({ name, nameCell, values, xValues, plot }) => {
       const label = nameCell && range(nameCell);
       if (label && workbookRangeSize(label) !== 1) throw new WorkbookError("invalid-input", "Set each chart series nameCell to one cell, such as B1.");
       // The worksheet reference is the authority for a live label. Store one native title source.
       const title = label ? { nameCell: { sheetId: label.sheetId, row: label.startRow, column: label.startColumn } }
         : name !== undefined ? { name } : {};
-      return { values: range(values), ...title, ...(plot && { plot }) };
+      return { values: range(values), ...(xValues && { xValues: range(xValues) }), ...title, ...(plot && { plot }) };
     })
   };
 }
@@ -74,7 +80,7 @@ function resolveBinding(input: Static<typeof binding>): WorkbookChartBinding {
 export const workbookChartCommands = {
   createChart: defineWorkbookCommand({
     target: "range", category: "Charts",
-    description: "Insert a native chart on the target worksheet. Use one createChart operation per worksheet and submit them together. Target the source data for automatic placement nearby. Set params.position.from and params.position.to for exact chart corners. The source rectangle defaults to series in columns with a header row and a category column when they fit. Use binding for explicit vectors. For a live series name, pass a single nameCell. Pie and doughnut require one value series. Combination charts need two or more series in distinct type/axis groups, at least one on the primary axis. By default the last series is a secondary-axis line and others are primary columns.",
+    description: "Insert a native chart on the target worksheet. Use one createChart operation per worksheet and submit them together. Target the source data for automatic placement nearby. Set params.position.from and params.position.to for exact chart corners. The source rectangle defaults to series in columns with a header row and a category column when they fit. Use binding for explicit vectors. For scatter charts, the first category vector supplies shared numeric X values; explicit series can instead pass xValues alongside values (Y). For a live series name, pass a single nameCell. Pie and doughnut require one value series. Combination charts need two or more series in distinct type/axis groups, at least one on the primary axis. By default the last series is a secondary-axis line and others are primary columns.",
     params: Type.Object({ id: Type.Optional(id), type: family, ...options,
       dataLayout: Type.Optional(Type.Object({
         seriesBy: Type.Optional(Type.Union([Type.Literal("rows"), Type.Literal("columns")])),
@@ -82,7 +88,9 @@ export const workbookChartCommands = {
       }, { additionalProperties: false })) }, { additionalProperties: false, examples: [
         { type: "column", title: "Amounts by customer", dataLayout: { headers: true, categories: true } },
         { type: "pie", title: "Amounts by category", binding: { categories: { sheetId: "summary", range: "A2:A5" },
-          series: [{ nameCell: { sheetId: "summary", range: "B1" }, values: { sheetId: "summary", range: "B2:B5" } }] } }
+          series: [{ nameCell: { sheetId: "summary", range: "B1" }, values: { sheetId: "summary", range: "B2:B5" } }] } },
+        { type: "scatter", title: "Pressure by elapsed time", binding: {
+          series: [{ xValues: { sheetId: "readings", range: "A2:A5" }, values: { sheetId: "readings", range: "B2:B5" } }] } }
       ] }),
     run({ target, editChart }, { id, binding, position, dataLayout, ...settings }) {
       editChart({ kind: "create", value: {
@@ -94,11 +102,12 @@ export const workbookChartCommands = {
   }),
   updateChart: defineWorkbookCommand({
     target: "range", category: "Charts",
-    description: "Edit a chart on the target worksheet. Use the chart target returned by the directory as the operation target and its ID as params.id. Set its title, chart type, legend, data bindings or two chart corners. Omitted properties are kept. To change a combination series, copy the full binding and modify the desired series plot. Value axes can be configured separately using valueAxes.",
+    description: "Edit a chart on the target worksheet. Use the chart target returned by the directory as the operation target and its ID as params.id. Set its title, chart type, legend, data bindings or two chart corners. Omitted properties are kept. To change a combination series plot or scatter series X or Y references, copy the full binding and edit that series. Configure numeric scales with valueAxes.",
     params: Type.Object({ id, type: Type.Optional(family), ...options }, { additionalProperties: false }),
     run({ target, editChart }, { id, binding, position, ...settings }) {
       editChart({ kind: "update", id, patch: {
-        ...settings, ...(binding && { binding: resolveBinding(binding) }), ...(position && { anchor: resolveWorkbookDrawingPosition(target.sheetId, position) })
+        ...settings, ...(settings.type === "scatter" && settings.grouping === undefined && { grouping: "standard" }),
+        ...(binding && { binding: resolveBinding(binding) }), ...(position && { anchor: resolveWorkbookDrawingPosition(target.sheetId, position) })
       } });
     }
   }),

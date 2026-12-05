@@ -17,7 +17,7 @@ const includedProducts: Readonly<Record<QuireKitProduct, readonly QuireKitProduc
 export interface Entitlement {
   /** Covered product lines. */ readonly products: readonly (QuireKitProduct | "*")[];
   /** Optional host names. */ readonly domains?: readonly string[] | undefined;
-  /** Last covered release date. */ readonly updatesUntil: string;
+  /** Last covered release date, when the entitlement has a release cutoff. */ readonly updatesUntil?: string;
 }
 
 /**
@@ -32,7 +32,7 @@ export function entitlementFailure(entitlement: Entitlement, context: QuireKitLi
   // location), so a key copied from a public site cannot license headless or server use.
   const { domains } = entitlement;
   if (domains && (context.hostname === undefined || !domains.some((domain) => hostMatches(domain, context.hostname!)))) return "domain";
-  if (context.releaseDate !== undefined && context.releaseDate > entitlement.updatesUntil) return "updates-expired";
+  if (entitlement.updatesUntil !== undefined && context.releaseDate !== undefined && context.releaseDate > entitlement.updatesUntil) return "updates-expired";
   return undefined;
 }
 

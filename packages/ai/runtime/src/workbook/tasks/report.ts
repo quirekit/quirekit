@@ -64,10 +64,18 @@ function forecastDetails(report: WorkbookTableAssemblyEffect, target: WorkbookRa
       ? formatWorkbookDate(period.value, forecast.dateSystem) : reportNumber(period);
     const column = target.startColumn + 2;
     const result = view.readCell({ sheetId: target.sheetId, row, column }).result;
-    return `${label} · ${formatWorkbookColumn(column)}${row + 1} ${reportNumber(result)}`;
+    const bounds = forecast.bounds?.map((offset, index) => {
+      const column = target.startColumn + offset;
+      const { result } = view.readCell({ sheetId: target.sheetId, row, column });
+      return `${index === 0 ? "下限" : "上限"} ${formatWorkbookColumn(column)}${row + 1} ${reportNumber(result)}`;
+    }) ?? [];
+    return [label, `${formatWorkbookColumn(column)}${row + 1} ${reportNumber(result)}`, ...bounds].join(" · ");
   });
   if (forecast.points.length > points.length) points.push(`另有 ${forecast.points.length - points.length} 期`);
-  return [`线性预测 ${forecast.points.length} 期`, ...points];
+  const title = forecast.seasonalPeriod === undefined ? `线性预测 ${forecast.points.length} 期`
+    : `季节预测 ${forecast.points.length} 期 · 周期 ${forecast.seasonalPeriod}`;
+  const coverage = forecast.confidenceLevel === undefined ? [] : [`预测区间覆盖率 ${Number((forecast.confidenceLevel * 100).toPrecision(8))}%`];
+  return [title, ...coverage, ...points];
 }
 
 /** @param workbook - Native candidate authority. @param candidate - Checked summary worksheet edits.

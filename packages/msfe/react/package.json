@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-react",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "React bindings for the MSFE Markdown source editor: hooks, editor content and React node views.",
   "license": "MIT",
   "author": {

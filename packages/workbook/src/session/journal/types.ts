@@ -1,5 +1,6 @@
 import type { WorkbookValidationError } from "../../data/validation/evaluation/evaluate";
 import type { WorkbookFillModeChange } from "../../data/fill/types";
+import type { WorkbookFormulaResultsChange } from "../../formula/results/types";
 import type { WorkbookSnapshot } from "../../model/types";
 import type { WorkbookCommitOptions, WorkbookDraft, WorkbookCandidate, WorkbookEdit, WorkbookReceipt, WorkbookRevisionEvent, WorkbookSession, WorkbookSessionOptions, WorkbookStagedEdit, WorkbookStagedStep, WorkbookStagedView } from "../types";
 
@@ -89,6 +90,10 @@ export interface WorkbookJournal {
 
 /** Options for the final installation of an already prepared transaction. */
 export interface WorkbookPublicationPolicy {
+  /** Private calculation before derived writes. The complete draft must still pass input validation. */
+  readonly pendingDerivedWrites?: boolean | undefined;
+  /** Explicit results already computed in this private transaction, before refreshing its generated tables. */
+  readonly recalculationBasis?: WorkbookFormulaResultsChange | undefined;
   /** Trusted planning basis when replacing the most recent native fill. */
   readonly fill?: { readonly previous: WorkbookDraft; readonly desired: WorkbookDraft } | undefined;
   /** Whether explicitly authorized validation warnings can be accepted. */

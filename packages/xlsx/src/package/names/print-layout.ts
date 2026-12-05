@@ -3,7 +3,7 @@ import { formatWorkbookPrintArea, formatWorkbookPrintTitles, parseWorkbookPrintA
   type WorkbookWorksheetPrintPatch, type WorkbookSheet } from "@quirekit/workbook";
 import { child, children, readIndex, spreadNs } from "../../opc/xml";
 import { ensureXlsxDefinedNames } from "./defined";
-import { readPrintReferences } from "./print";
+import { bottomPrintName, isPrintName, readPrintReferences } from "./print";
 
 const areaName = "_xlnm.Print_Area";
 const titleName = "_xlnm.Print_Titles";
@@ -19,6 +19,7 @@ export function readXlsxPrintRanges(definitions: readonly Element[], sheet: stri
     if (!references || seen.has(name)) throw new Error("无法解析打印区域或标题。");
     seen.add(name);
     if (name === areaName) result.areas = references.map(parseWorkbookPrintArea);
+    else if (name === bottomPrintName) result.bottomTitleRows = parseWorkbookPrintTitles(references[0]!, "row");
     else for (const reference of references) {
       const row = /^\$\d/u.test(reference);
       const key = row ? "titleRows" : "titleColumns";
@@ -39,15 +40,22 @@ export function writeXlsxPrintRanges(root: Element, sheet: WorkbookSheet, index:
     ...(layout?.titleRows ? [formatWorkbookPrintTitles(layout.titleRows, "row", true)] : []),
     ...(layout?.titleColumns ? [formatWorkbookPrintTitles(layout.titleColumns, "column", true)] : [])
   ];
+  /** @param layout - Saved settings before or after editing. @returns The WPS bottom-title expression, if set. */
+  const bottom = (layout: typeof next) => layout?.bottomTitleRows ? [formatWorkbookPrintTitles(layout.bottomTitleRows, "row", true)] : [];
   const refs = [
     [areaName, old?.areas.map(area => formatWorkbookPrintArea(area, true)) ?? [], next?.areas.map(area => formatWorkbookPrintArea(area, true)) ?? []],
-    [titleName, titles(old), titles(next)]
+    [titleName, titles(old), titles(next)],
+    [bottomPrintName, bottom(old), bottom(next)]
   ] as const;
   for (const [name, prior, ranges] of refs) {
     if (prior.join(",") === ranges.join(",")) continue;
     const names = ranges.length ? ensureXlsxDefinedNames(root) : child(root, "definedNames");
     if (!names) continue;
-    const definition = children(names, "definedName").find(node => node.getAttribute("name") === name && readIndex(node, "localSheetId") === index);
+    const definition = children(names, "definedName").find(node => {
+      const candidate = node.getAttribute("name");
+      return (name === bottomPrintName ? candidate?.toUpperCase() === name.toUpperCase() : candidate === name) && readIndex(node, "localSheetId") === index;
+    });
+    if (definition && !isPrintName(definition)) throw new Error("该工作表已使用底端打印标题的名称，请先改名再保存底端重复行。");
     if (ranges.length) {
       const node = definition ?? root.ownerDocument!.createElementNS(spreadNs, "definedName");
       node.setAttribute("name", name);

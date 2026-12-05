@@ -71,3 +71,27 @@ export function readAgileDescriptor(xml: Uint8Array): AgileEncryption {
     throw new DocReadError('invalid-encryption', 'Malformed Office encryption descriptor')
   }
 }
+
+/** @param bytes - A small descriptor field. @returns Standard base64 attribute value. */
+function base64(bytes: Uint8Array): string {
+  return btoa(String.fromCharCode(...bytes))
+}
+
+/** @param info - Existing password envelope with newly generated package and integrity fields. @returns Agile 4.4 EncryptionInfo stream. */
+export function writeAgileDescriptor(info: AgileEncryption): Uint8Array {
+  const profile = 'saltSize="16" blockSize="16" keyBits="256" hashSize="64" cipherAlgorithm="AES" cipherChaining="ChainingModeCBC" hashAlgorithm="SHA512"'
+  const xml = new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<encryption xmlns="${encryptionNs}" xmlns:p="${passwordNs}">
+  <keyData ${profile} saltValue="${base64(info.packageSalt)}"/>
+  <dataIntegrity encryptedHmacKey="${base64(info.hmacKey)}" encryptedHmacValue="${base64(info.hmacValue)}"/>
+  <keyEncryptors>
+    <keyEncryptor uri="${passwordNs}">
+      <p:encryptedKey ${profile} spinCount="${info.spinCount}" saltValue="${base64(info.passwordSalt)}" encryptedVerifierHashInput="${base64(info.verifier)}" encryptedVerifierHashValue="${base64(info.verifierHash)}" encryptedKeyValue="${base64(info.packageKey)}"/>
+    </keyEncryptor>
+  </keyEncryptors>
+</encryption>`)
+  const bytes = new Uint8Array(8 + xml.byteLength)
+  bytes.set([4, 0, 4, 0, 0x40, 0, 0, 0])
+  bytes.set(xml, 8)
+  return bytes
+}

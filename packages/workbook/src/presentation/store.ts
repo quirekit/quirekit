@@ -1,13 +1,13 @@
 import { workbookFilterHidesRows } from "../data/visibility";
 import { WorkbookError } from "../model/error";
-import { validateWorkbookAddress, workbookColumns, workbookRangeSize } from "../model/range";
+import { validateWorkbookAddress, workbookColumns, workbookRangeSize, workbookRows } from "../model/range";
 import type { WorkbookAddress, WorkbookCellChange, WorkbookRange, WorkbookPresentationMetadata, WorkbookSnapshot } from "../model/types";
 import { indexWorkbookAlignment } from "./alignment/selection";
 import { cellAlignment } from "./alignment/totals";
 import { copyWorkbookCellFormat, resolveWorkbookCellFormat, sourceWorkbookStyleId } from "./format";
 import { indexWorkbookSelectionFont, workbookCellFont, workbookFontSelectionFields } from "./selection/font";
 import { sourceWorkbookCellAppearance } from "./table/styles/source";
-import type { WorkbookAppearance, WorkbookCellFormat, WorkbookSelectionAlignment, WorkbookSelectionFont, WorkbookStoredFormat } from "./types";
+import type { WorkbookAppearance, WorkbookCellFormat, WorkbookSelectionAlignment, WorkbookSelectionFont, WorkbookSheetAppearance, WorkbookStoredFormat } from "./types";
 
 /** @param address - Zero-based position in a verified sheet. @returns Compact key for a sparse map. */
 function keyOf({ row, column }: Pick<WorkbookAddress, "row" | "column">): number { return row * workbookColumns + column; }
@@ -41,6 +41,7 @@ export function createWorkbookFormatStore(snapshot: WorkbookSnapshot, appearance
     filter: readonly number[];
     read: ReturnType<typeof indexWorkbookSelectionFont>;
   } | undefined;
+  const lastFormatCells = new Map<string, { source: WorkbookSheetAppearance["cellStyles"] | undefined; cell: WorkbookAddress | null }>();
 
   /** @param address - Stable cell address. @returns Independent overrides or the source formatting. */
   function get(address: WorkbookAddress): WorkbookCellFormat | null {
@@ -54,11 +55,37 @@ export function createWorkbookFormatStore(snapshot: WorkbookSnapshot, appearance
 
   return {
     get, resolve,
+    /** @param sheetId - Current worksheet. @returns The bottom-right bounds of explicit cell styles, if any. */
+    lastCell(sheetId: string): WorkbookAddress | null {
+      const source = appearance()?.sheets.get(sheetId)?.cellStyles;
+      const cached = lastFormatCells.get(sheetId);
+      if (cached && cached.source === source) return cached.cell;
+
+      // Stored overrides and native style references are sparse. Row and column defaults cover no explicit cells.
+      let row = -1, column = -1;
+      for (const key of sheets.get(sheetId)?.keys() ?? []) {
+        row = Math.max(row, Math.floor(key / workbookColumns));
+        column = Math.max(column, key % workbookColumns);
+      }
+      for (const [index, styles] of Object.entries(source ?? {})) {
+        const nativeRow = Number(index);
+        if (!Number.isInteger(nativeRow) || nativeRow < 0 || nativeRow >= workbookRows) continue;
+        for (const [position, style] of Object.entries(styles)) {
+          const nativeColumn = Number(position);
+          if (!(style > 0) || !Number.isInteger(nativeColumn) || nativeColumn < 0 || nativeColumn >= workbookColumns) continue;
+          row = Math.max(row, nativeRow);
+          column = Math.max(column, nativeColumn);
+        }
+      }
+      const cell = row < 0 ? null : Object.freeze({ sheetId, row, column });
+      lastFormatCells.set(sheetId, { source, cell });
+      return cell;
+    },
     /** @param range - Verified selection in one worksheet. @param filter - Rows excluded from writes.
      * @returns Common modes in both directions, or a mixed result in the differing directions. */
     readAlignment(range: WorkbookRange, filter: readonly number[]): WorkbookSelectionAlignment {
       if (workbookRangeSize(range) === 1) {
-        if (workbookFilterHidesRows(range, filter)) return { horizontal: "mixed", vertical: "mixed" };
+        if (workbookFilterHidesRows(range, filter)) return { horizontal: "mixed", vertical: "mixed", indent: "mixed" };
         return cellAlignment(resolve({ sheetId: range.sheetId, row: range.startRow, column: range.startColumn }));
       }
       const source = appearance();
@@ -88,11 +115,12 @@ export function createWorkbookFormatStore(snapshot: WorkbookSnapshot, appearance
       for (const { address, format } of changes) {
         if (!format) continue;
         if (alignment?.sheetId === address.sheetId && (format.before?.horizontal !== format.after?.horizontal
-          || format.before?.vertical !== format.after?.vertical)) alignment = undefined;
+          || format.before?.vertical !== format.after?.vertical || format.before?.indent !== format.after?.indent)) alignment = undefined;
         if (font?.sheetId === address.sheetId && workbookFontSelectionFields.some(field =>
           format.before?.[field] !== format.after?.[field])) font = undefined;
         const sheet = sheets.get(address.sheetId)!;
         const key = keyOf(address);
+        if (sheet.has(key) !== Boolean(format.after)) lastFormatCells.delete(address.sheetId);
         if (format.after) sheet.set(key, format.after);
         else sheet.delete(key);
       }

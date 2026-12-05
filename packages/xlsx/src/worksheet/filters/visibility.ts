@@ -10,6 +10,7 @@ import { isXlsxCommentRangeExtension } from "../../comments/package/ranges";
 import { isXlsxValidationExtension } from "../validation/extended";
 import { isXlsxListOptionsExtension } from "../validation/list-options/portable";
 import { isXlsxConditionalExtension } from "../conditional/extensions";
+import { isXlsxSlicerViewExtension } from "../../pivot/slicer/xml";
 import type { XlsxFilterVisibility } from "./types";
 
 const visibilityNamespace = "urn:quirekit:spreadsheet:filter-visibility:1";
@@ -43,7 +44,7 @@ export function readXlsxAdvancedFilter(worksheet: Element, sheetId: string): Wor
 export function hasUnknownWorksheetExtensions(worksheet: Element, managedValidations: boolean, managedConditional = false): boolean {
   const extensions = child(worksheet, "extLst");
   return extensions !== undefined && children(extensions).some(node => !isVisibility(node) && !isXlsxCheckboxRanges(node)
-    && !isXlsxOutlineMetadata(node) && !isXlsxCommentRangeExtension(node)
+    && !isXlsxOutlineMetadata(node) && !isXlsxCommentRangeExtension(node) && !isXlsxSlicerViewExtension(node)
     && !(managedValidations && (isXlsxValidationExtension(node) || isXlsxListOptionsExtension(node)))
     && !(managedConditional && isXlsxConditionalExtension(node)));
 }

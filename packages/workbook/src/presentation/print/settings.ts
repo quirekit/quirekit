@@ -24,6 +24,8 @@ export const defaultWorkbookPrintLayout: WorkbookWorksheetPrintLayout = Object.f
 export function sameWorkbookPrintLayout(left?: WorkbookWorksheetPrintLayout, right?: WorkbookWorksheetPrintLayout): boolean {
   return left === right || Boolean(left && right
     && left.paper === right.paper && left.landscape === right.landscape && left.pageOrder === right.pageOrder
+    && (left.horizontalCentered ?? false) === (right.horizontalCentered ?? false)
+    && (left.verticalCentered ?? false) === (right.verticalCentered ?? false)
     && left.gridlines === right.gridlines && left.scaling.kind === right.scaling.kind
     && (left.scaling.kind === "fit" ? right.scaling.kind === "fit" && left.scaling.width === right.scaling.width
       && left.scaling.height === right.scaling.height : right.scaling.kind === "percent" && left.scaling.percent === right.scaling.percent)
@@ -34,6 +36,7 @@ export function sameWorkbookPrintLayout(left?: WorkbookWorksheetPrintLayout, rig
     && left.firstPageNumber === right.firstPageNumber && sameWorkbookPrintPageText(left.pageText, right.pageText)
     && sameWorkbookPrintBreaks(left.rowBreaks, right.rowBreaks) && sameWorkbookPrintBreaks(left.columnBreaks, right.columnBreaks)
     && left.titleRows?.first === right.titleRows?.first && left.titleRows?.last === right.titleRows?.last
+    && left.bottomTitleRows?.first === right.bottomTitleRows?.first && left.bottomTitleRows?.last === right.bottomTitleRows?.last
     && left.titleColumns?.first === right.titleColumns?.first && left.titleColumns?.last === right.titleColumns?.last
     && left.areas.length === right.areas.length && left.areas.every((area, i) => {
       const next = right.areas[i]!;
@@ -64,8 +67,10 @@ function copyScaling(scaling: WorkbookPrintScaling): WorkbookPrintScaling {
 
 /** @param layout - Candidate print settings. @returns Valid and immutable settings. */
 export function copyWorkbookPrintLayout(layout: WorkbookWorksheetPrintLayout): WorkbookWorksheetPrintLayout {
-  const { areas, titleRows, titleColumns, rowBreaks, columnBreaks, firstPageNumber, pageText, paper, landscape, margins, scaling, gridlines, pageOrder } = layout;
+  const { areas, titleRows, bottomTitleRows, titleColumns, rowBreaks, columnBreaks, firstPageNumber, pageText, paper, landscape, margins,
+    scaling, gridlines, pageOrder, horizontalCentered = false, verticalCentered = false } = layout;
   if (!Object.hasOwn(workbookPrintPaperSizes, paper) || typeof landscape !== "boolean" || typeof gridlines !== "boolean"
+    || typeof horizontalCentered !== "boolean" || typeof verticalCentered !== "boolean"
     || (pageOrder !== "downThenOver" && pageOrder !== "overThenDown") || !Array.isArray(areas) || areas.length > maximumWorkbookPrintAreas) {
     throw new WorkbookError("invalid-input", "打印版式需要有效的纸张、方向、页序及至多 32 个区域。");
   }
@@ -85,15 +90,17 @@ export function copyWorkbookPrintLayout(layout: WorkbookWorksheetPrintLayout): W
   const columnCuts = copyWorkbookPrintBreaks(columnBreaks, "column");
   const decorations = copyWorkbookPrintPageText(pageText);
   const rows = copyTitles(titleRows, workbookRows), columns = copyTitles(titleColumns, workbookColumns);
+  const bottomRows = copyTitles(bottomTitleRows, workbookRows);
   return Object.freeze({
     areas: Object.freeze(areas.map(({ startRow, endRow, startColumn, endColumn }) => {
       const range = { startRow, endRow, startColumn, endColumn };
       validateWorkbookRange({ sheetId: "", ...range });
       return Object.freeze(range);
     })),
-    ...(rows && { titleRows: rows }), ...(columns && { titleColumns: columns }), paper, landscape,
+    ...(rows && { titleRows: rows }), ...(bottomRows && { bottomTitleRows: bottomRows }), ...(columns && { titleColumns: columns }), paper, landscape,
     ...(rowCuts && { rowBreaks: rowCuts }), ...(columnCuts && { columnBreaks: columnCuts }),
     ...(firstPageNumber !== undefined && { firstPageNumber }), ...(decorations && { pageText: decorations }),
+    ...(horizontalCentered && { horizontalCentered }), ...(verticalCentered && { verticalCentered }),
     margins: Object.freeze({ left: margins.left, right: margins.right, top: margins.top, bottom: margins.bottom,
       ...(header !== defaultWorkbookPrintTextMargin && { header }), ...(footer !== defaultWorkbookPrintTextMargin && { footer }) }),
     scaling: copyScaling(scaling), gridlines, pageOrder
@@ -144,14 +151,19 @@ export function formatWorkbookPrintTitles(span: WorkbookAxisSpan, axis: "row" | 
     : dollar + formatWorkbookColumn(first) + ":" + dollar + formatWorkbookColumn(last);
 }
 
+/** @param span - Authored interval. @param splice - Edit on its axis. @returns The remaining continuous title span. */
+function relocatePrintTitles(span: WorkbookAxisSpan | undefined, splice: WorkbookAxisSplice): WorkbookAxisSpan | undefined {
+  if (!span) return;
+  const spans = mapWorkbookAxisSpan(span, splice);
+  return spans.length ? { first: spans[0]!.first, last: spans.at(-1)!.last } : undefined;
+}
+
 /** @param layout - Print metadata before the row or column edit. @param splice - Owning worksheet edit.
  * @returns Print references at their new coordinates. */
 export function relocateWorkbookPrintLayout(layout: WorkbookWorksheetPrintLayout | undefined, splice: WorkbookAxisSplice): WorkbookWorksheetPrintLayout | undefined {
   if (!layout) return;
   const key = splice.axis === "row" ? "titleRows" : "titleColumns";
-  const span = layout[key];
-  const spans = span ? mapWorkbookAxisSpan(span, splice) : [];
-  const title = spans.length ? { first: spans[0]!.first, last: spans.at(-1)!.last } : undefined;
+  const title = relocatePrintTitles(layout[key], splice);
   const row = splice.axis === "row";
   const areas = layout.areas.flatMap(area => {
     const first = row ? area.startRow : area.startColumn, last = row ? area.endRow : area.endColumn;
@@ -164,6 +176,7 @@ export function relocateWorkbookPrintLayout(layout: WorkbookWorksheetPrintLayout
     const moved = mapWorkbookAxisPosition(position, splice);
     return moved ? [moved] : [];
   });
-  const next = copyWorkbookPrintLayout({ ...layout, [key]: title, [breaksKey]: breaks, areas });
+  const next = copyWorkbookPrintLayout({ ...layout, [key]: title, [breaksKey]: breaks, areas,
+    ...(row && { bottomTitleRows: relocatePrintTitles(layout.bottomTitleRows, splice) }) });
   return sameWorkbookPrintLayout(layout, next) ? layout : next;
 }

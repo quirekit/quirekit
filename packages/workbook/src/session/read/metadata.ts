@@ -1,10 +1,12 @@
 import { summarizeWorkbookPivot } from "../../data/pivot/model";
+import type { WorkbookStructuredTable } from "../../data/structured-table/types";
 import { readWorkbookValidationOptions } from "../../data/validation/options";
 import { createWorkbookValidationReader } from "../../data/validation/evaluation/resolve";
 import { defaultWorkbookCalculationSettings } from "../../formula/settings/model";
 import { WorkbookError } from "../../model/error";
 import { validateWorkbookAddress, validateWorkbookRange } from "../../model/range";
 import { workbookSourceTableAt } from "../../presentation/table/styles/source";
+import type { WorkbookSourceTable } from "../../presentation/table/styles/types";
 import type { WorkbookMetadataQueries, WorkbookReadContext } from "./types";
 
 /**
@@ -14,6 +16,20 @@ import type { WorkbookMetadataQueries, WorkbookReadContext } from "./types";
  */
 export function createWorkbookMetadataQueries(context: WorkbookReadContext): WorkbookMetadataQueries {
   const { workbook, assertOpen, cell, tableLayouts } = context;
+  let lastCatalog: readonly WorkbookStructuredTable[] | undefined;
+  let managed = new Map<string, WorkbookStructuredTable>();
+  let enrichedTables = new WeakMap<WorkbookSourceTable, WorkbookSourceTable>();
+
+  /** @returns The indexed current definitions without scanning the catalog on cell selection. */
+  function nativeTables(): ReadonlyMap<string, WorkbookStructuredTable> {
+    const catalog = workbook.structuredTables();
+    if (lastCatalog !== catalog) {
+      lastCatalog = catalog;
+      managed = new Map(catalog.map(table => [table.id, table]));
+      enrichedTables = new WeakMap();
+    }
+    return managed;
+  }
 
   return {
     /** @returns Whether the published workbook needs calculation. */
@@ -33,20 +49,21 @@ export function createWorkbookMetadataQueries(context: WorkbookReadContext): Wor
       const charts = workbook.charts(), pictures = workbook.pictures(), shapes = workbook.shapes();
       const definedNames = workbook.definedNames();
       const pivots = workbook.pivotTables();
-      const managed = new Map(workbook.structuredTables().map(table => [table.id, table]));
+      const managed = nativeTables();
       const structuredTables = [...workbook.appearance()?.sheets.values() ?? []].flatMap(sheet =>
         (sheet.tables ?? []).flatMap(({ id, name, range, header, totals, columns, filter }) => {
           if (!columns?.length) return [];
           const table = id && managed.get(id);
           const sorts = table ? table.sorts : undefined;
+          const calculatedColumns = table ? table.calculatedColumns : undefined;
           return [{ ...(table && { id: table.id }), name, range: { ...range }, header, totals, columns: [...columns],
-            ...(filter && { filter }), ...(sorts && { sorts }) }];
+            ...(filter && { filter }), ...(sorts && { sorts }), ...(calculatedColumns && { calculatedColumns }) }];
         }));
       const calculationSettings = workbook.calculationSettings();
-      const results = new Map(workbook.tableMergeRecipes().map(({ output }) => [output.sheetId, output]));
+      const results = new Map(workbook.tableMergeRecipes().map(recipe => [recipe.output.sheetId, recipe]));
       const sheets = store.directory().map(sheet => {
-        const mergeResult = results.get(sheet.id);
-        return mergeResult ? { ...sheet, mergeResult } : sheet;
+        const recipe = results.get(sheet.id);
+        return recipe ? { ...sheet, mergeResult: recipe.output, mergeAutoRefresh: recipe.options.autoRefresh === true } : sheet;
       });
       return { id: store.id, name: store.name, revision, sheets, ...(charts.length && { charts }), ...(pictures.length && { pictures }), ...(shapes.length && { shapes }),
         ...(definedNames.length && { definedNames }), ...(pivots.length && { pivotTables: pivots.map(summarizeWorkbookPivot) }),
@@ -72,7 +89,16 @@ export function createWorkbookMetadataQueries(context: WorkbookReadContext): Wor
     /** @param address - Physical cell. @returns Its enclosing source table if present. */
     structuredTableAt(address) {
       assertOpen();
-      return workbookSourceTableAt(workbook.appearance()?.sheets.get(address.sheetId), address);
+      const source = workbookSourceTableAt(workbook.appearance()?.sheets.get(address.sheetId), address);
+      const table = source?.id && nativeTables().get(source.id);
+      if (!source || !table || source.calculatedColumns === table.calculatedColumns) return source;
+      // Template-only edits leave the grid appearance cache intact. Resolve formulas from the published definition.
+      let enriched = enrichedTables.get(source);
+      if (!enriched) {
+        enriched = Object.freeze({ ...source, calculatedColumns: table.calculatedColumns });
+        enrichedTables.set(source, enriched);
+      }
+      return enriched;
     },
     /** @returns Published workbook and worksheet names. */
     definedNames() { assertOpen(); return workbook.definedNames(); },

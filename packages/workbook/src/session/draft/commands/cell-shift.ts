@@ -45,7 +45,9 @@ export function applyWorkbookDraftCellShift(model: WorkbookDraftModel, target: W
   tracked?.relocate(shift);
   formulaWrites.relocate(shift);
   names.shift(shift);
-  const writes = applyWorkbookCellMovement(overlay, shift, [scope], overlay.sheetName(sheetId), source);
+  const sheetName = overlay.sheetName(sheetId);
+  const writes = applyWorkbookCellMovement(overlay, shift, [scope], sheetName, source);
+  structuredTables.relocateColumnFormulas(shift, sheetName);
   extraScopes.push(scope);
   for (const write of writes) extraScopes.push(write);
   mergeRecipes.relocate(shift);

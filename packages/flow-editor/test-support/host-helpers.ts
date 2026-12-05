@@ -7,7 +7,7 @@ import type { FlowchartDocument } from "@quirekit/flowchart";
 export async function expectFlowchartTask(page: Page) {
   const dialog = page.getByRole("dialog", { name: "编辑流程图", exact: true });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   return dialog;
 }
 /** @param page - Mounted application. @param label - Public template name. */
@@ -15,8 +15,9 @@ export async function applyFlowchartTemplate(page: Page, label: string): Promise
   const task = await expectFlowchartTask(page);
   await openFlowTemplates(page, task);
   const gallery = page.getByRole("dialog", { name: "选择图表模板", exact: true });
-  await gallery.getByRole("group", { name: "模板列表" }).getByRole("button", { name: label, exact: true }).click();
-  await expect(gallery.getByRole("img", { name: `${label}预览`, exact: true })).toBeVisible();
+  const card = gallery.getByRole("group", { name: "模板列表" }).getByRole("button", { name: label, exact: true });
+  await card.click();
+  await expect(card).toHaveAttribute("aria-pressed", "true");
   await gallery.getByRole("button", { name: "使用模板", exact: true }).click();
   await expect(gallery).toBeHidden();
   await expect(task.locator(".qk-flow-editor__surface .x6-node").first()).toBeVisible();

@@ -3,6 +3,8 @@ import { workbookChartValueAxes } from "../chart/combination";
 
 /** Layout palettes available in the dashboard workspace. */
 export const workbookDashboardThemes = ["paper", "jade", "blue", "ink"] as const;
+/** Built-in dashboard images available to every workbook host. */
+export const workbookDashboardBackgroundImages = ["mist", "tide", "dunes", "night"] as const;
 /** Independent chart families supported by dashboard cards. */
 export const workbookDashboardChartTypes = ["column", "bar", "line", "pie", "combination"] as const;
 /** Reductions available for a data field or chart series. */
@@ -62,7 +64,10 @@ export const workbookDashboardSettingsSchema = Type.Object({
   title: Type.Optional(Type.String({ maxLength: 120 })),
   showTitle: Type.Optional(Type.Boolean()),
   theme: Type.Optional(Type.Enum(workbookDashboardThemes)),
-  background: Type.Optional(Type.Union([color, Type.Null()]))
+  background: Type.Optional(Type.Union([color, Type.Null()])),
+  backgroundImage: Type.Optional(Type.Union([Type.Enum(workbookDashboardBackgroundImages), Type.Null()], {
+    description: "Built-in background preset: mist (薄雾), tide (碧波), dunes (沙丘), or night (夜幕). Pass the preset name directly. Set null to show the solid background. Omit to preserve the current image."
+  }))
 }, { additionalProperties: false });
 
 /** Stored or transmitted board. */

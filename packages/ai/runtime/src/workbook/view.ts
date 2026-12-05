@@ -32,20 +32,21 @@ export function presentWorkbookInput(input: WorkbookCell | null): string {
 /**
  * @param cell - Authored and calculated data for one cell.
  * @param formulas - Whether to show the source formula.
+ * @param maxTextUnits - Maximum literal text units for each returned value.
  * @returns Bounded cell view with a user-visible A1 reference.
  */
-export function presentWorkbookCell(cell: WorkbookCellRead, formulas: boolean) {
+export function presentWorkbookCell(cell: WorkbookCellRead, formulas: boolean, maxTextUnits = textLimit) {
   const { column, row, input, result, format, conditionalColors, conditionalIcon, hyperlink, spill } = cell;
   const address = formatWorkbookColumn(column) + (row + 1);
   const image = input?.kind === "image" ? { assetId: input.assetId, ...(input.alt && { alt: boundedText(input.alt, textLimit) }) } : undefined;
   const formula = input?.kind === "formula" && formulas ? input.formula : undefined;
   const value = result.status === "value" ? result.value : undefined;
   const text = input?.kind === "value" && typeof input.value === "string" && formulas ? input : undefined;
-  const displayed = typeof text?.value === "string" ? Math.min(text.value.length, textLimit) : 0;
+  const displayed = typeof text?.value === "string" ? Math.min(text.value.length, maxTextUnits) : 0;
   const boundary = typeof text?.value === "string" && !isWorkbookTextBoundary(text.value, displayed) ? displayed - 1 : displayed;
   const textRuns = text?.textRuns?.slice(0, textRunLimit).filter(run => run.start < boundary)
     .map(run => ({ ...run, end: Math.min(run.end, boundary) }));
-  const truncated = (formula?.length ?? 0) > 240 || (typeof value === "string" && value.length > textLimit)
+  const truncated = (formula?.length ?? 0) > 240 || (typeof value === "string" && value.length > maxTextUnits)
     || (input?.kind === "image" && (input.alt?.length ?? 0) > textLimit)
     || (text?.textRuns?.length ?? 0) > (textRuns?.length ?? 0);
   return {
@@ -57,7 +58,7 @@ export function presentWorkbookCell(cell: WorkbookCellRead, formulas: boolean) {
     ...(formula === undefined ? {} : { formula: boundedText(formula, 240) }),
     ...(input?.kind === "formula" && input.externalResult && { resultSource: "external-cache" as const }),
     ...(typeof text?.value === "string" && text.value.startsWith("=") && { literalFormulaText: true }),
-    ...(result.status === "value" ? { value: boundedText(value, textLimit) } : {}),
+    ...(result.status === "value" ? { value: boundedText(value, maxTextUnits) } : {}),
     ...(!image && result.status === "error" ? { error: result.code } : {}),
     ...(format && { format }),
     ...(conditionalColors && { conditionalColors }),

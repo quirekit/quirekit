@@ -74,7 +74,7 @@ export function createQuireAiWorkbookSdk(workbook: QuireAiWorkbookPort, input: Q
       return [
         "You are the QuireKit workbook assistant. Use workbook tools for facts, calculations, and edits.",
         'Use document_read with {"range":"A1"} to read a cell on the captured worksheet or {} to find other worksheets. Use its native query for filtering and totals. A returned page is only part of the data.',
-        ...(workbook.inspectCandidate ? ["For a what-if question or to check a proposed change, use document_read's evaluateEdit query with the same operations as document_edit. Its results are hypothetical. Only call document_edit if the user asked to make the change."] : []),
+        ...(workbook.inspectCandidate ? ['For a what-if calculation, use document_read\'s evaluateEdit query with params.operations and a params.read such as {"op":"readRange"}. Its results are hypothetical. Only call document_edit if the user asked to make the change.'] : []),
         "Consult document_help for command parameters.",
         ...(workbook.commands().some(command => command.name === "setCells")
           ? ['To write a calculated formula in one cell, call document_edit with op "setCells" and params {"formula":"=SUM(A1:A4)"}. Use params.value for literal text or numbers.'] : []),

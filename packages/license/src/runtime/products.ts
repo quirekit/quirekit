@@ -57,8 +57,8 @@ export async function checkDeclaredQuireKitProducts(): Promise<readonly { readon
 }
 
 /**
- * Subscribes to key changes and newly declared product lines.
- * @param listener - Called after either change.
+ * Subscribes to license changes and newly declared product lines.
+ * @param listener - Called when entitlement may have changed.
  * @returns Unsubscribe function.
  */
 export function subscribeQuireKitProducts(listener: () => void): () => void {

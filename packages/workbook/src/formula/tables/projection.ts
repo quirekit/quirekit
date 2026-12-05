@@ -62,9 +62,10 @@ export function createWorkbookStructuredFormulaProjection(appearance: WorkbookAp
     headings.set(table, new Map(table.columns.map((column, index) => [column.toUpperCase(), index])));
   }
   for (const name of duplicate) names.delete(name);
+  const byId = new Map([...names.values()].flatMap(table => table.id ? [[table.id, table] as const] : []));
 
   /** @param formula - Input unchanged in the workbook. @param address - Owning position, if the expression has one.
-   * @param localTableId - Table owning a hidden total, independently of its future cell position.
+   * @param localTableId - Explicit owner of a table formula template, which may not yet have a cell.
    * @returns Formula bound to sheet coordinates, or undefined if the engine cannot represent the requested combination. */
   function project(formula: string, address?: WorkbookAddress, localTableId?: string): string | undefined {
     if (!formula.includes("[") || !names.size) return formula;
@@ -77,9 +78,10 @@ export function createWorkbookStructuredFormulaProjection(appearance: WorkbookAp
       if (next?.text === "!" || tokens[index + 2]?.text === "!" || tokens[index - 2]?.text === "!") continue;
       const explicit = previous?.kind === "word" && previous.end === token.start;
       const table = explicit ? names.get(previous.text.toUpperCase())
+        : localTableId !== undefined ? byId.get(localTableId)
         : address && workbookSourceTableAt(appearance?.sheets.get(address.sheetId), address);
       const columns = table && headings.get(table);
-      if (!table || !columns || !explicit && localTableId !== undefined && table.id !== localTableId) continue;
+      if (!table || !columns) continue;
       const selectors = readWorkbookTableSelectors(token.text);
       if (!selectors) return;
       const reference = tableReference(table, selectors, columns, address?.row);

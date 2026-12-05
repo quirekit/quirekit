@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { mainToolbarButton } from "./topics";
 
 /** @param page - Mounted document host. @returns Ready shared mind map task. */
 export async function expectMindMapTask(page: Page) {
@@ -13,7 +14,7 @@ export async function expectMindMapTask(page: Page) {
 export async function editMindMapRoot(page: Page, text: string): Promise<void> {
   const task = await expectMindMapTask(page);
   await task.locator(".smm-node").first().dblclick();
-  const input = page.locator('[contenteditable="true"]:visible').last();
+  const input = page.locator('[contenteditable="true"]:not([data-qk-mind-typing]):visible').last();
   await input.fill(text);
   // Intentionally leave the text session open: Save must include this edit.
 }
@@ -30,7 +31,7 @@ export async function styleMindMap(page: Page, layout: "组织结构图" | "时�
   const task = await expectMindMapTask(page);
   await task.getByRole("button", { name: "布局", exact: true }).click();
   await page.getByRole("menuitemradio", { name: layout, exact: true }).click();
-  await task.getByRole("button", { name: "主题格式", exact: true }).click();
+  await mainToolbarButton(task, "主题格式").click();
   await task.getByRole("button", { name: "海洋", exact: true }).click();
   await task.getByRole("button", { name: "关闭主题格式", exact: true }).click();
 }

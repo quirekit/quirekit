@@ -9,9 +9,8 @@ import type { WorkbookTableOutput } from "./types";
 export function workbookTableOutputChart(output: WorkbookTableOutput, sheetId: string): WorkbookChart | undefined {
   const { name, forecast, rows } = output.preview;
   if (output.frequencyChart) return workbookFrequencyChart(sheetId, name, rows - 1);
-  const chart = forecast?.chart;
-  if (!chart) return;
-  const { startRow, endRow, categories } = chart;
+  if (!forecast?.chart) return;
+  const { startRow, endRow, categories } = forecast.chart;
   /** @param column - Output column containing the requested vector. @returns Bound region in the result sheet. */
   function vector(column: number): WorkbookRange {
     return { sheetId, startRow, endRow, startColumn: column, endColumn: column };
@@ -23,7 +22,7 @@ export function workbookTableOutputChart(output: WorkbookTableOutput, sheetId: s
     type: "line", grouping: "standard", title: name, legend: "bottom", dataLabels: false, blankPolicy: "gap", showHidden: false,
     binding: {
       categories: vector(categories),
-      series: [1, 2].map(column => ({ nameCell: { sheetId, row: 0, column }, values: vector(column) }))
+      series: [1, 2, ...(forecast.bounds ?? [])].map(column => ({ nameCell: { sheetId, row: 0, column }, values: vector(column) }))
     }
   };
 }

@@ -51,11 +51,11 @@ test("clicking blank space after inline editing clears selection without restori
   await page.goto("/"); await page.waitForFunction(() => Boolean(window.mindMapHarness));
   await page.evaluate(() => window.mindMapHarness.mount(5));
   await page.locator("#first .smm-node").filter({ hasText: /^时间管理$/ }).dblclick();
-  await expect(page.locator('#first [contenteditable="true"]')).toBeVisible();
+  await expect(page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])')).toBeVisible();
   const surface = (await page.locator("#first").boundingBox())!;
   await page.evaluate(() => window.mindMapHarness.trace.start());
   await page.mouse.click(surface.x + 12, surface.y + 12);
-  await expect(page.locator('#first [contenteditable="true"]')).toBeHidden();
+  await expect(page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])')).toBeHidden();
   await page.waitForFunction(() => {
     const events = window.mindMapHarness.trace.read().events, start = events.findIndex(event => event.name === "node_tree_render_start");
     return start >= 0 && events.slice(start + 1).some(event => event.name === "node_tree_render_end");

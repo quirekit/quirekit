@@ -22,5 +22,5 @@ export function fitWorkbookForecast(points: readonly (readonly [x: number, y: nu
     throw new WorkbookError("invalid-input", "The source values do not support a finite linear fit.");
   }
   const rSquared = yy === 0 ? null : Math.min(1, (xy / Math.sqrt(xx) / Math.sqrt(yy)) ** 2);
-  return { slope, intercept, rSquared };
+  return { slope, intercept, rSquared, xMean, yMean, xx };
 }

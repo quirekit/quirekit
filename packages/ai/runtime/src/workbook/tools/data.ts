@@ -1,4 +1,4 @@
-import { parseWorkbookColumn, type WorkbookCandidateView, type WorkbookRange } from "@quirekit/workbook";
+import { parseWorkbookColumn, type WorkbookCandidateView, type WorkbookCellRead, type WorkbookRange } from "@quirekit/workbook";
 import type { Static } from "typebox";
 import { boundWorkbookPage, presentWorkbookCell, presentWorkbookRange } from "../view";
 import type { workbookEvaluationRead } from "./query-schema";
@@ -11,13 +11,14 @@ export function readWorkbookSource(workbook: Pick<WorkbookCandidateView, "sheetN
 
 /** @param workbook - Native read ports of the published or calculated candidate workbook.
  * @param range - Authorized rectangle. @param query - Range, filtered rows, or full numeric reduction.
+ * @param presentCell - Projection for cells in a readRange page.
  * @returns The same bounded model view for both workbook states. */
 export function readWorkbookData(workbook: Pick<WorkbookCandidateView, "readRange" | "slice" | "aggregate" | "sheetName">,
-  range: WorkbookRange, query: Static<typeof workbookEvaluationRead>) {
+  range: WorkbookRange, query: Static<typeof workbookEvaluationRead>, presentCell: (cell: WorkbookCellRead) => object = cell => presentWorkbookCell(cell, true)) {
   const source = readWorkbookSource(workbook, range);
   if (query.op === "readRange") {
     const { cells, nextOffset, ...read } = workbook.readRange(range, query.params);
-    const page = boundWorkbookPage(cells.map(cell => presentWorkbookCell(cell, true)), query.params?.offset ?? 0, nextOffset);
+    const page = boundWorkbookPage(cells.map(presentCell), query.params?.offset ?? 0, nextOffset);
     return { ...read, source, cells: page.entries, nextOffset: page.nextOffset };
   }
   const where = query.params.where?.map(filter => ({ ...filter, column: parseWorkbookColumn(filter.column) }));

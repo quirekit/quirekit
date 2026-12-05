@@ -4,6 +4,8 @@ import type { SimpleInstance } from "../../vendor/types";
 import type { MindMapInputBinding } from "../types";
 import { navigateMindMap } from "./navigation";
 import { bindMindMapIme } from "./ime";
+import { isMindMapTextTarget } from "./target";
+import { bindMindMapTyping } from "./typing";
 
 /**
  * Routes keyboard input only within this surface; upstream global shortcuts are disabled.
@@ -21,6 +23,8 @@ import { bindMindMapIme } from "./ime";
 export function bindMindMapInput(mount: HTMLElement, instance: SimpleInstance,
   execute: (command: MindMapEditorCommand) => Promise<void>, reportError: (error: unknown) => void,
   readOnly: () => boolean, stateChanged: () => void, busy: () => boolean, cancel: () => void, draftChanged?: () => void): MindMapInputBinding {
+  // Registered first: a composition must find its topic editor open when the IME lifecycle sees it.
+  const typing = bindMindMapTyping(mount, instance, { readOnly, busy });
   const ime = bindMindMapIme(mount, instance, stateChanged);
   /** @param event - Editing event that must not reach the surrounding editor. */
   function stopBubbling(event: Event): void { event.stopPropagation(); }
@@ -35,12 +39,12 @@ export function bindMindMapInput(mount: HTMLElement, instance: SimpleInstance,
     // Controls in the canvas overlay (caption field, selection toolbar) handle their own keys.
     if ((event.target as Element).closest(`[${MIND_MAP_OVERLAY_ATTRIBUTE}]`)) return;
     if ((event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) && !ime.isComposing()
-      && !(event.target as Element).closest("[contenteditable]")) return;
+      && !isMindMapTextTarget(event.target)) return;
     // The outer document editor must not interpret keys used by its embedded editor.
     // Plain Enter confirms a topic title. Plain Tab commits it before creating a child.
     event.stopPropagation();
     if (ime.handleKey(event)) return;
-    if ((event.target as Element).closest("[contenteditable]")) {
+    if (isMindMapTextTarget(event.target)) {
       const plain = !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
       if (plain && event.key === "Enter") {
         event.preventDefault(); instance.renderer.textEdit.hideEditTextBox(); mount.focus({ preventScroll: true });
@@ -80,12 +84,13 @@ export function bindMindMapInput(mount: HTMLElement, instance: SimpleInstance,
   return {
     /** @returns Whether this surface owns a pending composition. */
     isComposing: ime.isComposing,
+    flush: typing.flush,
     /** Removes instance-owned listeners without changing document content. */
     dispose() {
       mount.removeEventListener("pointerdown", focus);
       mount.removeEventListener("keydown", keydown, true);
       if (draftChanged) mount.removeEventListener("input", draftInput, true);
-      ime.dispose();
+      typing.dispose(); ime.dispose();
       localEvents.forEach(event => mount.removeEventListener(event, stopBubbling));
     },
   };

@@ -4,6 +4,7 @@ import { createWorkbookCandidates } from "../candidates";
 import { prepareWorkbookDraft } from "../draft/planner";
 import { workbookEditFingerprint } from "../fingerprint";
 import { createWorkbookHistory } from "../history";
+import { projectWorkbookDraft } from "../inspect";
 import { createWorkbookStaging } from "../staging";
 import { prepareWorkbookFillReplacement, workbookFillUndo } from "../structure/refill";
 import { assertWorkbookCommitCaller, checkOperationId, staleRevision } from "../request";
@@ -27,7 +28,7 @@ export function createWorkbookSessionEdits(ports: WorkbookSessionEditOptions) {
   /** @param request - Mode and exact revision. @param previous - Original-to-current fill captured by the authority.
    * @param caller - Validation approval and live grant. @param record - Installs the single local undo action.
    * @returns The exact current-to-next publication. */
-  function replaceFill(request: WorkbookFillModeChange, previous: WorkbookDraft, caller: WorkbookCommitOptions,
+  async function replaceFill(request: WorkbookFillModeChange, previous: WorkbookDraft, caller: WorkbookCommitOptions,
     record?: (draft: WorkbookDraft, receipt: WorkbookReceipt) => void): Promise<WorkbookReceipt> {
     /** Checks the same lifetime and revision before and after calculation. */
     function check(): void {
@@ -36,7 +37,9 @@ export function createWorkbookSessionEdits(ports: WorkbookSessionEditOptions) {
       if (request.baseRevision !== workbook.revision) throw staleRevision();
     }
     check();
-    const { draft, desired } = prepareWorkbookFillReplacement(commands, draftSource, previous, request);
+    const { draft, desired } = await prepareWorkbookFillReplacement(commands, draftSource, previous, request,
+      candidate => projectWorkbookDraft(workbook, options, draftSource.authorize, draftSource.commentActor,
+        candidate, check, { pendingDerivedWrites: true }));
     return publish("commit", request.operationId, draft, check,
       (event, resolved) => record?.(workbookFillUndo(previous, desired, resolved), event.receipt), {
         fill: { previous, desired }, acceptWarnings: caller.acceptValidationWarnings,

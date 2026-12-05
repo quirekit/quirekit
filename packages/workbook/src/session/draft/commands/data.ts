@@ -15,6 +15,7 @@ import { writeWorkbookDuplicateReport } from "../../structure/data/duplicate-rep
 import { sortWorkbookDraft } from "../../structure/data/sort";
 import { assertWorkbookColumnSort, workbookSortBody } from "../../structure/tables";
 import { applyWorkbookDraftAxisSplice } from "./axes";
+import { WorkbookMergeCalculationRequired } from "../calculation";
 import type { ApplyWorkbookDraftCalculation, WorkbookDraftModel, WorkbookDraftScope, WorkbookRangeDraft } from "../types";
 
 /**
@@ -28,7 +29,7 @@ import type { ApplyWorkbookDraftCalculation, WorkbookDraftModel, WorkbookDraftSc
 export function createWorkbookDataDraftCommands(
   model: WorkbookDraftModel, scope: WorkbookDraftScope, range: WorkbookRangeDraft,
   applyCalculated: ApplyWorkbookDraftCalculation
-): Pick<WorkbookCommandContext, "sort" | "filter" | "cleanup" | "assembleTable" | "writeDuplicateReport"> {
+): Pick<WorkbookCommandContext, "sort" | "filter" | "cleanup" | "assembleTable" | "setMergeAutoRefresh" | "writeDuplicateReport"> {
   const {
     source, flags, overlay, layout, structuredTables, sorts, filters, merges, conditional, formulaWrites, comments,
     positionEdits, cleanupEffects, extraScopes, mergeRecipes, pivots, worksheetChanges, tableAssemblyEffects, charts
@@ -108,8 +109,8 @@ export function createWorkbookDataDraftCommands(
     /** @param action - Cleanup operation and rules for identifying affected inputs. */
     cleanup(action) {
       const appearance = layout.get(sheetId) ?? source.appearance()?.sheets.get(sheetId);
-      const audit = action.kind === "highlightInvalidMobileNumbers" || action.kind === "highlightInvalidCitizenIds";
-      const reader = audit && createWorkbookDraftTableReader(overlay, source, layout, filteredRows, hiddenByLayout, merges.overlapping, flags.inputsChanged);
+      const marks = action.kind === "highlightInvalidMobileNumbers" || action.kind === "highlightInvalidCitizenIds" || action.kind === "highlightDuplicateRows";
+      const reader = marks && createWorkbookDraftTableReader(overlay, source, layout, filteredRows, hiddenByLayout, merges.overlapping, flags.inputsChanged);
       const plan = withoutFormulaWrites(() => applyWorkbookCleanup(overlay, source, target, action, row => rowHiddenByLayout(sheetId, row),
         filteredRows(sheetId), flags.inputsChanged, merges, reader ? address => reader.format(address)?.background ?? undefined : undefined, output => {
           const { splice, scope } = prepareWorkbookAxisSplice(output, "column", "insert", "before", overlay, source);
@@ -145,7 +146,26 @@ export function createWorkbookDataDraftCommands(
         flags.inputsChanged ||= update.inputsChanged;
       }
       if (action.kind === "copyAdvancedFilterResults") applyCalculated(prepareWorkbookAdvancedFilterCopy(target, action.options, reader), writeAssembly);
-      else writeAssembly(planWorkbookTableAssembly(target, action, reader));
+      else {
+        try { writeAssembly(planWorkbookTableAssembly(target, action, reader)); }
+        catch (error) {
+          if (flags.inputsChanged && (action.kind === "mergeTables" || action.kind === "remergeTables")
+            && error instanceof WorkbookError && error.code === "calculation-unavailable") throw new WorkbookMergeCalculationRequired();
+          throw error;
+        }
+      }
+    },
+    /** @param enabled - Whether subsequent source changes refresh the existing result. */
+    setMergeAutoRefresh(enabled) {
+      const recipe = mergeRecipes.get(sheetId);
+      const cell = recipe?.output;
+      if (!cell || target.startRow !== cell.startRow || target.startColumn !== cell.startColumn
+        || target.endRow !== cell.startRow || target.endColumn !== cell.startColumn) {
+        throw new WorkbookError("command-unavailable", "Select the first generated cell of a saved merge result.");
+      }
+      source.authorize([target]);
+      extraScopes.push(target);
+      if ((recipe.options.autoRefresh === true) !== enabled) mergeRecipes.set({ ...recipe, options: { ...recipe.options, autoRefresh: enabled } });
     },
     /** @param options - Sources and destination for the duplicate report. */
     writeDuplicateReport(options) {

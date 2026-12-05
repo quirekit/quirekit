@@ -7,6 +7,8 @@ import { verifyXlsxPartOwnership } from "../../opc/ownership";
 import type { PackageRelationship } from "../../opc/types";
 import { child } from "../../opc/xml";
 import { pivotRoles } from "../../pivot/xml";
+import { readXlsxSlicerLinks } from "../../pivot/slicer/xml";
+import type { XlsxSlicerLink } from "../../pivot/slicer/types";
 import { readXlsxTables } from "../../table/read";
 import type { XlsxSourceTable } from "../../table/types";
 import { worksheetPositionRestrictions } from "../../worksheet/axis";
@@ -24,6 +26,7 @@ import { readXlsxValidations } from "../../worksheet/validation/read";
 import { readXlsxNamedViews } from "../../worksheet/view/named/read";
 import { xlsxNamedViewContentType } from "../../worksheet/view/named/xml";
 import { readXlsxWorksheetView, xlsxFreezeRestriction } from "../../worksheet/view/read";
+import { readXlsxTabColor } from "../../worksheet/view/tab-color";
 import { readXlsxPrintRanges } from "../names/print-layout";
 import type { XlsxWorksheetReadResources } from "./types";
 
@@ -47,6 +50,7 @@ export function readXlsxWorksheetParts(resources: XlsxWorksheetReadResources, re
   const sourceTables: XlsxSourceTable[] = [];
   const namedViewPaths = new Map<string, string>();
   const namedViewOwners = new Map<string, ReadonlySet<string>>();
+  const sheetSlicerLinks = new Map<string, readonly XlsxSlicerLink[]>();
 
   const sheetNames = new Map(entries.map(({ name, id }) => [name.toLowerCase(), id]));
   const drawings = createXlsxDrawingImport(parts, theme, sheetNames, worksheetShapeTheme(themeRoot, theme));
@@ -88,6 +92,11 @@ export function readXlsxWorksheetParts(resources: XlsxWorksheetReadResources, re
     for (const relation of sheetRelationships?.values() ?? []) {
       if (relation.type === pivotRoles.definition) managed.add(relation.id);
     }
+    try {
+      const slicers = readXlsxSlicerLinks(worksheet, "view", sheetRelationships ?? new Map());
+      if (slicers.length) sheetSlicerLinks.set(id, slicers);
+      for (const slicer of slicers) managed.add(slicer.id);
+    } catch { restrictions.add("未支持的切片器工作表关系"); }
     let namedViews;
     try {
       const saved = readXlsxNamedViews(parts, sheetRelationships, worksheet, autoFilter, tablePresentation?.records ?? [],
@@ -135,7 +144,9 @@ export function readXlsxWorksheetParts(resources: XlsxWorksheetReadResources, re
       ...(backgroundAssetId && { backgroundAssetId }), ...(printLayout && { printLayout }), ...(namedViews && { namedViews }) } : savedView;
     sheetAppearance.set(id, { ...appearance, ...(conditionalPreviews?.length && { conditionalPreviews }),
       ...(tablePresentation?.tables.length && { tables: tablePresentation.tables.map(table => restoredTables.get(table) ?? table) }) });
-    sheets.push({ id, name, cells, ...(visibility && { visibility }), ...(dimensions && { dimensions }), ...(links?.hyperlinks.length && { hyperlinks: links.hyperlinks }), ...(autoFilter && { autoFilter }), ...(view && { view }), ...(merges?.length && { merges }),
+    const tabColor = readXlsxTabColor(worksheet, runColor);
+    sheets.push({ id, name, cells, ...(visibility && { visibility }), ...(tabColor && { tabColor }), ...(dimensions && { dimensions }),
+      ...(links?.hyperlinks.length && { hyperlinks: links.hyperlinks }), ...(autoFilter && { autoFilter }), ...(view && { view }), ...(merges?.length && { merges }),
       ...((sorts.worksheet || sorts.filter) && { sorts }), ...(validations?.length && { validations }),
       ...(checkboxes.length && { checkboxes }), ...(conditionalFormats?.length && { conditionalFormats }) });
   }
@@ -144,6 +155,6 @@ export function readXlsxWorksheetParts(resources: XlsxWorksheetReadResources, re
     try { verifyXlsxPartOwnership(parts, namedViewOwners, new Map([...namedViewOwners.keys()].map(path => [path, xlsxNamedViewContentType]))); }
     catch { restrictions.add("命名工作表视图部件关系"); }
   }
-  return { sheets, namedViewPaths, sourceTables, sheetAppearance, cellImages, drawings, backgrounds, hyperlinkRelations,
+  return { sheets, namedViewPaths, sourceTables, sheetAppearance, cellImages, drawings, backgrounds, hyperlinkRelations, sheetSlicerLinks,
     axisRestrictions, cellShiftRestrictions, sortRestrictions, freezeRestrictions, printLayoutRestrictions };
 }

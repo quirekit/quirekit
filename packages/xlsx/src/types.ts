@@ -1,5 +1,6 @@
 import type { ChartPreview } from "@quirekit/chart";
-import type { WorkbookAddress, WorkbookAppearance, WorkbookCellResult, WorkbookDrawingAnchor, WorkbookDrawingPicture, WorkbookDrawingSource, WorkbookFloatingShape, WorkbookCellImages, WorkbookSnapshot } from "@quirekit/workbook";
+import type { WorkbookAddress, WorkbookAppearance, WorkbookCellResult, WorkbookDrawingAnchor, WorkbookDrawingPicture, WorkbookDrawingSource, WorkbookFloatingShape, WorkbookCellImages, WorkbookSnapshot, WorkbookStoredFormulaResult } from "@quirekit/workbook";
+import type { XlsxDrawingGroup } from "./drawing/group/types";
 
 /** Local native chart with no capability to change the source drawing. */
 export interface XlsxChart {
@@ -23,10 +24,12 @@ export interface XlsxFloatingPicture {
   readonly picture: WorkbookDrawingPicture;
 }
 
-/** Controls ownership of the imported worksheet inputs. */
+/** Controls how the caller observes imported worksheet inputs and saved calculations. */
 export interface XlsxOpenOptions {
   /** Share immutable source cells with the write baseline. The default detaches all cells. */
   readonly shareCellInputs?: boolean;
+  /** @param entry - Native formula result. Its spill values are complete when the file has been opened. */
+  readonly onSavedFormulaResult?: ((entry: WorkbookStoredFormulaResult) => void) | undefined;
 }
 
 /** Imported local file with its original archive retained for native saves. */
@@ -41,6 +44,8 @@ export interface XlsxWorkbookFile {
   readonly pictures?: readonly XlsxFloatingPicture[];
   /** Shape previews from source drawing parts retained without edit authority. */
   readonly shapes?: readonly WorkbookFloatingShape[];
+  /** Imported drawing groups with their ordered members and original placement. */
+  readonly groups?: readonly XlsxDrawingGroup[];
   /** Original local pictures resolved by worksheet ID, row and column. */
   readonly cellImages: WorkbookCellImages;
   /** Source workbook's active visible worksheet, or its first visible worksheet when the view is missing. */

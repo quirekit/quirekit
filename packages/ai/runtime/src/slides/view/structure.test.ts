@@ -52,6 +52,16 @@ describe("structured slide view", () => {
     expect(text).toContain("furniture, as on other slides: drawn: [b9]–[b10] ellipse ×2");
   });
 
+  it("lists the parts of a drawing on one line, and with their frames when asked for details", () => {
+    const drawing: QuireAiSlidesSnapshot = { ...deck, slides: [{
+      key: "b", layout: null, hidden: false, notes: "",
+      shapes: [shape(2, "", 1, 1, { kind: "group" }), ...[3, 4, 5, 6].map(id => shape(id, "", id, 2, { parent: 2, form: "freeform" }))],
+      structure: { header: [], content: [{ kind: "shape", shape: 2 }], furniture: [] }
+    }] };
+    expect(renderQuireAiSlidesView(drawing, createQuireAiSlidesIdentity()).text).toContain("[b1] group @1,1 2×2cm\n      drawn: [b2]–[b5] freeform ×4");
+    expect(renderQuireAiSlidesView(drawing, createQuireAiSlidesIdentity(), { details: true }).text).toContain("[b5] freeform @6,2 2×2cm");
+  });
+
   it("deletes one item, or a whole unit with the line joining it", () => {
     const identity = createQuireAiSlidesIdentity();
     renderQuireAiSlidesView(deck, identity);

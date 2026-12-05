@@ -46,6 +46,41 @@ it("locates data types, blank cells, used positions and row or column difference
   } finally { await workbook.close(); }
 });
 
+it("locates the last used row and column across native and authored formats, including after history and axis edits", async () => {
+  const sheet = fixture.sheets[0]!;
+  const cells = sheet.cells.map(cell => cell.input.kind === "formula" ? { ...cell, input: { kind: "value" as const, value: 20 } } : cell);
+  const workbook = await openWorkbook({ ...fixture, sheets: [{ ...sheet, cells, formats: [
+    { row: 4, column: 9, format: { bold: true } }
+  ] }] }, { appearance: { styles: [{}, { background: "#F5DC80" }], sheets: new Map([[sheetId, {
+    rows: new Map([[499, { style: 1 }]]), columns: [{ first: 23, last: 23, style: 1 }], merges: [], showGridlines: true,
+    cellStyles: { 69: { 0: 1 }, 799: { 63: 0 } }
+  }]]) } });
+  const anchor = { sheetId, row: 0, column: 0 };
+  /** @returns The whole sheet's final used position, regardless of the current selection. */
+  const last = () => workbook.locateCells(anchor, { kind: "last", scope: range("A1:B2") });
+  try {
+    expect(last()).toEqual([range("J70")]);
+    expect(workbook.directory().sheets[0]?.usedRange).toEqual(range("A1:D3"));
+    expect(workbook.locateCells(anchor, { kind: "blank" })).toEqual([range("C1"), range("D2"), range("B3")]);
+    expect(workbook.revision).toBe(0);
+
+    await workbook.commit(workbook.prepare({ operationId: "format-beyond-last-cell", baseRevision: workbook.revision, commands: [{
+      name: "setCellFormat", target: range("L80"), params: { background: "#FF8800" }
+    }] }).id);
+    expect(last()).toEqual([range("L80")]);
+    await workbook.undo("undo-format-boundary");
+    expect(last()).toEqual([range("J70")]);
+    await workbook.redo("redo-format-boundary");
+    expect(last()).toEqual([range("L80")]);
+    await workbook.commit(workbook.prepare({ operationId: "insert-before-format-boundary", baseRevision: workbook.revision, commands: [{
+      name: "insertRows", target: range("A2"), params: { position: "before" }
+    }] }).id);
+    expect(last()).toEqual([range("L81")]);
+    await workbook.undo("undo-insert-before-format-boundary");
+    expect(last()).toEqual([range("L80")]);
+  } finally { await workbook.close(); }
+});
+
 it("intersects row and column visibility and rejects unbounded dense scans without changing selection data", async () => {
   const workbook = await openWorkbook(fixture);
   try {

@@ -7,6 +7,7 @@ import type { WorkbookAxisFormulaEdit, WorkbookAxisMoveFormulaEdit, WorkbookCell
   WorkbookWorksheetIdentity, WorkbookWorksheetVisibility } from "../structure/types";
 import type { WorkbookAutoFilter, WorkbookFilterSummary } from "../data/types";
 import type { WorkbookMergeRecipe } from "../data/assembly/merge/types";
+import type { WorkbookReconciliationRule } from "../data/assembly/reconciliation/types";
 import type { WorkbookPivotTable } from "../data/pivot/types";
 import type { WorkbookStructuredTable } from "../data/structured-table/types";
 import type { WorkbookWorksheetSorts } from "../data/sort/types";
@@ -245,12 +246,18 @@ export interface WorkbookSheetSummary {
   readonly name: string;
   /** Native sheet visibility. Omission means visible. */
   readonly visibility?: WorkbookWorksheetVisibility | undefined;
+  /** Opaque sRGB color of the worksheet tab, if assigned. */
+  readonly tabColor?: string | undefined;
   /** Bounding rectangle of stored inputs, or null for a blank sheet. */
   readonly usedRange: WorkbookRange | null;
   /** Number of components if this worksheet presents a dashboard. */
   readonly dashboardComponents?: number | undefined;
   /** Last written range of a generated result with a saved merge configuration. */
   readonly mergeResult?: WorkbookRange | undefined;
+  /** Whether this saved merge refreshes with its sources. */
+  readonly mergeAutoRefresh?: boolean | undefined;
+  /** Approved matching rule available for reuse with newly selected tables. */
+  readonly reconciliationRule?: WorkbookReconciliationRule | undefined;
   /** Active range and size of its hidden rows, when the worksheet has a filter. */
   readonly autoFilter?: WorkbookFilterSummary | undefined;
   /** Saved worksheet and ordinary filter sorts. */
@@ -279,6 +286,9 @@ export interface WorkbookCalculation {
   readonly supportsIteration?: true | undefined;
   /** Whether the evaluator supports deferring formula updates in a manual checkpoint. */
   readonly supportsManualCalculation?: true | undefined;
+  /** @param value - Numeric input. @param pattern - Effective base number format.
+   * @returns The value at displayed precision, using the same rounding as the native evaluator. */
+  roundDisplayedNumber?(value: number, pattern: string | undefined): number;
   /** @param result - Scalar value or formula error from the active revision. @param pattern - Effective number format.
    * @returns Logical display text before layout clipping, using the workbook's date system. */
   formatResult?(result: WorkbookCellResult, pattern: string | undefined): string;

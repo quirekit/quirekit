@@ -23,7 +23,8 @@ export function setMdDocumentTitle(editor: MsfeEditor, title: string | undefined
  */
 export function mdExportFileName(editor: MsfeEditor, extension: string): string {
   const heading = /^#{1,6}[ \t]+(.+?)[ \t#]*$/mu.exec(editor.getMarkdown())?.[1];
-  const base = [titles.get(editor), heading]
+  const title = titles.get(editor)?.trim();
+  const base = [extension === "md" ? title?.replace(/\.(?:md|markdown)$/iu, "") : title, heading]
     .map(value => value?.replace(INVALID, " ").replace(/\s+/gu, " ").trim().replace(/^\.+|\.+$/gu, ""))
     .find(value => !!value)?.slice(0, 120) ?? "document";
   return `${base}.${extension}`;

@@ -32,6 +32,7 @@ export function createQuireAiSlidesReadTool(document: QuireAiSlidesDocument, ide
       "Lists the presentation slide by slide. A slide line is `[s2] Slide 2 layout \"…\"`; under it each shape is `[b5] role @x,y width×height cm: text`, where role is title, subtitle, body, header, box, text, picture, table, chart, line or the drawn form of a shape without text, such as ellipse.",
       "Shapes are listed as the slide reads: the header first; items that repeat the same structure, such as a timeline's columns or a row of cards, as one unit `[u1] 5 items side by side` with one line `[u1.2] @frame: [b9] text · …; drawn: …` per item; a box with the shapes inside it indented; and last the furniture repeated on other slides.",
       "Text continues on indented lines, one per paragraph; a table lists its rows with cells separated by |; a chart lists its categories and the values of each series; `notes:` are the speaker notes.",
+      "The parts of a drawing share one line; read with from to see each part's frame.",
       "Ids stay the same across reads while the slide or shape exists."
     ].join(" "),
     parameters: readParameters,
@@ -43,7 +44,7 @@ export function createQuireAiSlidesReadTool(document: QuireAiSlidesDocument, ide
       const snapshot = document.read();
       let view;
       try {
-        view = renderQuireAiSlidesView(snapshot, identity, { from: input.from, limit: input.limit });
+        view = renderQuireAiSlidesView(snapshot, identity, { from: input.from, limit: input.limit, details: input.from !== undefined });
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
         view = renderQuireAiSlidesView(snapshot, identity, { limit: input.limit });

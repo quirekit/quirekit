@@ -5,6 +5,9 @@ import type { workbookDashboardComponentDraftSchema, workbookDashboardSettingsSc
 /** Style and title settings for a dashboard worksheet. */
 export type WorkbookDashboardSettings = Static<typeof workbookDashboardSettingsSchema>;
 
+/** Stable workbook identifier of an installed dashboard background. */
+export type WorkbookDashboardBackgroundImage = NonNullable<WorkbookDashboardSettings["backgroundImage"]>;
+
 /** Component configuration before assigning its identifier. */
 export type WorkbookDashboardComponentDraft = Static<typeof workbookDashboardComponentDraftSchema>;
 

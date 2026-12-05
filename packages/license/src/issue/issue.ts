@@ -2,28 +2,31 @@ import { v4 as uuidv4 } from "uuid";
 import { isOfflineBinding, maxOfflineAddresses } from "../key/address";
 import { parseOemCertificate, parseSubLicense } from "../key/oem/codec";
 import { quireKitLicenseKeyPrefix, quireKitOemCertificatePrefix, quireKitSubLicensePrefix } from "../key/codec";
+import { isIsoDate, readLicenseTerm } from "../key/term";
 import type { QuireKitLicensePayload, QuireKitOemCertificatePayload, QuireKitSubLicensePayload } from "../types";
 import { encodeBase64url, normalizeDomains, signToken, today } from "./token";
 import type { QuireKitIssued, QuireKitLicenseKeyInput, QuireKitOemCertificateInput, QuireKitSubLicenseInput, QuireKitVendorSigningKey } from "./types";
 
-const isoDate = /^\d{4}-\d{2}-\d{2}$/u;
 const rawPublicKey = /^[A-Za-z0-9_-]{43}$/u;
 
 /**
  * Issues a standard license key with the QuireKit issuer key.
  * @param issuerKey - QuireKit Ed25519 signing key.
- * @param input - Licensee, plan, products and update window.
+ * @param input - Licensee, plan, products and term.
  * @returns Signed key and its payload.
  */
 export async function issueQuireKitLicenseKey(issuerKey: CryptoKey, input: QuireKitLicenseKeyInput): Promise<QuireKitIssued<QuireKitLicensePayload>> {
   requireText(input.licensee, "licensee");
   // Keys of the retired plan still verify; new ones are refused so no unpaid production key is signed.
   if (input.plan === "community") throw new Error("The community plan is no longer issued.");
-  requireScope(input.products, input.updatesUntil);
+  requireProducts(input.products);
+  const term = readLicenseTerm(input);
+  if (!term) throw new Error("Provide exactly one valid term: updatesUntil (YYYY-MM-DD), expiresAt (epoch milliseconds), or permanent: true.");
+  if (term.expiresAt !== undefined && term.expiresAt <= Date.now()) throw new Error("expiresAt must be in the future.");
   const domains = normalizeDomains(input.domains), application = input.application?.trim();
   const payload: QuireKitLicensePayload = {
     id: input.id ?? uuidv4(), licensee: input.licensee.trim(), ...(application ? { application } : {}), plan: input.plan,
-    products: [...input.products], ...(domains ? { domains } : {}), issuedAt: today(), updatesUntil: input.updatesUntil
+    products: [...input.products], ...(domains ? { domains } : {}), issuedAt: today(), ...term
   };
   return { payload, token: await signToken(quireKitLicenseKeyPrefix, payload, issuerKey) };
 }
@@ -36,7 +39,8 @@ export async function issueQuireKitLicenseKey(issuerKey: CryptoKey, input: Quire
  */
 export async function issueQuireKitOemCertificate(issuerKey: CryptoKey, input: QuireKitOemCertificateInput): Promise<QuireKitIssued<QuireKitOemCertificatePayload>> {
   for (const [value, field] of [[input.vendor, "vendor"], [input.vendorId, "vendorId"], [input.application, "application"]] as const) requireText(value, field);
-  requireScope(input.products, input.updatesUntil);
+  requireProducts(input.products);
+  if (!isIsoDate(input.updatesUntil)) throw new Error("updatesUntil must be YYYY-MM-DD.");
   const publicKeys = input.publicKeys.map((key) => key.trim()).filter(Boolean);
   if (publicKeys.length === 0 || publicKeys.some((key) => !rawPublicKey.test(key))) throw new Error("Vendor public keys must be raw Ed25519 keys in base64url.");
   const countersignKey = input.countersignKey?.trim();
@@ -117,9 +121,7 @@ function requireText(value: string, field: string): void {
 
 /**
  * @param products - Covered product lines.
- * @param updatesUntil - Last covered release date.
  */
-function requireScope(products: readonly string[], updatesUntil: string): void {
+function requireProducts(products: readonly string[]): void {
   if (products.length === 0) throw new Error("At least one product line is required.");
-  if (!isoDate.test(updatesUntil)) throw new Error("updatesUntil must be YYYY-MM-DD.");
 }

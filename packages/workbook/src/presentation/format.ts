@@ -2,6 +2,7 @@ import { Type } from "typebox";
 import { Check } from "typebox/value";
 import { WorkbookError } from "../model/error";
 import type { WorkbookAddress } from "../model/types";
+import { workbookCellIndentEdges, workbookIndentLimit, workbookIndentPatch } from "./alignment/indent";
 import type { WorkbookAppearance, WorkbookBorderSide, WorkbookCellAppearance, WorkbookCellBorder, WorkbookCellFormat } from "./types";
 
 /** Sides understood by the canonical workbook format. */
@@ -13,7 +14,8 @@ export const defaultWorkbookNormalFont = Object.freeze({ fontFamily: "Calibri", 
 /** @param style - Effective cell font and native indentation level.
  * @returns Extra CSS-pixel padding approximating three spaces per native level. */
 export function workbookCellIndentWidth(style: WorkbookCellAppearance): number {
-  return (style.indent ?? 0) * (style.fontSize ?? defaultWorkbookNormalFont.fontSize);
+  const { left, right } = workbookCellIndentEdges(style, style.fontSize ?? defaultWorkbookNormalFont.fontSize);
+  return left + right;
 }
 
 const rgb = Type.String({ pattern: "^#[0-9A-Fa-f]{6}$", description: "Opaque sRGB as #RRGGBB." });
@@ -43,9 +45,15 @@ export const workbookCellFormatSchema = Type.Object({
   color: Type.Optional(Type.Union([rgb, Type.Null()])),
   background: Type.Optional(Type.Union([rgb, Type.Null()])),
   horizontal: Type.Optional(Type.Union([Type.Literal("left"), Type.Literal("center"), Type.Literal("right"),
-    Type.Literal("justify"), Type.Literal("distributed"), Type.Null()])),
-  vertical: Type.Optional(Type.Union([Type.Literal("top"), Type.Literal("center"), Type.Literal("bottom")])),
-  indent: Type.Optional(Type.Integer({ minimum: 0, maximum: 250, description: "Indentation levels inside the cell, with zero clearing indentation." })),
+    Type.Literal("justify"), Type.Literal("distributed"), Type.Literal("centerContinuous"), Type.Literal("fill"), Type.Null()], {
+    description: "Use centerContinuous to center across consecutive formatted empty cells to the right and include those cells in the target. Use fill (填充对齐) to repeat the formatted value within each cell's width while keeping the original value or formula."
+  })),
+  vertical: Type.Optional(Type.Union([Type.Literal("top"), Type.Literal("center"), Type.Literal("bottom"),
+    Type.Literal("justify"), Type.Literal("distributed")], {
+    description: "Vertical alignment. Justify (垂直两端对齐) and distributed (垂直分散对齐) spread the display lines between the top and bottom of each cell. A single line stays at the top for justify and in the middle for distributed."
+  })),
+  indent: Type.Optional(Type.Integer({ minimum: 0, maximum: workbookIndentLimit,
+    description: "Cell text indentation level. Zero clears it. For a positive level, keep left, right or distributed alignment, or use left. Choose horizontal: right for right indentation." })),
   wrap: Type.Optional(Type.Boolean()),
   shrinkToFit: Type.Optional(Type.Boolean({ description: "Fit single-line display text to its available width. Use wrap: false to switch from wrapping." })),
   borders: Type.Optional(Type.Union([
@@ -84,14 +92,17 @@ export function sameWorkbookCellFormat(first: WorkbookCellFormat | null, second:
 /**
  * @param previous - Existing explicit overrides.
  * @param patch - Only the fields requested by the command.
+ * @param basis - Inherited style when the edited cell has a native format.
  * @returns Combined overrides, with individual edge changes preserved.
  */
-export function patchWorkbookCellFormat(previous: WorkbookCellFormat | null, patch: WorkbookCellFormat): WorkbookCellFormat | null {
+export function patchWorkbookCellFormat(previous: WorkbookCellFormat | null, patch: WorkbookCellFormat,
+  basis?: WorkbookCellAppearance): WorkbookCellFormat | null {
   const cleared = { top: null, right: null, bottom: null, left: null };
   const borders = patch.borders && {
     ...(previous?.borders === null ? cleared : previous?.borders), ...patch.borders
   };
-  return copyWorkbookCellFormat({ ...previous, ...patch, ...(borders && { borders }) });
+  const fields = patch.indent === undefined && patch.horizontal === undefined ? patch : workbookIndentPatch(patch, previous, basis);
+  return copyWorkbookCellFormat({ ...previous, ...fields, ...(borders && { borders }) });
 }
 
 /**

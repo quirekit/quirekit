@@ -1,6 +1,6 @@
 import { formatWorkbookRange, mapWorkbookRange, WorkbookError, type WorkbookAxisSplice, type WorkbookRange } from "@quirekit/workbook";
 import { workbookRoomBytes } from "../log";
-import { indexWorkbookRoomProtection } from "./permission";
+import { indexWorkbookRoomProtection, isWorkbookRoomWorksheetProtection } from "./permission";
 import type { WorkbookRoomProtectedRange, WorkbookRoomProtection, WorkbookRoomProtectionAction, WorkbookRoomProtectionChange } from "./types";
 
 const maximumProtectedRanges = 128;
@@ -31,7 +31,7 @@ export function createWorkbookRoomProtection() {
 
   return {
     /** @param canManage - Current verified grant. @returns Immutable policy at the confirmed room head. */
-    state(canManage: boolean): WorkbookRoomProtection { return { sequence, canManage, ranges: entries }; },
+    state(canManage: boolean): WorkbookRoomProtection { return { sequence, canManage, supportsWholeWorksheet: true, ranges: entries }; },
     /** @param scopes - Actual write ranges in this revision. @returns Whether any intersects a protected area. */
     overlaps: (scopes: readonly WorkbookRange[]) => overlaps(scopes),
     /** @param action - Explicit management action. @param id - Fresh trusted identity for an added range.
@@ -62,7 +62,10 @@ export function createWorkbookRoomProtection() {
         const undo = exact.get(id);
         let next: WorkbookRange | null = range;
         if (undo && sameRange(range, undo.after)) next = undo.before;
-        else for (const step of steps) if (next) next = mapWorkbookRange(next, step);
+        // Whole-sheet rules cover every logical coordinate, including positions introduced by a splice.
+        else if (!isWorkbookRoomWorksheetProtection(range)) {
+          for (const step of steps) if (next) next = mapWorkbookRange(next, step);
+        }
         if (!sameRange(range, next)) changes.push({ id, before: range, after: next });
       }
       // A deleted rectangle cannot be inferred from the inverse insertion's current coordinates.

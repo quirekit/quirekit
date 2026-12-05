@@ -1,4 +1,4 @@
-import { copyWorkbookCalculationSettings, sameWorkbookCalculationSettings } from "../../../formula/settings/model";
+import { copyWorkbookCalculationSettings, sameWorkbookFormulaCalculation } from "../../../formula/settings/model";
 import type { WorkbookCalculationSettings } from "../../../formula/settings/types";
 import { editWorkbookExternalLink } from "../../../formula/external-links/changes";
 import type { WorkbookExternalLinkEdit } from "../../../formula/external-links/types";
@@ -9,6 +9,7 @@ import { patchWorkbookWorksheetView } from "../../../presentation/view/settings"
 import { worksheetWriteRange } from "../../../structure/worksheets";
 import type { WorkbookEdit } from "../../types";
 import type { WorkbookWholeCommandContext } from "../../../commands/types";
+import { roundWorkbookDraftNumbers } from "../precision";
 import type { WorkbookDraftModel } from "../types";
 
 /**
@@ -18,7 +19,7 @@ import type { WorkbookDraftModel } from "../types";
  * @returns The shared ports and direct execution of workbook commands.
  */
 export function createWorkbookWholeDraftCommands(commands: ReturnType<typeof createWorkbookCommands>, model: WorkbookDraftModel) {
-  const { source, flags, calculation, overlay, views, imageAssets, extraScopes } = model;
+  const { source, flags, calculation, overlay, roundInput, views, imageAssets, extraScopes } = model;
   const context: WorkbookWholeCommandContext = {
     setCalculationSettings,
     recalculate: requestRecalculation,
@@ -44,8 +45,26 @@ export function createWorkbookWholeDraftCommands(commands: ReturnType<typeof cre
 
   /** @param settings - Explicit changes to the workbook calculation policy. */
   function setCalculationSettings(settings: Partial<WorkbookCalculationSettings>): void {
-    calculation.settings = copyWorkbookCalculationSettings({ ...calculation.settings, ...settings });
-    flags.inputsChanged ||= !sameWorkbookCalculationSettings(calculation.originalSettings, calculation.settings);
+    const previous = calculation.settings;
+    const enteringManual = settings.mode === "manual" && previous.mode !== "manual";
+    const next = copyWorkbookCalculationSettings({
+      ...previous, ...(enteringManual && { recalculateBeforeSave: true }), ...settings
+    });
+    if (previous.precisionAsDisplayed !== next.precisionAsDisplayed) {
+      const scopes = overlay.worksheetList().map(({ id }) => worksheetWriteRange(id));
+      source.authorize(scopes);
+      if (next.precisionAsDisplayed) {
+        // The workbook policy applies to numeric constants in generated regions as well.
+        // Whole-workbook authorization still applies to the resulting patch.
+        const authored = flags.authored;
+        flags.authored = false;
+        try { roundWorkbookDraftNumbers(overlay, roundInput, scopes); }
+        finally { flags.authored = authored; }
+      }
+      extraScopes.push(...scopes);
+    }
+    calculation.settings = next;
+    flags.inputsChanged ||= !sameWorkbookFormulaCalculation(calculation.originalSettings, calculation.settings);
   }
 
   /** @param sheetId - Worksheet to calculate, or undefined for the entire workbook. */

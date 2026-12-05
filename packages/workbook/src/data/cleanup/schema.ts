@@ -11,6 +11,13 @@ const number = Type.Object({
   convertLeadingZeros: Type.Optional(Type.Boolean({ description: "Convert padded numbers that might be identifiers. Defaults to false." }))
 }, { additionalProperties: false });
 const selectedCells = Type.Object({}, { additionalProperties: false });
+const rowComparison = {
+  columns: Type.Array(Type.String({ pattern: "^[A-Za-z]{1,3}$" }), {
+    minItems: 1, maxItems: workbookColumns, uniqueItems: true, description: "Worksheet column letters making up the key."
+  }),
+  header: Type.Optional(Type.Boolean({ description: "Whether to skip the first row as headings." })),
+  includeHidden: Type.Optional(Type.Boolean({ description: "Include manually hidden and filtered rows." }))
+};
 
 /** Text labels kept in output column order. */
 export const workbookSplitLabelsSchema = Type.Array(Type.String({ minLength: 1, maxLength: workbookSplitLabelLength }), {
@@ -21,11 +28,13 @@ export const workbookSplitLabelsSchema = Type.Array(Type.String({ minLength: 1, 
 /** Parameter metadata shared by cleanup commands and their read-only previews. */
 export const workbookCleanupParameters = {
   deduplicateRows: Type.Object({
-    columns: Type.Array(Type.String({ pattern: "^[A-Za-z]{1,3}$" }), { minItems: 1, maxItems: workbookColumns, uniqueItems: true, description: "Worksheet column letters making up the key." }),
-    header: Type.Optional(Type.Boolean()),
+    ...rowComparison,
     keep: Type.Optional(Type.Union([Type.Literal("first"), Type.Literal("last")])),
-    caseSensitive: Type.Optional(Type.Boolean()),
-    includeHidden: Type.Optional(Type.Boolean({ description: "Include manually hidden and filtered rows. Otherwise those rows stay in place." }))
+    caseSensitive: Type.Optional(Type.Boolean())
+  }, { additionalProperties: false }),
+  highlightDuplicateRows: Type.Object({
+    ...rowComparison,
+    caseSensitive: Type.Optional(Type.Boolean({ description: "Compare text with exact case by default. Set false to match case-insensitively." }))
   }, { additionalProperties: false }),
   convertTextToNumbers: number,
   removeCellSpaces: selectedCells,
@@ -105,6 +114,7 @@ export const workbookSplitActionSchema = Type.Object({
 /** Read-only cleanup request metadata. */
 export const workbookCleanupActionSchema = Type.Union([
   Type.Object({ kind: Type.Literal("deduplicateRows"), options: workbookCleanupParameters.deduplicateRows }, { additionalProperties: false }),
+  Type.Object({ kind: Type.Literal("highlightDuplicateRows"), options: workbookCleanupParameters.highlightDuplicateRows }, { additionalProperties: false }),
   workbookSplitActionSchema,
   Type.Object({ kind: Type.Literal("convertTextToNumbers"), options: workbookCleanupParameters.convertTextToNumbers }, { additionalProperties: false }),
   Type.Object({ kind: Type.Literal("removeCellSpaces"), options: workbookCleanupParameters.removeCellSpaces }, { additionalProperties: false }),

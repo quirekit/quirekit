@@ -1,4 +1,5 @@
 import type { SimpleInstance } from "../../vendor/types";
+import { isMindMapTextTarget } from "./target";
 import { setMindMapSelection } from "../../vendor/selection";
 
 /**
@@ -9,7 +10,7 @@ import { setMindMapSelection } from "../../vendor/selection";
  * @returns Whether a canvas menu may open.
  */
 export function selectMindMapContextTarget(instance: SimpleInstance, mount: HTMLElement, target: EventTarget | null): boolean {
-  if (!(target instanceof Element) || target.closest("[contenteditable],input,textarea")) return false;
+  if (!(target instanceof Element) || isMindMapTextTarget(target)) return false;
   // A keyboard context trigger lies outside the mount and keeps the current selection.
   if (!mount.contains(target)) return true;
   instance.renderer.textEdit.hideEditTextBox();

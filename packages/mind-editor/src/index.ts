@@ -2,7 +2,7 @@ export { createMindEditor } from "./runtime/create";
 export { renderMindMapPicture, type MindMapPictureRenderOptions } from "./runtime/offscreen";
 export { openMindMapDialog } from "./runtime/dialog";
 export { storeMindMapPreview } from "./runtime/upload";
-export type { MindMapDialogOptions, MindMapDialogHandle, MindMapPreviewUpload, MindMapPreviewUploadContext } from "./types";
+export type { MindMapDialogOptions, MindMapDialogRequest, MindMapDialogHandle, MindMapPreviewUpload, MindMapPreviewUploadContext } from "./types";
 export { mindEditorAppearance } from "./theme/appearance";
 export type { MindEditorOptions } from "./types";
 export type { MindMapEditor as MindEditor, MindMapEditorState as MindEditorState, MindMapEditorCommand as MindEditorCommand } from "@quirekit/mind-map-simple";

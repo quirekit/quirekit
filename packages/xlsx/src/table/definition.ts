@@ -80,7 +80,7 @@ export function xlsxTableAllowsDataWrites(root: Element, layout: WorkbookSourceT
   if (!hasKnownAttributes(fields, ["count"]) || children(fields).some(field =>
     !hasKnownAttributes(field, ["id", "name", "totalsRowLabel", "totalsRowFunction", ...styleFields], false,
       attribute => isXlsxRevisionAttribute(attribute, xlsxTableColumnUidNs))
-    || !hasKnownChildren(field, ["totalsRowFormula"]) || children(field, "totalsRowFormula").length > 1)) return false;
+    || !hasKnownChildren(field, ["calculatedColumnFormula", "totalsRowFormula"]) || children(field, "totalsRowFormula").length > 1)) return false;
   const filter = child(root, "autoFilter");
   if (filter && (!layout.filter || !supportsTableFilter(filter, Boolean(sorts?.filter)))) return false;
   const style = child(root, "tableStyleInfo");

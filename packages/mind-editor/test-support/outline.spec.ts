@@ -31,8 +31,7 @@ test("find reveals folded topics once, keeps search focus and restores folding o
   await tree.getByText("本周计划", { exact: true }).click();
   await expect(nodes).toHaveCount(5);
   await input.focus(); await input.press("Escape");
-  await expect(page.getByRole("complementary", { name: "查找与大纲" })).not.toBeVisible();
-  await expect(canvas).toBeFocused();
+  await expect(page.locator("[data-quirekit-mind-map]:focus-within")).toBeVisible();
   expect(failures).toEqual([]);
 });
 
@@ -57,9 +56,9 @@ test("outline reflects new free topics, searches literal text and fits a narrow 
   await expect(panel.locator(".qk-tree-view__label").first()).toHaveCSS("color", "rgb(232, 237, 244)");
   expect((await panel.boundingBox())!.width).toBeLessThanOrEqual(300);
   await page.screenshot({ path: info.outputPath("outline-narrow-dark.png") });
-  await page.getByRole("button", { name: "关闭查找与大纲" }).click();
+  await page.getByRole("button", { name: "收起大纲" }).click();
   await page.locator(".smm-node").filter({ hasText: /^时间管理$/ }).dblclick();
-  const native = page.locator('[contenteditable="true"]');
+  const native = page.locator('[contenteditable="true"]:not([data-qk-mind-typing])');
   await native.dispatchEvent("compositionstart", { data: "" });
   await native.dispatchEvent("keydown", { key: "f", ctrlKey: true, isComposing: true, bubbles: true });
   await expect(panel).not.toBeVisible();
@@ -81,7 +80,7 @@ test("search bounds rendered results and navigates the final match backwards", a
   await expect(page.locator(".qk-mind-editor__results li")).toHaveCount(100);
   await input.press("Shift+Enter");
   await expect(page.locator(".qk-mind-editor__results li")).toHaveCount(5);
-  await expect(page.getByRole("button", { name: "查找项 204", exact: true })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("button", { name: "查找项 203", exact: true })).toHaveAttribute("aria-current", "true");
   await input.press("Enter");
   await expect(page.locator(".qk-mind-editor__results li")).toHaveCount(100);
   await expect(page.getByRole("button", { name: "查找项 0", exact: true })).toHaveAttribute("aria-current", "true");

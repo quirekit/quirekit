@@ -3,7 +3,7 @@ import { WorkbookError } from "../../../model/error";
 import { formatWorkbookRange, parseWorkbookRange, validateWorkbookRange, workbookRangeSize, workbookTransactionCellLimit } from "../../../model/range";
 import type { WorkbookWorksheetIdentity } from "../../../structure/types";
 import { workbookMergeRecipeSettingsSchema } from "../schema";
-import type { WorkbookMergeRecipe, WorkbookMergeRecipeChange } from "./types";
+import type { WorkbookMergeAutoRefreshChange, WorkbookMergeRecipe, WorkbookMergeRecipeChange } from "./types";
 
 /** @param recipe - Proposed persisted configuration. @param sheets - Identities available in this workbook.
  * @returns Validated settings and references detached from the caller's objects. */
@@ -28,6 +28,16 @@ export function copyWorkbookMergeRecipe(recipe: WorkbookMergeRecipe, sheets: Rea
 /** @param left - Earlier recipe. @param right - Proposed recipe. @returns Whether the saved configuration is unchanged. */
 export function sameWorkbookMergeRecipe(left: WorkbookMergeRecipe | null | undefined, right: WorkbookMergeRecipe | null | undefined): boolean {
   return left === right || left != null && right != null && JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** @param changes - Full recipe deltas. @returns Changed settings for generated results, without the source criteria. */
+export function workbookMergeAutoRefreshChanges(changes: readonly WorkbookMergeRecipeChange[] = []): readonly WorkbookMergeAutoRefreshChange[] | undefined {
+  const settings = changes.flatMap(({ sheetId, before, after }) => {
+    if (!after) return [];
+    const enabled = before?.options.autoRefresh === true, next = after.options.autoRefresh === true;
+    return enabled === next ? [] : [Object.freeze({ sheetId, before: enabled, after: next })];
+  });
+  return settings.length ? Object.freeze(settings) : undefined;
 }
 
 /** @param recipes - Checkpoint configurations. @param directory - Current worksheet identities.

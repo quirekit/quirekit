@@ -41,6 +41,11 @@ function point({ sheetId, startRow, endRow, startColumn, endColumn }: WorkbookRa
   return { sheetId, row: startRow === endRow ? startRow : startRow + index, column: startColumn === endColumn ? startColumn : startColumn + index };
 }
 
+/** @param value - Calculated source value. @returns A finite number or a gap. */
+function chartNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
 /** @param chart - Validated chart with reference-bound data. @param reader - Values and optionally visibility of this revision.
  * @returns Unformatted typed data for the current rendering or native cache. */
 export function readWorkbookChartData(chart: WorkbookChart, reader: WorkbookChartPointReader): WorkbookChartData {
@@ -59,6 +64,20 @@ export function readWorkbookChartData(chart: WorkbookChart, reader: WorkbookChar
     const name = binding.nameCell ? value(binding.nameCell) : binding.name;
     series[index]!.name = name === null || name === undefined ? `Series ${index + 1}` : String(name);
   }
+  if (chart.type === "scatter") {
+    const plotted = bindings.map(({ values, xValues }, seriesIndex) => {
+      const horizontal: (number | null)[] = [], vertical: (number | null)[] = [];
+      // Keep original indexes in both native caches even when a pair is hidden or incomplete.
+      for (let index = 0; index < workbookRangeSize(values); index++) {
+        const x = xValues && point(xValues, index), y = point(values, index);
+        const hidden = !chart.showHidden && (reader.hidden?.(y) || (x !== undefined && reader.hidden?.(x)));
+        horizontal.push(hidden ? null : x ? chartNumber(value(x)) : index + 1);
+        vertical.push(hidden ? null : chartNumber(value(y)));
+      }
+      return { name: series[seriesIndex]!.name, xValues: horizontal, values: vertical };
+    });
+    return { categories, series: plotted, hasFormula };
+  }
   for (let index = 0; index < count; index++) {
     const label = labels && point(labels, index);
     const points = bindings.map(binding => point(binding.values, index));
@@ -67,7 +86,7 @@ export function readWorkbookChartData(chart: WorkbookChart, reader: WorkbookChar
     categories.push(label ? String(value(label) ?? "") : String(index + 1));
     for (const [seriesIndex, address] of points.entries()) {
       const result = visible[seriesIndex] ? value(address) : null;
-      series[seriesIndex]!.values.push(typeof result === "number" && Number.isFinite(result) ? result : null);
+      series[seriesIndex]!.values.push(chartNumber(result));
     }
   }
   return { categories, series, hasFormula };

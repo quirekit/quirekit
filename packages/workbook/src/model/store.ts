@@ -8,11 +8,12 @@ import type { WorkbookWorksheetDimensions, WorkbookWorksheetDimensionChange } fr
 import { defaultWorkbookWorksheetView } from "../presentation/view/settings";
 import type { WorkbookWorksheetView, WorkbookWorksheetViewChange } from "../presentation/view/types";
 import { copyWorkbookDashboard, sameWorkbookDashboard } from "../presentation/dashboard/model";
+import { copyWorkbookReconciliationRule, sameWorkbookReconciliationRule } from "../data/assembly/reconciliation/rule";
 import { WorkbookError } from "./error";
 import { workbookInputsInRange } from "./sparse-inputs";
 import type { WorkbookAddress, WorkbookCell, WorkbookCellChange, WorkbookRange, WorkbookSheet, WorkbookSheetSummary, WorkbookSnapshot, WorkbookStoredCell, WorkbookWorksheetPresentation } from "./types";
 import type { WorkbookWorksheetIdentity } from "../structure/types";
-import { isWorkbookWorksheetVisible, workbookWorksheetVisibility } from "../structure/worksheets";
+import { isWorkbookWorksheetVisible, workbookWorksheetTabColor, workbookWorksheetVisibility } from "../structure/worksheets";
 import { hydrateWorkbookStore } from "./store/hydrate";
 import type { StoredSheet } from "./store/types";
 
@@ -97,14 +98,18 @@ export function createWorkbookStore(snapshot: WorkbookSnapshot, appearance?: Wor
       const updated = new Map<StoredSheet, WorkbookWorksheetIdentity>();
       for (const [index, next] of directory.entries()) {
         const stored = current[index]!;
-        const { visibility: before, dashboard: earlier, ...identity } = stored.identity;
+        const { visibility: before, dashboard: earlier, tabColor: previousColor, reconciliationRule: previousRule, ...identity } = stored.identity;
         if (identity.id !== next.id || identity.name !== next.name) throw new WorkbookError("stale-revision", "Worksheet metadata belongs to another directory.");
         const visibility = workbookWorksheetVisibility(next.visibility);
+        const tabColor = workbookWorksheetTabColor(next.tabColor);
         const dashboard = sameWorkbookDashboard(earlier, next.dashboard) ? earlier
           : next.dashboard && copyWorkbookDashboard(next.dashboard, directory, next.id);
-        if (before !== visibility || dashboard !== earlier) updated.set(stored, Object.freeze({
-          ...identity, ...(visibility && { visibility }), ...(dashboard && { dashboard })
-        }));
+        const reconciliationRule = sameWorkbookReconciliationRule(previousRule, next.reconciliationRule) ? previousRule
+          : next.reconciliationRule && copyWorkbookReconciliationRule(next.reconciliationRule);
+        if (before !== visibility || dashboard !== earlier || previousColor !== tabColor || reconciliationRule !== previousRule) {
+          updated.set(stored, Object.freeze({ ...identity, ...(visibility && { visibility }), ...(dashboard && { dashboard }),
+            ...(tabColor && { tabColor }), ...(reconciliationRule && { reconciliationRule }) }));
+        }
       }
       return () => { for (const [stored, identity] of updated) stored.identity = identity; };
     },
@@ -133,9 +138,10 @@ export function createWorkbookStore(snapshot: WorkbookSnapshot, appearance?: Wor
      */
     directory(): WorkbookSheetSummary[] {
       return [...sheets].map(([sheetId, stored]) => {
-        const { name, visibility, dashboard } = stored.identity;
-        return { id: sheetId, name, ...(visibility && { visibility }), usedRange: inputBounds(sheetId),
+        const { name, visibility, dashboard, tabColor, reconciliationRule } = stored.identity;
+        return { id: sheetId, name, ...(visibility && { visibility }), ...(tabColor && { tabColor }), usedRange: inputBounds(sheetId),
           ...(dashboard && { dashboardComponents: dashboard.components.length }),
+          ...(reconciliationRule && { reconciliationRule }),
           ...(stored.autoFilter && { autoFilter: describeWorkbookAutoFilter(stored.autoFilter) }),
           ...(stored.sorts && { sorts: stored.sorts }),
           ...(stored.view !== defaultWorkbookWorksheetView && { view: stored.view }) };

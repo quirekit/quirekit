@@ -11,19 +11,18 @@ test("container-only resize updates the SVG clipping boundary", async ({ page })
   })).toBeLessThan(1);
 });
 
-test("small wheel deltas stay small without changing source or scrolling the host", async ({ page }) => {
+test("wheel scrolling pans one to one without changing source or scrolling the host", async ({ page }) => {
   await page.goto("/");
   await page.waitForFunction(() => Boolean(window.mindMapHarness));
   await page.evaluate(() => window.mindMapHarness.mount());
-  const node = page.locator("#first .smm-node").filter({ hasText: "时间管理" });
+  const node = page.locator("#first .smm-node").filter({ hasText: "时间管理" }).locator("text").first();
   const before = await node.boundingBox();
   const changes = await page.evaluate(() => window.mindMapHarness.notifications[0]);
   await page.locator("#first").hover();
   await page.mouse.wheel(0, 20);
   await expect.poll(async () => (await node.boundingBox())!.y).not.toBe(before!.y);
   const moved = Math.abs((await node.boundingBox())!.y - before!.y);
-  expect(moved).toBeLessThanOrEqual(12);
-  expect(moved).toBeGreaterThan(0);
+  expect(Math.abs(moved - 20)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(await page.evaluate(() => window.mindMapHarness.notifications[0])).toBe(changes);
 });
@@ -36,7 +35,7 @@ test("viewport gestures finish native edits and zoom around the pointer", async 
     window.mindMapHarness.editors[0]!.select("n0");
     await window.mindMapHarness.editors[0]!.execute("edit-text");
   });
-  const input = page.locator('#first [contenteditable="true"]');
+  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
   await input.fill("缩放前完成中文编辑");
   const surface = page.locator("#first [data-quirekit-mind-map]");
   const rect = (await surface.boundingBox())!;

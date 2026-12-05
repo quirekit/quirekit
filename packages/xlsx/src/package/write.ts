@@ -22,7 +22,8 @@ import { ensurePrimaryWorkbookView, sameXlsxWorksheetView } from "../worksheet/v
 import { writeXlsxCalculationSettings } from "./calculation-metadata";
 import { registerXlsxCheckboxes } from "./checkboxes";
 import { sameXlsxDashboards, writeXlsxDashboards } from "./dashboard";
-import { sameXlsxMergeRecipes, writeXlsxMergeRecipes } from "./merge-recipes";
+import { sameXlsxReconciliationRules, writeXlsxReconciliationRules } from "./assembly/reconciliation";
+import { sameXlsxMergeRecipes, writeXlsxMergeRecipes } from "./assembly/merge";
 import { writeWorkbookDefinedNames } from "./names/defined";
 import { writeFilterDatabaseNames } from "./names/filter";
 import { writeXlsxPrintRanges } from "./names/print-layout";
@@ -67,7 +68,8 @@ export function writeXlsxPackage(
     originals.get(sheet.origin?.sheetId ?? sheet.id)?.view?.printLayout, sheet.view?.printLayout)).map(sheet => sheet.id));
   const directoryChanged = source.baseline && !sameWorksheetDirectory(source.baseline.sheets, snapshot.sheets);
   const dashboardsChanged = !sameXlsxDashboards(source.baseline?.sheets, snapshot.sheets);
-  const workbookXml = writeInputs || viewsChanged || directoryChanged || printChanges.size || dashboardsChanged
+  const reconciliationRulesChanged = !sameXlsxReconciliationRules(source.baseline?.sheets, snapshot.sheets);
+  const workbookXml = writeInputs || viewsChanged || directoryChanged || printChanges.size || dashboardsChanged || reconciliationRulesChanged
     ? parsePart(writePart(source.workbookXml), source.workbookPath) : undefined;
   const workbook = workbookXml && rootOf(workbookXml, spreadNs, "workbook");
   const paths = directoryChanged && workbook ? writeWorksheetDirectory(workbook, source, parts, snapshot.sheets) : source.sheetPaths;
@@ -111,16 +113,19 @@ export function writeXlsxPackage(
   const mergeRecipesChanged = !sameXlsxMergeRecipes(source.baseline?.tableMergeRecipes, snapshot.tableMergeRecipes);
   if (mergeRecipesChanged) writeXlsxMergeRecipes(workbook, snapshot.sheets, snapshot.tableMergeRecipes ?? []);
   if (dashboardsChanged) writeXlsxDashboards(workbook, snapshot.sheets);
+  if (reconciliationRulesChanged) writeXlsxReconciliationRules(workbook, snapshot.sheets);
   for (const [index, sheet] of snapshot.sheets.entries()) {
     if (printChanges.has(sheet.id)) writeXlsxPrintRanges(workbook, sheet, index, originals.get(sheet.origin?.sheetId ?? sheet.id));
   }
   if (!writeInputs) {
-    if (addedView || directoryChanged || printChanges.size || mergeRecipesChanged || dashboardsChanged) parts[source.workbookPath] = writePart(workbookXml);
+    if (addedView || directoryChanged || printChanges.size || mergeRecipesChanged || dashboardsChanged || reconciliationRulesChanged) {
+      parts[source.workbookPath] = writePart(workbookXml);
+    }
     return zipSync(parts, { level: 3 });
   }
   if (xlsxExternalLinksChanged(source.baseline?.externalLinks, snapshot.externalLinks)) writeXlsxExternalLinks(source, parts, workbook, snapshot.externalLinks);
   writeFilterDatabaseNames(workbook, snapshot.sheets);
-  writeWorkbookDefinedNames(workbook, snapshot.definedNames ?? [], snapshot.sheets);
+  writeWorkbookDefinedNames(workbook, snapshot.definedNames ?? [], snapshot.sheets, source.pivotGraph?.slicerNames?.values());
   writeWorkbookPivots(source, parts, workbook, snapshot, paths);
 
   // A retained round has authoritative native caches. Other changes request a fresh calculation after open.

@@ -30,7 +30,9 @@ export function describeWorkbookDashboard(change: WorkbookWorksheetChange, names
   const changed = next.components.filter((component, index) => JSON.stringify(previous?.components[index]) !== JSON.stringify(component));
   const removed = previous?.components.filter(card => !next.components.some(candidate => candidate.id === card.id)) ?? [];
   const lead = `${before ? "Update" : "Create"} dashboard "${title}" on "${after!.name}" with ${next.components.length} components.`;
+  const backgroundChanged = (previous?.backgroundImage ?? null) !== (next.backgroundImage ?? null);
+  const background = next.backgroundImage ? ` Background image ${next.backgroundImage}.` : " Remove background image.";
   return lead + (changed.length ? " Set " + changed.slice(0, 8).map(card => componentText(card, names)).join(", ") + "." : "")
     + (removed.length ? " Remove " + removed.slice(0, 8).map(card => componentText(card, names)).join(", ") + "." : "")
-    + (next.theme ? " Theme " + next.theme + "." : "");
+    + (next.theme ? " Theme " + next.theme + "." : "") + (backgroundChanged ? background : "");
 }

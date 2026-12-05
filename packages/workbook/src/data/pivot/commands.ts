@@ -12,6 +12,7 @@ import { maximumWorkbookPivotDayInterval, workbookPivotDateBoundPattern, workboo
 import { workbookPivotTimeBoundPattern } from "./calendar/time";
 import { workbookPivotFieldSettingsParameters } from "./field-settings/schema";
 import { maximumWorkbookPivotAxisFields, workbookPivotAggregates } from "./model";
+import { workbookPivotSlicerCommands } from "./slicer/commands";
 
 const field = Type.Integer({ minimum: 0, maximum: maximumWorkbookPivotFields - 1,
   description: "Zero-based offset within the source header row, independent of worksheet column letters." });
@@ -44,6 +45,7 @@ const dateBound = Type.String({ pattern: `(?:${workbookPivotDateBoundPattern.sou
 
 /** Native PivotTable commands shared by manual editing, the Node SDK, and the central assistant. */
 export const workbookPivotCommands = {
+  ...workbookPivotSlicerCommands,
   setPivotTable: defineWorkbookCommand({
     target: "range", category: "PivotTables",
     description: "Create or reconfigure a native PivotTable. Target one blank destination cell or the origin of the existing PivotTable. The source includes one row of unique text headers. Row, column and filter fields use zero-based source column offsets. Values can also use calculated fields appended after those source columns. A layout edit on the same source keeps the last refreshed data. Use refreshPivotTable to read new source values.",
@@ -144,12 +146,12 @@ export const workbookPivotCommands = {
   }),
   setPivotFieldSettings: defineWorkbookCommand({
     target: "range", category: "PivotTables",
-    description: "Filter or sort a row or column field of an existing PivotTable. Use its ID from pivotTables and target a field heading or the table origin. Filter by typed members, displayed labels, raw summaries or top and bottom rankings. Pass an asc or desc sort string for labels, or a direction and measure index to sort by raw summary. Numeric rules evaluate in application order. Pass null to clear a setting and omit properties to preserve them. This recalculates the report from its last refreshed data.",
+    description: "Filter or sort a field of an existing PivotTable. Use its ID from pivotTables and target a field heading or the table origin. A source column outside the row, column and report filter areas accepts only a members filter. Use its zero-based source column index, omit level, and pass typed values with include or exclude mode. Row and column fields also support caption and summary filters or label and summary sorting. Numeric rules evaluate in application order. Pass null to clear a setting and omit properties to preserve them. This recalculates the report from its last refreshed data.",
     params: Type.Object({ id: identifier, field,
       level: Type.Optional(Type.Union(groupLevels, { description: "Use the derived grouping level when targeting a grouped field." })), memberLevel,
       ...workbookPivotFieldSettingsParameters
     }, { additionalProperties: false }),
-    /** @param context - Workbook transaction. @param options - Patch for a specific row or column dimension. */
+    /** @param context - Workbook transaction. @param options - Patch for a specific source or grouped field. */
     run({ editPivotTable }, { id, ...change }) { editPivotTable({ kind: "fieldSettings", id, change }); }
   }),
   refreshPivotTable: defineWorkbookCommand({

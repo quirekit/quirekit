@@ -9,26 +9,32 @@ import { readXlsxPivotDefinition } from "../definition/read";
 import type { XlsxPivotCache, XlsxPivotGraph } from "../types";
 import { pivotContentTypes, pivotMembers, pivotRoles } from "../xml";
 import { verifyXlsxPartOwnership } from "../../opc/ownership";
+import type { XlsxDrawingGraph } from "../../drawing/types";
+import { readXlsxWorkbookSlicers } from "../slicer/read";
+import type { XlsxRegisteredPivotCache, XlsxRegisteredPivotReport, XlsxSlicerCachePart, XlsxSlicerLink } from "../slicer/types";
 
 /** @param archive - Source ZIP parts. @param workbook - Workbook element. @param path - Workbook part.
  * @param relationships - Relationships owned by the workbook. @param sheets - Directory with stable worksheet IDs.
  * @param sheetPaths - Native part by sheet ID. @param dateSystem - Workbook calendar.
  * @param appearance - Native worksheet styles available for resolving clock caches.
- * @param restrictions - Reasons to preserve the original.
+ * @param restrictions - Reasons to preserve the original. @param drawings - Independently decoded native drawing frames.
+ * @param sheetLinks - Slicer registrations validated beside the worksheet relationships.
+ * @param slicerCaches - Parsed and registered slicer cache roots.
  * @returns Supported native PivotTables and their ownership. */
 export function readXlsxPivotPackage(archive: Readonly<Record<string, Uint8Array>>, workbook: Element, path: string,
   relationships: ReadonlyMap<string, PackageRelationship>, sheets: readonly WorkbookWorksheetIdentity[],
   sheetPaths: ReadonlyMap<string, string>, dateSystem: WorkbookSession["dateSystem"],
-  appearance: WorkbookAppearance, restrictions: Set<string>): { tables: readonly WorkbookPivotTable[]; graph?: XlsxPivotGraph } {
+  appearance: WorkbookAppearance, restrictions: Set<string>, drawings: ReadonlyMap<string, XlsxDrawingGraph>,
+  sheetLinks: ReadonlyMap<string, readonly XlsxSlicerLink[]>, slicerCaches: readonly XlsxSlicerCachePart[]): { tables: readonly WorkbookPivotTable[]; graph?: XlsxPivotGraph } {
   const workbookRelations = new Set<string>();
   const worksheetRelations = new Map<string, Set<string>>();
   const ownedParts = new Set<string>();
   const owners = new Map<string, Set<string>>();
   const types = new Map<string, string>();
-  const caches = new Map<number, { data: XlsxPivotCache; path: string }>();
+  const caches = new Map<number, XlsxRegisteredPivotCache>();
   const names = new Map(sheets.map(sheet => [sheet.name.toUpperCase(), sheet.id]));
   const usedCaches = new Set<number>();
-  const tables: WorkbookPivotTable[] = [];
+  const reports: XlsxRegisteredPivotReport[] = [];
   const cacheList = child(workbook, "pivotCaches");
   const nativeCaches = [...relationships.values()].filter(relation => relation.type === pivotRoles.cache);
   try {
@@ -51,7 +57,7 @@ export function readXlsxPivotPackage(archive: Readonly<Record<string, Uint8Array
       own(relation.path, path, pivotContentTypes.cache);
       own(retained.recordPart, relation.path, pivotContentTypes.records);
       ownedParts.add(relationshipsPath(relation.path));
-      caches.set(id, { data: retained.data, path: relation.path });
+      caches.set(id, { data: retained.data, path: relation.path, extendedCacheId: retained.extendedCacheId });
       workbookRelations.add(relation.id);
     }
     if (workbookRelations.size !== nativeCaches.length) throw new Error("数据透视表缓存未登记在工作簿目录中。");
@@ -76,16 +82,26 @@ export function readXlsxPivotPackage(archive: Readonly<Record<string, Uint8Array
         own(cache.path, relation.path, pivotContentTypes.cache);
         ownedParts.add(partRels);
         usedCaches.add(id!);
-        tables.push(readXlsxPivotDefinition(definition, sheetId, cache.data));
+        reports.push({ table: readXlsxPivotDefinition(definition, sheetId, cache.data), cacheId: id! });
         const managed = worksheetRelations.get(sheetPath) ?? new Set<string>();
         managed.add(relation.id);
         worksheetRelations.set(sheetPath, managed);
       }
     }
     if (usedCaches.size !== caches.size) throw new Error("存在未关联到工作表的数据透视表缓存。");
+    const { tables, worksheetParts, cacheNames } = readXlsxWorkbookSlicers({ archive, slicerCaches, sheetPaths, drawings, caches, reports, sheetLinks, own,
+      link(owner, id) {
+        if (owner === undefined) workbookRelations.add(id);
+        else {
+          const managed = worksheetRelations.get(owner) ?? new Set<string>();
+          managed.add(id);
+          worksheetRelations.set(owner, managed);
+        }
+      } }, path);
     if (!tables.length) return { tables: [] };
     verifyXlsxPartOwnership(archive, owners, types);
-    return { tables: createWorkbookPivotStore(tables, sheets).list(), graph: { workbookRelations, worksheetRelations, parts: ownedParts } };
+    return { tables: createWorkbookPivotStore(tables, sheets).list(), graph: { workbookRelations, worksheetRelations, parts: ownedParts,
+      ...(worksheetParts.size && { slicerWorksheets: worksheetParts }), ...(cacheNames.size && { slicerNames: cacheNames }) } };
   } catch {
     restrictions.add("未支持的数据透视表、缓存或工作表关系");
     return { tables: [] };

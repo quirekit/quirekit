@@ -20,10 +20,13 @@ import type { WorkbookNamedViewAction } from "../presentation/view/named/types";
 import type { WorkbookWorksheetViewPatch } from "../presentation/view/types";
 import type { WorkbookWorksheetPrintPatch } from "../presentation/print/types";
 import type { WorkbookPictureAction } from "../presentation/drawing/types";
+import type { WorkbookDrawingGroupEdit } from "../presentation/drawing/group/types";
+import type { WorkbookDrawingTransfer } from "../presentation/drawing/transfer/types";
+import type { WorkbookDrawingLayerEdit } from "../presentation/drawing/types";
 import type { WorkbookShapeAction } from "../presentation/shape/types";
 import type { WorkbookChartAction } from "../presentation/chart/types";
 import type { WorkbookPivotAction } from "../data/pivot/types";
-import type { WorkbookStructuredTableOptions, WorkbookTableTotalsOptions } from "../data/structured-table/types";
+import type { WorkbookCalculatedTableColumnOptions, WorkbookStructuredTableOptions, WorkbookTableTotalsOptions } from "../data/structured-table/types";
 import type { WorkbookCommentAction } from "../comments/types";
 import type { WorkbookValidationDefinition } from "../data/validation/types";
 import type { WorkbookMergeAction } from "../presentation/merge/types";
@@ -110,6 +113,12 @@ export interface WorkbookCommandContext extends WorkbookWholeCommandContext {
   editPicture(action: WorkbookPictureAction): void;
   /** @param action - Shape edit staged above worksheet cells. */
   editShape(action: WorkbookShapeAction): void;
+  /** @param transfer - Source IDs or captured drawing payload to place at the target cell. */
+  transferDrawings(transfer: WorkbookDrawingTransfer): void;
+  /** @param edit - Layer change in the targeted worksheet, scoped to the affected drawing frames. */
+  reorderDrawings(edit: WorkbookDrawingLayerEdit): void;
+  /** @param edit - Membership change on the current worksheet's drawing stack. */
+  editDrawingGroup(edit: WorkbookDrawingGroupEdit): void;
   /** Stages the native table, cache, and generated result cells as one operation. @param action - PivotTable edit. */
   editPivotTable(action: WorkbookPivotAction): void;
   /** @param options - Name and properties for a native table at the current command target. */
@@ -118,6 +127,8 @@ export interface WorkbookCommandContext extends WorkbookWholeCommandContext {
   convertStructuredTable(id: string): void;
   /** @param options - Visibility and column aggregations of the target native table's totals row. */
   editStructuredTableTotals(options: WorkbookTableTotalsOptions): void;
+  /** @param options - Formula declarations and overwrite choices in the target table. */
+  editStructuredTableCalculatedColumns(options: WorkbookCalculatedTableColumnOptions): void;
   /** @param action - Native discussion mutation at the command's cell target. */
   editComment(action: WorkbookCommentAction): void;
   /** @param action - Merge or split within the command's range. */
@@ -134,6 +145,8 @@ export interface WorkbookCommandContext extends WorkbookWholeCommandContext {
   cleanup(action: WorkbookDataCleanupAction): void;
   /** @param action - Table transformation with exact destination authorization. */
   assembleTable(action: WorkbookTableAssemblyAction): void;
+  /** @param enabled - Refresh the targeted saved result when its sources change. */
+  setMergeAutoRefresh(enabled: boolean): void;
   /** @param action - Reversible edit of a conditional style rule. */
   editConditionalFormat(action: WorkbookConditionalFormatAction): void;
   /** @param options - Count the target's repeated values and create a report on an independent worksheet. */

@@ -7,6 +7,31 @@ import { openXlsx } from "../package/read";
 
 const original = Uint8Array.from(readFileSync(new URL("../../test/fixtures/native-combination-chart.xlsx", import.meta.url)));
 
+test("interprets an independent producer's scatter series styles and numeric X/Y cache indexes", () => {
+  const original = Uint8Array.from(readFileSync(new URL("../../test/fixtures/native-scatter-chart.xlsx", import.meta.url)));
+  const file = openXlsx("XY producer", original);
+  const [readings, control] = file.snapshot.sheets;
+  expect(file.charts).toHaveLength(5);
+  const styles = [["none", true], ["straight", false], ["straight", true], ["smooth", false], ["smooth", true]];
+  for (const [index, chart] of file.charts.entries()) {
+    const [line, markers] = styles[index]!;
+    expect(chart.preview.plot).toMatchObject({
+      kind: "cartesian", xAxes: [{ position: "bottom", min: -10, max: 30 }],
+      yAxes: [{ position: "left", min: 0, max: 60 }],
+      series: [
+        { name: "Pressure", kind: "scatter", line, markers, points: [[1, 10], null, [10, 50], [26, 20]] },
+        { name: "Control", kind: "scatter", line, markers, points: [[-5, 25], [12, 45], [23, 5]] }
+      ]
+    });
+    expect(chart.sources.map(({ role, range }) => [role, range.sheetId, range.startColumn])).toEqual([
+      ["x-values", readings?.id, 0], ["values", readings?.id, 1],
+      ["x-values", control?.id, 0], ["values", control?.id, 1]
+    ]);
+  }
+  expect(file.restrictions).toContain("绘图或图表");
+  expect(file.write(file.snapshot)).toEqual(original);
+});
+
 /** @param name - Native part. @param edit - Change to its XML. @returns The modified regression input. */
 function withPart(name: string, edit: (xml: string) => string): Uint8Array {
   const parts = unzipSync(original);

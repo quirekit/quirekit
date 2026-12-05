@@ -7,7 +7,7 @@ test("public toolbar creates an editable free tree and preserves it across reloa
   await page.getByRole("button", { name: "更多主题", exact: true }).click(); await page.getByRole("menuitem", { name: "自由主题", exact: true }).click();
   const free = page.locator(".smm-node").filter({ hasText: /^自由主题$/ });
   await expect(free).toBeVisible(); await free.dblclick();
-  await page.locator('[contenteditable="true"]').fill("待整理的灵感"); await page.keyboard.press("Enter");
+  await page.locator('[contenteditable="true"]:not([data-qk-mind-typing])').fill("待整理的灵感"); await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "新增子主题", exact: true }).click();
   await expect(page.locator(".smm-node")).toHaveCount(16);
   await page.getByRole("button", { name: "保存到本机", exact: true }).click();

@@ -1,4 +1,5 @@
 import { Type } from "typebox";
+import { workbookWorksheetTabColorPattern } from "../structure/worksheets";
 import { defineWorkbookCommand } from "./definition";
 
 const name = Type.String({ minLength: 1, maxLength: 31, description: "Unique Excel worksheet name." });
@@ -38,6 +39,12 @@ export const workbookWorksheetCommands = {
     ...worksheet, params: Type.Object({ visibility: Type.Union([Type.Literal("visible"), Type.Literal("hidden")]) }, { additionalProperties: false }),
     description: "Hides or reveals the target worksheet. Keeps its contents and formula references. Keep at least one visible worksheet. Very hidden worksheets retain their imported state.",
     run({ editWorksheet }, params) { editWorksheet({ kind: "visibility", ...params }); }
+  }),
+  setWorksheetTabColor: defineWorkbookCommand({
+    ...worksheet,
+    params: Type.Object({ color: Type.Union([Type.String({ pattern: workbookWorksheetTabColorPattern }), Type.Null()]) }, { additionalProperties: false }),
+    description: "Sets the target worksheet tab's color as opaque #RRGGBB, without changing cell formatting. Use null to clear the tab color. Requires write access to the entire worksheet.",
+    run({ editWorksheet }, params) { editWorksheet({ kind: "tabColor", color: params.color }); }
   }),
   deleteWorksheet: defineWorkbookCommand({
     ...worksheet, params: Type.Object({}, { additionalProperties: false }), risk: "policy",

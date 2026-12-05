@@ -31,7 +31,8 @@ export async function openWorkbookPublication(
     revision: initial.revision
   };
   const ownsNativeTables = initial.structuredTables !== undefined || state.models.tables.list().length > 0;
-  const calculation = createWorkbookCalculation(options.calculation, await openProjection(), inputs, () => state.models.structure.appearance(),
+  const calculation = createWorkbookCalculation(options.calculation, await openProjection(),
+    () => withPrecisionFormats(inputs()), () => state.models.structure.appearance(),
     address => {
       const input = state.models.store.get(address);
       return (input?.kind === "formula" ? input.externalResult : undefined) ?? state.models.formulaResults?.read(address);
@@ -70,12 +71,18 @@ export async function openWorkbookPublication(
     return withCalculationMetadata(state.models.store.snapshot(state.revision));
   }
 
+  /** @param source - Authored calculation inputs. @returns Explicit formats when they affect numeric results. */
+  function withPrecisionFormats<Source extends WorkbookPresentationMetadata>(source: Source): Source {
+    const { models } = state;
+    return models.calculationSettings.precisionAsDisplayed ? models.formats.checkpoint(source) : source;
+  }
+
   /** @returns Independent calculation initialized from the validated opening revision, if configured. */
   async function openProjection(): Promise<WorkbookCalculation | undefined> {
     const factory = options.calculation;
     if (!factory) return undefined;
     const { models: { store, structure }, revision } = state;
-    if (!factory.openFromInputs) return factory(inputs(), structure.appearance());
+    if (!factory.openFromInputs) return factory(withPrecisionFormats(inputs()), structure.appearance());
 
     // The store is private until opening finishes. Drop the borrowed read after the adapter has installed its own model.
     let visitStoredInputs: typeof store.visitInputs | undefined = store.visitInputs;
@@ -87,7 +94,7 @@ export async function openWorkbookPublication(
         visitStoredInputs(sheetId, visit);
       }
     };
-    try { return await factory.openFromInputs(withCalculationMetadata(source), structure.appearance()); }
+    try { return await factory.openFromInputs(withPrecisionFormats(withCalculationMetadata(source)), structure.appearance()); }
     finally { visitStoredInputs = undefined; }
   }
 

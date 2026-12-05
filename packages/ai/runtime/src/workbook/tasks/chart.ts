@@ -12,12 +12,14 @@ export function requireWorkbookAnalysisChartWrite(source: WorkbookRange, command
     throw new QuireDocumentSdkError("permission-denied", "Target only data inside the analysis selection. Set params.position for chart placement on that worksheet.");
   }
   type Reference = Extract<WorkbookAiTarget, { sheetId: string }>;
-  const { binding } = command.params as { binding?: { categories?: Reference; series: readonly { values: Reference; nameCell?: Reference }[] } };
+  const { binding } = command.params as {
+    binding?: { categories?: Reference; series: readonly { values: Reference; xValues?: Reference; nameCell?: Reference }[] }
+  };
   if (!binding) return;
-  const references = [binding.categories, ...binding.series.flatMap(series => [series.values, series.nameCell])];
+  const references = [binding.categories, ...binding.series.flatMap(series => [series.values, series.xValues, series.nameCell])];
   for (const reference of references) {
     if (reference && !workbookRangeContains(source, parseWorkbookRange(reference.sheetId, reference.range))) {
-      throw new QuireDocumentSdkError("permission-denied", "Chart categories, values, and name cells must be inside the analysis selection.");
+      throw new QuireDocumentSdkError("permission-denied", "Chart categories, X and Y values, and name cells must be inside the analysis selection.");
     }
   }
 }

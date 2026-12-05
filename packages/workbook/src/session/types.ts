@@ -25,7 +25,7 @@ import type { WorkbookDefinedName, WorkbookDefinedNameChange } from "../formula/
 import type { WorkbookCalculationSettings, WorkbookCalculationSettingsChange } from "../formula/settings/types";
 import type { WorkbookFormulaPendingChange, WorkbookFormulaResultsChange, WorkbookFormulaSpill, WorkbookFormulaSpillSummary, WorkbookRecalculation } from "../formula/results/types";
 import type { WorkbookFormulaTraceOptions, WorkbookFormulaTracePage } from "../formula/types";
-import type { WorkbookMergeRecipe, WorkbookMergeRecipeChange } from "../data/assembly/merge/types";
+import type { WorkbookMergeAutoRefreshChange, WorkbookMergeRecipe, WorkbookMergeRecipeChange } from "../data/assembly/merge/types";
 import type { WorkbookTableAssemblyAction, WorkbookTableAssemblyEffect, WorkbookTableAssemblyPreview } from "../data/assembly/types";
 import type { WorkbookDuplicateFrequencyOptions, WorkbookDuplicateFrequencyPage } from "../data/duplicate-frequency/types";
 import type { WorkbookConditionalColors, WorkbookConditionalFormat, WorkbookConditionalFormatChange, WorkbookConditionalIcon, WorkbookConditionalIconIdentity,
@@ -111,6 +111,8 @@ export interface WorkbookCandidate {
   readonly cleanupEffects?: readonly WorkbookDataCleanupEffect[] | undefined;
   /** Actual source and output ranges of split and combine operations. */
   readonly tableAssemblyEffects?: readonly WorkbookTableAssemblyEffect[] | undefined;
+  /** Changes of the setting on saved merge results. */
+  readonly mergeAutoRefreshChanges?: readonly WorkbookMergeAutoRefreshChange[] | undefined;
   /** Number of stored inputs the candidate will clear. */
   readonly clearedInputs?: number | undefined;
   /** Proposed visible worksheet directory changes. */
@@ -185,6 +187,8 @@ export interface WorkbookReceipt {
   readonly cleanupEffects?: readonly WorkbookDataCleanupEffect[] | undefined;
   /** Actual source and output ranges of split and combine operations. */
   readonly tableAssemblyEffects?: readonly WorkbookTableAssemblyEffect[] | undefined;
+  /** Published changes of the setting on saved merge results. */
+  readonly mergeAutoRefreshChanges?: readonly WorkbookMergeAutoRefreshChange[] | undefined;
   /** Published directory changes in transaction order. */
   readonly worksheetChanges?: readonly WorkbookWorksheetChange[] | undefined;
 }
@@ -233,6 +237,8 @@ export interface WorkbookDirectory {
 
 /** Trusted configuration for a workbook session. */
 export interface WorkbookSessionOptions {
+  /** Trusted Normal font digit width in CSS pixels, used when resolving picture placement edits. */
+  readonly drawingDigitWidth?: number | undefined;
   /** Opens a replaceable calculation projection, including recovery from its last checkpoint. */
   readonly calculation?: WorkbookCalculationFactory | undefined;
   /** Immutable display basis of an imported workbook, retained alongside its checkpoint. */
@@ -544,7 +550,7 @@ export interface WorkbookDraft {
   readonly fill?: WorkbookFillIntent | undefined;
   /** Versioned settings written with the generated merged tables. */
   readonly mergeRecipeChanges?: readonly WorkbookMergeRecipeChange[] | undefined;
-  /** Request for an explicit calculation; its authored cell patch is empty. */
+  /** Request for an explicit calculation with any automatic merge effects. */
   readonly recalculation?: WorkbookRecalculation | undefined;
   /** Resolved values exchanged by the journal and author history. */
   readonly formulaResultsChange?: WorkbookFormulaResultsChange | undefined;
@@ -622,6 +628,8 @@ export interface WorkbookWorksheetDelta {
 
 /** Read-only authority used to produce a draft without mutating the published revision. */
 export interface WorkbookDraftSource {
+  /** Normal font metric for fixed-size picture edits, when the host measures the grid. */
+  readonly drawingDigitWidth?: number | undefined;
   /** Original training and write bands for replacing a dragged example fill. */
   readonly patternFillBands?: WorkbookPatternFillBands | undefined;
   /** @returns Saved merge configurations installed with the source checkpoint. */
@@ -700,6 +708,8 @@ export interface WorkbookDraftSource {
   /** @param result - Resolved value or error. @param pattern - Number format from the same draft.
    * @returns Text computed by the workbook display formatter, when available. */
   formatResult(result: WorkbookCellResult, pattern: string | undefined): string | undefined;
+  /** @param value - Authored number. @param pattern - Base number format. @returns Its displayed precision, when supported. */
+  roundDisplayedNumber?(value: number, pattern: string | undefined): number;
   /** @param address - Workbook cell. @returns Coverage in the same calculation checkpoint as result(). */
   formulaSpillAt(address: WorkbookAddress): WorkbookFormulaSpill | undefined;
   /** @returns Sparse published array coverage used to check complete copied ranges. */

@@ -37,6 +37,30 @@ async function apply(workbook: WorkbookSession, id: string, commands: readonly W
   try { return await workbook.commit(candidate.id); } finally { workbook.cancel(candidate.id); }
 }
 
+it("updates worksheet-protection support when a host upgrades at the same room cursor", async () => {
+  const store = openSqliteWorkbookRoomStore(":memory:");
+  store.create("orders", seed);
+  const workbook = { calculation: openUniverWorkbookCalculation };
+  const room = await openWorkbookRoom({ id: "orders", term: store.acquire("orders"), store, workbook,
+    member: id => ({ id, name: id, readable: true, writable: true, manageProtectedRanges: true }) });
+  let upgraded = false;
+  const client = await connectWorkbookRoom({ ...transport(room, "owner"), async sync(after) {
+    const result = room.sync("owner", after);
+    if (upgraded || !result.protection) return result;
+    const { supportsWholeWorksheet: _, ...legacy } = result.protection;
+    return { ...result, protection: legacy };
+  } }, { workbook });
+  try {
+    const initial = client.state();
+    expect(initial.protection?.supportsWholeWorksheet).toBe(false);
+    upgraded = true;
+    await client.refresh();
+    expect(client.state().cursor).toEqual(initial.cursor);
+    expect(client.state().protection?.supportsWholeWorksheet).toBe(true);
+    expect(client.state().protection?.ranges).toBe(initial.protection?.ranges);
+  } finally { await client.workbook.close(); room.destroy(); await room.drain(); store.close(); }
+});
+
 it("calculates a proposed edit privately and publishes it to other members only after commit", async () => {
   const store = openSqliteWorkbookRoomStore(":memory:");
   store.create("orders", seed);

@@ -7,7 +7,12 @@ import { presentWorkbookRange } from "../view";
 
 /** @param settings - Options at one side of a workbook-wide change. @returns A review of the calculation settings. */
 export function describeWorkbookCalculation(settings: WorkbookCalculationSettings): string {
-  return `Workbook calculation is ${settings.mode ?? "automatic"}. Iteration is ${settings.iterativeCalculation ? "enabled" : "disabled"}, with at most ${settings.maxIterations} rounds and a maximum change of ${settings.maxChange}.`;
+  const savePolicy = settings.mode === "manual"
+    ? ` Recalculation before saving is ${settings.recalculateBeforeSave ? "enabled" : "disabled"}.` : "";
+  const precision = settings.precisionAsDisplayed
+    ? " The workbook calculates at displayed precision. Stored numeric values are rounded to their number formats."
+    : " The workbook calculates at full precision.";
+  return `Workbook calculation is ${settings.mode ?? "automatic"}. Iteration is ${settings.iterativeCalculation ? "enabled" : "disabled"}, with at most ${settings.maxIterations} rounds and a maximum change of ${settings.maxChange}.${savePolicy}${precision}`;
 }
 
 /** @param change - Exact saved settings before and after. @param sheet - Visible worksheet name. @returns User review summary. */
@@ -68,6 +73,9 @@ export function describeWorksheetChange(change: WorkbookWorksheetChange, sheetNa
   if (before.name !== after.name) return `Rename worksheet "${before.name}" to "${after.name}".`;
   if ((before.visibility ?? "visible") !== (after.visibility ?? "visible")) {
     return after.visibility === "hidden" ? `Hide worksheet "${after.name}".` : `Unhide worksheet "${after.name}".`;
+  }
+  if (before.tabColor !== after.tabColor) {
+    return after.tabColor ? `Set the tab color of "${after.name}" to ${after.tabColor}.` : `Clear the tab color of "${after.name}".`;
   }
   return `Move worksheet "${after.name}" to position ${after.index + 1}.`;
 }

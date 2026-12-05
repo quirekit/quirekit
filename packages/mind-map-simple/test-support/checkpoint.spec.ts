@@ -12,7 +12,7 @@ test("passive draft captures native text without committing, laying out or readi
     notices = 0;
     window.mindMapHarness.trace.start();
   });
-  const input = page.locator('#first [contenteditable="true"]'); await expect(input).toBeFocused(); await input.fill("未提交\n原生文字");
+  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])'); await expect(input).toBeFocused(); await input.fill("未提交\n原生文字");
   await expect.poll(() => page.evaluate(() => window.mindMapHarness.trace.read().events.filter(event => event.name === "node_tree_render_end").length)).toBe(1);
   const before = await page.evaluate(() => ({ trace: window.mindMapHarness.trace.read(), undo: window.mindMapHarness.editors[0]!.getState().canUndo,
     notices: (window as unknown as { draftNotices(): number }).draftNotices(), inputs: (window as unknown as { draftInputs(): number }).draftInputs() }));

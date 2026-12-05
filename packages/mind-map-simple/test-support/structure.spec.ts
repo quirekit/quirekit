@@ -35,7 +35,7 @@ test("multiline paste stays literal and editing events remain inside the surface
     document.body.dataset.outerInputs = "0";
     document.body.addEventListener("input", () => { document.body.dataset.outerInputs = String(Number(document.body.dataset.outerInputs) + 1); });
   });
-  const input = page.locator('#first [contenteditable="true"]');
+  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
   await input.fill("");
   await input.evaluate(element => {
     const clipboardData = new DataTransfer(); clipboardData.setData("text/plain", "第一行\n第二行 <b>纯文本</b>");
@@ -54,7 +54,7 @@ test("paste preserves intentional trailing lines and participates in native text
     await page.evaluate(async () => {
       const editor = window.mindMapHarness.editors[0]!; editor.select("n0"); await editor.execute("edit-text");
     });
-    const input = page.locator('#first [contenteditable="true"]'); await input.fill("之前");
+    const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])'); await input.fill("之前");
     await input.press("ControlOrMeta+A");
     await input.evaluate((element, content) => {
       const clipboardData = new DataTransfer(); clipboardData.setData("text/plain", content);

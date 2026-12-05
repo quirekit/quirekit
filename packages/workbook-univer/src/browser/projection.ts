@@ -10,7 +10,7 @@ import { createGridFormulaProjection } from "./projection/formula-results";
 import type { GridCellImageInput } from "./presentation/image/types";
 import { readGridPresentation } from "./projection/source";
 import type { GridBaseAxisSizes } from "./presentation/dimensions/types";
-import { gridStyle, maximumDigitWidth } from "./presentation/styles";
+import { gridStyle, workbookNormalFontMetrics } from "./presentation/styles";
 import { projectWorkbookGridView } from "./presentation/view/geometry";
 import { projectGridWorksheetVisibility } from "./presentation/view/worksheet";
 import type { WorkbookGridOptions } from "./types";
@@ -27,7 +27,7 @@ export function createGridProjection(options: WorkbookGridOptions, api: FUniver,
   let appearance = projectWorkbookStructuredTables(projectWorkbookAppearance(options.appearance, workbookPositionEdits(source), source.sheets),
     source.structuredTables ?? [], source.structuredTables === undefined ? "merge" : "replace");
   const styles = appearance?.styles ?? [];
-  const digitWidth = maximumDigitWidth(parent.ownerDocument, appearance?.normal);
+  const { digitWidth, indentUnit } = workbookNormalFontMetrics(parent.ownerDocument, appearance?.normal);
   const formulas = createGridFormulaProjection();
   const imageInputs: GridCellImageInput[] = [];
   const authoredFormats = new Set<string>();
@@ -41,7 +41,7 @@ export function createGridProjection(options: WorkbookGridOptions, api: FUniver,
 
   /** @param address - Current worksheet location. @returns Authored format, imported style reference or inherited layout. */
   function styleAt(address: WorkbookAddress): ICellData["s"] {
-    if (authoredFormats.has(key(address))) return gridStyle(session.readFormat(address));
+    if (authoredFormats.has(key(address))) return gridStyle(session.readFormat(address), indentUnit);
     const source = appearance?.sheets.get(address.sheetId)?.cellStyles[address.row]?.[address.column];
     return gridStyleId(source, styles.length) ?? null;
   }
@@ -65,8 +65,8 @@ export function createGridProjection(options: WorkbookGridOptions, api: FUniver,
   const workbook = api.createWorkbook({
     id: source.id, name: source.name, sheetOrder: source.sheets.map(sheet => sheet.id),
     dateSystem: source.dateSystem === "1904" ? DateSystem.Date1904 : DateSystem.Date1900,
-    styles: Object.fromEntries(styles.map((style, index) => [String(index), gridStyle(style)])),
-    ...(appearance?.normal && { defaultStyle: gridStyle(appearance.normal) }),
+    styles: Object.fromEntries(styles.map((style, index) => [String(index), gridStyle(style, indentUnit)])),
+    ...(appearance?.normal && { defaultStyle: gridStyle(appearance.normal, indentUnit) }),
     sheets: Object.fromEntries(source.sheets.map(sheet => {
       const view = session.worksheetView(sheet.id);
       const cellData: IObjectMatrixPrimitiveType<ICellData> = {};
@@ -107,7 +107,7 @@ export function createGridProjection(options: WorkbookGridOptions, api: FUniver,
         const address = { sheetId: sheet.id, row, column };
         authoredFormats.add(key(address));
         const data = cellData[row] ??= {};
-        data[column] = { ...data[column], s: gridStyle(session.readFormat(address)) };
+        data[column] = { ...data[column], s: gridStyle(session.readFormat(address), indentUnit) };
       }
       return [sheet.id, { id: sheet.id, name: sheet.name, cellData, ...layout.settings, ...projectWorkbookGridView(view),
         hidden: projectGridWorksheetVisibility(sheet.visibility) }];
@@ -185,5 +185,5 @@ export function createGridProjection(options: WorkbookGridOptions, api: FUniver,
     return true;
   }
 
-  return { workbook, apply, sheets: source.sheets, digitWidth, baseSizes, imageInputs };
+  return { workbook, apply, sheets: source.sheets, digitWidth, indentUnit, baseSizes, imageInputs };
 }

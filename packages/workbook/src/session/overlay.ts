@@ -3,6 +3,7 @@ import { WorkbookError } from "../model/error";
 import { workbookColumns } from "../model/range";
 import type { WorkbookAddress, WorkbookCell, WorkbookCellChange, WorkbookRange, WorkbookSnapshot, WorkbookStoredCell } from "../model/types";
 import { sameWorkbookCellFormat } from "../presentation/format";
+import type { WorkbookCellFormat } from "../presentation/types";
 import { sameWorkbookHyperlink } from "../presentation/hyperlink/model";
 import type { WorkbookWorksheetIdentity } from "../structure/types";
 import type { WorkbookDraftCell, WorkbookDraftSource } from "./types";
@@ -14,9 +15,11 @@ export function draftCellKey({ row, column }: Pick<WorkbookAddress, "row" | "col
 
 /** @param source - Authorized read-only checkpoint. @param onInputChange - Observes authored input changes.
  * @param checkContentWrite - Optional authority for changes inside generated regions.
+ * @param normalizeInput - Optional calculation policy for the next value written at a position.
  * @returns Sparse reversible draft. */
 export function createWorkbookOverlay(source: WorkbookDraftSource, onInputChange?: (address: WorkbookAddress, input: WorkbookCell | null) => void,
-  checkContentWrite?: (address: WorkbookAddress) => void) {
+  checkContentWrite?: (address: WorkbookAddress) => void,
+  normalizeInput?: (cell: WorkbookDraftCell, before: WorkbookCell | null, beforeFormat: WorkbookCellFormat | null) => WorkbookCell | null) {
   const sheets = new Map<string, Map<number, WorkbookCellChange>>();
   const created = new Set<string>();
   let order: readonly WorkbookWorksheetIdentity[] | undefined;
@@ -50,7 +53,8 @@ export function createWorkbookOverlay(source: WorkbookDraftSource, onInputChange
       };
     },
     /** @param cell - Complete state at this draft position, including a cleared cell. */
-    set({ address, input: after, format, hyperlink }: WorkbookDraftCell): void {
+    set(cell: WorkbookDraftCell): void {
+      const { address, format, hyperlink } = cell;
       const key = draftCellKey(address);
       const cells = sheets.get(address.sheetId) ?? new Map<number, WorkbookCellChange>();
       const prior = cells.get(key);
@@ -58,6 +62,7 @@ export function createWorkbookOverlay(source: WorkbookDraftSource, onInputChange
       const before = prior ? prior.before : added ? null : source.read(address);
       const beforeLink = prior?.hyperlink ? prior.hyperlink.before : added ? null : source.readHyperlink(address);
       const beforeFormat = prior?.format ? prior.format.before : added ? null : source.readFormat(address);
+      const after = normalizeInput ? normalizeInput(cell, prior ? prior.after : before, prior?.format ? prior.format.after : beforeFormat) : cell.input;
       if (checkContentWrite && (!sameWorkbookInputValue(prior ? prior.after : before, after)
         || !sameWorkbookHyperlink(prior?.hyperlink ? prior.hyperlink.after : beforeLink, hyperlink))) checkContentWrite(address);
       if (onInputChange && !sameWorkbookInputValue(prior ? prior.after : before, after)) onInputChange(address, after);

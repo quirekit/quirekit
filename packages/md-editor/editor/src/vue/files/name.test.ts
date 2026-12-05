@@ -16,4 +16,12 @@ describe("mdExportFileName", () => {
     expect(mdExportFileName(owner("前言\n\n## 第一章 ##\n"), "docx")).toBe("第一章.docx");
     expect(mdExportFileName(owner("没有标题"), "md")).toBe("document.md");
   });
+
+  it("keeps a single Markdown suffix when re-saving an opened document", () => {
+    const editor = owner("## 订单");
+    setMdDocumentTitle(editor, "订单.md");
+    expect(mdExportFileName(editor, "md")).toBe("订单.md");
+    setMdDocumentTitle(editor, "订单.MARKDOWN");
+    expect(mdExportFileName(editor, "md")).toBe("订单.md");
+  });
 });

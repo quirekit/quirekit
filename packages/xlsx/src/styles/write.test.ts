@@ -29,6 +29,88 @@ it("writes canonical formats as shared native XLSX styles, including blank cells
   expect(file.snapshot.sheets[0]?.cells).toHaveLength(2);
 });
 
+it("retains center across selection on populated and blank cells as an independent native style", async () => {
+  const parts = unzipSync(createXlsx(seed));
+  parts["xl/styles.xml"] = strToU8(strFromU8(parts["xl/styles.xml"]!).replace('horizontal="center"', 'horizontal="centerContinuous"'));
+  const file = openXlsx("统计表", zipSync(parts));
+  const { id: sheetId } = file.snapshot.sheets[0]!;
+  const workbook = await openWorkbook(file.snapshot, { appearance: file.appearance });
+  try {
+    const range = parseWorkbookRange(sheetId, "A1:C1");
+    expect(workbook.readAlignment(range).horizontal).toBe("centerContinuous");
+    const reset = workbook.prepare({ operationId: "reset-center", baseRevision: 0, commands: [
+      { name: "setCellFormat", target: range, params: { horizontal: "center" } }
+    ] });
+    await workbook.commit(reset.id);
+    expect(workbook.readAlignment(range).horizontal).toBe("center");
+    const apply = workbook.prepare({ operationId: "center-across", baseRevision: workbook.revision, commands: [
+      { name: "setCellFormat", target: range, params: { horizontal: "centerContinuous" } }
+    ] });
+    await workbook.commit(apply.id);
+    const reopened = openXlsx("统计表", file.write(workbook.snapshot()));
+    const sheet = reopened.snapshot.sheets[0]!;
+    const styles = reopened.appearance.sheets.get(sheet.id)!;
+    expect(styles.merges).toEqual([]);
+    expect(sheet.cells).toEqual(file.snapshot.sheets[0]!.cells);
+    expect(Object.values(styles.cellStyles[0]!).map(id => reopened.appearance.styles[id]?.horizontal))
+      .toEqual(["centerContinuous", "centerContinuous", "centerContinuous"]);
+    await workbook.undo("undo-center-across");
+    expect(workbook.readAlignment(range).horizontal).toBe("center");
+    await workbook.undo("undo-reset-center");
+    expect(workbook.readAlignment(range).horizontal).toBe("centerContinuous");
+  } finally { await workbook.close(); }
+});
+
+it("reads and edits native fill alignment without replacing the input or formula", async () => {
+  const parts = unzipSync(createXlsx(seed));
+  parts["xl/styles.xml"] = strToU8(strFromU8(parts["xl/styles.xml"]!).replace('horizontal="center"', 'horizontal="fill"'));
+  const file = openXlsx("填充对齐", zipSync(parts));
+  const { id: sheetId } = file.snapshot.sheets[0]!;
+  const workbook = await openWorkbook(file.snapshot, { appearance: file.appearance });
+  try {
+    const range = parseWorkbookRange(sheetId, "A1:C1");
+    expect(workbook.readAlignment(range).horizontal).toBe("fill");
+    const other = parseWorkbookRange(sheetId, "A1");
+    await workbook.commit(workbook.prepare({ operationId: "left-align", baseRevision: 0,
+      commands: [{ name: "setCellFormat", target: other, params: { horizontal: "left" } }] }).id);
+    expect(workbook.readAlignment(range).horizontal).toBe("mixed");
+    await workbook.commit(workbook.prepare({ operationId: "fill-align", baseRevision: workbook.revision,
+      commands: [{ name: "setCellFormat", target: range, params: { horizontal: "fill" } }] }).id);
+    const saved = openXlsx("填充对齐", file.write(workbook.snapshot()));
+    const sheet = saved.snapshot.sheets[0]!;
+    expect(sheet.cells).toEqual(file.snapshot.sheets[0]!.cells);
+    const refs = saved.appearance.sheets.get(sheet.id)!.cellStyles[0]!;
+    expect(Object.values(refs).map(id => saved.appearance.styles[id]?.horizontal)).toEqual(["fill", "fill", "fill"]);
+    await workbook.undo("undo-fill");
+    expect(workbook.readAlignment(range).horizontal).toBe("mixed");
+  } finally { await workbook.close(); }
+});
+
+it("retains both native vertical distribution modes independently of font, horizontal alignment, and input", async () => {
+  const parts = unzipSync(createXlsx(seed, { result: () => ({ status: "value", value: 0.72 }) }));
+  parts["xl/styles.xml"] = strToU8(strFromU8(parts["xl/styles.xml"]!).replace('vertical="center"', 'vertical="justify"'));
+  const file = openXlsx("统计表", zipSync(parts));
+  const { id: sheetId } = file.snapshot.sheets[0]!;
+  const workbook = await openWorkbook(file.snapshot, { appearance: file.appearance });
+  const entire = parseWorkbookRange(sheetId, "A1:C1");
+  try {
+    expect(workbook.readAlignment(entire)).toMatchObject({ horizontal: "center", vertical: "justify" });
+    const change = workbook.prepare({ operationId: "distribute", baseRevision: 0, commands: [
+      { name: "setCellFormat", target: parseWorkbookRange(sheetId, "B1:C1"), params: { vertical: "distributed" } }
+    ] });
+    await workbook.commit(change.id);
+    expect(workbook.readAlignment(entire)).toMatchObject({ horizontal: "center", vertical: "mixed" });
+    const saved = openXlsx("统计表", file.write(workbook.snapshot()));
+    const sheet = saved.snapshot.sheets[0]!;
+    const refs = saved.appearance.sheets.get(sheet.id)!.cellStyles[0]!;
+    const styles = Object.values(refs).map(ref => saved.appearance.styles[ref]);
+    expect(styles).toMatchObject(["justify", "distributed", "distributed"].map(vertical => ({ ...accent, vertical })));
+    expect(sheet.cells).toEqual(file.snapshot.sheets[0]!.cells);
+    await workbook.undo("undo-distribute");
+    expect(workbook.readAlignment(entire).vertical).toBe("justify");
+  } finally { await workbook.close(); }
+});
+
 it("isolates changed cells and preserves source attributes, cached formulas and adjacent cells", async () => {
   const source = unzipSync(createXlsx(seed, { result: () => ({ status: "value", value: 0.72 }) }));
   const original = strFromU8(source["xl/styles.xml"]!);

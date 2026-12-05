@@ -15,6 +15,8 @@ export function createWorkbookMergeRecipeDraft(initial: readonly WorkbookMergeRe
     return entries ??= new Map(original);
   }
   return {
+    /** @returns Current configurations, including metadata changes made in this draft. */
+    list(): readonly WorkbookMergeRecipe[] { return entries ? [...entries.values()] : initial; },
     /** @param sheetId - Result worksheet. @returns Configuration after all preceding draft commands. */
     get(sheetId: string): WorkbookMergeRecipe | undefined {
       return entries ? entries.get(sheetId) : initial.find(recipe => recipe.output.sheetId === sheetId);

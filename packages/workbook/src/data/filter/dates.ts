@@ -1,6 +1,6 @@
 import { formatWorkbookDate, workbookDateSerial } from "../../model/date";
 import type { WorkbookCellResult } from "../../model/types";
-import { maskWorkbookNumberFormat } from "../../presentation/number-format/mask";
+import { isWorkbookCalendarFormat } from "../../presentation/number-format/mask";
 
 const lastCalendarDay = {
   "1900": workbookDateSerial(9999, 12, 31, "1900"),
@@ -22,11 +22,7 @@ export function workbookFilterDateSerial(result: WorkbookCellResult, numberForma
   const value = result.value;
   const serial = Math.floor(value);
   if (!Number.isFinite(serial) || serial < (dateSystem === "1904" ? 0 : 1) || serial > lastCalendarDay[dateSystem]) return null;
-  const sections = maskWorkbookNumberFormat(numberFormat).split(";");
-  const section = (value === 0 && sections.length > 2 ? sections[2] : sections[0])!.toLowerCase();
-  if (!/[yd]/u.test(section) && (!section.includes("m") || /[hs]/u.test(section))
-    && !/\[\$-f800\]/iu.test(numberFormat)) return null;
-  return serial;
+  return isWorkbookCalendarFormat(numberFormat, value) ? serial : null;
 }
 
 /** @param result - Cell value or cached formula result. @param numberFormat - Effective Excel format.

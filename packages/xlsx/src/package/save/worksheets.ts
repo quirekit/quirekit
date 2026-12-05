@@ -17,6 +17,7 @@ import { discardXlsxAutomaticPrintBreaks } from "../../worksheet/print/breaks";
 import { writeXlsxPageSetup } from "../../worksheet/print/setup";
 import { writeXlsxWorksheetSorts } from "../../worksheet/sort/write";
 import { writeXlsxValidations } from "../../worksheet/validation/write";
+import { writeXlsxTabColor } from "../../worksheet/view/tab-color";
 import { sameXlsxWorksheetView, writeXlsxWorksheetView } from "../../worksheet/view/write";
 import { sheetChanges, writeWorksheet } from "../../worksheet/write";
 import type { XlsxPackage } from "../types";
@@ -36,6 +37,7 @@ export function writeXlsxWorksheetParts(source: XlsxPackage, parts: Record<strin
     if (!path) throw new Error(`工作表 ${sheet.name} 在原文件中找不到对应的部件。`);
     const retained = originals.get(sheet.origin?.sheetId ?? sheet.id);
     const sortsChanged = !sameWorkbookWorksheetSorts(retained?.sorts, sheet.sorts);
+    const tabColorChanged = retained?.tabColor !== sheet.tabColor;
     const viewChanged = !sameXlsxWorksheetView(retained?.view, sheet.view);
     const dimensionsChanged = !sameWorkbookDimensions(retained?.dimensions, sheet.dimensions);
     const validationsChanged = !sameWorkbookValidations(retained?.validations, sheet.validations)
@@ -72,7 +74,7 @@ export function writeXlsxWorksheetParts(source: XlsxPackage, parts: Record<strin
     const { formats: formatting, sparse } = styles ? xlsxCheckboxFormatting(sheet, appearance, source.checkboxStyles?.indexes, styles.add, options.result)
       : { formats: new Map<number, Map<number, number>>(), sparse: [] };
     if (changes.size === 0 && formatting.size === 0 && edits.length === 0 && !filterChanged && !sortsChanged && !viewChanged && !dimensionsChanged
-      && !mergesChanged && !validationsChanged && !checkboxesChanged && !conditionalChanged && !linksChanged && !printChanges.has(sheet.id)) continue;
+      && !tabColorChanged && !mergesChanged && !validationsChanged && !checkboxesChanged && !conditionalChanged && !linksChanged && !printChanges.has(sheet.id)) continue;
     const merges = xlsxMergesForWrite(sheet);
     const document = parsePart(parts[path], path);
     const filteredRows = combineWorkbookFilteredRows([sheet.autoFilter, ...nextFilters]);
@@ -86,6 +88,7 @@ export function writeXlsxWorksheetParts(source: XlsxPackage, parts: Record<strin
       writeXlsxWorksheetOutline(rootOf(document, spreadNs, "worksheet"), sheet, appearance?.sheets.get(sheet.id), filteredRows);
     }
     if (viewChanged) writeXlsxWorksheetView(rootOf(document, spreadNs, "worksheet"), retained?.view, sheet.view);
+    if (tabColorChanged) writeXlsxTabColor(rootOf(document, spreadNs, "worksheet"), sheet.tabColor);
     if (printChanges.has(sheet.id) || edits.some(isWorkbookAxisSplice) || dimensionsChanged || filterChanged) {
       const worksheet = rootOf(document, spreadNs, "worksheet");
       const before = retained?.view?.printLayout, after = sheet.view?.printLayout;

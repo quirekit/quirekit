@@ -13,6 +13,7 @@ import { copyWorkbookPivotDateGroups, workbookPivotDateGroupKind } from "./calen
 import { copyWorkbookPivotMemberGroups } from "./members/model";
 import { copyWorkbookPivotNumberGroups, workbookPivotNumberSources } from "./number/model";
 import { copyWorkbookPivotReportPresentation } from "./report/presentation";
+import { copyWorkbookPivotSlicer, maximumWorkbookPivotSlicerViews } from "./slicer/model";
 import type { WorkbookPivotAggregate, WorkbookPivotFieldItemOrder, WorkbookPivotLayout, WorkbookPivotSummary, WorkbookPivotTable } from "./types";
 
 /** Supported native statistical functions. */
@@ -95,7 +96,7 @@ export function copyWorkbookPivotLayout(layout: WorkbookPivotLayout, sourceField
   }
   const groupedLayout = { ...layout, dateGroups, numberGroups, memberGroups };
   const collapsedItems = copyWorkbookPivotCollapsedItems(groupedLayout);
-  const fieldSettings = copyWorkbookPivotFieldSettings(groupedLayout);
+  const fieldSettings = copyWorkbookPivotFieldSettings(groupedLayout, sourceFields.length);
   const reportPresentation = copyWorkbookPivotReportPresentation(groupedLayout);
   return Object.freeze({
     rowFields: Object.freeze([...rowFields]), columnFields: Object.freeze([...columnFields]),
@@ -166,8 +167,9 @@ export function copyWorkbookPivot(table: WorkbookPivotTable): WorkbookPivotTable
   if (layout.numberGroups?.some(({ field }) => !workbookPivotNumberSources(cache).has(field))) {
     throw new WorkbookError("invalid-input", "数值分组需要完整的数值字段。");
   }
+  if ((table.slicers?.length ?? 0) > maximumWorkbookPivotSlicerViews) throw new WorkbookError("resource-limit", "数据透视表的切片器数量已达上限。");
   return Object.freeze({ id: id.toLowerCase(), name, source: Object.freeze({ ...source }), output: Object.freeze({ ...output }), cache,
-    ...layout });
+    ...layout, ...(table.slicers?.length && { slicers: Object.freeze(table.slicers.map(copyWorkbookPivotSlicer)) }) });
 }
 
 /** @param table - Published table. @returns Directory information without raw cached rows. */

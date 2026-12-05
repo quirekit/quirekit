@@ -1,3 +1,4 @@
+import { workbookMergeAutoRefreshChanges } from "../../data/assembly/merge/model";
 import type { WorkbookPublicationPolicy } from "../journal/types";
 import { workbookFilterEffects } from "../structure/data/filter";
 import { workbookPositionEffects } from "../structure/positions";
@@ -32,6 +33,7 @@ export function installWorkbookPublication(
     conditionalFormatChanges, definedNameChanges, calculationSettingsChange, externalLinkChanges, recalculation
   } = draft;
 
+  const mergeAutoRefreshChanges = workbookMergeAutoRefreshChanges(draft.mergeRecipeChanges);
   const receipt = Object.freeze({ operationId, baseRevision, revision: nextRevision, changedCells,
     ...workbookPositionEffects(position?.move),
     ...workbookFilterEffects(filterChanges),
@@ -47,6 +49,7 @@ export function installWorkbookPublication(
     ...(mergeChanges && { mergeChanges }),
     ...(kind !== "undo" && draft.cleanupEffects && { cleanupEffects: draft.cleanupEffects }),
     ...(kind !== "undo" && draft.tableAssemblyEffects && { tableAssemblyEffects: draft.tableAssemblyEffects }),
+    ...(mergeAutoRefreshChanges && { mergeAutoRefreshChanges }),
     ...(validationChanges && { validationChanges }),
     ...(checkboxChanges && { checkboxChanges }),
     ...(conditionalFormatChanges && { conditionalFormatChanges }),

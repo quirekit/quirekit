@@ -1,7 +1,7 @@
 import { useMindEditorMessages } from "./messages";
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch, type ComputedRef, type Ref } from "vue";
 import type { QuireKitTheme } from "@quirekit/ui";
-import type { MindMapEditor, MindMapEditorState } from "@quirekit/mind-map-simple";
+import type { MindMapDetailField, MindMapEditor, MindMapEditorState } from "@quirekit/mind-map-simple";
 import { serializeMindMap, type MindMapDocument } from "@quirekit/mind-map";
 import { createMindEditorDrafts } from "../runtime/drafts/session";
 import { bindMindEditorDrafts } from "../runtime/drafts/controller";
@@ -20,11 +20,12 @@ import { useMindEditorRecovery } from "./recovery/session";
  * @param ready - Initialized-controller callback.
  * @param changed - Source invalidation callback.
  * @param failed - Failure callback.
+ * @param opened - Clicked topic mark.
  * @returns Component lifetime and derived state.
  */
 export function useMindEditorSession(props: MindEditorProps, container: Ref<HTMLElement | undefined>,
   theme: ComputedRef<QuireKitTheme>, ready: (editor: MindMapEditor) => void,
-  changed: (count: number) => void, failed: (error: unknown) => void) {
+  changed: (count: number) => void, failed: (error: unknown) => void, opened: (field: MindMapDetailField) => void) {
   const { locale, failure } = useMindEditorMessages();
   const editor = shallowRef<MindMapEditor>();
   const drafts = shallowRef<MindEditorDrafts>();
@@ -69,6 +70,8 @@ export function useMindEditorSession(props: MindEditorProps, container: Ref<HTML
         onDraftChange() { if (ticket === generation && !loading.value) { markDirty(); recovery.change(); } },
         /** @param value - Derived UI state with no serialized tree. */
         onStateChange(value) { if (ticket === generation) Object.assign(state, value); },
+        /** @param field - Clicked mark of the selected topic. */
+        onOpenDetail(field) { if (ticket === generation && !loading.value) opened(field); },
         /** @param reason - Live event error. */
         onError(reason) { if (ticket === generation) report(reason); },
       });

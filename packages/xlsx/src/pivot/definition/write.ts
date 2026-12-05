@@ -15,9 +15,10 @@ import { xlsxPivotPresentationAttributes } from "./presentation";
 /** @param path - Native table part. @param table - Committed layout and cache.
  * @param cacheId - Workbook-local cache ID. @param indexes - Shared item indexes in cache field order.
  * @param plan - Expanded output and date fields used to write the cache.
+ * @param usesSlicer - Whether the native report is connected to a local slicer cache.
  * @returns Native pivot definition aligned with the saved worksheet cells. */
 export function writeXlsxPivotDefinition(path: string, table: WorkbookPivotTable, cacheId: number,
-  indexes: readonly ReadonlyMap<string, number>[], plan: WorkbookPivotPlan): Uint8Array {
+  indexes: readonly ReadonlyMap<string, number>[], plan: WorkbookPivotPlan, usesSlicer = false): Uint8Array {
   const { rowFields, columnFields, filters, values } = plan.layout;
   const document = pivotXml("pivotTableDefinition", path);
   const root = document.documentElement!;
@@ -28,7 +29,7 @@ export function writeXlsxPivotDefinition(path: string, table: WorkbookPivotTable
   const compact = reportLayout?.form === "compact";
   const top = reportLayout !== undefined && reportLayout.form !== "tabular";
   pivotAttributes(root, { name: encodeXlsxText(table.name), cacheId, dataCaption: "值", grandTotalCaption: "总计",
-    createdVersion: reportLayout ? 5 : 3, updatedVersion: reportLayout ? 5 : 3, minRefreshableVersion: 3,
+    createdVersion: reportLayout || usesSlicer ? 5 : 3, updatedVersion: reportLayout || usesSlicer ? 5 : 3, minRefreshableVersion: 3,
     compact, compactData: compact, outline: top, outlineData: top, indent: compact ? 1 : undefined,
     dataOnRows: placement.axis === "row" || undefined, dataPosition: plan.layout.valuesAxis?.position,
     rowGrandTotals: table.totalColumn !== false, colGrandTotals: table.totalRow !== false,
@@ -72,7 +73,7 @@ export function writeXlsxPivotDefinition(path: string, table: WorkbookPivotTable
       ...(calculated && { dragToCol: false, dragToPage: false, dragToRow: false }),
       subtotalTop: subtotal ? top && axis === "axisRow" : undefined,
       ...(subtotal && subtotal !== "automatic" && { [nativePivotFunctions[subtotal].flag]: true }) });
-    if (axis && (ordered.size || subtotal)) {
+    if (membersFilter || axis && (ordered.size || subtotal)) {
       const members = pivotChild(node, "items", { count: ordered.size + Number(Boolean(subtotal)) });
       const closed = folded.get(field);
       const isHidden = xlsxPivotMemberHidden(membersFilter);

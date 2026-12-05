@@ -1,10 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { issueQuireKitLicenseKey } from "../issue/issue";
 import { isDevelopmentLocation } from "./environment";
 import { checkQuireKitLicense, setQuireKitLicense, setQuireKitOemCertificate, subscribeQuireKitLicense } from "./state";
+
+const { issuer } = vi.hoisted(() => ({ issuer: crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]) as Promise<CryptoKeyPair> }));
+vi.mock("../key/public-key", async () => ({
+  quireKitIssuerPublicKey: (await crypto.subtle.exportKey("jwk", (await issuer).publicKey)).x!,
+  revokedLicenseIds: new Set()
+}));
 
 afterEach(() => {
   setQuireKitLicense(null);
   setQuireKitOemCertificate(null);
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -38,6 +46,58 @@ describe("page license state", () => {
     setQuireKitOemCertificate("qkc1_eyJ9.eyJ9", { application: "合同管理系统" });
     expect(listener).toHaveBeenCalledTimes(2);
     stop();
+  });
+  it("notifies at the exact deadline even after verification is cached, then accepts a renewal", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.useFakeTimers();
+    const now = Date.now(), privateKey = (await issuer).privateKey;
+    const input = { licensee: "Trial", plan: "commercial", products: ["classic"] } as const;
+    const first = await issueQuireKitLicenseKey(privateKey, { ...input, expiresAt: now + 1000 });
+    const renewal = await issueQuireKitLicenseKey(privateKey, { ...input, expiresAt: now + 4000 });
+    setQuireKitLicense(first.token);
+    expect(await checkQuireKitLicense("classic")).toMatchObject({ status: "licensed" });
+
+    const listener = vi.fn();
+    const stop = subscribeQuireKitLicense(listener);
+    try {
+      await vi.advanceTimersByTimeAsync(999);
+      expect(listener).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(await checkQuireKitLicense("classic")).toMatchObject({ status: "invalid", reason: "expired" });
+      setQuireKitLicense(renewal.token);
+      expect(listener).toHaveBeenCalledTimes(2);
+      expect(await checkQuireKitLicense("classic")).toMatchObject({ status: "licensed", id: renewal.payload.id });
+    } finally {
+      stop();
+    }
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect(await checkQuireKitLicense("classic")).toMatchObject({ reason: "expired" });
+  });
+  it("checks the latest key on visibility changes when the host uses an older setter", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const page = new EventTarget();
+    vi.stubGlobal("document", page);
+    vi.useFakeTimers();
+    const now = Date.now(), privateKey = (await issuer).privateKey;
+    const input = { licensee: "Trial", plan: "commercial", products: ["classic"] } as const;
+    const original = await issueQuireKitLicenseKey(privateKey, { ...input, expiresAt: now + 40 * 86_400_000 });
+    const replacement = await issueQuireKitLicenseKey(privateKey, { ...input, expiresAt: now + 1000 });
+    setQuireKitLicense(original.token);
+    const listener = vi.fn(), stop = subscribeQuireKitLicense(listener);
+    try {
+      expect(await checkQuireKitLicense("classic")).toMatchObject({ status: "licensed" });
+      const scope = globalThis as unknown as Record<symbol, { key: string }>;
+      scope[Symbol.for("quirekit.license.state.v1")]!.key = replacement.token;
+      expect(await checkQuireKitLicense("classic")).toMatchObject({ id: replacement.payload.id });
+      vi.setSystemTime(now + 1000);
+      page.dispatchEvent(new Event("visibilitychange"));
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(await checkQuireKitLicense("classic")).toMatchObject({ reason: "expired" });
+    } finally {
+      stop();
+    }
   });
   it("keeps verification results out of the page-wide state", async () => {
     vi.spyOn(console, "info").mockImplementation(() => {});

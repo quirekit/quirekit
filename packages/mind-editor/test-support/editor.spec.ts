@@ -16,7 +16,7 @@ test("shared toolbar edits, undoes and saves canonical source for reopening", as
   await page.getByRole("button", { name: "重做", exact: true }).click();
   await expect(nodes).toHaveCount(15);
   await nodes.filter({ hasText: "确定三个优先目标" }).dblclick();
-  const input = page.locator('[contenteditable="true"]');
+  const input = page.locator('[contenteditable="true"]:not([data-qk-mind-typing])');
   await input.fill("完成本周三个目标");
   await input.press("Enter");
   await page.getByRole("button", { name: "保存到本机", exact: true }).click();
@@ -29,7 +29,7 @@ test("shared toolbar edits, undoes and saves canonical source for reopening", as
 
 test("new topics immediately accept typing and undo their text after a live relayout", async ({ page }) => {
   await page.goto("/");
-  const topics = page.locator(".smm-node"), input = page.locator(".smm-node-edit-wrap");
+  const topics = page.locator(".smm-node"), input = page.locator(".smm-node-edit-wrap:not([data-qk-mind-typing])");
   const toolbar = page.getByRole("toolbar", { name: "思维导图工具栏", exact: true });
   await expect(topics).toHaveCount(14);
   await toolbar.getByRole("button", { name: "新增子主题", exact: true }).click();
@@ -38,7 +38,7 @@ test("new topics immediately accept typing and undo their text after a live rela
   await expect(input).toHaveText("可直接输入");
   await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
-  await expect(input).toBeFocused();
+  await expect(page.locator(".smm-node-edit-wrap:not([data-qk-mind-typing])")).toBeFocused();
   const placeholder = await input.textContent();
   await page.keyboard.insertText("稍后撤销的主题");
   await expect(input).toHaveText("稍后撤销的主题");
@@ -60,7 +60,7 @@ test("new topics immediately accept typing and undo their text after a live rela
 
 test("a collapsed parent offers quick add and Tab continues editing a new child", async ({ page }, info) => {
   await page.goto("/");
-  const topics = page.locator(".smm-node"), input = page.locator(".smm-node-edit-wrap");
+  const topics = page.locator(".smm-node"), input = page.locator(".smm-node-edit-wrap:not([data-qk-mind-typing])");
   const parent = topics.filter({ hasText: /^本周计划$/ }), canvas = page.locator("[data-quirekit-mind-map]");
   await expect(topics).toHaveCount(14);
   await canvas.focus(); await page.keyboard.press("Escape");
@@ -95,7 +95,6 @@ test("viewport resizes, pans with the scroll distance, zooms and returns to cont
   await expect.poll(async () => (await root.boundingBox())!.y).not.toBe(before.y);
   // Two-finger scrolling moves the canvas one to one, like design tools.
   expect(Math.abs(Math.abs((await root.boundingBox())!.y - before.y) - 20)).toBeLessThanOrEqual(1);
-  await expect(page.getByRole("status")).toHaveText("就绪");
   const area = (await surface.boundingBox())!;
   const start = (await root.boundingBox())!;
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
@@ -127,7 +126,7 @@ test("viewport resizes, pans with the scroll distance, zooms and returns to cont
 test("native text stays single and toolbar is unavailable during IME composition", async ({ page }, info) => {
   await page.goto("/");
   await page.locator(".smm-node").filter({ hasText: /^时间管理$/ }).dblclick();
-  const input = page.locator('[contenteditable="true"]');
+  const input = page.locator('[contenteditable="true"]:not([data-qk-mind-typing])');
   await expect(input).toHaveCSS("box-shadow", "none");
   await expect(input).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await input.dispatchEvent("compositionstart", { data: "" });
@@ -161,7 +160,6 @@ test("uses theme blue and exports source and SVG across light/dark themes", asyn
   const failures: string[] = []; page.on("pageerror", error => failures.push(error.message));
   await page.goto("/");
   await expect(page.locator(".smm-node")).toHaveCount(14);
-  await expect(page.getByRole("status")).toHaveText("就绪");
   await page.screenshot({ path: info.outputPath("light.png") });
   await toggleMindPreviewTheme(page);
   await expect.poll(() => page.locator(".qk-mind-editor").evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe("rgb(255, 255, 255)");

@@ -10,7 +10,7 @@ import { replaceMatchingCells } from "../data/search/command";
 import { applyAiFormulaResult } from "../formula/external-ai/command";
 import { setExternalWorkbookLink } from "../formula/external-links/command";
 import { workbookDefinedNameCommands } from "../formula/names/commands";
-import { setWorkbookCalculation, setWorkbookCalculationMode } from "../formula/settings/command";
+import { setWorkbookCalculation, setWorkbookCalculationMode, setWorkbookCalculationPrecision } from "../formula/settings/command";
 import { recalculate } from "../formula/results/command";
 import { WorkbookError } from "../model/error";
 import { workbookCheckboxCommands } from "../presentation/checkbox/commands";
@@ -26,8 +26,11 @@ import { fillCells } from "./cell/fill";
 import { moveCells } from "./cell/move";
 import { workbookCellCommands } from "./cells";
 import { workbookChartCommands } from "./drawing/chart";
+import { workbookDrawingGroupCommands } from "./drawing/group";
+import { reorderDrawings } from "./drawing/layers";
 import { workbookPictureCommands } from "./drawing/picture";
 import { workbookShapeCommands } from "./drawing/shape";
+import { workbookDrawingTransferCommands } from "./drawing/transfer";
 import { workbookFilterCommands } from "./filters";
 import { setCellFormat, setRangeBorders } from "./formats";
 import { workbookMergeCommands } from "./merge";
@@ -41,9 +44,11 @@ import type { WorkbookCommand, WorkbookCommandCall, WorkbookCommandContext, Work
 
 const exactScopeCommands = new Set<WorkbookCommand>([
   ...Object.values(workbookCleanupCommands), ...Object.values(workbookConditionalCommands), ...Object.values(workbookPivotCommands),
-  ...Object.values(workbookPictureCommands), ...Object.values(workbookShapeCommands), ...Object.values(workbookTableAssemblyCommands), ...Object.values(workbookOutlineCommands), createDuplicateFrequencyReport, setWorksheetDimension,
+  ...Object.values(workbookPictureCommands), ...Object.values(workbookShapeCommands), ...Object.values(workbookDrawingTransferCommands), reorderDrawings,
+  ...Object.values(workbookDrawingGroupCommands),
+  ...Object.values(workbookTableAssemblyCommands), ...Object.values(workbookOutlineCommands), createDuplicateFrequencyReport, setWorksheetDimension,
   pasteCells, fillCells, setRangeBorders, applyTableStyle, adjustDecimalPlaces, replaceMatchingCells, ...Object.values(workbookDefinedNameCommands),
-  workbookWorksheetCommands.setWorksheetVisibility
+  workbookWorksheetCommands.setWorksheetVisibility, workbookWorksheetCommands.setWorksheetTabColor
 ]);
 
 /**
@@ -57,8 +62,9 @@ export function createWorkbookCommands(extensions: Readonly<Record<string, Workb
     ...workbookCellCommands, applyAiFormulaResult, pasteCells, fillCells, moveCells, replaceMatchingCells, ...workbookDefinedNameCommands, ...workbookCheckboxCommands,
     ...workbookCleanupCommands, ...workbookConditionalCommands, ...workbookTableAssemblyCommands,
     createDuplicateFrequencyReport, setCellFormat, setRangeBorders, adjustDecimalPlaces, applyTableStyle, sortRows, sortColumns, reapplyWorksheetSort, setWorksheetDimension, ...workbookOutlineCommands, ...workbookFilterCommands, ...workbookHyperlinkCommands,
-    ...workbookAxisCommands, ...workbookWorksheetCommands, ...workbookDashboardCommands, setWorksheetView, setWorksheetNamedView, setWorksheetPrintLayout, setWorksheetBackground, setWorkbookBackground, ...workbookChartCommands, ...workbookPictureCommands, ...workbookShapeCommands, ...workbookPivotCommands, ...workbookStructuredTableCommands,
-    ...workbookCommentCommands, ...workbookMergeCommands, ...workbookValidationCommands, setExternalWorkbookLink, setWorkbookCalculation, setWorkbookCalculationMode, recalculate, ...extensions
+    ...workbookAxisCommands, ...workbookWorksheetCommands, ...workbookDashboardCommands, setWorksheetView, setWorksheetNamedView, setWorksheetPrintLayout, setWorksheetBackground, setWorkbookBackground, ...workbookChartCommands, ...workbookPictureCommands, ...workbookShapeCommands, ...workbookDrawingTransferCommands, reorderDrawings, ...workbookPivotCommands, ...workbookStructuredTableCommands,
+    ...workbookDrawingGroupCommands, ...workbookCommentCommands, ...workbookMergeCommands, ...workbookValidationCommands, setExternalWorkbookLink,
+    setWorkbookCalculation, setWorkbookCalculationMode, setWorkbookCalculationPrecision, recalculate, ...extensions
   })) {
     const descriptor = getCommandDescription<WorkbookCommandDescriptor>(factory);
     if (!descriptor) throw new WorkbookError("invalid-input", `Command ${name} is missing its description.`);

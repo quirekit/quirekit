@@ -1,7 +1,7 @@
 import type { Element } from "@xmldom/xmldom";
 import { copyWorkbookMergeRecipe, sameWorkbookMergeRecipe, type WorkbookMergeRecipe, type WorkbookWorksheetIdentity } from "@quirekit/workbook";
-import { hasKnownAttributes, hasKnownChildren } from "../opc/shape";
-import { child, children, relationshipNs, spreadNs } from "../opc/xml";
+import { hasKnownAttributes, hasKnownChildren } from "../../opc/shape";
+import { child, children, relationshipNs, spreadNs } from "../../opc/xml";
 
 const namespace = "urn:quirekit:spreadsheet:merge-recipes:1";
 

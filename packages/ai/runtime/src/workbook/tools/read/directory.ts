@@ -95,11 +95,13 @@ export function readWorkbookDirectory(workbook: QuireAiWorkbookPort, request: Wo
     const sorts = presentWorkbookSorts(sheet.sorts);
     const { advanced } = sheet.autoFilter ?? {};
     return {
-      sheetId: sheet.id, name: sheet.name, ...(sheet.visibility && { visibility: sheet.visibility }),
+      sheetId: sheet.id, name: sheet.name, ...(sheet.visibility && { visibility: sheet.visibility }), ...(sheet.tabColor && { tabColor: sheet.tabColor }),
+      ...(sheet.dashboardComponents !== undefined && { dashboardComponents: sheet.dashboardComponents }),
       usedRange: sheet.usedRange ? presentWorkbookRange(sheet.usedRange).range : null,
       ref: sheet.usedRange ? issueWorkbookRange(request, sheet.usedRange) : null,
       ...(sheet.mergeResult && { mergeResult: { range: presentWorkbookRange(sheet.mergeResult).range,
-        ref: issueWorkbookRange(request, sheet.mergeResult) } }),
+        ref: issueWorkbookRange(request, sheet.mergeResult), autoRefresh: sheet.mergeAutoRefresh === true } }),
+      ...(sheet.reconciliationRule && { hasReconciliationRule: true }),
       ...(sheet.autoFilter && { autoFilter: { ...sheet.autoFilter, range: presentWorkbookRange(sheet.autoFilter.range).range,
         ...(advanced && { advanced: { uniqueOnly: advanced.uniqueOnly,
           ...(advanced.criteria && { criteria: presentWorkbookRange(advanced.criteria).range }) } }) } }),

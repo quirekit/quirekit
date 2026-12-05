@@ -7,7 +7,7 @@ test("a native input burst coalesces geometry and commits its latest value exact
     const h = window.mindMapHarness; await h.mount(1000); const editor = h.editors[0]!;
     editor.select("n0"); await editor.execute("edit-text");
   });
-  const input = page.locator('#first [contenteditable="true"]');
+  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
   await expect(input).toBeVisible();
   await page.evaluate(async () => {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));

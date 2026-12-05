@@ -19,10 +19,12 @@ export function createWorkbookRequests(
     capture(): WorkbookAiRequest {
       const id = uuidv4();
       const revision = options.task?.revision ?? workbook.revision;
-      const range = options.authorizeRead?.() !== false ? options.task?.source ?? options.selection?.() ?? null : null;
+      const canRead = options.authorizeRead?.() !== false;
+      const range = canRead ? options.task?.source ?? options.selection?.() ?? null : null;
       const request: WorkbookAiRequest = {
         identity: { id, documentId: workbook.id, documentRevision: String(revision) },
         revision, range: range === null ? null : Object.freeze({ ...range }),
+        activeWorksheetId: canRead ? options.activeWorksheetId?.() ?? null : null,
         selection: null,
         tools: tools(),
         ranges: new Map()
@@ -50,11 +52,17 @@ export function createWorkbookRequests(
  */
 export function describeWorkbookRequest(workbook: QuireAiWorkbookPort, request: WorkbookAiRequest): string {
   if (workbook.revision !== request.revision) return "The captured workbook revision is no longer current. Ask for a new request.";
-  const sheets = workbook.worksheets?.().filter(sheet => !sheet.visibility || sheet.visibility === "visible")
-    .slice(0, 12).map(({ id, name }) => ({ sheetId: id, name }));
+  const visible = workbook.worksheets?.().filter(sheet => !sheet.visibility || sheet.visibility === "visible");
+  const sheets = visible?.slice(0, 12).map(({ id, name, dashboard }) => ({ sheetId: id, name,
+    ...(dashboard && { dashboardComponents: dashboard.components.length }) }));
   const directory = sheets?.length
     ? ` Visible worksheets with exact sheetId values: ${JSON.stringify(sheets)}. Use document_read with {} for the full directory.` : "";
   const range = request.range;
+  const active = visible?.find(sheet => sheet.id === (request.activeWorksheetId ?? range?.sheetId));
+  if (active?.dashboard) {
+    const sheetId = active.id;
+    return `Selected dashboard ${JSON.stringify(active.name)}. Read its layout and settings with document_read ${JSON.stringify({ dashboards: { sheetId } })}. For a requested appearance change, call document_edit with updateDashboard and target ${JSON.stringify({ sheetId, range: "A1" })}. The native review shows the changed settings.${directory}`;
+  }
   if (!range) return `Workbook revision ${request.revision}.${directory || " Use document_read to discover its worksheets and data."}`;
   const name = workbook.sheetName(range.sheetId);
   const target = presentWorkbookRange(range);

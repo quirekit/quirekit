@@ -31,8 +31,10 @@ function deleteAxis(axis: WorkbookAxisSplice["axis"]) {
 
 /** @param axis - Rows or columns selected by the target. @returns One atomic whole-axis relocation. */
 function moveAxis(axis: WorkbookAxisSplice["axis"]) {
+  const plural = axis === "row" ? "rows" : "columns";
+  const example = axis === "row" ? "A2:A4 for rows 2 through 4" : "C1:D1 for columns C and D";
   return defineWorkbookCommand({
-    description: `Moves the selected whole ${axis}s to a new location on the same worksheet. The source becomes blank, and references to moved cells follow them. The destination is the final position of the first moved ${axis}.`,
+    description: `Moves whole ${plural} on the same worksheet. Supply an A1 cell or rectangle as the source target, for example ${example}. The source becomes blank. This operation also updates formula references, complete chart data ranges and drawing corners that follow the moved cells. A partial chart data range stays at its original coordinates. The destination is the final position of the first moved ${axis}.`,
     target: "range", category: "Structure", requires: ["cell-shift"], risk: "policy",
     params: Type.Object({ destination: Type.Integer({ minimum: 1, maximum: workbookAxisLength(axis),
       description: axis === "row" ? "One-based destination row number." : "One-based destination column number. A is 1." }),

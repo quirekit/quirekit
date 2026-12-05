@@ -17,6 +17,8 @@ export interface QuireAiWorkbookSdkOptions {
   readonly stageEdits?: boolean | undefined;
   /** @returns Current rectangular selection, captured before each request. */
   readonly selection?: (() => WorkbookRange | null) | undefined;
+  /** @returns Active worksheet identity, captured even on a dashboard with no cell selection. */
+  readonly activeWorksheetId?: (() => string | null) | undefined;
   /** @returns Whether this session may disclose its workbook and accept AI edits. */
   readonly authorizeRead?: (() => boolean) | undefined;
   /** @returns Whether ordinary mutations should wait for a user decision. */
@@ -35,6 +37,8 @@ export interface WorkbookAiRequest extends DocumentRequestState {
   readonly revision: number;
   /** Two-dimensional selection captured at request start. */
   readonly range: WorkbookRange | null;
+  /** Active worksheet captured along with the selection. */
+  readonly activeWorksheetId: string | null;
   /** References resolved only in this one request. */
   readonly ranges: Map<string, WorkbookRange>;
   /** Last split preview from this request and revision. */

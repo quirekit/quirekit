@@ -1,12 +1,15 @@
 import { unzipSync } from "fflate";
 
+/** Largest compressed XLSX archive accepted by the native reader. */
+export const maximumXlsxInputBytes = 32 * 1024 * 1024;
+
 /**
  * Reads a bounded local package before XML parsing.
  * @param bytes - Original XLSX file.
  * @returns Exact decompressed parts by case-sensitive OPC path.
  */
 export function openArchive(bytes: Uint8Array): Record<string, Uint8Array> {
-  if (bytes.length > 32 * 1024 * 1024) throw new Error("此工作台能打开 32 MiB 以内的 XLSX 文件。");
+  if (bytes.length > maximumXlsxInputBytes) throw new Error("此工作台能打开 32 MiB 以内的 XLSX 文件。");
   const names = new Set<string>();
   let declared = 0;
   const archive = unzipSync(bytes, { filter: entry => {

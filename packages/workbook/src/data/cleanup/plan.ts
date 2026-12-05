@@ -3,7 +3,7 @@ import { WorkbookError } from "../../model/error";
 import { validateWorkbookRange, workbookRangeSize, workbookTransactionCellLimit } from "../../model/range";
 import type { WorkbookRange } from "../../model/types";
 import { planWorkbookFormulaValues, planWorkbookRemoveSpaces } from "./cell-values";
-import { planWorkbookDeduplication } from "./duplicates";
+import { planWorkbookDeduplication, planWorkbookDuplicateHighlight } from "./duplicates";
 import { planWorkbookCitizenIdExtraction, planWorkbookNumberAudit } from "./identity/plan";
 import { planWorkbookNumberConversion } from "./numbers";
 import { planWorkbookPatternFill } from "./pattern-fill/plan";
@@ -25,6 +25,7 @@ export function planWorkbookDataCleanup(range: WorkbookRange, action: WorkbookDa
   reader.sheetName(range.sheetId);
   switch (action.kind) {
     case "deduplicateRows": return planWorkbookDeduplication(range, action.options, reader);
+    case "highlightDuplicateRows": return planWorkbookDuplicateHighlight(range, action.options, reader);
     case "convertTextToNumbers": return planWorkbookNumberConversion(range, action.options, reader);
     case "removeCellSpaces": return planWorkbookRemoveSpaces(range, reader);
     case "convertFormulasToValues": return planWorkbookFormulaValues(range, reader);

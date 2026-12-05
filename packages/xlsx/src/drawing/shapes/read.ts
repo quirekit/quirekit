@@ -1,4 +1,5 @@
-import { copyWorkbookFloatingShape, defaultWorkbookShapeStyle, isWorkbookConnectorPreset, workbookShapePresets, type WorkbookShapePreset } from "@quirekit/workbook";
+import { copyWorkbookFloatingShape, defaultWorkbookShapeStyle, isWorkbookConnectorPreset, workbookShapePresets,
+  type WorkbookDrawingAnchor, type WorkbookShapePreset } from "@quirekit/workbook";
 import type { Element } from "@xmldom/xmldom";
 import { v4 as uuidv4 } from "uuid";
 import { hasKnownAttributes, hasKnownChildren } from "../../opc/shape";
@@ -29,22 +30,22 @@ function adjustments(guides: Element | undefined): Readonly<Record<string, numbe
   return Object.fromEntries(result);
 }
 
-/** @param transform - Native transform. @param connector - Permit the reflected direction of a connector.
+/** @param transform - Native transform. @param allowReflection - Permit reflection where the preview or connector resolves it.
  * @returns Whether the frame implies all retained geometry. */
-function plainTransform(transform: Element | undefined, connector: boolean): boolean {
-  return !transform || hasKnownAttributes(transform, connector ? ["rot", "flipH", "flipV"] : ["rot"])
-    && (!connector || ["flipH", "flipV"].every(name => ["", "0", "1", "true", "false"].includes(transform.getAttribute(name) ?? "")))
+function plainTransform(transform: Element | undefined, allowReflection: boolean): boolean {
+  return !transform || hasKnownAttributes(transform, allowReflection ? ["rot", "flipH", "flipV"] : ["rot"])
+    && (!allowReflection || ["flipH", "flipV"].every(name => ["", "0", "1", "true", "false"].includes(transform.getAttribute(name) ?? "")))
     && hasKnownChildren(transform, ["off", "ext"])
     && children(transform).every(part => hasKnownAttributes(part, part.localName === "off" ? ["x", "y"] : ["cx", "cy"])
       && hasKnownChildren(part, []) && Array.from(part.attributes).filter(attr => !attr.namespaceURI).every(attr => /^-?\d+$/u.test(attr.value)));
 }
 
-/** @param placement - Native anchor. @param shape - Native shape member. @param sheetId - Worksheet identity.
+/** @param placement - Native anchor or owning frame of a grouped preview. @param shape - Native shape member. @param sheetId - Worksheet identity.
  * @param order - Drawing paint order. @param theme - Source palette and styles. @param layout - Native worksheet metrics.
  * @param preview - Permit preview of bound connector geometry while retaining original connection references.
  * @param targets - Numeric frame identities for eligible worksheet drawing objects.
  * @returns A supported anchored preset. */
-export function readWorksheetShape(placement: Element, shape: Element, sheetId: string, order: number,
+export function readWorksheetShape(placement: Element | WorkbookDrawingAnchor, shape: Element, sheetId: string, order: number,
   theme: XlsxWorksheetShapeTheme, layout: XlsxDrawingLayout, preview = false, targets?: ReadonlyMap<number, string>): XlsxShapePart | undefined {
   const connector = shape.localName === "cxnSp";
   const nonvisualName = connector ? "nvCxnSpPr" : "nvSpPr", kindName = connector ? "cNvCxnSpPr" : "cNvSpPr";
@@ -53,7 +54,8 @@ export function readWorksheetShape(placement: Element, shape: Element, sheetId: 
     || !hasKnownChildren(shape, [nonvisualName, "spPr", "style", ...(connector ? [] : ["txBody"])])) return;
   const nonvisual = child(shape, nonvisualName), props = nonvisual && child(nonvisual, "cNvPr"), kind = nonvisual && child(nonvisual, kindName);
   const properties = child(shape, "spPr"), native = properties && child(properties, "prstGeom"), transform = properties && child(properties, "xfrm");
-  if (!nonvisual || !props || !kind || !properties || !native || !plainTransform(transform, connector)
+  const grouped = "sheetId" in placement;
+  if (!nonvisual || !props || !kind || !properties || !native || !plainTransform(transform, connector || grouped)
     || !hasKnownAttributes(nonvisual, []) || !hasKnownChildren(nonvisual, ["cNvPr", kindName])
     || !hasKnownAttributes(kind, connector ? [] : ["txBox"])
     || !hasKnownChildren(kind, connector ? ["stCxn", "endCxn", ...(preview ? ["cxnSpLocks"] : [])] : [], drawingMainNamespace)
@@ -74,7 +76,7 @@ export function readWorksheetShape(placement: Element, shape: Element, sheetId: 
   if (!bindings) return;
   const bound = Boolean(bindings.startConnection || bindings.endConnection);
   if (bound && rotation) return;
-  const anchor = readXlsxDrawingPlacement(placement, transform, sheetId, rotation, layout, connector, bound);
+  const anchor = grouped ? placement : readXlsxDrawingPlacement(placement, transform, sheetId, rotation, layout, connector, bound);
   const frameId = readIndex(props, "id"), id = drawingCreationId(props, ["id", "name", "descr"]);
   const refs = child(shape, "style");
   const line = connector ? readWorksheetShapeConnector(properties, refs, theme, transform, inverse) : undefined;

@@ -65,7 +65,7 @@ export interface WorkbookPivotRankFilter {
 /** A rule evaluated in order after the member and caption filters. */
 export type WorkbookPivotMeasureFilter = WorkbookPivotValueFilter | WorkbookPivotRankFilter;
 
-/** At most one filter per row or column field. */
+/** At most one filter per field. A field outside the report axes only supports typed member choices. */
 export type WorkbookPivotFieldFilter = WorkbookPivotMemberFilter | WorkbookPivotLabelFilter | WorkbookPivotMeasureFilter;
 
 /** Explicit order within each parent group on the field's axis. */

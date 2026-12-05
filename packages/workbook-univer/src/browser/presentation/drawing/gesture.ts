@@ -1,22 +1,19 @@
 import type { DrawingFramePoint } from "@quirekit/drawing-geometry";
-import { formatWorkbookColumn, workbookDrawingAnchorRange, type WorkbookDrawingPoint } from "@quirekit/workbook";
+import { workbookDrawingAnchorRange } from "@quirekit/workbook";
 import type { WorkbookGridOptions } from "../../types";
 import { moveGridConnector, moveGridConnectorBody } from "./connector";
-import { drawingAnchor } from "./geometry";
+import { drawingAnchor, drawingCorner } from "./geometry";
+import { gridDrawingGroupCommands, gridDrawingTransformCommand, projectGridDrawingGroup } from "./group";
 import { moveGridDrawing } from "./motion";
-import type { GridDrawingDrag, GridDrawingPreview, GridDrawingTarget } from "./types";
-
-/** @param point - Destination drawing marker. @returns Workbook command's A1 plus subcell offsets. */
-function drawingCorner({ row, column, x, y }: WorkbookDrawingPoint) {
-  return { cell: formatWorkbookColumn(column) + (row + 1), x, y };
-}
+import { gridDrawingId } from "./selection/identity";
+import type { GridDrawingDrag, GridDrawingGroup, GridDrawingGroupDrag, GridDrawingPreview, GridDrawingTarget } from "./types";
 
 /** @param options - Host command and error boundary. @param preview - Unpublished rotation or outline during a drag.
  * @returns Pointer controller that commits once after release. */
 export function bindDrawingGesture(options: WorkbookGridOptions, preview: (next: GridDrawingPreview | null) => void) {
   const { parent, workbook } = options;
   const browser = parent.ownerDocument.defaultView;
-  let state: GridDrawingDrag | undefined;
+  let state: GridDrawingDrag | GridDrawingGroupDrag | undefined;
   let frame: number | undefined;
   let latest: DrawingFramePoint | null = null;
 
@@ -34,7 +31,8 @@ export function bindDrawingGesture(options: WorkbookGridOptions, preview: (next:
   }
 
   /** @param drag - Gesture at pickup. @param point - Latest pointer. @returns A transient drawing, if displaced. */
-  function project(drag: GridDrawingDrag, point: DrawingFramePoint): GridDrawingPreview | null {
+  function project(drag: GridDrawingDrag | GridDrawingGroupDrag, point: DrawingFramePoint): GridDrawingPreview | null {
+    if ("group" in drag) return projectGridDrawingGroup(drag, point);
     const { handle, connector } = drag;
     if (connector && (typeof handle === "number" || handle === "connector-start" || handle === "connector-end")) {
       return moveGridConnector(drag, connector, handle, point);
@@ -60,9 +58,22 @@ export function bindDrawingGesture(options: WorkbookGridOptions, preview: (next:
   function finish(event: PointerEvent): void {
     if (!state || event.pointerId !== state.id) return;
     const current = state;
-    const next = project(current, { x: event.clientX, y: event.clientY });
+    const point = { x: event.clientX, y: event.clientY };
+    const next = project(current, point);
     cancel();
-    if (!next || !workbook.isEditable()) return;
+    if (!workbook.isEditable()) return;
+    if ("group" in current) {
+      if (Math.hypot(point.x - current.start.x, point.y - current.start.y) < 4) return;
+      event.preventDefault();
+      event.stopPropagation();
+      try {
+        if (typeof current.group === "string") throw new Error(current.group);
+        if (next?.members) options.onEdit([gridDrawingTransformCommand(current.transform!.groupId, current.skeleton, next.members)], current.revision);
+        else if (next?.translation) options.onEdit(gridDrawingGroupCommands(current.group, current.skeleton, next.translation), current.revision);
+      } catch (error) { options.onError(error); }
+      return;
+    }
+    if (!next) return;
     const { frame: destination, shape } = next;
     const rotate = current.handle === "rotate", adjusting = typeof current.handle === "number";
     const { x, y, width, height } = current.frame.rect;
@@ -72,7 +83,7 @@ export function bindDrawingGesture(options: WorkbookGridOptions, preview: (next:
     event.stopPropagation();
     try {
       const { drawingId: id } = current;
-      const anchor = rotate || adjusting ? current.anchor : drawingAnchor(current.skeleton, destination.rect);
+      const anchor = rotate || adjusting ? current.anchor : drawingAnchor(current.skeleton, destination.rect, current.fixedPicture);
       // Geometry and relation changes share one commit, including an explicit detach when the end clears the snap radius.
       const params = rotate ? { id, rotation: destination.rotation } : adjusting ? { id, adjustments: shape?.adjustments } : {
         id, position: { from: drawingCorner(anchor.from), to: drawingCorner(anchor.to) },
@@ -94,17 +105,20 @@ export function bindDrawingGesture(options: WorkbookGridOptions, preview: (next:
   parent.addEventListener("pointercancel", lost, true);
   parent.addEventListener("lostpointercapture", lost, true);
   return {
-    /** @param event - Initial press. @param target - Picked drawing in the active viewport. */
-    start(event: PointerEvent, { drawing, skeleton, scale, point, projectPointer, handle, placement, followed, connections }: GridDrawingTarget): void {
-      const focus = drawing.selection;
-      const drawingId = focus?.pictureId ?? focus?.shapeId ?? focus?.chartId;
-      if (!drawingId || !workbook.isEditable() || !browser) return;
+    /** @param event - Initial press. @param target - Picked drawing in the active viewport.
+     * @param group - Current multi-selection move basis. */
+    start(event: PointerEvent, { drawing, skeleton, scale, point, projectPointer, handle, groupHandle, placement, followed, connections }: GridDrawingTarget,
+      group?: GridDrawingGroup | string): void {
+      const drawingId = gridDrawingId(drawing);
+      if ((!drawingId && group === undefined) || !workbook.isEditable() || !browser) return;
       cancel();
       try { parent.setPointerCapture(event.pointerId); } catch { return; }
+      const basis = { id: event.pointerId, revision: workbook.revision, skeleton, scale, start: { x: event.clientX, y: event.clientY } };
+      if (group !== undefined) { state = { ...basis, group, transform: groupHandle }; return; }
       const picture = "picture" in drawing;
       const command = picture ? "updateFloatingPicture" : "shape" in drawing ? "updateFloatingShape" : "updateChart";
-      state = { id: event.pointerId, drawingId, picture, command, revision: workbook.revision, skeleton, frame: placement.frame,
-        scale, point, projectPointer, start: { x: event.clientX, y: event.clientY }, anchor: drawing.anchor, ...(handle !== undefined && { handle }),
+      state = { ...basis, drawingId: drawingId!, picture, fixedPicture: picture && drawing.resizeWithCells === false, command, frame: placement.frame,
+        point, projectPointer, anchor: drawing.anchor, ...(handle !== undefined && { handle }),
         ...(connections && { connections }), ...(followed && { followed }),
         ...("shape" in drawing && drawing.shape.connector && { connector: placement.shape ?? drawing.shape }) };
     },

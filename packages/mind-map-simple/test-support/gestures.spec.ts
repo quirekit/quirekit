@@ -119,7 +119,7 @@ test("free topics persist independently, can edit/fold/reattach, and do not rese
   });
   const free = page.locator("#first .smm-node").filter({ hasText: /^自由主题$/ });
   await expect(free).toBeVisible();
-  await free.dblclick(); await page.locator('#first [contenteditable="true"]').fill("独立主题"); await page.keyboard.press("Enter");
+  await free.dblclick(); await page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])').fill("独立主题"); await page.keyboard.press("Enter");
   await page.evaluate(async () => {
     const e = window.mindMapHarness.editors[0]!; e.select("free"); await e.execute("toggle-collapse");
   });

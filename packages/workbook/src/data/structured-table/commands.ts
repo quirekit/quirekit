@@ -7,6 +7,20 @@ const aggregations = Object.keys(workbookTableSubtotalCodes) as WorkbookTableAgg
 
 /** Native table operations shared by the workspace and workbook assistant. */
 export const workbookStructuredTableCommands = {
+  setStructuredTableCalculatedColumns: defineWorkbookCommand({
+    target: "range", category: "Structured tables", risk: "policy",
+    description: "Set or remove a native table column formula. Query structuredTables for its ID, columns, first data row and existing calculatedFormula. Target a cell in the table. Set a scalar formula as it would appear in the first data row, including =. It fills blank cells on creation, updates cells that use the previous template, and fills new rows. Manually entered values and distinct formulas are kept unless replaceExisting is true. Pass null to stop future filling and retain current cells.",
+    params: Type.Object({
+      id: Type.String({ minLength: 1, maxLength: 128, description: "Table ID from the structuredTables query." }),
+      columns: Type.Array(Type.Object({
+        column: Type.String({ pattern: "^[A-Za-z]{1,3}$", description: "Physical worksheet column, for example C." }),
+        formula: Type.Union([Type.String({ pattern: "^=", minLength: 2, maxLength: 8192 }), Type.Null()]),
+        replaceExisting: Type.Optional(Type.Boolean({ description: "Overwrite all inputs in this column's data rows, including exceptions." }))
+      }, { additionalProperties: false }), { minItems: 1, maxItems: 16384 })
+    }, { additionalProperties: false, examples: [{ id: "xlsx-table:1", columns: [{ column: "C", formula: "=[@Amount]*2" }] }] }),
+    /** @param context - Canonical draft operations. @param options - The column formulas to apply. */
+    run(context, options) { context.editStructuredTableCalculatedColumns(options); }
+  }),
   convertStructuredTableToRange: defineWorkbookCommand({
     target: "range", category: "Structured tables", risk: "policy",
     description: "Convert one native table into ordinary worksheet cells in place. Keep its data, totals and visible formatting, remove its native filter and sort controls, and replace formulas pointing to this table with normal cell references. Query structuredTables for the table ID and address. Target any A1 cell inside that table and pass its ID as id.",

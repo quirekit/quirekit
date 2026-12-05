@@ -1,9 +1,119 @@
 import { expect, test } from "vitest";
-import { openWorkbookJournal, parseWorkbookRange, workbookConnectorEndpoints, type WorkbookCommandCall,
+import { openWorkbookJournal, parseWorkbookRange, workbookConnectorEndpoints, workbookRows, type WorkbookCommandCall,
   type WorkbookJournalEntry, type WorkbookSnapshot } from "../index";
 
 const seed: WorkbookSnapshot = { version: 1, revision: 0, id: "drawings", name: "Drawings",
   sheets: [{ id: "orders", name: "Orders", cells: [{ row: 1, column: 1, input: { kind: "value", value: "Order" } }] }] };
+
+test("moves chart vectors across worksheets and rechecks the indirect chart write before commit", async () => {
+  const snapshot: WorkbookSnapshot = { ...seed, sheets: [...seed.sheets, { id: "report", name: "Report", cells: [] }] };
+  const journal: WorkbookJournalEntry[] = [];
+  let canEditReport = true;
+  const { session } = await openWorkbookJournal(snapshot, { persist: entry => { journal.push(entry); },
+    authorizeWrite: ranges => canEditReport || ranges.every(range => range.sheetId !== "report") });
+  const replica = await openWorkbookJournal(snapshot, { isEditable: () => false });
+  /** @param operationId - Stable test action. @param commands - Native workbook edits. @returns Isolated candidate. */
+  const stage = (operationId: string, ...commands: WorkbookCommandCall[]) =>
+    session.prepare({ operationId, baseRevision: session.revision, commands });
+  const report = parseWorkbookRange("report", "F6:J12");
+  const values = { sheetId: "orders", range: "D2:D4" };
+  const nameCell = { sheetId: "orders", range: "D1" };
+  const moving = { name: "moveColumns", target: parseWorkbookRange("orders", "D1"), params: { destination: 8 } };
+  try {
+    await session.commit(stage("chart", {
+      name: "createChart", target: report, params: { type: "column", title: "Receivables",
+        position: { from: { cell: "F6", y: 4 }, to: { cell: "K13" } },
+        binding: { series: [{ values, nameCell }] } }
+    }).id);
+    const original = session.charts()[0]!;
+    const before = stage("protected-move", moving);
+    expect(before.chartChanges?.[0]).toMatchObject({ after: { binding: {
+      series: [{ values: parseWorkbookRange("orders", "H2:H4"), nameCell: { column: 7 } }]
+    } } });
+    canEditReport = false;
+    await expect(session.commit(before.id)).rejects.toMatchObject({ code: "permission-denied" });
+    expect(session.charts()).toEqual([original]);
+    canEditReport = true;
+    await session.commit(stage("move-source", moving).id);
+    const rebound = session.charts()[0]!;
+    expect(rebound.anchor).toEqual(original.anchor);
+    expect(rebound.binding.series[0]?.values).toEqual(parseWorkbookRange("orders", "H2:H4"));
+    expect(rebound.binding.series[0]?.nameCell?.column).toBe(7);
+    expect(() => stage("lose-vector", { name: "moveColumns", target: parseWorkbookRange("orders", "I1"),
+      params: { destination: 8, replace: true } })).toThrow(/图表.*来源/);
+    const replaceHeading = { name: "moveRows", target: parseWorkbookRange("orders", "A8"), params: { destination: 1 } };
+    expect(() => stage("lose-heading", replaceHeading)).toThrow(/系列名称引用/);
+    await session.commit(stage("replace-heading", { ...replaceHeading, params: { destination: 1, replace: true } }).id);
+    expect(session.charts()[0]?.binding.series[0]).toMatchObject({ name: "Series 1" });
+    expect(session.charts()[0]?.binding.series[0]?.nameCell).toBeUndefined();
+    await session.undo("undo-heading");
+
+    await session.commit(stage("part-of-vector", { name: "moveRows", target: parseWorkbookRange("orders", "A3"),
+      params: { destination: 7 } }).id);
+    expect(session.charts()[0]).toEqual(rebound);
+    await session.commit(stage("top-corner", { name: "moveRows", target: parseWorkbookRange("report", "A6"),
+      params: { destination: 4 } }).id);
+    const shifted = session.charts()[0]!;
+    expect(shifted.anchor).toEqual({ ...rebound.anchor, from: { ...rebound.anchor.from, row: 3 } });
+    await session.undo("undo-corner");
+    expect(session.charts()[0]).toEqual(rebound);
+    await session.undo("undo-part");
+    await session.undo("undo-rebind");
+    expect(session.charts()[0]).toEqual(original);
+    await session.redo("redo-rebind");
+    for (const entry of journal) await replica.replay(structuredClone(entry));
+    expect(replica.session.charts()).toEqual([rebound]);
+  } finally { await Promise.all([session.close(), replica.session.close()]); }
+});
+
+test("moves a shape and its bound connector while preserving unrelated destination drawings", async () => {
+  const { session } = await openWorkbookJournal(seed);
+  /** @param operationId - Stable test action. @param commands - Native workbook edits. @returns Isolated candidate. */
+  const stage = (operationId: string, ...commands: WorkbookCommandCall[]) =>
+    session.prepare({ operationId, baseRevision: session.revision, commands });
+  try {
+    await session.commit(stage("draw-targets",
+      { name: "createFloatingShape", target: parseWorkbookRange("orders", "B5:C6"), params: { preset: "rect" } },
+      { name: "createFloatingShape", target: parseWorkbookRange("orders", "G5:H6"), params: { preset: "rect" } },
+      { name: "createFloatingShape", target: parseWorkbookRange("orders", "J2:K3"), params: { preset: "textBox", text: "Keep" } }
+    ).id);
+    const [left, right, destination] = session.shapes();
+    const binding = { startConnection: { shapeId: left!.id, site: 3 }, endConnection: { shapeId: right!.id, site: 1 } };
+    await session.commit(stage("attach-shapes", { name: "createFloatingShape", target: parseWorkbookRange("orders", "B5"),
+      params: { preset: "line", connector: binding } }).id);
+    const before = session.shapes();
+    await session.commit(stage("move-shape", { name: "moveColumns", target: parseWorkbookRange("orders", "B1:C1"),
+      params: { destination: 10 } }).id);
+    const [moved, stationary, stillThere, line] = session.shapes();
+    expect(moved?.anchor).toMatchObject({ from: { column: 9 }, to: { column: 11, x: 0 } });
+    expect(stationary).toEqual(right);
+    expect(stillThere).toEqual(destination);
+    expect(line?.connector).toMatchObject({ ...binding, flipHorizontal: true });
+    expect(workbookConnectorEndpoints(line!.anchor, line!.connector!)).toMatchObject({
+      start: { column: 11, x: 0 }, end: { column: 6, x: 0 }
+    });
+    await session.undo("undo-shape-move");
+    expect(session.shapes()).toEqual(before);
+  } finally { await session.close(); }
+});
+
+test("keeps the recovered height when a drawing moves to the final worksheet row", async () => {
+  const { session } = await openWorkbookJournal(seed);
+  const cell = parseWorkbookRange("orders", "D5");
+  try {
+    const setup = session.prepare({ operationId: "prepare-frame", baseRevision: 0, commands: [
+      { name: "setWorksheetDimension", target: cell, params: { axis: "row", size: 36 } },
+      { name: "createFloatingShape", target: cell, params: { preset: "rect" } }
+    ] });
+    await session.commit(setup.id);
+    const moving = session.prepare({ operationId: "move-to-grid-edge", baseRevision: session.revision,
+      commands: [{ name: "moveRows", target: cell, params: { destination: workbookRows } }] });
+    await session.commit(moving.id);
+    expect(session.shapes()[0]?.anchor).toMatchObject({
+      from: { row: workbookRows - 1, y: 0 }, to: { row: workbookRows - 1, y: 48 }
+    });
+  } finally { await session.close(); }
+});
 
 test("keeps shape edits reversible across output geometry, worksheet copies and permission changes", async () => {
   const journal: WorkbookJournalEntry[] = [];

@@ -21,13 +21,17 @@ export function createWorkbookProtectionReplica() {
         current = undefined;
         return;
       }
-      if (next.sequence === current?.sequence) {
-        if (next.canManage !== current.canManage) current = Object.freeze({ ...current, canManage: next.canManage });
+      const { sequence, canManage } = next;
+      const supportsWholeWorksheet = next.supportsWholeWorksheet === true;
+      if (sequence === current?.sequence) {
+        if (canManage !== current.canManage || supportsWholeWorksheet !== current.supportsWholeWorksheet) {
+          current = Object.freeze({ ...current, canManage, supportsWholeWorksheet });
+        }
         return;
       }
       const ranges = Object.freeze(next.ranges.map(rule => Object.freeze({ id: rule.id, range: Object.freeze({ ...rule.range }) })));
       overlaps = indexWorkbookRoomProtection(ranges);
-      current = Object.freeze({ sequence: next.sequence, canManage: next.canManage, ranges });
+      current = Object.freeze({ sequence, canManage, supportsWholeWorksheet, ranges });
     }
   };
 }

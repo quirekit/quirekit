@@ -24,7 +24,7 @@ test("formatting projects real SVG properties, retains native editing and surviv
   expect(result.formatting).toMatchObject({ fontSize: 24, bold: true, shape: "ellipse", linePattern: "dashed" });
   expect(result.cleared).toEqual({}); expect(result.restored).toEqual(result.formatting);
   for (const value of ["#123456", "#fedcba", "#654321", "#ab1234", "24px", "6,4"]) expect(result.svg).toContain(value);
-  const input = page.locator('#first [contenteditable="true"]');
+  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
   await expect(input).toBeFocused();
   expect(await input.evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize))).toBeCloseTo(24 * result.scale, 2);
   await input.fill("格式保留"); await input.press("Enter");

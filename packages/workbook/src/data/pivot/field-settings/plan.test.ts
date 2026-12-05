@@ -13,6 +13,24 @@ const layout = { rowFields: [2, 4], columnFields: [0, 1], filters: [], values: [
   subtotals: [{ field: 2, aggregate: "automatic" }] } as const satisfies WorkbookPivotLayout;
 const anchor = { sheetId: "report", row: 0, column: 0 };
 
+it("filters totals and drill-down by typed source members outside the report layout", () => {
+  const source = { fields: ["来源", "季度", "金额"], records: [[1, "Q1", 50], ["1", "Q1", 10],
+    [true, "Q1", 30], [null, "Q2", 40], ["1", "Q2", 20]] };
+  const settings = { rowFields: [1], columnFields: [], filters: [], values: [{ field: 2, aggregate: "sum" }],
+    fieldSettings: [{ field: 0, filter: { kind: "members", mode: "include", items: [1, null] } }] } as const satisfies WorkbookPivotLayout;
+  const plan = planWorkbookPivot(source, settings, anchor);
+  expect(plan.layout.filters).toEqual([]);
+  expect(plan.rowGroups.map(({ items }) => items)).toEqual([["Q1"], ["Q2"], []]);
+  expect(plan.cells.at(-1)?.at(-1)).toBe(90);
+  const total = { ...plan.output, startRow: plan.output.endRow, startColumn: plan.output.endColumn };
+  expect(readWorkbookPivotDetails({ ...settings, id: "source-members", name: "源字段筛选", source: parseWorkbookRange("source", "A1:C6"),
+    output: plan.output, cache: source }, total)).toEqual([source.records[0], source.records[3]]);
+  const empty = planWorkbookPivot(source, { ...settings,
+    fieldSettings: [{ field: 0, filter: { kind: "members", mode: "include", items: [] } }] }, anchor);
+  expect(empty.rowGroups).toEqual([{ items: [], total: true }]);
+  expect(empty.cells.at(-1)?.at(-1)).toBeNull();
+});
+
 it("intersects typed member and label filters across axes and uses the same records for drill-down", () => {
   const settings = { ...layout, fieldSettings: [
     { field: 0, filter: { kind: "members", mode: "exclude", items: ["华北"] } },

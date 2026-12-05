@@ -14,12 +14,13 @@ const calculatedDrag = ["dragToCol", "dragToPage", "dragToRow"] as const;
 
 /** @param root - Native definition. @param shared - Typed shared items by field.
  * @param axes - Expected axis of grouped source fields. @param measures - Expected numeric summary fields.
+ * @param sourceWidth - Number of raw fields before generated groups and calculations.
  * @param memberFields - Only generated manual group fields admit report-specific item captions.
  * @param calculatedFields - Native computed fields available only to the values area.
  * @returns Cache indices, applied captions, field settings, folded members, subtotals and row separators. */
 export function checkPivotFieldItems(root: Element, shared: readonly (readonly WorkbookPivotValue[])[],
   axes: ReadonlyMap<number, string>, measures: ReadonlySet<number>, memberFields: ReadonlySet<number>,
-  calculatedFields: ReadonlyMap<number, unknown>) {
+  calculatedFields: ReadonlyMap<number, unknown>, sourceWidth: number) {
   const fields = pivotMembers(child(root, "pivotFields"), "pivotField");
   if (fields.length !== shared.length) throw new Error("数据透视表字段与缓存不一致。");
   const subtotals: WorkbookPivotSubtotal[] = [];
@@ -30,6 +31,7 @@ export function checkPivotFieldItems(root: Element, shared: readonly (readonly W
   const items = fields.map((field, index) => {
     const axis = axes.get(index);
     const grouped = axis === "axisRow" || axis === "axisCol";
+    const source = axis === undefined && index < sourceWidth;
     const mayRename = grouped && memberFields.has(index);
     const measure = measures.has(index);
     const calculated = calculatedFields.has(index);
@@ -38,7 +40,8 @@ export function checkPivotFieldItems(root: Element, shared: readonly (readonly W
     if ((field.getAttribute("axis") || undefined) !== axis || isTrue(field.getAttribute("dataField")) !== measure
       || !hasKnownChildren(field, ["items", "extLst", ...(grouped ? ["autoSortScope"] : [])])
       || !hasKnownAttributes(field, ["axis", "dataField", "showAll", "defaultSubtotal", "compact", "sortType", "outline", "subtotalTop", "insertBlankRow",
-        ...flags, ...(grouped ? ["includeNewItemsInFilter", "hideNewItems", "measureFilter"] : []), ...(axis === "axisPage" ? ["multipleItemSelectionAllowed"] : []), ...(calculated ? calculatedDrag : [])])
+        ...flags, ...(grouped || source ? ["includeNewItemsInFilter", "hideNewItems"] : []), ...(grouped ? ["measureFilter"] : []),
+        ...(axis === "axisPage" ? ["multipleItemSelectionAllowed"] : []), ...(calculated ? calculatedDrag : [])])
       || calculated && (axis !== undefined || calculatedDrag.some(name => !["", "0", "false"].includes(field.getAttribute(name) ?? "")))
       || ["defaultSubtotal", "compact", "outline", "subtotalTop", ...flags].some(name => !["", "0", "1", "false", "true"].includes(field.getAttribute(name) ?? ""))
       || custom.length > 1 || custom.length && !grouped) {
@@ -56,14 +59,15 @@ export function checkPivotFieldItems(root: Element, shared: readonly (readonly W
     let aliases: WorkbookPivotValue[] | undefined;
     const ordinals = members.flatMap(entry => {
       const type = entry.getAttribute("t") || "data";
-      if (type !== "data" && subtotal && type === nativePivotSubtotalType(subtotal) && !foundSubtotal
+      // WPS ends even an unplaced source field's list with a default item. It has no source record or summary slot.
+      if ((subtotal && type === nativePivotSubtotalType(subtotal) || source && type === "default") && !foundSubtotal
         && hasKnownAttributes(entry, ["t"]) && hasKnownChildren(entry, [])) {
         foundSubtotal = true;
         return [];
       }
       const id = readIndex(entry, "x");
       if (type !== "data" || foundSubtotal || id === undefined || id >= shared[index]!.length
-        || !hasKnownAttributes(entry, ["x", "t", ...(grouped ? ["sd", "h"] : []), ...(mayRename ? ["n"] : [])]) || !hasKnownChildren(entry, [])) {
+        || !hasKnownAttributes(entry, ["x", "t", ...(grouped ? ["sd", "h"] : source ? ["h"] : []), ...(mayRename ? ["n"] : [])]) || !hasKnownChildren(entry, [])) {
         throw new Error("数据透视表含未支持的缓存成员。");
       }
       if (entry.hasAttribute("n")) {
@@ -77,6 +81,13 @@ export function checkPivotFieldItems(root: Element, shared: readonly (readonly W
     if (subtotal && !foundSubtotal && (members.length || custom.length)) throw new Error("数据透视表缺少所声明的小计项。");
     if (grouped && subtotal) subtotals.push({ field: index, aggregate: subtotal });
     if (grouped) axisSettings.set(index, readXlsxPivotFieldSettings(field, ordinals, hidden));
+    if (source && (hidden.size || field.hasAttribute("hideNewItems") || field.hasAttribute("includeNewItemsInFilter"))) {
+      const { members: selection } = readXlsxPivotFieldSettings(field, ordinals, hidden);
+      if (selection && (ordinals.length !== shared[index]!.length || new Set(ordinals).size !== ordinals.length)) {
+        throw new Error("数据透视表的源字段筛选没有覆盖完整的缓存成员。");
+      }
+      if (selection) axisSettings.set(index, { members: selection });
+    }
     if (aliases) displayed[index] = aliases;
     if (closed.length) folded.set(index, closed);
     return ordinals;

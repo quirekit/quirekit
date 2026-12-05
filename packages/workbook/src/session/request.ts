@@ -1,5 +1,6 @@
 import { WorkbookPredicateCalculationRequired } from "../formula/predicate";
 import { WorkbookError } from "../model/error";
+import { WorkbookMergeCalculationRequired } from "./draft/calculation";
 import type { WorkbookCommitOptions, WorkbookEdit, WorkbookSession, WorkbookStagedCandidate } from "./types";
 
 /** @param options - Trusted caller authority and cancellation for this edit. */
@@ -20,7 +21,7 @@ export async function prepareWorkbookEdit(
   assertWorkbookCommitCaller(caller);
   try { return { candidate: workbook.prepare(request) }; }
   catch (error) {
-    if (!(error instanceof WorkbookPredicateCalculationRequired) || !workbook.beginStagedEdit) throw error;
+    if (!(error instanceof WorkbookPredicateCalculationRequired || error instanceof WorkbookMergeCalculationRequired) || !workbook.beginStagedEdit) throw error;
   }
   const { commands, ...identity } = request;
   const staged = workbook.beginStagedEdit(identity, caller);

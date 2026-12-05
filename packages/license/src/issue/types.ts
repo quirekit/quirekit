@@ -1,15 +1,17 @@
-import type { QuireKitPlan, QuireKitProduct } from "../types";
+import type { QuireKitLicenseTerm, QuireKitPlan, QuireKitProduct } from "../types";
 
-/** Fields chosen when issuing a standard license key. */
-export interface QuireKitLicenseKeyInput {
+/** Holder and product scope chosen when issuing a standard license key. */
+interface QuireKitLicenseKeyScope {
   /** Licensed person or organization. */ readonly licensee: string;
   /** Optional application the key is sold for. */ readonly application?: string | undefined;
   /** Plan. */ readonly plan: QuireKitPlan;
   /** Covered product lines. */ readonly products: readonly (QuireKitProduct | "*")[];
   /** Optional host names; empty or absent means any host. */ readonly domains?: readonly string[] | undefined;
-  /** Last covered release date, `YYYY-MM-DD`. */ readonly updatesUntil: string;
   /** Issuance identifier; generated when absent. */ readonly id?: string | undefined;
 }
+
+/** Fields chosen when issuing a standard license key, including exactly one term. */
+export type QuireKitLicenseKeyInput = QuireKitLicenseKeyScope & QuireKitLicenseTerm;
 
 /** Fields chosen when issuing an OEM certificate. */
 export interface QuireKitOemCertificateInput {

@@ -37,14 +37,16 @@ function reportLink(link: WorkbookTableLink | undefined, targets: ReadonlyMap<st
  * @param reader - Source styles and destination cells.
  * @param positions - Earlier position edits. @param scopes - Reversible write scopes.
  * @param worksheetChanges - Directory changes published with the projected cells.
+ * @param checkAutomaticWrites - Optional guard for writes made without a separate overwrite review.
  * @returns Actual write effect or undefined when the cells already match. */
 export function applyWorkbookTableAssembly(overlay: ReturnType<typeof createWorkbookOverlay>, source: WorkbookDraftSource, target: WorkbookRange,
   action: Exclude<WorkbookTableAssemblyAction, { kind: "copyWorksheetTables" }>, plan: WorkbookTablePlan,
   reader: ReturnType<typeof createWorkbookDraftTableReader>, positions: readonly WorkbookPositionEdit[],
-  scopes: WorkbookRange[], worksheetChanges: WorkbookWorksheetChange[]): {
+  scopes: WorkbookRange[], worksheetChanges: WorkbookWorksheetChange[],
+  checkAutomaticWrites?: (writes: readonly WorkbookDraftCell[]) => void): {
     effect?: WorkbookTableAssemblyEffect; inputsChanged: boolean; charts?: readonly WorkbookChart[]; recipe?: WorkbookMergeRecipe;
   } {
-  const { preview, outputs, refresh } = plan;
+  const { preview, outputs, refresh, reconciliationRule } = plan;
   if (!outputs.length) throw new WorkbookError("invalid-input", action.kind === "extractUniqueValues"
     ? "The selected cells have no displayed text to extract." : "There are no eligible rows to split.");
   const overwrite = action.kind === "remergeTables" ? action.options.overwrite
@@ -71,14 +73,15 @@ export function applyWorkbookTableAssembly(overlay: ReturnType<typeof createWork
     let range: WorkbookRange;
     if (existing) {
       const write = keepHeadings ? { ...existing, startRow: existing.startRow + 1 } : existing;
-      if (write.startRow <= write.endRow) {
+      if (!checkAutomaticWrites && write.startRow <= write.endRow) {
         source.authorize([write]);
         scopes.push(write);
       }
       range = existing;
     } else {
       const newSheetId = action.kind === "showPivotDetails" ? action.options.newSheetId : undefined;
-      const change = applyWorksheetToDraft(overlay, source, { kind: "insert", name, newSheetId }, anchor, positions, scopes, true)!;
+      const change = applyWorksheetToDraft(overlay, source, { kind: "insert", name, newSheetId,
+        ...(targets.length === 0 && reconciliationRule && { reconciliationRule }) }, anchor, positions, scopes, true)!;
       anchor = change.sheetId;
       worksheetChanges.push(change);
       range = { sheetId: anchor, startRow: 0, startColumn: 0, endRow: rows - 1, endColumn: columns - 1 };
@@ -88,7 +91,7 @@ export function applyWorkbookTableAssembly(overlay: ReturnType<typeof createWork
     locations.set(name, range);
   }
 
-  if (preview.cleared?.length) {
+  if (!checkAutomaticWrites && preview.cleared?.length) {
     source.authorize(preview.cleared);
     scopes.push(...preview.cleared);
   }
@@ -127,6 +130,12 @@ export function applyWorkbookTableAssembly(overlay: ReturnType<typeof createWork
     }
   }
 
+  if (checkAutomaticWrites && writes.length) {
+    checkAutomaticWrites(writes);
+    const affected = [...targets, ...preview.cleared ?? []];
+    source.authorize(affected);
+    scopes.push(...affected);
+  }
   for (const write of writes) overlay.set(write);
   let recipe: WorkbookMergeRecipe | undefined;
   if (refresh) {

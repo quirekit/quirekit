@@ -1,5 +1,16 @@
-import type { WorkbookCell, WorkbookCellAppearance, WorkbookCellFormat, WorkbookConditionalFormat, WorkbookRange,
+import type { WorkbookCapturedDrawing, WorkbookCell, WorkbookCellAppearance, WorkbookCellFormat, WorkbookConditionalFormat, WorkbookRange,
   WorkbookRasterAsset, WorkbookStoredHyperlink } from "@quirekit/workbook";
+import type { createGridDrawingClipboard } from "./drawings";
+
+/** Clipboard content after selecting its native or workbook representation. */
+export interface GridClipboardContent {
+  /** Typed QuireKit transfer, when present. */
+  readonly data: string;
+  /** Native text fallback. */
+  readonly text: string;
+  /** Raster bytes for an opted-in regular paste. */
+  readonly image?: Blob;
+}
 
 /** A source style palette and the corresponding zero-based indices at each copied cell. */
 export interface GridClipboardFormats {
@@ -75,4 +86,34 @@ export interface GridClipboardDestination {
   readonly range: WorkbookRange;
   /** Actual worksheet rows in order, including gaps for hidden rows. */
   readonly rows: readonly number[];
+}
+
+/** Drawing adapter behind the grid's single browser clipboard event owner. */
+export interface GridDrawingClipboardAccess {
+  /** Transfers and pending cut state. */
+  readonly transfer: ReturnType<typeof createGridDrawingClipboard>;
+  /** @returns Whether the active selection belongs to floating objects. */
+  focused(): boolean;
+  /** @returns Paste origin when the focused objects have no active cell. */
+  nearby(): WorkbookRange | undefined;
+}
+
+/** Drawing snapshots captured when the visible selection owns the copy gesture. */
+export interface GridDrawingClipboardSelection {
+  /** The copied labels, as plain text for other applications. */
+  readonly text: string;
+  /** Ordered native content in its source coordinates. */
+  readonly items: readonly WorkbookCapturedDrawing[];
+  /** Original picture resources, retained if their source objects are removed. */
+  readonly imageAssets: readonly WorkbookRasterAsset[];
+}
+
+/** Copy or pending cut bound to the exact browser clipboard payload. */
+export interface GridDrawingTransfer extends GridDrawingClipboardSelection {
+  /** Unique native clipboard reference to this transfer. */
+  readonly data: string;
+  /** Revision captured at the gesture. */
+  readonly revision: number;
+  /** Whether this gesture requested a deferred move. */
+  readonly cut: boolean;
 }

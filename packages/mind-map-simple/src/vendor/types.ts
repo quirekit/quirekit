@@ -9,6 +9,11 @@ export interface SimpleSvgGroup {
   transform(value: { /** World delta. */ translate: [number, number]; /** Pivot, irrelevant for translation. */ origin: [number, number] }, relative: boolean): SimpleSvgGroup;
 }
 
+/** Small SVG mark drawn after a topic's text. */
+export interface SimpleMark {
+  /** Vendor element wrapper. */ readonly node: { /** Native element. */ readonly node: SVGElement };
+}
+
 /** Narrow structural view of a vendor node; never exported from the package. */
 export interface SimpleNode {
   /** Whether this node is the single root. */
@@ -23,6 +28,11 @@ export interface SimpleNode {
   /** Actual tree parent, null for independent roots. */ parent: SimpleNode | null;
   /** Instance-owned SVG group. */ group?: SimpleSvgGroup;
   /** Outgoing connectors used only for transient drag previews. */ _lines: { /** Native path. */ node: SVGPathElement }[];
+  /** Canvas text replaced by the native input while editing. */ _textData: { /** Text group. */ node: { /** Native group. */ node: SVGGElement; /** Shows the text. */ show(): void; /** Hides the text. */ hide(): void } };
+  /** Link mark. */ _hyperlinkData?: SimpleMark | null;
+  /** Note mark. */ _noteData?: SimpleMark | null;
+  /** Kind and reference tags in document order. */ _tagData?: SimpleMark[];
+  /** Resolved topic style. */ style: { /** @param input - Native input. @param scale - View scale. */ domText(input: HTMLElement, scale: number): void };
   /** Activates this node through the vendor's selection lifecycle. */
   active(): void;
   /** Mutable vendor record; only selection projection writes this directly. */
@@ -51,7 +61,7 @@ export interface SimpleTextEditChange {
 /** The pinned vendor surface consumed by this adapter. */
 export interface SimpleInstance {
   /** Current vendor permissions used by the asynchronous edit gate. */
-  readonly opt: { /** Live authoring permission; only the creation baseline toggles it directly. */ readonly: boolean; /** Document-owned layout projection. */ layout: string;
+  readonly opt: { /** Live authoring permission; only the creation baseline toggles it directly. */ readonly: boolean; /** Document-owned layout projection. */ layout: string; /** Width at which topic text wraps. */ readonly textAutoWrapWidth: number;
     /** Default text consumed only when inserting a root branch. */ defaultInsertSecondLevelNodeText?: string;
     /** Default text consumed only when inserting a deeper topic. */ defaultInsertBelowSecondLevelNodeText?: string;
   };
@@ -98,6 +108,9 @@ export interface SimpleInstance {
     readonly textEdit: {
       /** Instance-local native input, allocated lazily by the vendor. */
       textEditNode?: HTMLElement;
+      /** Topic owned by the open input. */ currentNode: SimpleNode | null;
+      /** @param shown - Whether the input is open. */ setIsShowTextEdit(shown: boolean): void;
+      /** Publishes the current input for realtime layout. */ emitTextChangeEvent(): void;
       /** @returns Literal current input, used by both realtime geometry and commit. */
       getEditText(): string;
       /** @param options - Opaque pinned presentation arguments; coordinate ownership stays upstream. */

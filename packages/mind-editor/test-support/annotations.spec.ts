@@ -1,12 +1,13 @@
 import { toggleMindPreviewTheme } from "./preferences/testing";
 import { expect, test } from "@playwright/test";
+import { pickTopic } from "./topics";
 
 test("annotations are created from the toolbar, edited from their selection and restored", async ({ page }, info) => {
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto("/"); const nodes = page.locator(".smm-node"); await expect(nodes).toHaveCount(14);
   const main = page.getByRole("toolbar", { name: "思维导图工具栏", exact: true });
   const selectPair = async () => {
-    await nodes.filter({ hasText: /^本周计划$/ }).click();
+    await pickTopic(page, "本周计划");
     await nodes.filter({ hasText: /^周工作总结$/ }).click({ modifiers: ["Shift"] });
   };
   await selectPair(); await main.getByRole("button", { name: "关联线", exact: true }).click();

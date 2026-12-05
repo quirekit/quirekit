@@ -8,6 +8,7 @@ import { settleMindMapLayout } from "./layout";
 import { projectMindMapAppearance, projectMindMapFoldControl } from "./appearance";
 import { installSimpleForest } from "../vendor/forest";
 import type { SimpleInstance, SimpleNode } from "../vendor/types";
+import { MIND_MAP_TYPING_ATTRIBUTE } from "./input/target";
 import { prepareMindMapImages } from "./images";
 
 /**
@@ -38,6 +39,8 @@ export async function createSimpleMindMapEditor(options: SimpleMindMapOptions): 
   mount.tabIndex = 0; mount.setAttribute("role", "application");
   mount.setAttribute("aria-label", options.label ?? text.canvas);
   container.append(mount);
+  // Topic text is measured while the renderer is created, so its rules come first.
+  mount.append(createMindMapEditStyle(document));
   let instance: SimpleInstance | undefined;
   let editRequest = 0;
   try {
@@ -58,6 +61,7 @@ export async function createSimpleMindMapEditor(options: SimpleMindMapOptions): 
       // The runtime's own quick-add handles replace the renderer's leaf "+" button.
       isShowCreateChildBtnIcon: false,
       addHistoryOnInit: false, addHistoryTime: 0, maxHistoryCount: 100,
+      textContentMargin: 6,
       defaultInsertSecondLevelNodeText: text.branch, defaultInsertBelowSecondLevelNodeText: text.child,
       selectTextOnEnterEditText: true,
       isDisableDrag: true, enableDblclickBackToRootNode: false, enableCtrlKeyNodeSelection: false,
@@ -76,7 +80,6 @@ export async function createSimpleMindMapEditor(options: SimpleMindMapOptions): 
       },
     });
     installSimpleForest(instance);
-    mount.append(createMindMapEditStyle(document));
     await settleMindMapLayout(instance);
     if (!mount.isConnected) throw new Error("Mind map container was detached during initialization");
     // The renderer records the undo baseline only in edit mode. Seed it for a read-only start too: otherwise
@@ -101,6 +104,12 @@ export async function createSimpleMindMapEditor(options: SimpleMindMapOptions): 
 function createMindMapEditStyle(owner: Document): HTMLStyleElement {
   const style = owner.createElement("style");
   style.textContent = "[data-quirekit-mind-map] .smm-node-edit-wrap::selection,[data-quirekit-mind-map] .smm-node-edit-wrap ::selection"
-    + "{background:color-mix(in srgb,currentColor 35%,transparent);color:inherit}";
+    + "{background:color-mix(in srgb,currentColor 35%,transparent);color:inherit}"
+    // The renderer measures copies of topic text outside the mount; without the mount's rendering mode
+    // WebKit measures them narrower than they draw, and the marks after the text cover its end.
+    + ".smm-text-node-wrap{text-rendering:geometricPrecision}"
+    // At zero width Chromium treats the text as clipped away and returns the caret to its start.
+    + `[${MIND_MAP_TYPING_ATTRIBUTE}]{position:absolute!important;width:1px!important;min-width:0!important;min-height:20px!important;margin:0!important;padding:0!important;`
+    + "transform:none!important;overflow:hidden;white-space:pre;opacity:0;pointer-events:none}";
   return style;
 }

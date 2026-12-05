@@ -7,8 +7,9 @@ import { gridPaneIntervals, readGridViewportProjection } from "./coordinates";
 import { projectGridFilterHeaders } from "./filter-headers";
 import { projectGridPivotButtons } from "../pivot/buttons";
 import { projectGridPivotFieldHeaders } from "../pivot/headers";
+import { projectGridPivotSlicers } from "../pivot/slicer";
 import { projectReadingView } from "./reading";
-import type { GridViewportFrame, WorkbookGridReadingEffects } from "./types";
+import type { GridViewportFrame, WorkbookGridPivotSlicerSource, WorkbookGridReadingEffects } from "./types";
 
 /** @param univer - Active sheet renderer. @param api - Native events. @param workbook - Projected workbook.
  * @param options - Grid mount point and overlay listeners. @param ready - Whether the canvas is installed.
@@ -16,9 +17,9 @@ import type { GridViewportFrame, WorkbookGridReadingEffects } from "./types";
  * @returns An optional frame-bounded viewport observer for ranges and local display effects. */
 export function bindGridRangeProjection(univer: Univer, api: FUniver, workbook: UniverGridWorkbook, options: WorkbookGridOptions,
   ready: () => boolean, cellFocused: () => boolean) {
-  const { parent, onOverlayProjection, onFilterHeaderProjection, onReadingProjection, onPivotButtons, onPivotFieldHeaders } = options;
+  const { parent, onOverlayProjection, onFilterHeaderProjection, onReadingProjection, onPivotButtons, onPivotFieldHeaders, onPivotSlicers } = options;
   const owner = parent.ownerDocument.defaultView;
-  if (!owner || !onOverlayProjection && !onFilterHeaderProjection && !onReadingProjection && !onPivotButtons && !onPivotFieldHeaders) return;
+  if (!owner || !onOverlayProjection && !onFilterHeaderProjection && !onReadingProjection && !onPivotButtons && !onPivotFieldHeaders && !onPivotSlicers) return;
   const renders = univer.__getInjector().get(IRenderManagerService);
   let ranges: readonly WorkbookGridOverlayRange[] = [];
   let reading: WorkbookGridReadingEffects | undefined;
@@ -28,6 +29,9 @@ export function bindGridRangeProjection(univer: Univer, api: FUniver, workbook: 
   let lastHeader = "null";
   let lastPivotButtons = "[]";
   let lastPivotFields = "[]";
+  let lastSlicers = "[]";
+  let pivotCatalog: ReturnType<WorkbookGridOptions["workbook"]["pivotTables"]> | undefined;
+  const slicersBySheet = new Map<string, WorkbookGridPivotSlicerSource[]>();
   let lastFilter: WorkbookAutoFilter | null = null;
   let filteredColumns: ReadonlySet<number> = new Set();
   let sourceFilters = new WeakMap<readonly WorkbookSourceTable[], ReturnType<typeof readTableFilters>>();
@@ -56,7 +60,7 @@ export function bindGridRangeProjection(univer: Univer, api: FUniver, workbook: 
 
   /** Schedules one geometry observation using the latest registered ranges. */
   function schedule(): void {
-    if (frame !== undefined || !reading && !hadReading && !ranges.length && !hadVisible && !onFilterHeaderProjection && !onPivotButtons && !onPivotFieldHeaders) return;
+    if (frame !== undefined || !reading && !hadReading && !ranges.length && !hadVisible && !onFilterHeaderProjection && !onPivotButtons && !onPivotFieldHeaders && !onPivotSlicers) return;
     frame = owner!.requestAnimationFrame(() => {
       frame = undefined;
       try {
@@ -67,10 +71,29 @@ export function bindGridRangeProjection(univer: Univer, api: FUniver, workbook: 
         const tables = onFilterHeaderProjection && id ? options.workbook.structuredTableLayouts(id) : undefined;
         const tableFilters = tables ? sourceFilters.get(tables) ?? readTableFilters(tables) : undefined;
         if (tables && tableFilters && !sourceFilters.has(tables)) sourceFilters.set(tables, tableFilters);
-        const pivots = (onPivotButtons || onPivotFieldHeaders) && id
-          ? options.workbook.pivotTables().filter(table => table.output.sheetId === id) : [];
+        const catalog = (onPivotButtons || onPivotFieldHeaders || onPivotSlicers) ? options.workbook.pivotTables() : undefined;
+        const changedCatalog = onPivotSlicers && pivotCatalog !== catalog;
+        if (changedCatalog) {
+          pivotCatalog = catalog;
+          slicersBySheet.clear();
+          for (const table of catalog ?? []) for (const group of table.slicers ?? []) for (const view of group.views) {
+            const list = slicersBySheet.get(view.anchor.sheetId) ?? [];
+            list.push({ table, group, view });
+            slicersBySheet.set(view.anchor.sheetId, list);
+          }
+        }
+        const slicers = id ? slicersBySheet.get(id) : undefined;
+        const pivots = (onPivotButtons || onPivotFieldHeaders) && id ? catalog?.filter(table => table.output.sheetId === id) ?? [] : [];
         const expandable = onPivotButtons ? pivots.filter(table => table.showExpandCollapse !== false) : [];
-        const geometry = sheet && (requested.length || filter || tableFilters?.length || reading || pivots.length) ? readFrame(sheet) : undefined;
+        const geometry = sheet && (requested.length || filter || tableFilters?.length || reading || pivots.length || slicers?.length) ? readFrame(sheet) : undefined;
+        if (onPivotSlicers) {
+          const placed = geometry && slicers ? projectGridPivotSlicers(geometry, slicers) : [];
+          const key = JSON.stringify(placed.map(({ view, frame, visible }) => [view.id, frame, visible]));
+          if (lastSlicers !== key || changedCatalog && placed.length) {
+            lastSlicers = key;
+            onPivotSlicers(placed);
+          }
+        }
         const pivotButtons = geometry && expandable.length ? projectGridPivotButtons(geometry, expandable) : [];
         const pivotKey = JSON.stringify(pivotButtons);
         if (pivotKey !== lastPivotButtons) {
@@ -147,6 +170,7 @@ export function bindGridRangeProjection(univer: Univer, api: FUniver, workbook: 
       if (lastHeader !== "null") onFilterHeaderProjection?.(null);
       if (lastPivotButtons !== "[]") onPivotButtons?.([]);
       if (lastPivotFields !== "[]") onPivotFieldHeaders?.([]);
+      if (lastSlicers !== "[]") onPivotSlicers?.([]);
     }
   };
 }

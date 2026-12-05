@@ -1,7 +1,7 @@
 import { relationshipsPath, readRelationships } from "../opc/relationships";
 import { openArchive } from "../opc/archive";
 import { child, children, contentTypeNs, parsePart, relationshipNs, rootOf, spreadNs } from "../opc/xml";
-import type { XlsxOptimizationPart, XlsxOptimizationResult } from "./types";
+import type { XlsxOptimizationPackage, XlsxOptimizationPart, XlsxOptimizationResult } from "./types";
 
 const manifestPath = "[Content_Types].xml";
 const rootRelsPath = relationshipsPath("");
@@ -20,7 +20,7 @@ function nativePart(parts: Record<string, Uint8Array>, path: string, name: strin
 }
 
 /** @param source - Input bytes. @returns Optimization scope derived from workbook relationships and part types. */
-export function readXlsxOptimizationPackage(source: Uint8Array) {
+export function readXlsxOptimizationPackage(source: Uint8Array): XlsxOptimizationPackage | { readonly limitation: NonNullable<XlsxOptimizationResult["limitation"]> } {
   const parts = openArchive(source);
   const manifest = rootOf(parsePart(parts[manifestPath], manifestPath), contentTypeNs, "Types");
   const rootRels = readRelationships(parsePart(parts[rootRelsPath], rootRelsPath), "");
@@ -61,5 +61,5 @@ export function readXlsxOptimizationPackage(source: Uint8Array) {
   const stylePath = referencesKnown && completeDirectory && styleLinks.length === 1 && names.every(path => known.has(path))
     ? styleLinks[0]!.path : undefined;
   const styles = stylePath ? nativePart(parts, stylePath, "styleSheet") : undefined;
-  return { parts, workbook, sheets, styles };
+  return { parts, manifest, workbook, sheets, styles };
 }

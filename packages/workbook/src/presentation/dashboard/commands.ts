@@ -23,7 +23,7 @@ export const workbookDashboardCommands = {
     }
   }),
   updateDashboard: defineWorkbookCommand({
-    ...scope, description: "Set the title, title visibility, palette or custom background of the dashboard on the target worksheet. Omitted properties keep their values, and a null background restores the palette background.",
+    ...scope, description: "Set the title, title visibility, palette, solid background color or background image on the target dashboard. Omitted fields keep their values. Set background to null to use the palette color, and backgroundImage to null to remove the image.",
     params: workbookDashboardSettingsSchema,
     /** @param context - Live command draft. @param value - Settings to apply. */
     run({ editWorksheet }, value) { editWorksheet({ kind: "dashboard", edit: { kind: "settings", value } }); }

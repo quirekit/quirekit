@@ -71,6 +71,8 @@ export interface WorkbookWorksheetPrintLayout {
   readonly areas: readonly WorkbookPrintArea[];
   /** Consecutive worksheet rows printed at the top of every page. */
   readonly titleRows?: WorkbookAxisSpan | undefined;
+  /** Consecutive worksheet rows printed at the bottom of every page. */
+  readonly bottomTitleRows?: WorkbookAxisSpan | undefined;
   /** Consecutive worksheet columns printed at the left side of every page. */
   readonly titleColumns?: WorkbookAxisSpan | undefined;
   /** Zero-based row indices at which to start a new page. */
@@ -87,6 +89,10 @@ export interface WorkbookWorksheetPrintLayout {
   readonly landscape: boolean;
   /** Physical page insets. */
   readonly margins: WorkbookPrintMargins;
+  /** Center the printed cells and repeated titles between the left and right margins. Defaults to false. */
+  readonly horizontalCentered?: boolean | undefined;
+  /** Center the printed cells and repeated titles between the top and bottom margins. Defaults to false. */
+  readonly verticalCentered?: boolean | undefined;
   /** Ratio or page constraints used before splitting the source. */
   readonly scaling: WorkbookPrintScaling;
   /** Whether the ordinary grid is printed. */

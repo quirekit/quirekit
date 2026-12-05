@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/whiteboard-docx",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Shared whiteboard DOCX projection and Markdown source recovery.",
   "license": "MIT",
   "author": {

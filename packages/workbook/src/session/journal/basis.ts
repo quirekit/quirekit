@@ -6,11 +6,14 @@ import { sameWorkbookFormulaResults } from "../../formula/results/cache";
 import { WorkbookError } from "../../model/error";
 import { validateWorkbookAddress, validateWorkbookRange, workbookTransactionCellLimit } from "../../model/range";
 import { copyWorkbookFloatingPicture, maximumWorkbookPictures } from "../../presentation/drawing/picture";
+import { assertWorkbookDrawingGroups } from "../../presentation/drawing/group/stack";
 import { copyWorkbookFloatingShape, maximumWorkbookShapes } from "../../presentation/shape/model";
 import { assertWorkbookShapeConnectionGraph } from "../../presentation/shape/connections";
 import type { WorkbookDrawingChange, WorkbookPlacedDrawing } from "../../presentation/drawing/types";
 import { sameWorkbookDashboard } from "../../presentation/dashboard/model";
+import { sameWorkbookReconciliationRule } from "../../data/assembly/reconciliation/rule";
 import { copyWorkbookChart, workbookChartDataRanges } from "../../presentation/chart/model";
+import { applyWorkbookChartChanges } from "../../presentation/chart/store";
 import { copyWorkbookCheckboxes, sameWorkbookCheckboxes } from "../../presentation/checkbox/ranges";
 import { copyWorkbookCellFormat } from "../../presentation/format";
 import { copyWorkbookDimensions, hasWorkbookDimensions, sameWorkbookDimensions } from "../../presentation/dimensions/spans";
@@ -34,9 +37,11 @@ export function assertWorkbookJournalBasis(workbook: Awaited<ReturnType<typeof o
   const oldSheets = new Set(directory.map(({ id }) => id));
   const nextSheets = new Set((draft.worksheetDelta?.after ?? directory).map(({ id }) => id));
   const expected = draft.worksheetDelta?.before;
-  if (expected && (expected.length !== directory.length || expected.some(({ id, name, visibility, dashboard }, index) => {
+  if (expected && (expected.length !== directory.length || expected.some(({ id, name, visibility, dashboard, tabColor, reconciliationRule }, index) => {
     const current = directory[index]!;
-    return current.id !== id || current.name !== name || (current.visibility ?? "visible") !== (visibility ?? "visible") || !sameWorkbookDashboard(current.dashboard, dashboard);
+    return current.id !== id || current.name !== name || (current.visibility ?? "visible") !== (visibility ?? "visible")
+      || current.tabColor !== tabColor || !sameWorkbookDashboard(current.dashboard, dashboard)
+      || !sameWorkbookReconciliationRule(current.reconciliationRule, reconciliationRule);
   }))) throw mismatch();
   if (draft.changes.length > workbookTransactionCellLimit) throw new WorkbookError("resource-limit", "The workbook journal patch contains too many changes.");
   for (const range of draft.writeRanges ?? draft.ranges) validateWorkbookRange(range);
@@ -50,7 +55,9 @@ export function assertWorkbookJournalBasis(workbook: Awaited<ReturnType<typeof o
     const { before, after } = draft.formulaResultsChange;
     if (before !== null && !Array.isArray(before) || after !== null && !Array.isArray(after)) throw mismatch();
     const current = workbook.formulaResults();
-    const capturesAutomaticResults = draft.recalculation || draft.calculationSettingsChange?.after.mode === "manual";
+    const settings = draft.calculationSettingsChange;
+    const capturesAutomaticResults = draft.recalculation || settings?.after.mode === "manual"
+      || settings && settings.before.precisionAsDisplayed !== settings.after.precisionAsDisplayed;
     if (!sameWorkbookFormulaResults(current, before ?? undefined) && !(!current && capturesAutomaticResults && acceptsSampledResults)) throw mismatch();
   }
   if (draft.formulaPendingChange?.before !== undefined && draft.formulaPendingChange.before !== (workbook.formulaPendingRevision() ?? null)) throw mismatch();
@@ -120,10 +127,11 @@ export function assertWorkbookJournalBasis(workbook: Awaited<ReturnType<typeof o
     const keys = new Set(workbook.mergedRanges(sheetId).map(workbookMergeKey));
     if (removed.some(range => !keys.has(workbookMergeKey(range)))) throw mismatch();
   }
-  if (draft.pictureChanges?.length) assertPlacedDrawingBasis(workbook.pictures(), draft.pictureChanges, nextSheets, copyWorkbookFloatingPicture, maximumWorkbookPictures);
-  if (draft.shapeChanges?.length) {
-    assertWorkbookShapeConnectionGraph(assertPlacedDrawingBasis(workbook.shapes(), draft.shapeChanges, nextSheets, copyWorkbookFloatingShape, maximumWorkbookShapes));
-  }
+  const pictures = draft.pictureChanges?.length
+    ? assertPlacedDrawingBasis(workbook.pictures(), draft.pictureChanges, nextSheets, copyWorkbookFloatingPicture, maximumWorkbookPictures) : undefined;
+  const shapes = draft.shapeChanges?.length
+    ? assertPlacedDrawingBasis(workbook.shapes(), draft.shapeChanges, nextSheets, copyWorkbookFloatingShape, maximumWorkbookShapes) : undefined;
+  if (shapes) assertWorkbookShapeConnectionGraph(shapes);
   const drawingChanges = [...draft.pictureChanges ?? [], ...draft.shapeChanges ?? [], ...draft.chartChanges ?? []];
   if (new Set(drawingChanges.map(change => change.id)).size !== drawingChanges.length) throw mismatch();
   if (draft.chartChanges?.length) {
@@ -137,6 +145,10 @@ export function assertWorkbookJournalBasis(workbook: Awaited<ReturnType<typeof o
           || workbookChartDataRanges(chart).some(range => !nextSheets.has(range.sheetId))) throw mismatch();
       }
     }
+  }
+  if (drawingChanges.length) {
+    const charts = draft.chartChanges?.length ? applyWorkbookChartChanges(workbook.charts(), draft.chartChanges) : workbook.charts();
+    assertWorkbookDrawingGroups(charts, pictures ? [...pictures.values()] : workbook.pictures(), shapes ? [...shapes.values()] : workbook.shapes());
   }
 }
 

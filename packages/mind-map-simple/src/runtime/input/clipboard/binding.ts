@@ -3,6 +3,7 @@ import { copyMindMapTopics, mindMapClipboardMime, parseMindMapClipboard, plainMi
 import type { SimpleInstance } from "../../../vendor/types";
 import type { MindMapClipboardActions } from "./types";
 import type { MindMapPoint } from "@quirekit/mind-map";
+import { isMindMapTextTarget } from "../target";
 import { pasteMindMapText } from "./text";
 
 /**
@@ -17,7 +18,7 @@ export function bindMindMapClipboard(mount: HTMLElement, instance: SimpleInstanc
   /** @param event - Clipboard intent originating inside this instance. */
   function clipboard(event: ClipboardEvent): void {
     event.stopPropagation();
-    if ((event.target as Element).closest("[contenteditable],input,textarea")) {
+    if (isMindMapTextTarget(event.target)) {
       if (event.type === "paste" && !actions.readOnly() && !actions.composing()) pasteMindMapText(mount, event);
       return;
     }

@@ -9,12 +9,14 @@ import { openArchive } from "../opc/archive";
 import { readRelationships, relationshipOfType, relationshipsPath } from "../opc/relationships";
 import { child, children, parsePart, rootOf, spreadNs } from "../opc/xml";
 import { readXlsxPivotPackage } from "../pivot/package/read";
+import { isXlsxSlicerName, readXlsxSlicerCacheParts } from "../pivot/slicer/names";
 import { canWriteXlsxSourceTables, supportsXlsxStructuredFormulas, xlsxStructuredTableDefinitions } from "../table/ownership";
 import type { XlsxOpenOptions, XlsxWorkbookFile } from "../types";
 import { readXlsxWpsListOptions } from "../worksheet/validation/list-options/wps";
 import { hasRetainedXlsxCalculation, readXlsxCalculationSettings, xlsxCalculationIsPending } from "./calculation-metadata";
 import { readXlsxDashboards } from "./dashboard";
-import { readXlsxMergeRecipes } from "./merge-recipes";
+import { readXlsxReconciliationRules } from "./assembly/reconciliation";
+import { readXlsxMergeRecipes } from "./assembly/merge";
 import { createXlsxConditionalNameResolver } from "./names/conditional";
 import { readWorkbookDefinedNames } from "./names/defined";
 import { isWorksheetFilterName, validateFilterDatabaseNames } from "./names/filter";
@@ -29,7 +31,7 @@ import { readXlsxWorksheetParts } from "./open/worksheets";
 /**
  * @param name - Workbook display name supplied by the host.
  * @param input - Local XLSX bytes.
- * @param options - Cell input ownership for the import consumer.
+ * @param options - Cell input ownership and optional saved result observation.
  * @returns Editable workbook or a read-only projection and its retained original.
  */
 export function openXlsx(name: string, input: Uint8Array, options: XlsxOpenOptions = {}): XlsxWorkbookFile {
@@ -54,10 +56,12 @@ export function openXlsx(name: string, input: Uint8Array, options: XlsxOpenOptio
   const arrays = readXlsxArrayMetadataPart(parts, relationships, workbookPath);
   const retainedCalculation: WorkbookStoredFormulaResult[] | undefined = manualCalculation || cachedCalculation || arrays ? [] : undefined;
   let retainedCells = 0;
-  /** @param entry - One native formula cache. Keeps imported result collection within the workbook's retention budget. */
-  function retainResult(entry: WorkbookStoredFormulaResult): void {
+  /** @param entry - One native formula cache. @param authored - Whether the editable snapshot owns this formula. */
+  function retainResult(entry: WorkbookStoredFormulaResult, authored: boolean): void {
+    options.onSavedFormulaResult?.(entry);
+    if (!authored || !retainedCalculation) return;
     retainedCells += 1 + (entry.spill?.values.length ?? 0);
-    if (retainedCalculation && retainedCells <= workbookTransactionCellLimit) retainedCalculation.push(entry);
+    if (retainedCells <= workbookTransactionCellLimit) retainedCalculation.push(entry);
   }
   const images = createXlsxCellImageImport(parts, relationships, restrictions, workbookPath);
   const imageRoles = new Set(images?.graph?.roles.map(({ id }) => id));
@@ -65,6 +69,9 @@ export function openXlsx(name: string, input: Uint8Array, options: XlsxOpenOptio
   noteXlsxWorkbookRestrictions(parts, workbook, relationships, imageRoles, external?.ids,
     arrays?.owned ? arrays.relation.id : undefined, restrictions, worksheetRestrictions);
   const names = children(child(workbook, "definedNames") ?? workbook, "definedName");
+  let slicers: ReturnType<typeof readXlsxSlicerCacheParts> | undefined;
+  try { slicers = readXlsxSlicerCacheParts(parts, workbook, relationships); }
+  catch { restrictions.add("未支持的切片器缓存关系或名称"); }
   const printNames = names.filter(isPrintName);
   const filterNames = names.filter(isWorksheetFilterName);
   const date1904 = child(workbook, "workbookPr")?.getAttribute("date1904");
@@ -74,21 +81,21 @@ export function openXlsx(name: string, input: Uint8Array, options: XlsxOpenOptio
   const { styles, tableStyles, checkboxStyles } = presentation;
   const { entries, sheetPaths, initialWorksheetId } = readXlsxWorksheetDirectory(workbook, relationships, restrictions);
   const comments = readXlsxCommentPackage(parts, workbookPath, relationships, sheetPaths, restrictions);
-  const definedNames = readWorkbookDefinedNames(names, entries, restrictions);
+  const definedNames = readWorkbookDefinedNames(names.filter(node =>
+    !(slicers?.claimed.has(node.getAttribute("name")?.toUpperCase() ?? "") && isXlsxSlicerName(node))), entries, restrictions);
   const resolveHyperlinkName = workbookDefinedNameLookup(definedNames, entries);
   const conditionalNames = createXlsxConditionalNameResolver(names, entries, definedNames);
   const print = readXlsxWorksheetPrintNames(printNames, entries, relationships, worksheetRestrictions);
   // Resolve worksheet ownership before parsing the PivotTable caches and source formats that depend on it.
-  const { sheets, namedViewPaths, sourceTables, sheetAppearance, cellImages, drawings, backgrounds, hyperlinkRelations,
+  const { sheets, namedViewPaths, sourceTables, sheetAppearance, cellImages, drawings, backgrounds, hyperlinkRelations, sheetSlicerLinks,
     axisRestrictions, cellShiftRestrictions, sortRestrictions, freezeRestrictions, printLayoutRestrictions } =
     readXlsxWorksheetParts({ parts, entries, presentation, print, dateSystem, wpsLists, conditionalNames,
-      resolveHyperlinkName, comments, images, retainResult: retainedCalculation && retainResult, arrays, external },
+      resolveHyperlinkName, comments, images, retainResult: retainedCalculation || options.onSavedFormulaResult ? retainResult : undefined, arrays, external },
     restrictions, worksheetRestrictions);
+  const { charts: editableCharts, drawingGraphs, previews, pictures, shapes, groups, editablePictures, editableShapes, pictureAssets } = drawings.finish(restrictions);
   const pivots = readXlsxPivotPackage(parts, workbook, workbookPath, relationships, entries, sheetPaths, dateSystem,
-    { ...styles, sheets: sheetAppearance }, restrictions);
+    { ...styles, sheets: sheetAppearance }, restrictions, drawingGraphs, sheetSlicerLinks, slicers?.parts ?? []);
   if (!validateFilterDatabaseNames(filterNames, sheets)) restrictions.add("筛选名称与工作表范围不一致");
-
-  const { charts: editableCharts, drawingGraphs, previews, pictures, shapes, editablePictures, editableShapes, pictureAssets } = drawings.finish(restrictions);
   const imageAssets = [...(images?.assets() ?? []), ...pictureAssets, ...backgrounds.assets()];
   const fitsCache = retainedCells <= workbookTransactionCellLimit;
   if (!fitsCache && manualCalculation) restrictions.add("手动计算缓存超出当前工作簿容量，预览使用自动计算");
@@ -100,6 +107,7 @@ export function openXlsx(name: string, input: Uint8Array, options: XlsxOpenOptio
     && (xlsxCalculationIsPending(workbook) || formulaResults.some(entry => entry.result.status === "unavailable"));
   const tableMergeRecipes = readXlsxMergeRecipes(workbook, entries);
   const dashboards = readXlsxDashboards(workbook, entries);
+  const reconciliationRules = readXlsxReconciliationRules(workbook, entries);
   if (!dashboards) restrictions.add("仪表盘的配置无法读取");
   const content: WorkbookSnapshot = {
     version: 1, revision: 0, id: uuidv4(), name,
@@ -108,7 +116,10 @@ export function openXlsx(name: string, input: Uint8Array, options: XlsxOpenOptio
     ...(calculationSettings && { calculationSettings }),
     ...(formulaResults && { formulaResults }),
     ...(calculationPending && { formulaPendingRevision: 0 }),
-    sheets: sheets.map(sheet => dashboards?.has(sheet.id) ? { ...sheet, dashboard: dashboards.get(sheet.id)! } : sheet), ...(definedNames.length && { definedNames }), ...(editableCharts.length && { charts: editableCharts }),
+    sheets: sheets.map(sheet => {
+      const dashboard = dashboards?.get(sheet.id), reconciliationRule = reconciliationRules.get(sheet.id);
+      return dashboard || reconciliationRule ? { ...sheet, ...(dashboard && { dashboard }), ...(reconciliationRule && { reconciliationRule }) } : sheet;
+    }), ...(definedNames.length && { definedNames }), ...(editableCharts.length && { charts: editableCharts }),
     ...(editablePictures.length && { pictures: editablePictures }), ...(editableShapes.length && { shapes: editableShapes }),
     ...(tableMergeRecipes.length && { tableMergeRecipes }),
     ...(pivots.tables.length && { pivotTables: pivots.tables }), ...(imageAssets.length && { imageAssets }),
@@ -130,7 +141,7 @@ export function openXlsx(name: string, input: Uint8Array, options: XlsxOpenOptio
   return {
     snapshot: projectXlsxSnapshot(snapshot, options.shareCellInputs), restrictions: [...restrictions], axisRestrictions: new Map(axisRestrictions), sortRestrictions: new Map(sortRestrictions),
     cellShiftRestrictions: new Map(cellShiftRestrictions),
-    appearance, charts: previews, pictures, shapes, cellImages, initialWorksheetId, freezeRestrictions: new Map(freezeRestrictions),
+    appearance, charts: previews, pictures, shapes, ...(groups.length && { groups }), cellImages, initialWorksheetId, freezeRestrictions: new Map(freezeRestrictions),
     printLayoutRestrictions: new Map(printLayoutRestrictions),
     ...(worksheetRestriction && { worksheetRestriction }),
     original: () => original.slice(),

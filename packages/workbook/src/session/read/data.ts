@@ -62,7 +62,8 @@ export function createWorkbookDataQueries(
     previewDataCleanup(range, action) {
       assertOpen();
       const { sheetId } = range;
-      const hidden = (action.kind === "deduplicateRows" || action.kind === "fillFromExamples") && !action.options.includeHidden
+      const hideFilteredRows = action.kind === "deduplicateRows" || action.kind === "fillFromExamples" || action.kind === "highlightDuplicateRows";
+      const hidden = hideFilteredRows && !action.options.includeHidden
         ? new Set(filteredRows(sheetId)) : undefined;
       const { preview, order } = planWorkbookDataCleanup(Object.freeze({ ...range }), action, {
         dateSystem: workbook.dateSystem, sheetName: workbook.store.sheetName,

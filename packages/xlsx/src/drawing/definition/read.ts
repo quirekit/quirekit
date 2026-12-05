@@ -25,7 +25,7 @@ export function readXlsxChartDefinition(space: Element, id: string, anchor: Work
   if (!chart || !area) return;
   const plots = readChartPlots(area);
   if (!plots) return;
-  const { type, grouping, valueAxes, dataLabels } = plots;
+  const { type, grouping, valueAxes, scatterStyle, dataLabels } = plots;
   const blank = child(chart, "dispBlanksAs")?.getAttribute("val");
   const legend = legends[child(child(chart, "legend") ?? chart, "legendPos")?.getAttribute("val") as keyof typeof legends] ?? "none";
 
@@ -41,18 +41,20 @@ export function readXlsxChartDefinition(space: Element, id: string, anchor: Work
   const series = [];
   for (const { node: member, plot } of plots.series) {
     if (JSON.stringify(reference(child(member, "cat"), "strRef")) !== JSON.stringify(categories)) return;
-    const values = reference(child(member, "val"), "numRef");
+    const values = reference(child(member, type === "scatter" ? "yVal" : "val"), "numRef");
+    const xHolder = type === "scatter" ? child(member, "xVal") : undefined;
+    const xValues = reference(xHolder, "numRef");
     const tx = child(member, "tx");
     const label = reference(tx, "strRef");
-    if (!values || (label && workbookRangeSize(label) !== 1)) return;
+    if (!values || (xHolder && !xValues) || (label && workbookRangeSize(label) !== 1)) return;
     const name = tx && child(tx, "v")?.textContent;
-    series.push({ values, ...(plot && { plot }), ...(label && { nameCell: { sheetId: label.sheetId, row: label.startRow, column: label.startColumn } }),
+    series.push({ values, ...(xValues && { xValues }), ...(plot && { plot }), ...(label && { nameCell: { sheetId: label.sheetId, row: label.startRow, column: label.startColumn } }),
       ...(name !== null && name !== undefined && { name }) });
   }
   try {
     const value = copyWorkbookChart({ id, anchor, type, grouping,
       title: chartTitleText(child(chart, "title")), legend,
-      dataLabels, ...(valueAxes && { valueAxes }),
+      dataLabels, ...(scatterStyle && { scatterStyle }), ...(valueAxes && { valueAxes }),
       blankPolicy: blank === "zero" || blank === "span" ? blank : "gap",
       showHidden: !isTrue(child(chart, "plotVisOnly")?.getAttribute("val")),
       binding: { categories, series }

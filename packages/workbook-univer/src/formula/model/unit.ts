@@ -8,6 +8,7 @@ import { toUniverCell } from "../../cells";
 import { bindUniverFilters } from "../../visibility";
 import type { createUniverExternalFormulaResults } from "../external-results";
 import type { createUniverDefinedNames } from "../names";
+import { applyUniverInputPrecision, type createUniverDisplayPrecision } from "../precision/source";
 import { toUniverResultData } from "../result-cache";
 import { shareUniverFilledFormulas } from "../shared";
 import { SharedFormulaLexer } from "../shared-dependencies";
@@ -31,10 +32,12 @@ export function univerCheckpointInputs(snapshot: WorkbookSnapshot): WorkbookCalc
  * @param names - Native defined names. @param external - Registry for values supplied by external producers.
  * @param cached - Retained formula results from the same source.
  * @param shareFilledFormulas - Enables native shared formulas in the automatic calculation projection.
+ * @param precision - Display precision resolver for this workbook, when enabled.
  * @returns Native workbook with independent filter and calculation services. */
 export function createUniverCalculationUnit(univer: Univer, snapshot: WorkbookCalculationSource, appearance: WorkbookAppearance | undefined,
   names: ReturnType<typeof createUniverDefinedNames>, external: ReturnType<typeof createUniverExternalFormulaResults>,
-  cached: ReturnType<typeof indexWorkbookFormulaResults> | undefined, shareFilledFormulas: boolean) {
+  cached: ReturnType<typeof indexWorkbookFormulaResults> | undefined, shareFilledFormulas: boolean,
+  precision: ReturnType<typeof createUniverDisplayPrecision> | undefined) {
   const { structuredTables } = snapshot;
   const sharedFormulas = new Set<string>();
   // Browser Facade plugins augment FUniver globally. The calculation projection uses its own registered model services.
@@ -49,7 +52,7 @@ export function createUniverCalculationUnit(univer: Univer, snapshot: WorkbookCa
         const producer = external.set(address, input);
         const cell = (producer ? toUniverCell(input) : names.cell(address, input))!;
         const result = producer ?? (input.kind === "formula" ? cached?.(address) : undefined);
-        (cellData[row] ??= {})[column] = result ? { ...cell, ...toUniverResultData(result) } : cell;
+        (cellData[row] ??= {})[column] = result ? { ...cell, ...toUniverResultData(result) } : applyUniverInputPrecision(cell, address, precision);
       });
       if (shareFilledFormulas) {
         const anchors = shareUniverFilledFormulas(cellData, external.empty ? undefined : (row, column) => external.has(sheet.id, row, column));

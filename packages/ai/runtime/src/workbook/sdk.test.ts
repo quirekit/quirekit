@@ -145,6 +145,32 @@ it("reviews regional deletions even when the shifted lane has no stored cells", 
   } finally { sdk.destroy(); await workbook.close(); }
 });
 
+it("includes the relocated chart source in the same column-move approval", async () => {
+  const workbook = await openWorkbook(original, { calculation: openUniverWorkbookCalculation });
+  const sdk = createQuireAiWorkbookSdk(workbook, { authorizationMode: () => "full-access" });
+  try {
+    const before = workbook.prepare({ operationId: "chart-on-summary", baseRevision: 0, commands: [{
+      name: "createChart", target: parseWorkbookRange("summary", "B8"), params: { type: "column", title: "应收",
+        binding: { series: [{ values: { sheetId: sheet, range: "C2:C4" } }] } }
+    }] });
+    await workbook.commit(before.id);
+    const ready = nextPreview(sdk);
+    const pending = sdk.invoke({ toolName: "document_edit", operationId: "move-live-source", input: { operations: [
+      { op: "moveColumns", target: { sheetId: sheet, range: "C1" }, params: { destination: 8 } }
+    ] } });
+    const preview = await ready;
+    expect(preview.candidateText).toContain("Move column C to H on 订单.");
+    expect(preview.candidateText).toContain('Update column chart "应收" on "汇总"');
+    expect(preview.candidateText).toContain("订单!H2:H4");
+    expect(workbook.charts()[0]?.binding.series[0]?.values).toEqual(parseWorkbookRange(sheet, "C2:C4"));
+    expect(sdk.decidePreview(preview.id, "approved")).toBe(true);
+    expect((await pending).value).toMatchObject({ status: "committed", receipt: { chartChanges: expect.any(Array) } });
+    expect(workbook.charts()[0]?.binding.series[0]?.values).toEqual(parseWorkbookRange(sheet, "H2:H4"));
+    await workbook.undo("undo-live-source");
+    expect(workbook.charts()[0]?.binding.series[0]?.values).toEqual(parseWorkbookRange(sheet, "C2:C4"));
+  } finally { sdk.destroy(); await workbook.close(); }
+});
+
 it("uses the same whole-row move command and requires review in full access mode", async () => {
   const workbook = await openWorkbook(original, { calculation: openUniverWorkbookCalculation });
   const sdk = createQuireAiWorkbookSdk(workbook, { authorizationMode: () => "full-access" });
@@ -248,7 +274,8 @@ it("reviews durable print layout settings in A1 coordinates and publishes no cel
   const workbook = await openWorkbook(original);
   const sdk = createQuireAiWorkbookSdk(workbook, { authorizationMode: () => "request-approval" });
   try {
-    const layout = { areas: ["A3:D40", "A51:D80"], titleRows: "1:2", titleColumns: "A:A", landscape: true,
+    const layout = { areas: ["A3:D40", "A51:D80"], titleRows: "1:2", bottomTitleRows: "81:82", titleColumns: "A:A", landscape: true,
+      horizontalCentered: true, verticalCentered: true,
       scaling: { kind: "fit", width: 1, height: 0 }, rowBreaks: ["21", "54"], columnBreaks: ["D"], firstPageNumber: 7,
       pageText: { footer: { center: { text: "{{page}} / {{pages}}" } }, first: {} } };
     const reviewReady = nextPreview(sdk);
@@ -256,7 +283,8 @@ it("reviews durable print layout settings in A1 coordinates and publishes no cel
       { op: "setWorksheetPrintLayout", target: { sheetId: sheet, range: "A1" }, params: { layout } }
     ] } });
     const review = await reviewReady;
-    expect(review.candidateText).toContain("Print A3:D40, A51:D80 on A4 landscape pages. Repeat rows 1:2 and columns A:A.");
+    expect(review.candidateText).toContain("Print A3:D40, A51:D80 on A4 landscape pages. Repeat rows 1:2 and columns A:A and rows 81:82 at the bottom.");
+    expect(review.candidateText).toContain("Position the body centered horizontally and centered vertically");
     expect(review.candidateText).toContain("Use manual page breaks before rows 21, 54 and columns D when using percentage scaling");
     expect(review.candidateText).toContain("Start page numbering at 7");
     expect(review.candidateText).toContain('regular footer center: "{{page}} / {{pages}}"');
@@ -992,6 +1020,29 @@ it("reviews worksheet visibility through the shared command and reads the commit
   } finally { sdk.destroy(); await workbook.close(); }
 });
 
+it("reads and reviews the worksheet tab color without changing cells", async () => {
+  const workbook = await openWorkbook(original);
+  const sdk = createQuireAiWorkbookSdk(workbook, { authorizationMode: () => "request-approval" });
+  try {
+    const help = await sdk.invoke({ toolName: "document_help", operationId: "tab-color-help", input: { names: ["setWorksheetTabColor"] } });
+    expect(help.value).toMatchObject({ entries: [{ name: "setWorksheetTabColor", effect: "write" }] });
+    const pending = nextPreview(sdk);
+    const editing = sdk.invoke({ toolName: "document_edit", operationId: "color-orders-tab", input: { operations: [{
+      op: "setWorksheetTabColor", target: { sheetId: sheet, range: "A1" }, params: { color: "#3E63DD" }
+    }] } });
+    const preview = await pending;
+    expect(preview.candidateText).toContain('Set the tab color of "订单" to #3E63DD.');
+    expect(workbook.worksheets()[0]?.tabColor).toBeUndefined();
+    expect(sdk.decidePreview(preview.id, "approved")).toBe(true);
+    expect((await editing).value).toMatchObject({ status: "committed", receipt: { changedCells: 0,
+      worksheetChanges: [{ sheetId: sheet, after: { tabColor: "#3E63DD" } }] } });
+    const directory = await sdk.invoke({ toolName: "document_read", operationId: "colored-directory", input: { directory: {} } });
+    expect(directory.value).toMatchObject({ sheets: [{ sheetId: sheet, tabColor: "#3E63DD" }, { sheetId: "summary" }] });
+    await workbook.undo("undo-tab-color");
+    expect(workbook.worksheets()[0]?.tabColor).toBeUndefined();
+  } finally { sdk.destroy(); await workbook.close(); }
+});
+
 it("uses Classic's three tools for native formula fill and paged queries over one workbook", async () => {
   const workbook = await openWorkbook(original, { calculation: openUniverWorkbookCalculation });
   const summary = { sheetId: "summary", row: 0, column: 0 };
@@ -1052,14 +1103,18 @@ it("reviews and applies native range formatting through the same workbook comman
   try {
     const help = await sdk.invoke({ toolName: "document_help", operationId: "text-fit-help", input: { names: ["setCellFormat"] } });
     expect(JSON.stringify(help.value)).toContain("shrinkToFit");
+    expect(JSON.stringify(help.value)).toContain("indent");
     const { id } = sdk.captureRequest();
     const pending = nextPreview(sdk);
     const execution = sdk.invoke({ toolName: "document_edit", requestId: id, operationId: "color-orders", input: {
-      operations: [{ op: "setCellFormat", target: { sheetId: sheet, range: "B2:B3" }, params: { bold: true, background: "#DDF4E8", shrinkToFit: true } }]
+      operations: [{ op: "setCellFormat", target: { sheetId: sheet, range: "B2:B3" }, params: {
+        bold: true, background: "#DDF4E8", shrinkToFit: true, horizontal: "right", indent: 2
+      } }]
     } });
     const candidate = await pending;
     expect(candidate.candidateText).toContain('"background":"#DDF4E8"');
     expect(candidate.candidateText).toContain('"shrinkToFit":true');
+    expect(candidate.candidateText).toContain('"indent":2');
     expect(workbook.readFormat({ sheetId: sheet, row: 1, column: 1 })).toEqual({});
     expect(sdk.decidePreview(candidate.id, "approved")).toBe(true);
     expect((await execution).value).toMatchObject({ status: "committed", receipt: { changedCells: 2 } });
@@ -1068,8 +1123,8 @@ it("reviews and applies native range formatting through the same workbook comman
       selection: { includeFormat: true }
     } });
     expect(result.value).toMatchObject({ cells: [
-      { address: "B2", value: "华南", format: { bold: true, background: "#DDF4E8", shrinkToFit: true } },
-      { address: "B3", value: "华东", format: { bold: true, background: "#DDF4E8", shrinkToFit: true } }
+      { address: "B2", value: "华南", format: { bold: true, background: "#DDF4E8", shrinkToFit: true, horizontal: "right", indent: 2 } },
+      { address: "B3", value: "华东", format: { bold: true, background: "#DDF4E8", shrinkToFit: true, horizontal: "right", indent: 2 } }
     ] });
     await workbook.undo("undo-format");
     expect(workbook.readFormat({ sheetId: sheet, row: 1, column: 1 })).toEqual({});
@@ -1558,6 +1613,34 @@ it("reviews every area that shares the anchor cell's validation settings before 
     await workbook.undo("undo-matching-validation");
     expect(workbook.validationAt(first)?.options).toEqual(["0007", "华南"]);
     expect(workbook.validationAt(second)?.options).toEqual(["0009", "华东"]);
+  } finally { sdk.destroy(); await workbook.close(); }
+});
+
+it("previews duplicate row groups and applies only their reviewed cell formatting", async () => {
+  const workbook = await openWorkbook(original);
+  const sdk = createQuireAiWorkbookSdk(workbook, { authorizationMode: () => "request-approval" });
+  try {
+    const target = { sheetId: sheet, range: "A1:D4" };
+    const kind = "highlightDuplicateRows", options = { columns: ["B"], header: true };
+    const read = await sdk.invoke({ toolName: "document_read", operationId: "read-duplicate-row-groups", input: {
+      query: { op: "previewDataCleanup", target, params: { kind, options } }
+    } });
+    expect(read.value).toMatchObject({ kind, groupCount: 1, matchedRows: 2, sample: [{ row: 3, group: 1 }, { row: 4, group: 1 }] });
+    const cell = { sheetId: sheet, row: 2, column: 0 };
+    const before = workbook.readCell(cell).input;
+    const ready = nextPreview(sdk);
+    const pending = sdk.invoke({ toolName: "document_edit", operationId: "mark-duplicate-row-groups", input: {
+      operations: [{ op: kind, target, params: options }]
+    } });
+    const approval = await ready;
+    expect(approval.candidateText).toContain('Apply group backgrounds to 8 cells in duplicate rows inside "订单" A2:D4.');
+    expect(workbook.readFormat(cell).background).toBeFalsy();
+    expect(sdk.decidePreview(approval.id, "approved")).toBe(true);
+    expect((await pending).value).toMatchObject({ status: "committed", receipt: { cleanupEffects: [{ kind, affected: 8 }] } });
+    expect(workbook.readCell(cell).input).toEqual(before);
+    expect(workbook.readFormat(cell).background).toBe("#dbeafe");
+    await workbook.undo("undo-mark-duplicate-rows");
+    expect(workbook.readFormat(cell).background).toBeFalsy();
   } finally { sdk.destroy(); await workbook.close(); }
 });
 
@@ -2508,6 +2591,78 @@ it("exposes and reviews native PivotTable field filters without touching source 
   } finally { sdk.destroy(); await workbook.close(); }
 });
 
+it("stages a new PivotTable and its unplaced source filter in one review", async () => {
+  const orders = original.sheets[0]!;
+  const headers = ["订单号", "地区", "应收金额", "已收金额"];
+  const workbook = await openWorkbook({ ...original, sheets: [
+    { ...orders, cells: [...headers.map((value, column) => ({ row: 0, column, input: { kind: "value" as const, value } })), ...orders.cells] },
+    original.sheets[1]!
+  ] });
+  const sdk = createQuireAiWorkbookSdk(workbook, { authorizationMode: () => "request-approval" });
+  const target = { sheetId: "summary", range: "A3" };
+  const id = "00000000-0000-4000-8000-000000000130";
+  const filter = { kind: "members", mode: "include", items: [200, null] } as const;
+  try {
+    const waiting = nextPreview(sdk);
+    const result = sdk.invoke({ toolName: "document_edit", operationId: "review-source-members", input: { operations: [
+      { op: "setPivotTable", target, params: { id, name: "地区待回款", rowFields: [1], columnFields: [], filters: [],
+        source: { sheetId: sheet, range: "A1:D4" }, values: [{ field: 2, aggregate: "sum" }] } },
+      { op: "setPivotFieldSettings", target, params: { id, field: 3, filter } }
+    ] } });
+    const review = await Promise.race([waiting, result.then(() => undefined)]);
+    expect(workbook.pivotTables()).toHaveLength(0);
+    expect(review?.candidateText).toContain('Keep 2 selected members of "已收金额" (200, (blank)).');
+    expect(sdk.decidePreview(review!.id, "approved")).toBe(true);
+    await expect(result).resolves.toMatchObject({ value: { status: "committed" } });
+    const read = await sdk.invoke({ toolName: "document_read", operationId: "read-source-members", input: { pivotTables: {} } });
+    expect(read.value).toMatchObject({ pivotTables: [{ id, output: { range: "A3:B5" }, rowFields: [1], columnFields: [], filters: [],
+      fieldSettings: [{ field: 3, filter: { ...filter, count: 2 } }] }] });
+    expect(workbook.readCell({ sheetId: "summary", row: 4, column: 1 }).result).toMatchObject({ value: 370 });
+    await workbook.undo("undo-report-and-source-filter");
+    expect(workbook.pivotTables()).toHaveLength(0);
+  } finally { sdk.destroy(); await workbook.close(); }
+});
+
+it("reviews a slicer placement and filters both connected reports with the workbook commands", async () => {
+  const orders = original.sheets[0]!;
+  const headers = ["订单号", "地区", "应收金额", "已收金额"];
+  const workbook = await openWorkbook({ ...original, sheets: [
+    { ...orders, cells: [...headers.map((value, column) => ({ row: 0, column, input: { kind: "value" as const, value } })), ...orders.cells] },
+    original.sheets[1]!
+  ] });
+  const sdk = createQuireAiWorkbookSdk(workbook, { authorizationMode: () => "request-approval" });
+  const id = "00000000-0000-4000-8000-000000000140", second = "00000000-0000-4000-8000-000000000141";
+  const target = { sheetId: "summary", range: "A3" };
+  const filter = { kind: "members", mode: "include", items: ["华东"] };
+  try {
+    const layout = { rowFields: [1], columnFields: [], source: { sheetId: sheet, range: "A1:D4" }, values: [{ field: 2, aggregate: "sum" }], filters: [] };
+    await workbook.commit(workbook.prepare({ operationId: "two-slicer-reports", baseRevision: workbook.revision, commands: [
+      { name: "setPivotTable", target: parseWorkbookRange("summary", "A3"), params: { ...layout, name: "一组回款", id } },
+      { name: "setPivotTable", target: parseWorkbookRange("summary", "D3"), params: { ...layout, name: "二组回款", id: second } }
+    ] }).id);
+    const revision = workbook.revision, waiting = nextPreview(sdk);
+    const result = sdk.invoke({ toolName: "document_edit", operationId: "connect-and-filter", input: { operations: [
+      { op: "setPivotSlicer", target: { sheetId: "summary", range: "H2:J14" }, params: { id, field: 1, reports: [second] } },
+      { op: "setPivotFieldSettings", target, params: { id, field: 1, filter } }
+    ] } });
+    const review = await Promise.race([waiting, result.then(() => undefined)]);
+    expect(workbook.revision).toBe(revision);
+    expect(review?.candidateText).toContain('Add slicer for "地区"');
+    expect(review?.candidateText).toContain("H2:J14 linked to 2 PivotTables.");
+    expect(sdk.decidePreview(review!.id, "approved")).toBe(true);
+    await expect(result).resolves.toMatchObject({ value: { status: "committed" } });
+    const read = await sdk.invoke({ toolName: "document_read", operationId: "inspect-slicer", input: { pivotTables: {} } });
+    expect(read.value).toMatchObject({ pivotTables: [
+      { id, slicers: [{ field: 1, reportIds: [id, second], views: [{ sheetId: "summary", range: "H2:J14" }] }] },
+      { id: second, fieldSettings: [{ field: 1, filter }] }
+    ] });
+    for (const column of [1, 4]) expect(workbook.readCell({ sheetId: "summary", row: 4, column }).result).toMatchObject({ value: 370 });
+    await workbook.undo("undo-slicer");
+    expect(workbook.pivotTables()[0]?.slicers).toBeUndefined();
+    for (const column of [1, 4]) expect(workbook.readCell({ sheetId: "summary", row: 5, column }).result).toMatchObject({ value: 1370 });
+  } finally { sdk.destroy(); await workbook.close(); }
+});
+
 it("uses value-area indexes for measured PivotTable edits and reviews the actual summary before publishing", async () => {
   const orders = original.sheets[0]!;
   const headers = ["订单号", "地区", "应收金额", "已收金额"];
@@ -2558,12 +2713,13 @@ it("reviews a dashboard with all of its source bindings, publishes the same comm
     { ...orders, cells: [...headers.map((value, column) => ({ row: 0, column, input: { kind: "value" as const, value } })), ...orders.cells] },
     original.sheets[1]!
   ] }, { calculation: openUniverWorkbookCalculation });
-  const sdk = createQuireAiWorkbookSdk(workbook, { authorizationMode: () => "request-approval" });
+  let activeWorksheetId = sheet;
+  const sdk = createQuireAiWorkbookSdk(workbook, { activeWorksheetId: () => activeWorksheetId, authorizationMode: () => "request-approval" });
   const source = { sheetId: sheet, range: "A1:D4" };
   const measure = { kind: "field", field: 2, aggregate: "sum" };
   const edit = { toolName: "document_edit", input: { operations: [
     { op: "createDashboard", target: { sheetId: sheet, range: "A1" }, params: {
-      name: "回款概览", components: [
+      name: "回款概览", backgroundImage: "dunes", components: [
         { kind: "metric", title: "应收合计", source, measure },
         { kind: "chart", title: "地区应收", source, chartType: "column", category: 1, subtotal: true,
           measures: [{ ...measure, plot: { type: "column", axis: "primary" } }] }
@@ -2583,19 +2739,40 @@ it("reviews a dashboard with all of its source bindings, publishes the same comm
     expect(review.candidateText).toContain('Create dashboard "回款概览" on "回款概览" with 2 components.');
     expect(review.candidateText).toContain('metric "应收合计" from 订单!A1:D4');
     expect(review.candidateText).toContain('column chart "地区应收" from 订单!A1:D4');
+    expect(review.candidateText).toContain("Background image dunes.");
     expect(workbook.revision).toBe(0);
     expect(sdk.decidePreview(review.id, "approved")).toBe(true);
     await expect(result).resolves.toMatchObject({ value: { status: "committed" } });
 
     const read = await sdk.invoke({ toolName: "document_read", operationId: "inspect-board", input: { dashboards: {} } });
-    expect(read.value).toMatchObject({ dashboardCount: 1, dashboards: [{ name: "回款概览", components: [
+    expect(read.value).toMatchObject({ dashboardCount: 1, dashboards: [{ name: "回款概览", settings: { backgroundImage: "dunes" }, components: [
       { title: "应收合计", source }, { title: "地区应收", source }
     ] }] });
-    const board = workbook.worksheets().find(item => item.dashboard)?.dashboard;
-    expect(readWorkbookDashboard(board!, { read: workbook.readCell }).map(card => card.data)).toMatchObject([
+    const boardSheet = workbook.worksheets().find(item => item.dashboard)!;
+    activeWorksheetId = boardSheet.id;
+    const captured = sdk.captureRequest();
+    activeWorksheetId = sheet;
+    expect(sdk.describeRequest?.(captured.id)).toContain('Selected dashboard "回款概览"');
+    expect(sdk.describeRequest?.(captured.id)).toContain(JSON.stringify({ sheetId: boardSheet.id, range: "A1" }));
+    sdk.releaseRequest(captured.id);
+    const directory = await sdk.invoke({ toolName: "document_read", operationId: "find-dashboard-in-directory", input: {} });
+    expect(directory.value).toMatchObject({ sheets: expect.arrayContaining([{ sheetId: boardSheet.id, name: "回款概览",
+      dashboardComponents: 2, usedRange: null, ref: null }]) });
+    expect(readWorkbookDashboard(boardSheet.dashboard!, { read: workbook.readCell }).map(card => card.data)).toMatchObject([
       { kind: "metric", value: 1370 },
       { kind: "chart", categories: ["华南", "华东"], series: [{ values: [1000, 370] }] }
     ]);
+    const clearing = nextPreview(sdk);
+    const cleared = sdk.invoke({ toolName: "document_edit", operationId: "clear-board-background", input: { operations: [
+      { op: "updateDashboard", target: { sheetId: boardSheet.id, range: "A1" }, params: { backgroundImage: null } }
+    ] } });
+    const clearReview = await clearing;
+    expect(clearReview.candidateText).toContain("Remove background image.");
+    expect(sdk.decidePreview(clearReview.id, "approved")).toBe(true);
+    await expect(cleared).resolves.toMatchObject({ value: { status: "committed" } });
+    expect(workbook.worksheets().find(item => item.dashboard)?.dashboard?.backgroundImage).toBeNull();
+    await workbook.undo("undo-cleared-background");
+    expect(workbook.worksheets().find(item => item.dashboard)?.dashboard?.backgroundImage).toBe("dunes");
     await workbook.undo("undo-approved-dashboard");
     expect(workbook.worksheets().every(item => !item.dashboard)).toBe(true);
   } finally { sdk.destroy(); await workbook.close(); }

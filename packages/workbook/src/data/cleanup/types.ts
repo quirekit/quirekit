@@ -3,18 +3,22 @@ import type { WorkbookCellFormat } from "../../presentation/types";
 import type { WorkbookRowOrder } from "../../structure/types";
 import type { WorkbookPatternFillOptions, WorkbookPatternFillPreview } from "./pattern-fill/types";
 
-/** Comparison and retention rules for removing duplicate rows. */
-export interface WorkbookDeduplicationOptions {
+/** Comparison rules for finding repeated records. */
+export interface WorkbookRowComparisonOptions {
   /** Distinct worksheet column letters forming one key per row. */
   readonly columns: readonly string[];
   /** Skip the first row when it contains headings. */
   readonly header?: boolean | undefined;
-  /** Retain the first matching occurrence by default. */
-  readonly keep?: "first" | "last" | undefined;
   /** Compare exact letter case rather than folding it. */
   readonly caseSensitive?: boolean | undefined;
   /** Include manually hidden and filtered rows in the operation. */
   readonly includeHidden?: boolean | undefined;
+}
+
+/** Comparison and retention rules for removing duplicate rows. */
+export interface WorkbookDeduplicationOptions extends WorkbookRowComparisonOptions {
+  /** Retain the first matching occurrence by default. */
+  readonly keep?: "first" | "last" | undefined;
 }
 
 /** Explicit numeric spelling for text conversion. */
@@ -97,6 +101,7 @@ export type WorkbookCitizenIdExtractionOptions =
 /** Operations available to workbench, spreadsheet tools and command previews. */
 export type WorkbookDataCleanupAction =
   | { readonly kind: "deduplicateRows"; readonly options: WorkbookDeduplicationOptions }
+  | { readonly kind: "highlightDuplicateRows"; readonly options: WorkbookRowComparisonOptions }
   | { readonly kind: "splitTextToColumns"; readonly options: WorkbookTextSplitOptions }
   | { readonly kind: "convertTextToNumbers"; readonly options: WorkbookNumberTextOptions }
   | { readonly kind: "fillFromExamples"; readonly options: WorkbookPatternFillOptions }
@@ -125,6 +130,32 @@ export interface WorkbookDeduplicationPreview extends WorkbookCleanupScope {
   readonly skippedRows: number;
   /** Bounded original positions of removed and surviving rows. */
   readonly sample: readonly { readonly row: number; readonly retainedRow: number }[];
+}
+
+/** Static row group marking produced from the compared records. */
+export interface WorkbookDuplicateHighlightPreview extends WorkbookCleanupScope {
+  /** Identifies the row marking operation. */
+  readonly kind: "highlightDuplicateRows";
+  /** Distinct comparison keys appearing at least twice. */
+  readonly groupCount: number;
+  /** All rows belonging to duplicate groups. */
+  readonly matchedRows: number;
+  /** Cells whose fill will change. */
+  readonly changedCells: number;
+  /** Hidden or entirely blank rows that did not participate. */
+  readonly skippedRows: number;
+  /** Bounded sample in source row order. */
+  readonly sample: readonly WorkbookDuplicateHighlightSample[];
+}
+
+/** The proposed fill for one matching row. */
+export interface WorkbookDuplicateHighlightSample {
+  /** Zero-based row in the original worksheet. */
+  readonly row: number;
+  /** One-based group ordered by its first occurrence. */
+  readonly group: number;
+  /** Ordinary cell fill applied to this group. */
+  readonly background: string;
 }
 
 /** Bounded result of interpreting literal text cells as fields. */
@@ -252,7 +283,7 @@ export interface WorkbookCitizenIdExtractionPreview extends WorkbookCleanupScope
 /** Read-only result of planning a cleanup within a workbook revision. */
 export type WorkbookDataCleanupPreview = WorkbookDeduplicationPreview | WorkbookSplitPreview | WorkbookNumberConversionPreview
   | WorkbookPatternFillPreview | WorkbookRemoveSpacesPreview | WorkbookFormulaValuesPreview
-  | WorkbookNumberAuditPreview | WorkbookCitizenIdExtractionPreview;
+  | WorkbookNumberAuditPreview | WorkbookCitizenIdExtractionPreview | WorkbookDuplicateHighlightPreview;
 
 /** Projected data consumed during cleanup, independent of its editor. */
 export interface WorkbookCleanupReader {

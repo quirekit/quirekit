@@ -1,8 +1,9 @@
 import type { QuireKitOemCertificatePayload, QuireKitSubLicensePayload } from "../../types";
 import {
-  decodeBase64url, isDomainList, isIsoDate, isProductList, parseSignedToken, quireKitOemCertificatePrefix, quireKitSubLicensePrefix,
+  decodeBase64url, isDomainList, isProductList, parseSignedToken, quireKitOemCertificatePrefix, quireKitSubLicensePrefix,
   type ParsedSignedToken
 } from "../codec";
+import { isIsoDate } from "../term";
 
 /** A parsed sub-license with the optional console countersignature over the same signed bytes. */
 export interface ParsedSubLicense extends ParsedSignedToken<QuireKitSubLicensePayload> {

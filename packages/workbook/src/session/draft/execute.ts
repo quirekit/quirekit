@@ -1,9 +1,11 @@
 import { workbookDashboardCommands } from "../../presentation/dashboard/commands";
 import { workbookWorksheetCommands } from "../../commands/worksheets";
+import { workbookFilterHidesRows } from "../../data/visibility";
 import { WorkbookPredicateCalculationRequired } from "../../formula/predicate";
 import type { WorkbookFormulaPlan } from "../../formula/types";
 import type { createWorkbookCommands } from "../../commands/registry";
 import { WorkbookError } from "../../model/error";
+import { workbookRangesOverlap } from "../../model/range";
 import type { WorkbookRange } from "../../model/types";
 import { workbookOverlayRange } from "../overlay-range";
 import { isWorkbookRelocationCommand } from "../ranges";
@@ -28,7 +30,8 @@ export function createWorkbookRangeDraftExecutor(
   commands: ReturnType<typeof createWorkbookCommands>, model: WorkbookDraftModel, scope: WorkbookDraftScope,
   whole: WorkbookWholeCommandContext
 ) {
-  const { overlay, flags, source, merges, names, structuredTables } = model;
+  const { overlay, flags, source, layout, merges, names, structuredTables } = model;
+  const originalAppearance = source.appearance();
 
   /** @param call - Native range command. @param target - Its checked destination.
    * @returns Deferred mutation when the command requires formula probe results. */
@@ -36,9 +39,30 @@ export function createWorkbookRangeDraftExecutor(
     const { sheetId } = target;
     const sheetName = overlay.sheetName(sheetId);
 
+    if (call.name === "insertCellLineBreaks") {
+      const { startRow, startColumn } = target;
+      if (scope.hiddenByLayout(sheetId, "row", startRow) || scope.hiddenByLayout(sheetId, "column", startColumn)
+        || workbookFilterHidesRows(target, scope.filteredRows(sheetId))) {
+        throw new WorkbookError("invalid-input", "Choose a visible text cell for line breaks.");
+      }
+      if ([...structuredTables.list()].some(({ range, header, totals }) => workbookRangesOverlap(range, target)
+        && (header && startRow === range.startRow || totals && startRow === range.endRow))) {
+        throw new WorkbookError("invalid-input", "Keep native table headers and totals intact. Choose a text cell in the body.");
+      }
+    }
+
     flags.authored = !isWorkbookRelocationCommand(call.name);
     flags.formulaAuthored = flags.authored || call.name === "duplicateWorksheet";
-    const cells = workbookOverlayRange(overlay, target, call.name, merges.covered, () => { flags.inputsChanged = true; }, names.read);
+    const { params } = call;
+    const rowAppend = (call.name === "setCells" || call.name === "pasteCells") && params !== null && typeof params === "object"
+      && "expandTable" in params && params.expandTable === true ? structuredTables.appendRows(target, scope.canAppendTableRows) : undefined;
+    const stagedSheet = layout.get(sheetId);
+    const appearance = originalAppearance && stagedSheet
+      ? { ...originalAppearance, sheets: new Map([[sheetId, stagedSheet]]) } : originalAppearance;
+    const cells = workbookOverlayRange(overlay, target, call.name, merges.covered, (address, input, changed) => {
+      flags.inputsChanged ||= changed;
+      rowAppend?.record(address, input, changed);
+    }, names.read, appearance);
     const headingEdit = structuredTables.headings(call.name, target, cells);
     const inputs = headingEdit?.inputs ?? cells;
     let pending: WorkbookFormulaPlan<void> | undefined;
@@ -73,6 +97,7 @@ export function createWorkbookRangeDraftExecutor(
       ...createWorkbookAttachmentDraftCommands(model, scope, range)
     });
     if (headingEdit?.apply()) flags.inputsChanged = true;
+    rowAppend?.apply();
     if (info.risk === "policy") flags.risk = "policy";
     return pending;
   }

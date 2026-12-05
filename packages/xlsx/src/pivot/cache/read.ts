@@ -8,6 +8,7 @@ import { builtinNumberFormats } from "../../styles/numbers";
 import { decodeXlsxText } from "../../worksheet/text";
 import type { XlsxPivotCache } from "../types";
 import { pivotMembers, pivotRoles } from "../xml";
+import { readXlsxSlicerPivotCacheId } from "../slicer/xml";
 import { readXlsxPivotCalculatedFields } from "./calculated";
 import { readXlsxPivotDateField } from "./dates";
 import { readXlsxPivotMemberFields } from "./members";
@@ -21,7 +22,8 @@ import { readPivotValue } from "./values";
 export function readXlsxPivotCache(parts: Readonly<Record<string, Uint8Array>>, path: string, sheets: ReadonlyMap<string, string>,
   dateSystem: WorkbookSession["dateSystem"], appearance: WorkbookAppearance) {
   const root = rootOf(parsePart(parts[path], path), spreadNs, "pivotCacheDefinition");
-  if (!hasKnownChildren(root, ["cacheSource", "cacheFields"]) || !hasKnownAttributes(root,
+  const extendedCacheId = readXlsxSlicerPivotCacheId(root);
+  if (!hasKnownChildren(root, ["cacheSource", "cacheFields", "extLst"]) || !hasKnownAttributes(root,
     ["createdVersion", "refreshedVersion", "minRefreshableVersion", "recordCount", "refreshedBy", "refreshedDate",
       "refreshOnLoad", "saveData"], true) || ["1", "true"].includes(root.getAttribute("refreshOnLoad") ?? "")) {
     throw new Error("数据透视表使用了未映射的缓存设置。");
@@ -127,5 +129,5 @@ export function readXlsxPivotCache(parts: Readonly<Record<string, Uint8Array>>, 
     return date ? [[index, date] as const] : [];
   }));
   const shared = originals.map(({ items }, field) => dateFields.get(field)?.items ?? memberFields.get(field)?.items ?? items);
-  return { data: { source, shared, cache, dateFields, numberFields, memberFields, calculatedFields } satisfies XlsxPivotCache, recordPart };
+  return { data: { source, shared, cache, dateFields, numberFields, memberFields, calculatedFields } satisfies XlsxPivotCache, recordPart, extendedCacheId };
 }

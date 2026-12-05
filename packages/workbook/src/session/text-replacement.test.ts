@@ -53,3 +53,61 @@ it("rejects split characters, stale source text, overlap, and a denied cell atom
     expect(workbook.snapshot()).toEqual(source);
   } finally { await workbook.close(); }
 });
+
+it("inserts reviewed breaks and enables wrapping in the same undoable cell edit", async () => {
+  const workbook = await openWorkbook(source);
+  try {
+    const before = workbook.snapshot();
+    const draft = workbook.prepare({ operationId: "line-breaks", baseRevision: 0, commands: [{
+      name: "insertCellLineBreaks", target, params: { breaks: [{ after: "🧾 " }, { after: "and " }] }
+    }] });
+    expect(workbook.snapshot()).toEqual(before);
+    await workbook.commit(draft.id);
+    expect(workbook.readCell(a).input).toEqual({ kind: "value", value: "🧾 \nReciept and \npaymant", textRuns: [
+      { start: 3, end: 11, style: { bold: true } }, { start: 12, end: 15, style: { italic: true } },
+      { start: 16, end: 24, style: { underline: true } }
+    ] });
+    expect(workbook.readFormat(a)).toMatchObject({ wrap: true, shrinkToFit: false });
+    await workbook.undo("undo-line-breaks");
+    expect(workbook.snapshot().sheets).toEqual(before.sheets);
+  } finally { await workbook.close(); }
+});
+
+it("rejects stale, ambiguous, and unsafe line breaks before publishing any cells", async () => {
+  const workbook = await openWorkbook(source);
+  try {
+    const before = workbook.snapshot();
+    for (const after of ["Receipt", "e", "Re", "paymant", "🧾".slice(0, 1)]) {
+      expect(() => workbook.prepare({ operationId: "invalid-break", baseRevision: 0, commands: [{
+        name: "insertCellLineBreaks", target, params: { breaks: [{ after }] }
+      }] })).toThrow(/phrase|break/iu);
+    }
+    expect(() => workbook.prepare({ operationId: "identifier", baseRevision: 0, commands: [
+      { name: "insertCellLineBreaks", target, params: { breaks: [{ after: "and " }] } },
+      { name: "insertCellLineBreaks", target: parseWorkbookRange("records", "B1"), params: { breaks: [{ after: "re" }] } }
+    ] })).toThrow(/identifier/iu);
+    expect(workbook.snapshot()).toEqual(before);
+  } finally { await workbook.close(); }
+});
+
+it("wraps a table body note and preserves the native heading and totals row", async () => {
+  const sheet = source.sheets[0]!;
+  const cells = ["Order notes and details", "Review the original order", "Totals and adjustments"];
+  const workbook = await openWorkbook({ ...source, sheets: [{ ...sheet,
+    cells: cells.map((value, row) => ({ row, column: 0, input: { kind: "value", value } })) }],
+    structuredTables: [{ id: "notes", name: "OrderNotes", range: parseWorkbookRange(sheet.id, "A1:A3"),
+      columns: [cells[0]!], header: true, totals: true, showFilter: false }] });
+  try {
+    /** @param address - Table cell. @param after - Exact break phrase. @returns A line break command for that cell. */
+    const makeCommand = (address: string, after: string) => ({ name: "insertCellLineBreaks",
+      target: parseWorkbookRange(sheet.id, address), params: { breaks: [{ after }] } });
+    for (const command of [makeCommand("A1", "Order "), makeCommand("A3", "Totals ")]) {
+      expect(() => workbook.prepare({ operationId: "blocked-wrap", baseRevision: 0, commands: [command] })).toThrow(/headers and totals/u);
+    }
+    const candidate = workbook.prepare({ operationId: "wrap-body", baseRevision: 0, commands: [makeCommand("A2", "Review ")] });
+    await workbook.commit(candidate.id);
+    expect(workbook.readRange(parseWorkbookRange(sheet.id, "A1:A3")).cells.map(cell => cell.input))
+      .toEqual([cells[0], "Review \nthe original order", cells[2]].map(value => ({ kind: "value", value })));
+    expect(workbook.snapshot().structuredTables?.[0]?.columns).toEqual([cells[0]]);
+  } finally { await workbook.close(); }
+});

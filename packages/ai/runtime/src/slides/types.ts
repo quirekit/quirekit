@@ -201,10 +201,52 @@ export interface QuireAiSlidesSnapshot {
   readonly design?: QuireAiSlidesDesign | null | undefined;
   /** Whether the host generates pictures from a description, so image objects may be placed. */
   readonly pictures?: boolean | undefined;
+  /** The template the user had the deck follow; absent for decks designed for their content. */
+  readonly template?: QuireAiSlidesTemplate | undefined;
   /** Design directions offered and waiting for the user's choice. */
   readonly directions?: readonly QuireAiSlidesDirection[] | undefined;
   /** Slides in deck order. */
   readonly slides: readonly QuireAiSlidesSlide[];
+}
+
+/** A place of a template page to fill. */
+export interface QuireAiSlidesTemplateSlot {
+  /** Name it is filled by. */
+  readonly key: string;
+  /** Whether it holds text or a picture. */
+  readonly picture?: boolean | undefined;
+  /** Characters that fit. */
+  readonly limit?: number | undefined;
+  /** The template's own text, when it stays unless replaced. */
+  readonly fixed?: string | undefined;
+}
+
+/** A page a template offers. */
+export interface QuireAiSlidesTemplatePage {
+  /** Key it is added by. */
+  readonly key: string;
+  /** What it is for, such as `cover` or `content`. */
+  readonly kind: string;
+  /** Its name in the template. */
+  readonly name: string;
+  /** Places to fill outside its items. */
+  readonly slots: readonly QuireAiSlidesTemplateSlot[];
+  /** Repeated items: how few and how many fill it, how they stand, and the places of one. */
+  readonly items?: { readonly least: number; readonly count: number; readonly layout: string; readonly slots: readonly QuireAiSlidesTemplateSlot[] } | undefined;
+  /** Area for free content, in centimetres. */
+  readonly area?: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | undefined;
+}
+
+/** The template a deck must follow. */
+export interface QuireAiSlidesTemplate {
+  /** Its name. */
+  readonly name: string;
+  /** Its pages; null while its file is not at hand. */
+  readonly pages: readonly QuireAiSlidesTemplatePage[] | null;
+  /** Rules its author states. */
+  readonly notes?: readonly string[] | undefined;
+  /** Keys of the slides that still show the template's example text. */
+  readonly samples: readonly string[];
 }
 
 /** Target of a described command, resolved from block ids by the core. */

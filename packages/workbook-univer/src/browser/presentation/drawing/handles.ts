@@ -48,13 +48,27 @@ export function drawingHandle(drawing: WorkbookGridObject, frame: DrawingFrame, 
   if ("shape" in drawing && drawing.shape.connector) {
     return gridConnectorHandles(preview ?? drawing.shape, frame).find(marker => Math.hypot(marker.x - point.x, marker.y - point.y) <= 7 / zoom)?.handle;
   }
+  return frameHandle(frame, point, zoom, "picture" in drawing, !("render" in drawing));
+}
+
+/** @param frame - Complete oriented group frame. @param point - Sheet pointer. @param zoom - Viewport scale.
+ * @returns The group's rotation grip or proportional resize corner at that point. */
+export function drawingGroupHandle(frame: DrawingFrame, point: DrawingFramePoint, zoom: number) {
+  return frameHandle(frame, point, zoom, true, true);
+}
+
+/** @param frame - Selected frame. @param point - Sheet pointer. @param zoom - Viewport scale.
+ * @param cornersOnly - Only proportional corner handles. @param rotatable - Whether to check the rotation grip.
+ * @returns The frame grip at this position. */
+function frameHandle(frame: DrawingFrame, point: DrawingFramePoint, zoom: number, cornersOnly: boolean,
+  rotatable: boolean): DrawingResizeHandle | "rotate" | undefined {
   if (frame.rect.width <= 0 || frame.rect.height <= 0) return;
-  if (!("render" in drawing)) {
+  if (rotatable) {
     const { grip } = rotationPoint(frame, zoom);
     if (Math.hypot(grip.x - point.x, grip.y - point.y) <= 9 / zoom) return "rotate";
   }
   const hit = 6 / zoom;
-  return resizePoints(frame, "picture" in drawing).find(marker => Math.abs(marker.x - point.x) <= hit && Math.abs(marker.y - point.y) <= hit)?.handle;
+  return resizePoints(frame, cornersOnly).find(marker => Math.abs(marker.x - point.x) <= hit && Math.abs(marker.y - point.y) <= hit)?.handle;
 }
 
 /** @param ctx - Sheet-space drawing surface. @param drawing - Object being manipulated. @param frame - Accepted or preview frame.
@@ -67,6 +81,20 @@ export function paintDrawingSelection(ctx: UniverRenderingContext, drawing: Work
     paintConnectorHandles(ctx, preview ?? drawing.shape, frame, zoom, outline, handlesVisible);
     return;
   }
+  paintFrameSelection(ctx, frame, zoom, outline, handlesVisible, "picture" in drawing, !("render" in drawing), phantom);
+}
+
+/** @param ctx - Worksheet canvas. @param frame - Complete oriented group frame. @param zoom - Viewport scale.
+ * @param outline - Theme focus color. @param editable - Whether the user can transform the group. */
+export function paintDrawingGroupSelection(ctx: UniverRenderingContext, frame: DrawingFrame, zoom: number, outline: string, editable: boolean): void {
+  paintFrameSelection(ctx, frame, zoom, outline, editable, true, true, false);
+}
+
+/** @param ctx - Worksheet canvas. @param frame - Selected object or group. @param zoom - Viewport scale. @param outline - Theme color.
+ * @param handlesVisible - Whether to show controls. @param cornersOnly - Only proportional corners.
+ * @param rotatable - Whether the frame has a rotation handle. @param phantom - Whether to show a resize ghost. */
+function paintFrameSelection(ctx: UniverRenderingContext, frame: DrawingFrame, zoom: number, outline: string,
+  handlesVisible: boolean, cornersOnly: boolean, rotatable: boolean, phantom: boolean): void {
   const { x, y, width, height } = frame.rect;
   if (width <= 0 || height <= 0) return;
   ctx.strokeStyle = outline;
@@ -85,8 +113,8 @@ export function paintDrawingSelection(ctx: UniverRenderingContext, drawing: Work
   ctx.restore();
   if (!handlesVisible) return;
   const size = 7 / zoom;
-  for (const { x, y } of resizePoints(frame, "picture" in drawing)) ctx.fillRect(x - size / 2, y - size / 2, size, size);
-  if ("render" in drawing) return;
+  for (const { x, y } of resizePoints(frame, cornersOnly)) ctx.fillRect(x - size / 2, y - size / 2, size, size);
+  if (!rotatable) return;
 
   const { grip, edge } = rotationPoint(frame, zoom);
   ctx.lineWidth = 1.5 / zoom;

@@ -1,5 +1,13 @@
 # @quirekit/flow-editor
 
+## 0.3.1
+
+### Patch Changes
+
+- Insert and edit worksheet flowcharts with the shared Flow Editor. Each save publishes a single collaborative change, and XLSX stores an ordinary PNG alongside the source QuireKit reopens for editing.
+
+  工作表支持用共享流程图编辑器插入、修改流程图。每次保存作为一笔协作修改提交，XLSX 同时保存可通用显示的 PNG 和 QuireKit 可重新编辑的图源。
+
 ## 0.3.0
 
 ## 0.2.1

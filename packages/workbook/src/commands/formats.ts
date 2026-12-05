@@ -1,14 +1,19 @@
 import { Type } from "typebox";
+import { WorkbookError } from "../model/error";
+import { supportsWorkbookIndent } from "../presentation/alignment/indent";
 import { workbookBorderSides, workbookCellBorderSchema, workbookCellFormatSchema } from "../presentation/format";
 import { defineWorkbookCommand } from "./definition";
 
 /** Range formatting surfaced in the common workbook command catalog. */
 export const setCellFormat = defineWorkbookCommand({
-  description: "Formats the target cells, including blank cells. Set only the desired fields. Number formats change display while preserving values and formulas. Use null for automatic text color, no fill, general alignment, or removing borders.",
+  description: "Formats the target cells, including blank cells. Set only the desired fields. Use horizontal: centerContinuous for Center Across Selection (跨列居中), or horizontal: fill for Fill alignment (填充对齐). Number formats change display while preserving values and formulas. Use null for automatic text color, no fill, general alignment, or removing borders.",
   target: "range",
   category: "Format",
   params: workbookCellFormatSchema,
   run({ target, format }, patch) {
+    if (patch.indent && patch.horizontal !== undefined && !supportsWorkbookIndent(patch.horizontal)) {
+      throw new WorkbookError("invalid-input", "Use left, right, or distributed alignment with positive indentation.");
+    }
     for (let row = target.startRow; row <= target.endRow; row++) {
       for (let column = target.startColumn; column <= target.endColumn; column++) format(row, column, patch);
     }

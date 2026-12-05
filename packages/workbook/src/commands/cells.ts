@@ -3,6 +3,7 @@ import { WorkbookError } from "../model/error";
 import { parseWorkbookRange } from "../model/range";
 import { formatWorkbookText, workbookTextStylePatchSchema } from "../model/text";
 import type { WorkbookCell } from "../model/types";
+import { insertCellLineBreaks } from "./cell/line-breaks";
 import { workbookMatrixLinks } from "./cell/links";
 import { workbookSetCellsSchema } from "./cell/schema";
 import { replaceCellText } from "./cell/text";
@@ -11,8 +12,9 @@ import { defineWorkbookCommand } from "./definition";
 /** Built-in range commands and the metadata presented by SDK clients. */
 export const workbookCellCommands = Object.freeze({
   replaceCellText,
+  insertCellLineBreaks,
   setCells: defineWorkbookCommand({
-    description: "Replaces cell inputs. On one cell, pass value for literal text, a number, a boolean or null, or formula with its = prefix. For a rectangle, pass a cells matrix with one row per target row. Null clears a cell. Set a text value in a native table header to rename that column and update its existing structured references. Use text values for identifiers with leading zeros. To reuse a local image, use its registered assetId. Add new local media through the workbook editor.",
+    description: "Replaces cell inputs. On one cell, pass value for literal text, a number, a boolean or null, or formula with its = prefix. For a rectangle, pass a cells matrix with one row per target row. Null clears a cell. Use expandTable to include newly written rows immediately below a native table without totals. Set a text value in a native table header to rename that column and update its existing structured references. Use text values for identifiers with leading zeros. To reuse a local image, use its registered assetId. Add new local media through the workbook editor.",
     target: "range",
     category: "Cells",
     params: workbookSetCellsSchema,

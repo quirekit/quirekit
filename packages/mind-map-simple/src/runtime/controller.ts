@@ -16,6 +16,7 @@ import { createMindMapStructure } from "./structure";
 import { bindMindMapGestures } from "./gestures/binding";
 import { bindMindMapHandles } from "./handles/binding";
 import { mindMapSelectionBounds } from "./overlay/bounds";
+import { bindMindMapMarks } from "./marks";
 import { createMindMapOverlay } from "./overlay/layer";
 import { pickMindMapRelationTarget } from "./relation/picker";
 import { createMindMapNavigation } from "./authoring/navigation";
@@ -68,6 +69,8 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
   let annotations: ReturnType<typeof bindMindMapAnnotationRuntime> | undefined;
   /** Publishes derived state without touching tree serialization or host history. */
   function stateChanged(): void { if (!closed) { options.onStateChange?.(getState()); handles?.refresh(); } }
+  /** Publishes queued work; text typed while it ran goes to the topic it selected. */
+  function queueChanged(): void { stateChanged(); if (!closed && !queue.busy()) input.flush(); }
   /** Invalidates only consumers of selected-topic identities/properties. */
   function selectionChanged(): void { selectionVersion++; stateChanged(); }
   /** Rejects methods after closure or while native composition is unfinished. */
@@ -94,7 +97,7 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
   /** @returns Completion of releasing the instance; repeated callers share one promise. */
   function destroy(): Promise<void> {
     if (disposal) return disposal;
-    closed = true; relationPick?.abort(); handles?.dispose(); overlay.dispose(); gestures.dispose(); overview.dispose(); annotations?.dispose(); disposeTextEdit(); disposeClipboard(); disposeLayout(); input.dispose(); viewport.dispose();
+    closed = true; relationPick?.abort(); handles?.dispose(); disposeMarks(); overlay.dispose(); gestures.dispose(); overview.dispose(); annotations?.dispose(); disposeTextEdit(); disposeClipboard(); disposeLayout(); input.dispose(); viewport.dispose();
     options.signal?.removeEventListener("abort", aborted);
     instance.off("data_change", changed);
     instance.off("node_active", selectionChanged);
@@ -110,7 +113,7 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
     });
     return disposal;
   }
-  const queue = createMindMapQueue(stateChanged);
+  const queue = createMindMapQueue(queueChanged);
   /** @param action - Native mutation captured before its property preflight. @returns Ordered draft then source publication. */
   function mutate<T>(action: () => Promise<T>): Promise<T> {
     const pending = options.beforeMutation?.();
@@ -152,6 +155,7 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
   const overlay = createMindMapOverlay(instance, mount);
   handles = bindMindMapHandles(instance, overlay.element, { blocked: () => closed || readOnly || input.isComposing() || queue.busy(),
     execute: command => { void execute(command).catch(reportError); } });
+  const disposeMarks = bindMindMapMarks(mount, instance, field => options.onOpenDetail?.(field));
   const overview = createMindMapOverview(instance, stateChanged);
   mount.style.setProperty("--qk-mind-accent", options.appearance?.primary ?? "#4855ec");
   mount.style.setProperty("--qk-mind-surface", options.appearance?.surface ?? "#ffffff");

@@ -8,6 +8,7 @@ import { wpsFilterNamespace } from "../worksheet/filters/rules";
 import type { XlsxFilterReadContext } from "../worksheet/filters/types";
 import { readXlsxOwnerSort } from "../worksheet/sort/read";
 import { hasKnownAttributes } from "../opc/shape";
+import { readXlsxCalculatedColumns } from "./calculated";
 import { readXlsxTableColumns, xlsxTableAllowsDataWrites } from "./definition";
 import { readXlsxTableTotals } from "./totals";
 import type { createXlsxTableStyleReader } from "./styles/read";
@@ -97,10 +98,14 @@ export function readXlsxTables(worksheet: Element, owner: string, sheetId: strin
         const table = readTable(root, sheetId, style, context);
         if (table) {
           const sorts = readTableSorts(root, table, context);
-          const totals = readXlsxTableTotals(child(root, "tableColumns")!, table.range.startColumn);
+          const fields = child(root, "tableColumns")!;
+          const totals = readXlsxTableTotals(fields, table.range.startColumn);
+          const calculatedColumns = readXlsxCalculatedColumns(fields, table.range.startColumn);
           records.push({ owner, path: relation.path, id: readIndex(root, "id")!, internalName: root.getAttribute("name") || table.name,
-            layout: table, ...(sorts && { sorts }), ...(!table.totals && totals?.length && { hiddenTotals: totals }),
-            dataWritable: totals !== undefined && xlsxTableAllowsDataWrites(root, table, sorts) && !parts[relationshipsPath(relation.path)]
+            layout: calculatedColumns?.length ? { ...table, calculatedColumns } : table,
+            ...(sorts && { sorts }), ...(!table.totals && totals?.length && { hiddenTotals: totals }),
+            dataWritable: totals !== undefined && calculatedColumns !== undefined
+              && xlsxTableAllowsDataWrites(root, table, sorts) && !parts[relationshipsPath(relation.path)]
               && hasKnownAttributes(node, [], true) && children(node).length === 0 });
           ids.add(id);
         }

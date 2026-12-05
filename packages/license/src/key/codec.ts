@@ -1,4 +1,5 @@
 import type { QuireKitLicensePayload, QuireKitProduct } from "../types";
+import { isIsoDate, readLicenseTerm } from "./term";
 
 /** A signed token split into its signed bytes, signature and decoded payload. */
 export interface ParsedSignedToken<T> {
@@ -21,7 +22,6 @@ export const quireKitSubLicensePrefix = "qks1_";
 
 const plans = new Set(["community", "education", "nonprofit", "commercial", "enterprise", "open-source"]);
 const products = new Set<string>(["classic", "classic-pro", "export", "md", "docx", "ofd", "sheets", "pptx", "*"] satisfies (QuireKitProduct | "*")[]);
-const isoDate = /^\d{4}-\d{2}-\d{2}$/u;
 
 /**
  * Decodes unpadded base64url text.
@@ -87,15 +87,6 @@ export function isDomainList(value: unknown): value is readonly string[] | undef
 }
 
 /**
- * Checks a `YYYY-MM-DD` date field.
- * @param value - Decoded field.
- * @returns Whether the value is an ISO date string.
- */
-export function isIsoDate(value: unknown): value is string {
-  return typeof value === "string" && isoDate.test(value);
-}
-
-/**
  * Checks the payload fields the verifier relies on.
  * @param value - Decoded JSON.
  * @returns Whether the value is a complete payload.
@@ -107,5 +98,5 @@ function isPayload(value: unknown): value is QuireKitLicensePayload {
     && (record.application === undefined || typeof record.application === "string")
     && typeof record.plan === "string" && plans.has(record.plan)
     && isProductList(record.products) && isDomainList(record.domains)
-    && isIsoDate(record.issuedAt) && isIsoDate(record.updatesUntil);
+    && isIsoDate(record.issuedAt) && readLicenseTerm(record) !== undefined;
 }

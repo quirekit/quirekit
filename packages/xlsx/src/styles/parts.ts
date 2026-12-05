@@ -1,5 +1,5 @@
 import type { Document, Element } from "@xmldom/xmldom";
-import { workbookBorderSides, type WorkbookCellFormat } from "@quirekit/workbook";
+import { supportsWorkbookIndent, workbookBorderSides, type WorkbookCellFormat } from "@quirekit/workbook";
 import { child, children, spreadNs } from "../opc/xml";
 
 /** @param rgb - Canonical opaque color. @returns SpreadsheetML ARGB. */
@@ -96,8 +96,13 @@ export function writeXlsxAlignment(xf: Element, inherited: Element | undefined, 
   if (patch.horizontal !== undefined) alignment.setAttribute("horizontal", patch.horizontal ?? "general");
   if (patch.vertical !== undefined) alignment.setAttribute("vertical", patch.vertical);
   if (patch.indent !== undefined) {
+    const horizontal = alignment.getAttribute("horizontal") as WorkbookCellFormat["horizontal"];
+    if (patch.indent > 0 && !supportsWorkbookIndent(horizontal) && patch.horizontal == null) alignment.setAttribute("horizontal", "left");
     alignment.setAttribute("indent", String(patch.indent));
-    if (patch.indent > 0 && ["", "general"].includes(alignment.getAttribute("horizontal") ?? "")) alignment.setAttribute("horizontal", "left");
+  }
+  if (patch.horizontal !== undefined && alignment.hasAttribute("indent")
+    && !supportsWorkbookIndent(alignment.getAttribute("horizontal") as WorkbookCellFormat["horizontal"])) {
+    alignment.setAttribute("indent", "0");
   }
   if (patch.wrap !== undefined) alignment.setAttribute("wrapText", patch.wrap ? "1" : "0");
   if (patch.shrinkToFit !== undefined) alignment.setAttribute("shrinkToFit", patch.shrinkToFit ? "1" : "0");

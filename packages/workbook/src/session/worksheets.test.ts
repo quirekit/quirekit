@@ -81,6 +81,38 @@ it("keeps the last worksheet and validates Excel names and final positions", asy
   } finally { await workbook.close(); }
 });
 
+it("changes worksheet tab colors in history without editing the grid or recalculating", async () => {
+  const calculate = vi.fn(async (): Promise<WorkbookCalculation> => ({
+    read: () => ({ status: "value", value: 7 }), apply: async () => {}, translate: text => text, close() {}
+  }));
+  let canWriteOrders = true;
+  const workbook = await openWorkbook(seed, { calculation: calculate,
+    authorizeWrite: scopes => canWriteOrders || scopes.every(scope => scope.sheetId !== "orders" || scope.endRow < workbookRows - 1) });
+  const target = parseWorkbookRange("orders", "A1");
+  try {
+    const command = { name: "setWorksheetTabColor", target, params: { color: "#ab349e" } };
+    canWriteOrders = false;
+    expect(() => workbook.prepare({ operationId: "protected-color", baseRevision: 0, commands: [command] })).toThrow(/permission/u);
+    canWriteOrders = true;
+    const receipt = await apply(workbook, "red-tab", [command]);
+    expect(receipt).toMatchObject({ changedCells: 0, worksheetChanges: [{ sheetId: "orders",
+      before: { name: "Orders", index: 0 }, after: { name: "Orders", index: 0, tabColor: "#AB349E" } }] });
+    expect(workbook.directory().sheets[0]?.tabColor).toBe("#AB349E");
+    expect(workbook.snapshot().sheets[0]?.cells).toEqual(seed.sheets[0]!.cells);
+    expect((await apply(workbook, "same-tab-color", [command])).revision).toBe(receipt.revision);
+    await workbook.undo("undo-tab-color");
+    expect(workbook.worksheets()[0]?.tabColor).toBeUndefined();
+    await workbook.redo("redo-tab-color");
+    expect(workbook.worksheets()[0]?.tabColor).toBe("#AB349E");
+    expect(calculate).toHaveBeenCalledTimes(1);
+
+    const newSheetId = uuidv4();
+    await apply(workbook, "copy-colored-tab", [{ name: "duplicateWorksheet", target, params: { newSheetId } }]);
+    await apply(workbook, "clear-source-color", [{ ...command, params: { color: null } }]);
+    expect(workbook.snapshot().sheets.map(sheet => sheet.tabColor)).toEqual([undefined, "#AB349E", undefined]);
+  } finally { await workbook.close(); }
+});
+
 it("hides and restores a worksheet without replacing formula calculation or deleting its cells", async () => {
   const calculation = vi.fn(async (): Promise<WorkbookCalculation> => ({
     read: () => ({ status: "value", value: 7 }), apply: async () => {}, translate: text => text, close() {}

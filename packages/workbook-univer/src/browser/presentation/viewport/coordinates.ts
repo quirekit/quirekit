@@ -38,14 +38,16 @@ export function readGridViewportProjection(parent: HTMLElement, canvas: HTMLCanv
   const factorX = surface.width / width / hostScaleX, factorY = surface.height / height / hostScaleY;
 
   /** @param pane - Native frozen or scrolling pane. @param area - Sheet-space bounds including the worksheet headings.
-   * @returns Clipped, positive-area rectangle relative to the host, when any part is visible. */
-  return (pane: ReturnType<typeof getViewportByCell>, area: WorkbookGridRectangle): WorkbookGridRectangle | null => {
+   * @param clipped - Constrain bounds to the pane. @returns Positive-area rectangle relative to the host. */
+  return (pane: ReturnType<typeof getViewportByCell>, area: WorkbookGridRectangle, clipped = true): WorkbookGridRectangle | null => {
     if (!pane?.isActive) return null;
     // Pane origins and effective extents are in scaled canvas pixels. Scroll offsets remain in sheet space.
-    const left = Math.max(pane.left, (area.left - pane.viewportScrollX) * scaleX);
-    const right = Math.min(pane.width == null ? width - pane.right : pane.left + pane.width, rightEdge, (area.right - pane.viewportScrollX) * scaleX);
-    const top = Math.max(pane.top, (area.top - pane.viewportScrollY) * scaleY);
-    const bottom = Math.min(pane.height == null ? height - pane.bottom : pane.top + pane.height, bottomEdge, (area.bottom - pane.viewportScrollY) * scaleY);
+    const startX = (area.left - pane.viewportScrollX) * scaleX, endX = (area.right - pane.viewportScrollX) * scaleX;
+    const startY = (area.top - pane.viewportScrollY) * scaleY, endY = (area.bottom - pane.viewportScrollY) * scaleY;
+    const left = clipped ? Math.max(pane.left, startX) : startX;
+    const right = clipped ? Math.min(pane.width == null ? width - pane.right : pane.left + pane.width, rightEdge, endX) : endX;
+    const top = clipped ? Math.max(pane.top, startY) : startY;
+    const bottom = clipped ? Math.min(pane.height == null ? height - pane.bottom : pane.top + pane.height, bottomEdge, endY) : endY;
     if (!(right > left && bottom > top)) return null;
     return { left: originX + left * factorX, right: originX + right * factorX, top: originY + top * factorY, bottom: originY + bottom * factorY };
   };

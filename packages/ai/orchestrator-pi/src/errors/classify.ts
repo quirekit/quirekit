@@ -8,7 +8,7 @@ import type { QuireAiPiErrorCode } from "./types";
  * @returns The failure code.
  */
 export function classifyProviderFailure(text: string): QuireAiPiErrorCode {
-  if (/\b429\b|rate.?limit|too many requests|quota|insufficient.?(balance|credit)|余额|限流|频率/i.test(text)) return "rate-limited";
+  if (/\b429\b|rate.?limit|too many requests|quota|insufficient.?(balance|credit)|arrearage|overdue|欠费|余额|限流|频率/i.test(text)) return "rate-limited";
   if (/context.?(length|window)|maximum context|too many tokens|prompt is too long|token limit|exceeds? the (maximum|limit)|上下文/i.test(text)) return "context-exceeded";
   return "provider-failed";
 }

@@ -1,5 +1,81 @@
 # @quirekit/workbook-univer
 
+## 0.3.1
+
+### Patch Changes
+
+- Edit fixed-size floating pictures in native XLSX files. Pictures can move with their anchor cells and keep their size as row heights and column widths change. The drawing toolbar and workbook commands can switch between placement modes.
+
+  支持编辑原生 XLSX 中的固定尺寸浮动图片。图片可跟随起点单元格移动，在行高和列宽变化时保持尺寸。绘图工具栏和工作簿命令均可切换定位方式。
+
+- Go to the last used worksheet cell with Ctrl+End or extend the selection there with Ctrl+Shift+End. Both shortcuts and Go To Special include formatted blanks, including in imported XLSX workbooks.
+
+  支持用 Ctrl+End 跳到工作表末格，用 Ctrl+Shift+End 将选区扩展到末格。快捷键和按条件定位都计入只有格式的空白格，并支持导入的 XLSX。
+
+- Paste PNG and JPEG images into worksheets through the keyboard or the cell menu. Choose whether pasted images appear in cells or float above the grid. Both placements use the existing undo, collaboration and XLSX image support.
+
+  支持通过快捷键或单元格右键菜单粘贴 PNG 和 JPEG 图片。可选择粘贴为格内图片或浮动图片，两种位置均沿用现有的撤销、协作和 XLSX 图片支持。
+
+- Add worksheet slicers for ordinary PivotTables. A slicer filters connected reports together, supports undo and collaboration, and travels with its native XLSX selection, placement, and report connections.
+
+  普通数据透视表支持工作表切片器。一个切片器可以联动筛选多张同源报表，支持撤销和协作，并将选择、位置和报表连接保存为原生 XLSX。
+
+- Rotate and proportionally resize a worksheet drawing group with canvas handles, quarter-turn buttons, or an AI edit. The whole group updates in one undoable change and keeps its editable placement and nesting when saved and reopened as XLSX.
+
+  支持通过画布手柄、90° 按钮或 AI 修改，整体旋转和等比缩放工作表绘图组合。变换可一次撤销，保存并重开 XLSX 后保留可编辑的位置及组合层级。
+
+- Extend native tables when entering or pasting consecutive data rows immediately below them. Publish new records, the table range and updated structured references together for manual and reviewed AI edits, with undo and native XLSX export.
+
+  在原生表尾连续录入或粘贴时扩展数据行。人工和 AI 审阅共用工作簿事务，同步更新记录、表范围和结构化引用，支持一次撤销与原生 XLSX 保存。
+
+- Add a workbook option to calculate at displayed precision. The editor and AI use the same reversible edit to round numeric inputs and formula results. XLSX files retain the native setting.
+
+  新增工作簿「计算以显示精度为准」选项。编辑器和 AI 共用可撤销的工作簿命令，按数字格式舍入数值与公式结果。XLSX 保留对应的原生计算设置。
+
+- Set cell indentation from the alignment and context menus. Indentation follows the workbook's Normal font, uses the shared formatting transaction, and stays editable in XLSX. Worksheet exports retain the corresponding text insets.
+
+  从对齐菜单和单元格右键菜单设置缩进。缩进以工作簿的常规字体为基准，沿用统一格式事务，支持 XLSX 保存重开和工作表导出。
+
+- Center text across a selection from the alignment menu. The cells remain independently editable, and XLSX files keep the native alignment, formulas, and addresses. Worksheet images and fixed-layout exports use the same text placement.
+
+  从对齐菜单将文字跨列居中。各单元格可以独立编辑，XLSX 保留原生对齐、公式及地址。工作表图片和固定版式导出沿用跨列文字位置。
+
+- Copy and cut selected floating drawings within the open workbook with keyboard shortcuts and menus. Pasting preserves image resources, live chart data sources and connector relationships. A cut moves its objects in one undoable edit.
+
+  使用快捷键和菜单在当前工作簿内复制、剪切所选浮动对象。粘贴保留图片资源、实时图表来源和连接关系。剪切在粘贴时移动原对象，可以一次撤销。
+
+- Group and ungroup worksheet shapes, connectors and floating pictures from the grid or in an AI edit. A group moves and changes drawing order as one unit, and supported groups remain editable after saving and reopening XLSX.
+
+  可在网格中或通过 AI 修改，将工作表形状、连接线和浮动图片组合或解除组合。组合可以整体移动和调整层级，支持的组合保存为 XLSX 后仍可编辑。
+
+- Change worksheet drawing layers from the contextual toolbar or grid menu. The workbench and AI use the same undoable command, and XLSX preserves the order of shapes, pictures, connectors and charts.
+
+  从绘图工具栏或右键菜单调整工作表对象层级。工作台与 AI 共用可撤销的命令，XLSX 保留形状、图片、连接线和图表的前后顺序。
+
+- Find all selectable drawings on the current worksheet and use Shift-click to refine the selection. Move or delete selected charts, shapes, and pictures in one undoable workbook edit.
+
+  定位当前工作表中可选的绘图对象，用 Shift 点击增减选中项。批量移动或删除选中的图表、形状和图片，一次撤销。
+
+- The worksheet alignment menu adds Fill, Justify, and Distributed alignment. Fill repeats the formatted display within the cell width while retaining editable values and formulas. XLSX preserves native Fill alignment, and worksheet image and fixed-layout exports retain its appearance.
+
+  工作表的对齐菜单新增填充对齐、两端对齐和分散对齐。填充对齐按格宽重复显示格式化结果，并保留可编辑的格值和公式。XLSX 保留原生填充对齐，导出图片及固定版式沿用其外观。
+
+- Draw a handwritten signature from the Insert ribbon, with last-stroke undo and a clear action. Insert it as a transparent, fixed-size worksheet picture that supports collaboration, undo and redo, native XLSX saving, and fixed-layout export.
+
+  从「插入」功能区手写签名，支持撤销末笔和清除。签名作为透明的固定尺寸图片插入工作表，支持协作、撤销重做、原生 XLSX 保存及固定版式导出。
+
+- Create editable XY scatter charts with independent series ranges, numeric axes, and five line and marker styles. Charts update with source data and support undo, AI review, room synchronization, and native XLSX round trips.
+
+  创建可编辑的 XY 散点图，每个系列可指定独立范围，两个数值轴可设置上下界，支持五种连线和标记样式。图表随源数据更新，并支持撤销、AI 审阅、房间同步及原生 XLSX 保存重开。
+
+- Add vertical justify and distributed alignment to worksheets. Both modes preserve the original values and formulas, follow the current row height in the grid and fixed-layout exports, and round-trip as native XLSX styles.
+
+  工作表支持垂直两端对齐和垂直分散对齐。网格与固定版式导出随当前行高排布文字，保留原格值和公式，两种样式均可在 XLSX 中原生保存和重开。
+
+- Display native XLSX drawing groups in the worksheet and fixed-layout exports. Keep nested transforms and drawing order, including artwork that extends beyond its group frame, and retain the original workbook for download.
+
+  在工作表及固定版式导出中显示原生 XLSX 绘图组合，保留嵌套变换、叠放顺序及超出组框的内容，并提供原工作簿下载。
+
 ## 0.3.0
 
 ### Patch Changes

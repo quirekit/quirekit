@@ -2,20 +2,23 @@ import { defaultWorkbookPrintTextMargin, formatWorkbookPrintArea, formatWorkbook
 
 /** @param layout - Saved settings. @returns Model-readable A1 areas and physical page settings. */
 export function presentWorkbookPrintLayout(layout: WorkbookWorksheetPrintLayout) {
-  const { areas, titleRows, titleColumns, rowBreaks, columnBreaks, ...settings } = layout;
-  return { ...settings, areas: areas.map(area => formatWorkbookPrintArea(area)),
+  const { areas, titleRows, bottomTitleRows, titleColumns, rowBreaks, columnBreaks, horizontalCentered = false, verticalCentered = false, ...settings } = layout;
+  return { ...settings, horizontalCentered, verticalCentered, areas: areas.map(area => formatWorkbookPrintArea(area)),
     rowBreaks: (rowBreaks ?? []).map(position => formatWorkbookPrintBreak(position, "row")),
     columnBreaks: (columnBreaks ?? []).map(position => formatWorkbookPrintBreak(position, "column")),
     titleRows: titleRows ? formatWorkbookPrintTitles(titleRows, "row") : null,
+    bottomTitleRows: bottomTitleRows ? formatWorkbookPrintTitles(bottomTitleRows, "row") : null,
     titleColumns: titleColumns ? formatWorkbookPrintTitles(titleColumns, "column") : null };
 }
 
 /** @param layout - Saved settings after the change. @returns Concrete summary for approval. */
 export function describeWorkbookPrintLayout(layout: WorkbookWorksheetPrintLayout | undefined): string {
   if (!layout) return "Reset the saved print layout";
-  const { areas, titleRows, titleColumns, paper, landscape, scaling, margins, pageOrder, gridlines, rowBreaks, columnBreaks, pageText, firstPageNumber } = presentWorkbookPrintLayout(layout);
+  const { areas, titleRows, bottomTitleRows, titleColumns, paper, landscape, scaling, margins, pageOrder, gridlines,
+    rowBreaks, columnBreaks, pageText, firstPageNumber, horizontalCentered, verticalCentered } = presentWorkbookPrintLayout(layout);
   const regions = areas.length ? areas.join(", ") : "the occupied worksheet";
-  const repetitions = [titleRows && `rows ${titleRows}`, titleColumns && `columns ${titleColumns}`].filter(Boolean);
+  const repetitions = [titleRows && `rows ${titleRows}`, titleColumns && `columns ${titleColumns}`,
+    bottomTitleRows && `rows ${bottomTitleRows} at the bottom`].filter(Boolean);
   const scale = scaling.kind === "percent" ? `${scaling.percent}% scale`
     : `fit ${scaling.width || "automatic"} pages wide and ${scaling.height || "automatic"} tall`;
   const breaks = [rowBreaks.length && `rows ${rowBreaks.join(", ")}`, columnBreaks.length && `columns ${columnBreaks.join(", ")}`].filter(Boolean);
@@ -32,6 +35,7 @@ export function describeWorkbookPrintLayout(layout: WorkbookWorksheetPrintLayout
     `Print ${regions} on ${paper.toUpperCase()} ${landscape ? "landscape" : "portrait"} pages`,
     repetitions.length ? `Repeat ${repetitions.join(" and ")}` : "Use no repeated titles",
     `Use ${scale} with margins of ${margins.left}, ${margins.right}, ${margins.top}, and ${margins.bottom} inches (left, right, top, bottom)`,
+    `Position the body ${horizontalCentered ? "centered horizontally" : "at the left margin"} and ${verticalCentered ? "centered vertically" : "at the top margin"}`,
     `Advance pages ${pageOrder === "downThenOver" ? "down then across" : "across then down"}`,
     breaks.length ? `Use manual page breaks before ${breaks.join(" and ")}${scaling.kind === "fit" ? " when using percentage scaling" : ""}` : "Use automatic breaks only",
     firstPageNumber === undefined ? "Number pages automatically" : `Start page numbering at ${firstPageNumber}`,

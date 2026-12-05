@@ -156,7 +156,7 @@ export function bindGridTextEditing(univer: Univer, api: FUniver, options: Workb
         && `${text.replace(/%$/u, "")}%` === formatWorkbookProgressEntry(current.value))) return;
       const { row, column, sheetId } = basis.cell;
       const target = { sheetId, startRow: row, endRow: row, startColumn: column, endColumn: column };
-      onEdit([{ name: "setCells", target, params: { cells: [[next]] } }], basis.revision);
+      onEdit([{ name: "setCells", target, params: { cells: [[next]], expandTable: true } }], basis.revision);
     } catch (error) { bridge.changeEditorDirty(false); onError(error); }
   });
   const end = api.addEvent(api.Event.SheetEditEnded, clear);

@@ -6,6 +6,8 @@ import type { XlsxPackage } from "../../package/types";
 import { writeXlsxPivotCache } from "../cache/write";
 import { writeXlsxPivotDefinition } from "../definition/write";
 import { pivotContentTypes, pivotRoles } from "../xml";
+import { writeXlsxWorkbookSlicers } from "../slicer/write";
+import type { XlsxSlicerWriteCache } from "../slicer/types";
 
 /** @param before - Used baseline. @param after - Current workbook. @returns Whether native definition or cache data changed. */
 export function sameXlsxPivots(before: WorkbookSnapshot | undefined, after: WorkbookSnapshot): boolean {
@@ -64,6 +66,8 @@ export function writeWorkbookPivots(source: XlsxPackage, parts: Record<string, U
     return path;
   }
   const caches = new Map<string, { path: string; id: number; indexes: ReturnType<typeof writeXlsxPivotCache> }>();
+  const tableCaches = new Map<string, XlsxSlicerWriteCache>();
+  const sliced = new Set(tables.flatMap(table => table.slicers?.flatMap(group => group.reports) ?? []));
   for (const table of tables) {
     const sheetName = currentNames.get(table.source.sheetId);
     const sheetPath = sheetPaths.get(table.output.sheetId);
@@ -92,12 +96,14 @@ export function writeWorkbookPivots(source: XlsxPackage, parts: Record<string, U
     const sheet = editPartRelationships(parts, sheetPath);
     sheet.add(pivotRoles.definition, "/" + path);
     sheet.write();
-    parts[path] = writeXlsxPivotDefinition(path, table, cache.id, cache.indexes, plan);
+    if (sliced.has(table.id)) tableCaches.set(table.id, cache);
+    parts[path] = writeXlsxPivotDefinition(path, table, cache.id, cache.indexes, plan, sliced.has(table.id));
   }
   if (tables.length) {
     const after = children(workbook).find(node => ["smartTagPr", "smartTagTypes", "webPublishing", "fileRecoveryPr", "webPublishObjects", "extLst"].includes(node.localName ?? ""));
     workbook.insertBefore(directory, after ?? null);
   }
+  writeXlsxWorkbookSlicers(source, parts, workbook, sheetPaths, tables, tableCaches, allocate, native);
   native.write();
   parts[typesPath] = writePart(typesXml);
 }

@@ -1,5 +1,5 @@
 import type { Element } from "@xmldom/xmldom";
-import { copyWorkbookCalculationSettings, defaultWorkbookCalculationSettings, sameWorkbookCalculationSettings,
+import { copyWorkbookCalculationSettings, defaultWorkbookCalculationSettings,
   type WorkbookCalculationSettings } from "@quirekit/workbook";
 import { hasKnownAttributes, hasKnownChildren } from "../opc/shape";
 import { child, children, spreadNs } from "../opc/xml";
@@ -35,6 +35,12 @@ export function readXlsxCalculationSettings(workbook: Element, restrictions: Set
   const attribute = (name: string) => node.hasAttribute(name) ? (node.getAttribute(name) ?? "").trim() : undefined;
   const mode = attribute("calcMode");
   if (mode !== undefined && !["auto", "manual", "autoNoTable"].includes(mode)) restrictions.add("工作簿计算模式含未知值");
+  const calcOnSave = attribute("calcOnSave") ?? "1";
+  const manual = mode === "manual" ? { mode, recalculateBeforeSave: calcOnSave === "1" || calcOnSave === "true" } as const : undefined;
+  if (manual && !["0", "1", "false", "true"].includes(calcOnSave)) restrictions.add("工作簿保存前重算选项含未知值");
+  const precision = attribute("fullPrecision") ?? "1";
+  if (!["0", "1", "false", "true"].includes(precision)) restrictions.add("工作簿计算精度选项含未知值");
+  const precisionAsDisplayed = precision === "0" || precision === "false";
   const iterate = attribute("iterate") ?? "0";
   const count = attribute("iterateCount") ?? String(defaultWorkbookCalculationSettings.maxIterations);
   const delta = attribute("iterateDelta") ?? String(defaultWorkbookCalculationSettings.maxChange);
@@ -43,7 +49,8 @@ export function readXlsxCalculationSettings(workbook: Element, restrictions: Set
       iterativeCalculation: iterate === "1" || iterate === "true",
       maxIterations: /^\+?\d+$/u.test(count) ? Number(count) : NaN,
       maxChange: /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/u.test(delta) ? Number(delta) : NaN,
-      ...(mode === "manual" && { mode })
+      precisionAsDisplayed,
+      ...manual
     });
     if (["0", "1", "false", "true"].includes(iterate)) {
       return settings === defaultWorkbookCalculationSettings ? undefined : settings;
@@ -52,7 +59,8 @@ export function readXlsxCalculationSettings(workbook: Element, restrictions: Set
     // Keep unsupported calculation attributes in the downloadable source package.
   }
   restrictions.add("迭代计算参数含暂未支持的值");
-  return mode === "manual" ? copyWorkbookCalculationSettings({ ...defaultWorkbookCalculationSettings, mode }) : undefined;
+  return manual || precisionAsDisplayed
+    ? copyWorkbookCalculationSettings({ ...defaultWorkbookCalculationSettings, ...manual, precisionAsDisplayed }) : undefined;
 }
 
 /** @param element - Native calculation properties. @param settings - Current calculation options.
@@ -62,12 +70,16 @@ export function writeXlsxCalculationSettings(element: Element, settings = defaul
   const current = copyWorkbookCalculationSettings(settings);
   if (current.mode === "manual") {
     element.setAttribute("calcMode", "manual");
-    element.setAttribute("calcOnSave", "0");
+    element.setAttribute("calcOnSave", current.recalculateBeforeSave ? "1" : "0");
   } else if (baseline.mode === "manual") {
     element.setAttribute("calcMode", "auto");
     element.removeAttribute("calcOnSave");
   }
-  if (sameWorkbookCalculationSettings({ ...current, mode: undefined }, { ...baseline, mode: undefined })) return;
+  if ((current.precisionAsDisplayed ?? false) !== (baseline.precisionAsDisplayed ?? false)) {
+    element.setAttribute("fullPrecision", current.precisionAsDisplayed ? "0" : "1");
+  }
+  if (current.iterativeCalculation === baseline.iterativeCalculation && current.maxIterations === baseline.maxIterations
+    && current.maxChange === baseline.maxChange) return;
   element.setAttribute("iterate", current.iterativeCalculation ? "1" : "0");
   element.setAttribute("iterateCount", String(current.maxIterations));
   element.setAttribute("iterateDelta", String(current.maxChange));

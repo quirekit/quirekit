@@ -48,6 +48,10 @@ if (file.format === 'encrypted-docx') {
 错误码 `incorrect-password` 表示可重新输入，`invalid-encryption` 表示描述、长度或完整性检查失败，`unsupported-encryption` 表示加密方式不受支持。
 Standard、证书加密及旧 DOC 的打开密码均在本次支持范围之外。编辑限制继续由解密后的文档设置决定。
 
+## 沿用 Office 文件的打开密码
+
+`@quirekit/lit-doc/open` 的 `inspectOfficePackageEncryption(bytes)` 识别同一 Agile 配置的 Office 封装。调用 `unlock(password, signal)` 取得 `bytes`，再交由宿主的 DOCX 或 XLSX 解析器验证内部格式。保存时用 `protect(editedZip, signal)` 重新封装已编辑的 ZIP，沿用打开密码并更新包盐和完整性校验。宿主关闭文件时调用 `release()` 清除保留的包密钥。读取与写出均限制为 64 MiB 的 CFB 文件。
+
 ## Node / 同步读取
 
 ```ts

@@ -6,6 +6,38 @@ const seed: WorkbookSnapshot = {
   sheets: [{ id: "report", name: "报表", cells: [{ row: 0, column: 0, input: { kind: "value", value: 0.36 } }] }]
 };
 
+it("edits indentation with inherited alignment, reports mixed levels, and clears it when centering", async () => {
+  const source: WorkbookAppearance = {
+    styles: [{}, { horizontal: "right", indent: 1 }, { horizontal: "left", indent: 2 }],
+    sheets: new Map([["report", { rows: new Map(), columns: [{ first: 1, last: 1, style: 1 }],
+      cellStyles: { 0: { 2: 2 } }, merges: [], showGridlines: true }]])
+  };
+  const target = parseWorkbookRange("report", "A1:C1");
+  const workbook = await openWorkbook(seed, { appearance: source });
+  try {
+    expect(workbook.readAlignment(target).indent).toBe("mixed");
+    expect(() => workbook.prepare({ operationId: "incompatible-indent", baseRevision: 0,
+      commands: [{ name: "setCellFormat", target, params: { horizontal: "center", indent: 3 } }] })).toThrow(/positive indentation/u);
+    const candidate = workbook.prepare({ operationId: "indent", baseRevision: 0,
+      commands: [{ name: "setCellFormat", target, params: { indent: 3 } }] });
+    await workbook.commit(candidate.id);
+    expect(workbook.readAlignment(target)).toEqual({ horizontal: "mixed", vertical: "bottom", indent: 3 });
+    const formats = () => [0, 1, 2].map(column => workbook.readFormat({ sheetId: "report", row: 0, column }));
+    expect(formats().map(format => format.horizontal)).toEqual(["left", "right", "left"]);
+    expect(workbook.readCell({ sheetId: "report", row: 0, column: 0 }).input).toEqual({ kind: "value", value: 0.36 });
+    const centered = workbook.prepare({ operationId: "center", baseRevision: workbook.revision,
+      commands: [{ name: "setCellFormat", target, params: { horizontal: "center" } }] });
+    await workbook.commit(centered.id);
+    expect(formats().map(format => format.indent)).toEqual([0, 0, 0]);
+    await workbook.undo("undo-center");
+    expect(workbook.readAlignment(target).indent).toBe(3);
+    await workbook.undo("undo-indent");
+    expect(formats().map(format => format.indent)).toEqual([undefined, 1, 2]);
+    await workbook.redo("redo-indent");
+    expect(workbook.readAlignment(target).indent).toBe(3);
+  } finally { await workbook.close(); }
+});
+
 it("steps each visible number format in one edit, preserving formulas, presentation families and merged anchors", async () => {
   const target = parseWorkbookRange("report", "A1:G2");
   /** @param text - A1 reference in the fixture. @returns Its canonical rectangle. */
@@ -162,34 +194,34 @@ it("reads selection alignment across inherited, explicit, and reset styles witho
   };
   const workbook = await openWorkbook(seed, { appearance });
   try {
-    expect(workbook.readAlignment(range("A1:A2"))).toEqual({ horizontal: "right", vertical: "top" });
-    expect(workbook.readAlignment(range("B1:C1"))).toEqual({ horizontal: "general", vertical: "bottom" });
-    expect(workbook.readAlignment(range("A2:C2"))).toEqual({ horizontal: "right", vertical: "top" });
-    expect(workbook.readAlignment(range("D1:E1"))).toEqual({ horizontal: "right", vertical: "top" });
-    expect(workbook.readAlignment(range("A1:A3"))).toEqual({ horizontal: "mixed", vertical: "mixed" });
-    expect(workbook.readAlignment(range("B4:XFD1048576"))).toEqual({ horizontal: "general", vertical: "bottom" });
-    expect(workbook.readAlignment(range("A1:XFD1048576"))).toEqual({ horizontal: "mixed", vertical: "mixed" });
+    expect(workbook.readAlignment(range("A1:A2"))).toEqual({ horizontal: "right", vertical: "top", indent: 0 });
+    expect(workbook.readAlignment(range("B1:C1"))).toEqual({ horizontal: "general", vertical: "bottom", indent: 0 });
+    expect(workbook.readAlignment(range("A2:C2"))).toEqual({ horizontal: "right", vertical: "top", indent: 0 });
+    expect(workbook.readAlignment(range("D1:E1"))).toEqual({ horizontal: "right", vertical: "top", indent: 0 });
+    expect(workbook.readAlignment(range("A1:A3"))).toEqual({ horizontal: "mixed", vertical: "mixed", indent: 0 });
+    expect(workbook.readAlignment(range("B4:XFD1048576"))).toEqual({ horizontal: "general", vertical: "bottom", indent: 0 });
+    expect(workbook.readAlignment(range("A1:XFD1048576"))).toEqual({ horizontal: "mixed", vertical: "mixed", indent: 0 });
 
     const edit = workbook.prepare({ operationId: "align-selection", baseRevision: 0, commands: [
       { name: "setCellFormat", target: range("A1:A3"), params: { horizontal: null } },
       { name: "setCellFormat", target: range("C4:G22"), params: { horizontal: "center", vertical: "top" } }
     ] });
-    expect(workbook.readAlignment(range("A1:A3"))).toEqual({ horizontal: "mixed", vertical: "mixed" });
+    expect(workbook.readAlignment(range("A1:A3"))).toEqual({ horizontal: "mixed", vertical: "mixed", indent: 0 });
     await workbook.commit(edit.id);
-    expect(workbook.readAlignment(range("A1:A3"))).toEqual({ horizontal: "general", vertical: "mixed" });
-    expect(workbook.readAlignment(range("D7:F19"))).toEqual({ horizontal: "center", vertical: "top" });
-    expect(workbook.readAlignment(range("C4:H22"))).toEqual({ horizontal: "mixed", vertical: "mixed" });
+    expect(workbook.readAlignment(range("A1:A3"))).toEqual({ horizontal: "general", vertical: "mixed", indent: 0 });
+    expect(workbook.readAlignment(range("D7:F19"))).toEqual({ horizontal: "center", vertical: "top", indent: 0 });
+    expect(workbook.readAlignment(range("C4:H22"))).toEqual({ horizontal: "mixed", vertical: "mixed", indent: 0 });
     await workbook.undo("undo-alignment");
-    expect(workbook.readAlignment(range("A1:A3"))).toEqual({ horizontal: "mixed", vertical: "mixed" });
+    expect(workbook.readAlignment(range("A1:A3"))).toEqual({ horizontal: "mixed", vertical: "mixed", indent: 0 });
     await workbook.redo("redo-alignment");
-    expect(workbook.readAlignment(range("A1:A3"))).toEqual({ horizontal: "general", vertical: "mixed" });
+    expect(workbook.readAlignment(range("A1:A3"))).toEqual({ horizontal: "general", vertical: "mixed", indent: 0 });
 
     const splice = workbook.prepare({ operationId: "move-alignment", baseRevision: workbook.revision, commands: [
       { name: "insertRows", target: range("A3"), params: {} }
     ] });
     await workbook.commit(splice.id);
-    expect(workbook.readAlignment(range("A3:A4"))).toEqual({ horizontal: "mixed", vertical: "mixed" });
-    expect(workbook.readAlignment(range("C22:G23"))).toEqual({ horizontal: "center", vertical: "top" });
+    expect(workbook.readAlignment(range("A3:A4"))).toEqual({ horizontal: "mixed", vertical: "mixed", indent: 0 });
+    expect(workbook.readAlignment(range("C22:G23"))).toEqual({ horizontal: "center", vertical: "top", indent: 0 });
   } finally { await workbook.close(); }
 });
 
@@ -203,16 +235,16 @@ it("reads the same visible rows targeted by formatting and refreshes when the ac
   ], formats: [{ row: 2, column: 1, format: { horizontal: "center", vertical: "top" } }] }] };
   const workbook = await openWorkbook(input);
   try {
-    expect(workbook.readAlignment(target)).toEqual({ horizontal: "mixed", vertical: "mixed" });
+    expect(workbook.readAlignment(target)).toEqual({ horizontal: "mixed", vertical: "mixed", indent: 0 });
     const filter = workbook.prepare({ operationId: "hide-mixed", baseRevision: 0, commands: [{
       name: "setWorksheetFilter", target, params: { columns: [{ column: "A", rule: {
         kind: "custom", join: "all", conditions: [{ operator: "eq", value: "保留" }]
       } }] }
     }] });
     await workbook.commit(filter.id);
-    expect(workbook.readAlignment(target)).toEqual({ horizontal: "general", vertical: "bottom" });
-    expect(workbook.readAlignment(parseWorkbookRange("report", "B3"))).toEqual({ horizontal: "mixed", vertical: "mixed" });
+    expect(workbook.readAlignment(target)).toEqual({ horizontal: "general", vertical: "bottom", indent: 0 });
+    expect(workbook.readAlignment(parseWorkbookRange("report", "B3"))).toEqual({ horizontal: "mixed", vertical: "mixed", indent: "mixed" });
     await workbook.undo("show-mixed");
-    expect(workbook.readAlignment(target)).toEqual({ horizontal: "mixed", vertical: "mixed" });
+    expect(workbook.readAlignment(target)).toEqual({ horizontal: "mixed", vertical: "mixed", indent: 0 });
   } finally { await workbook.close(); }
 });

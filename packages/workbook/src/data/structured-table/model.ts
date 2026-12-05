@@ -4,6 +4,7 @@ import { validateWorkbookRange, workbookRangeContains, workbookRangesOverlap } f
 import { indexWorkbookRanges } from "../../model/range-index";
 import type { WorkbookWorksheetIdentity } from "../../structure/types";
 import { copyWorkbookAutoFilter, sameWorkbookAutoFilter } from "../filter";
+import { copyWorkbookCalculatedColumns, sameWorkbookCalculatedColumns } from "./calculated";
 import { copyWorkbookStructuredTableSorts, sameWorkbookStructuredTableSorts } from "./sort";
 import { copyWorkbookHiddenTotals, sameWorkbookHiddenTotals } from "./totals";
 import type { WorkbookStructuredTable, WorkbookStructuredTableChange } from "./types";
@@ -41,14 +42,16 @@ export function copyWorkbookStructuredTable(original: WorkbookStructuredTable): 
   }
   const sorts = copyWorkbookStructuredTableSorts(original);
   const hiddenTotals = copyWorkbookHiddenTotals(original);
+  const calculatedColumns = copyWorkbookCalculatedColumns(original);
   return Object.freeze({ id, name, range: Object.freeze({ ...range }), columns: Object.freeze([...columns]), header, totals, showFilter,
-    ...(filter?.columns.length && { filter }), ...(sorts && { sorts }), ...(hiddenTotals && { hiddenTotals }) });
+    ...(filter?.columns.length && { filter }), ...(sorts && { sorts }), ...(hiddenTotals && { hiddenTotals }), ...(calculatedColumns && { calculatedColumns }) });
 }
 
 /** @param original - Current table or null. @param next - Proposed table or null. @returns Whether their authored definitions match. */
 export function sameWorkbookStructuredTable(original: WorkbookStructuredTable | null, next: WorkbookStructuredTable | null): boolean {
   return sameWorkbookStructuredTableLayout(original, next) && sameWorkbookStructuredTableSorts(original?.sorts, next?.sorts)
-    && sameWorkbookHiddenTotals(original?.hiddenTotals, next?.hiddenTotals);
+    && sameWorkbookHiddenTotals(original?.hiddenTotals, next?.hiddenTotals)
+    && sameWorkbookCalculatedColumns(original?.calculatedColumns, next?.calculatedColumns);
 }
 
 /** @param original - Current table or null. @param next - Proposed table or null.

@@ -4,8 +4,8 @@ import { useMindEditorMessages } from "./messages";
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { createTheme, quireIconRegistry, type QuireKitMenuEntry, type QuireKitToolbarExecuteEvent } from "@quirekit/ui";
 import { QuireContextMenu, QuireIcon, QuireIconButton, QuireIconProvider, QuireThemeProvider, QuireToolbar } from "@quirekit/ui/vue";
-import type { MindMapEditorCommand, MindMapPointerMode } from "@quirekit/mind-map-simple";
-import type { MindMapLayout } from "@quirekit/mind-map";
+import { isMindMapTextTarget, type MindMapDetailField, type MindMapEditorCommand, type MindMapPointerMode } from "@quirekit/mind-map-simple";
+import { readMindMapLink, type MindMapLayout } from "@quirekit/mind-map";
 import type { MindEditorEmits, MindEditorHandle, MindEditorProps } from "./workspace/types";
 import { useMindEditorSession } from "./session";
 import { mindEditorToolbar, mindEditorViewportToolbar } from "../ui/toolbar";
@@ -36,7 +36,7 @@ const theme = computed(() => props.theme ?? fallbackTheme);
 const appearance = computed(() => mindEditorAppearance(theme.value));
 const container = ref<HTMLElement>();
 const { editor, drafts, draftVersion, state, loading, error, report, sourceVersion, recovery, acceptRecoverySave } = useMindEditorSession(props, container, theme,
-  instance => emit("ready", instance), count => emit("change", count), reason => emit("error", reason));
+  instance => emit("ready", instance), count => emit("change", count), reason => emit("error", reason), openDetail);
 const printLifetime = new AbortController();
 onBeforeUnmount(() => printLifetime.abort());
 const busy = ref(false);
@@ -75,6 +75,17 @@ const background = computed(() => {
 });
 const documentTitle = computed(() => (props.title ?? state.rootText).trim() || t("untitledMap"));
 
+/**
+ * Opens the content behind a clicked mark: links open at once, other content in the topic panel.
+ * @param field - Clicked mark of the selected topic.
+ */
+function openDetail(field: MindMapDetailField): void {
+  if (field !== "link") { panels.open(`detail:${field}`, true); return; }
+  try {
+    const link = editor.value?.getDetails()?.link;
+    if (link) window.open(readMindMapLink(link), "_blank", "noopener,noreferrer");
+  } catch (reason) { report(reason); }
+}
 /** @returns Property publication before releasing the panel's input and focus. */
 async function closeProperties(): Promise<void> {
   const instance = editor.value;
@@ -164,7 +175,7 @@ function searchShortcut(event: KeyboardEvent): void {
     event.preventDefault(); event.stopPropagation(); pointerMode.value = event.key.toLowerCase() === "h" ? "pan" : "select"; return;
   }
   if (!event.altKey && !event.shiftKey && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f"
-    && !state.composing && !event.isComposing && !(event.target as Element).closest("[contenteditable],input,textarea")) {
+    && !state.composing && !event.isComposing && !isMindMapTextTarget(event.target)) {
     event.preventDefault(); event.stopPropagation(); outline.show(true);
   }
 }

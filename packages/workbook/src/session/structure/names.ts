@@ -17,11 +17,11 @@ import type { createWorkbookValidationDraft } from "./validation/draft";
 
 /** @param overlay - Draft inputs and directory. @param source - Committed catalog and write permission.
  * @param scopes - Expanded authorization checked again at publication. @param renameValidationNames - Rewrites scoped list names.
- * @param rewriteConditionalFormulas - Rewrites references in existing condition formulas.
+ * @param rewriteStoredFormulas - Updates references in formula templates and conditional rules.
  * @returns Defined names maintained inside this edit. */
 export function createWorkbookNamesDraft(overlay: ReturnType<typeof createWorkbookOverlay>, source: WorkbookDraftSource, scopes: WorkbookRange[],
   renameValidationNames: ReturnType<typeof createWorkbookValidationDraft>["renameNames"],
-  rewriteConditionalFormulas: ReturnType<typeof createWorkbookConditionalDraft>["rewriteFormulas"]) {
+  rewriteStoredFormulas: ReturnType<typeof createWorkbookConditionalDraft>["rewriteFormulas"]) {
   const original = source.definedNames();
   let current = original;
   let authorized = false;
@@ -73,7 +73,7 @@ export function createWorkbookNamesDraft(overlay: ReturnType<typeof createWorkbo
       }
     }
     renameValidationNames((source, owner) => rewrite(source.name, owner, source.scopeSheetId && overlay.sheetName(source.scopeSheetId)), rewriteFormula);
-    rewriteConditionalFormulas(rewriteFormula);
+    rewriteStoredFormulas(rewriteFormula);
   }
 
   /** @param removed - Named references being retired in this transaction. */

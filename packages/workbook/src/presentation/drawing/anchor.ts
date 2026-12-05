@@ -4,6 +4,8 @@ import type { WorkbookRange } from "../../model/types";
 import { mapWorkbookAxisPosition, workbookAxisLength } from "../../structure/map";
 import type { WorkbookAxisSplice } from "../../structure/types";
 import type { WorkbookDrawingAnchor, WorkbookDrawingPoint } from "../types";
+import { moveWorkbookDrawingAnchor } from "./move";
+import type { WorkbookDrawingAxisMove } from "./types";
 
 /** @param anchor - Sheet-relative drawing corners. @returns Cells covered by the drawing. */
 export function workbookDrawingAnchorRange({ sheetId, from, to }: WorkbookDrawingAnchor): WorkbookRange {
@@ -37,9 +39,18 @@ export function copyWorkbookDrawingAnchor({ sheetId, from: first, to: last }: Wo
   return Object.freeze({ sheetId, from, to });
 }
 
-/** @param anchor - Placement before an axis edit. @param splice - Native worksheet edit.
+/** @param anchor - Placement before an axis edit. @param edit - Native worksheet edit.
  * @returns Both markers mapped to the surviving grid. */
-export function relocateWorkbookDrawingAnchor(anchor: WorkbookDrawingAnchor, splice: WorkbookAxisSplice): WorkbookDrawingAnchor {
+export function relocateWorkbookDrawingAnchor(anchor: WorkbookDrawingAnchor, edit: WorkbookAxisSplice | WorkbookDrawingAxisMove): WorkbookDrawingAnchor {
+  if (edit.kind === "move") {
+    const { anchor: next } = moveWorkbookDrawingAnchor(anchor, edit);
+    const offset = edit.axis === "row" ? "y" : "x";
+    if (next !== anchor && next.from[edit.axis] === next.to[edit.axis] && next.from[offset] === next.to[offset]) {
+      throw new WorkbookError("command-unavailable", "移动会使绘图对象的两边重合，请先调整对象的位置。");
+    }
+    return next;
+  }
+  const splice = edit;
   if (anchor.sheetId !== splice.sheetId) return anchor;
   /** @param point - Existing marker. @returns Its nearest surviving cell and offset. */
   function marker(point: WorkbookDrawingPoint): WorkbookDrawingPoint {

@@ -1,10 +1,12 @@
 import { v4 as uuidv4 } from "uuid";
+import { workbookMergeAutoRefreshChanges } from "../data/assembly/merge/model";
+import { sameWorkbookSortState } from "../data/sort/state";
 import { summarizeWorkbookFormulaSpills } from "../formula/results/cache";
 import { WorkbookError } from "../model/error";
 import { workbookEditFingerprint } from "./fingerprint";
 import { workbookFilterEffects } from "./structure/data/filter";
 import { workbookPositionEffects } from "./structure/positions";
-import type { WorkbookCandidate, WorkbookDraft, WorkbookEdit, WorkbookReceipt } from "./types";
+import type { WorkbookCandidate, WorkbookDraft, WorkbookEdit, WorkbookReceipt, WorkbookStagedStep } from "./types";
 
 /** A prepared request, or the retained idempotency record of a settled edit. */
 interface Entry {
@@ -84,6 +86,7 @@ export function createWorkbookCandidates() {
  * @returns The bounded candidate summary without reserving a publication idempotency record. */
 export function describeWorkbookDraft(request: Omit<WorkbookEdit, "commands">, draft: WorkbookDraft): WorkbookCandidate {
   const formulaSpillChanges = summarizeWorkbookFormulaSpills(draft.formulaResultsChange);
+  const mergeAutoRefreshChanges = workbookMergeAutoRefreshChanges(draft.mergeRecipeChanges);
   return Object.freeze({
     id: uuidv4(), operationId: request.operationId, baseRevision: request.baseRevision,
     changedCells: draft.changes.length, ranges: draft.ranges, risk: draft.risk,
@@ -105,6 +108,7 @@ export function describeWorkbookDraft(request: Omit<WorkbookEdit, "commands">, d
     ...(formulaSpillChanges && { formulaSpillChanges }),
     ...(draft.cleanupEffects && { cleanupEffects: draft.cleanupEffects }),
     ...(draft.tableAssemblyEffects && { tableAssemblyEffects: draft.tableAssemblyEffects }),
+    ...(mergeAutoRefreshChanges && { mergeAutoRefreshChanges }),
     ...(draft.validationChanges && { validationChanges: draft.validationChanges }),
     ...(draft.checkboxChanges && { checkboxChanges: draft.checkboxChanges }),
     ...(draft.conditionalFormatChanges && { conditionalFormatChanges: draft.conditionalFormatChanges }),
@@ -114,4 +118,23 @@ export function describeWorkbookDraft(request: Omit<WorkbookEdit, "commands">, d
     }),
     ...(draft.worksheetDelta && { worksheetChanges: draft.worksheetDelta.changes })
   });
+}
+
+/** @param draft - Authorized calculated draft. @returns Summary shared by local and remote staging. */
+export function describeWorkbookStagedStep(draft: WorkbookDraft): WorkbookStagedStep {
+  const formulaSpillChanges = summarizeWorkbookFormulaSpills(draft.formulaResultsChange);
+  let sortChangeCount = draft.sortChanges?.length ?? 0;
+  for (const { before, after } of draft.structuredTableChanges ?? []) {
+    for (const scope of ["table", "filter"] as const) {
+      if (!sameWorkbookSortState(before?.sorts?.[scope], after?.sorts?.[scope])) sortChangeCount++;
+    }
+  }
+  return Object.freeze({ changedCells: draft.changes.length, positionChanges: draft.positionEdits?.length ?? 0,
+    ...(draft.chartChanges?.length && { chartChangeCount: draft.chartChanges.length }),
+    ...(draft.pictureChanges?.length && { pictureChangeCount: draft.pictureChanges.length }),
+    ...(draft.shapeChanges?.length && { shapeChangeCount: draft.shapeChanges.length }),
+    ...(sortChangeCount && { sortChangeCount }),
+    ...(draft.recalculation && { recalculation: draft.recalculation }),
+    ...(formulaSpillChanges && { formulaSpillChanges }),
+    ...(draft.calculationSettingsChange && { calculationSettingsChange: draft.calculationSettingsChange }) });
 }

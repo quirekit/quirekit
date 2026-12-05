@@ -1,7 +1,7 @@
 import type { FlowLibraryStore } from "./library/types";
 import type { QuireKitTheme } from "@quirekit/ui";
 import type { FlowchartEditorOptions } from "@quirekit/flowchart-x6";
-import type { FlowchartEditRequest } from "@quirekit/flowchart";
+import type { FlowchartCommitResult, FlowchartEditRequest, FlowchartEmbed } from "@quirekit/flowchart";
 /** Shared product options; document persistence stays with the host. */
 export interface FlowEditorOptions extends Omit<FlowchartEditorOptions, "appearance"> {
   /** Theme shared by controls and graph shapes. */ readonly theme?: QuireKitTheme;
@@ -17,11 +17,16 @@ export type FlowchartPreviewUpload = (image: Blob, context: FlowchartPreviewUplo
 export interface FlowchartDialogOptions {
   /** Interface language inherited from the host; independent dialogs own their provider. */ readonly locale?: string;
   /** Shared library service; omitted uses same-origin local storage. */ readonly libraryStore?: FlowLibraryStore | undefined;
-  /** Mapped source and synchronous commit authority. */ readonly request: FlowchartEditRequest;
+  /** Captured source and host transaction authority. */ readonly request: FlowchartDialogRequest;
   /** Owning browser document. */ readonly ownerDocument: Document;
   /** Current product theme. */ readonly theme?: QuireKitTheme;
   /** Optional host lifetime. */ readonly signal?: AbortSignal;
   /** Stores the preview PNG and saves its address; omitted keeps the preview inline as base64. */ readonly uploadPreview?: FlowchartPreviewUpload | undefined;
+}
+/** Hosts may await a queued operation while the shared dialog preserves the draft. */
+export interface FlowchartDialogRequest extends Omit<FlowchartEditRequest, "commit"> {
+  /** @param document - Complete source and matching preview. @returns The host's final acceptance. */
+  commit(document: FlowchartEmbed): FlowchartCommitResult | Promise<FlowchartCommitResult>;
 }
 /** Idempotent task cancellation, also valid before lazy loading finishes. */
 export interface FlowchartDialogHandle {

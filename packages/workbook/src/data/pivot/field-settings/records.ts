@@ -25,10 +25,15 @@ export function filterWorkbookPivotRecords(cache: WorkbookPivotCache, layout: Wo
       throw new WorkbookError("invalid-input", "数据透视表的筛选项已不在数据源中。");
     }
   }
-  const pageRecords = chosen.length ? cache.records.filter(record =>
-    chosen.every(({ field, key }) => workbookPivotKey(record[field]!) === key)) : cache.records;
-  const fixed = (layout.fieldSettings ?? []).flatMap(({ field, filter }) =>
+  const manual = (layout.fieldSettings ?? []).flatMap(({ field, filter }) =>
     filter && !isWorkbookPivotMeasureFilter(filter) ? [{ field, matches: compileFieldFilter(filter) }] : []);
+  const axes = new Set([...layout.rowFields, ...layout.columnFields]);
+  const external = manual.filter(({ field }) => !axes.has(field));
+  const fixed = manual.filter(({ field }) => axes.has(field));
+  // Source selections define the input for both axes, including the fallback label candidates when their intersection is empty.
+  const pageRecords = chosen.length || external.length ? cache.records.filter(record =>
+    chosen.every(({ field, key }) => workbookPivotKey(record[field]!) === key)
+    && external.every(({ field, matches }) => matches(record[field]!))) : cache.records;
   let records = fixed.length ? pageRecords.filter(record => fixed.every(({ field, matches }) => matches(member(record, field)))) : pageRecords;
 
   /** @param axis - Native dimension indexes. @returns Label candidates when the static intersection is empty. */

@@ -100,6 +100,10 @@ export function createWorkbookCalculation(
     /** @param result - Resolved value or error. @param pattern - Current cell format.
      * @returns Display text when the installed adapter provides a formatter. */
     formatResult: (result: WorkbookCellResult, pattern: string | undefined) => projection?.formatResult?.(result, pattern),
+    /** @param value - Authored numeric input. @param pattern - Effective base number format. @returns Its precision in workbook units. */
+    roundDisplayedNumber: (value: number, pattern: string | undefined) => projection?.roundDisplayedNumber?.(value, pattern) ?? value,
+    /** @returns Whether this evaluator rounds native formula outputs and supports a full calculation. */
+    supportsDisplayPrecision: () => projection?.roundDisplayedNumber !== undefined && projection.recalculate !== undefined,
     /** @returns Dynamic outputs of the current native projection after calculation. */
     spills: () => projection?.spills?.() ?? [],
     /** @returns Whether the installed projection accepts workbook iteration options. */

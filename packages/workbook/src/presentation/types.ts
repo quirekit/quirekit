@@ -30,9 +30,9 @@ export interface WorkbookCellAppearance {
   /** Opaque sRGB solid fill. */
   readonly background?: string | undefined;
   /** Horizontal alignment. */
-  readonly horizontal?: "left" | "center" | "right" | "justify" | "distributed" | undefined;
+  readonly horizontal?: "left" | "center" | "right" | "justify" | "distributed" | "centerContinuous" | "fill" | undefined;
   /** Vertical alignment. */
-  readonly vertical?: "top" | "center" | "bottom" | undefined;
+  readonly vertical?: "top" | "center" | "bottom" | "justify" | "distributed" | undefined;
   /** Native indentation levels inside the aligned cell edge. */
   readonly indent?: number | undefined;
   /** Whether long text wraps. */
@@ -74,6 +74,8 @@ export interface WorkbookSelectionAlignment {
   readonly horizontal: NonNullable<WorkbookCellAppearance["horizontal"]> | "general" | "mixed";
   /** Vertical alignment, with bottom as the worksheet default. */
   readonly vertical: NonNullable<WorkbookCellAppearance["vertical"]> | "mixed";
+  /** Common indentation level of all affected cells, or mixed levels. */
+  readonly indent: number | "mixed";
 }
 
 /** One edge inside the cell's four-sided format. */
@@ -201,7 +203,7 @@ export interface WorkbookDrawingAnchor {
 /** Local worksheet data referenced by a drawing such as an imported chart. */
 export interface WorkbookDrawingSource {
   /** Meaning of the range within the visual data. */
-  readonly role: "categories" | "values";
+  readonly role: "categories" | "values" | "x-values";
   /** Exact workbook cells referenced by the drawing. */
   readonly range: WorkbookRange;
 }

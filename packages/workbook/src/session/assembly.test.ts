@@ -19,6 +19,33 @@ function read(workbook: WorkbookSession, sheetId: string, address: string) {
   return workbook.readCell({ sheetId, row, column }).input;
 }
 
+it("previews and exports only the explicit values using the same filter for native writes", async () => {
+  const target = parseWorkbookRange("orders", "A1:C6");
+  const workbook = await openWorkbook({ id: "filter-copy", name: "Orders", revision: 0, version: 1, sheets: [
+    { id: "orders", name: "Orders", cells: cells([
+      ["Region", "Order", "Amount"], ["East", "0007", 12.5], ["West", "0008", 20],
+      ["EAST", "0009", 30], ["East", "0010", 40], [null, "0011", 50]
+    ]), formats: [{ row: 1, column: 2, format: { numberFormat: "0.00", bold: true } }] }
+  ] });
+  try {
+    const options = { column: "A", mode: "rows" as const, selection: { values: ["east"], blanks: false } };
+    const action = { kind: "exportFilterResults" as const, options };
+    const preview = workbook.previewTableAssembly(target, action, [4]);
+    expect(preview).toMatchObject({ dataRows: 2, skippedRows: 3 });
+    const [copy] = workbook.tableAssemblyCopies(target, action, [4]);
+    expect(copy!.sheets[0]!.cells.filter(cell => cell.column === 1).map(cell => cell.input)).toEqual([
+      { kind: "value", value: "Order" }, { kind: "value", value: "0007" }, { kind: "value", value: "0009" }
+    ]);
+    expect(copy!.sheets[0]!.formats).toContainEqual({ row: 1, column: 2, format: { numberFormat: "0.00", bold: true } });
+    expect(workbook.revision).toBe(0);
+    const candidate = prepare(workbook, { name: "exportFilterResults", target, params: options });
+    const receipt = await workbook.commit(candidate.id);
+    expect(receipt.tableAssemblyEffects?.[0]?.dataRows).toBe(3);
+    await workbook.undo("undo-explicit-filter");
+    expect(workbook.worksheets().map(sheet => sheet.id)).toEqual(["orders"]);
+  } finally { workbook.close(); }
+});
+
 it("splits by typed values in source order and removes all generated tables on undo", async () => {
   const target = parseWorkbookRange("orders", "A1:B8");
   const workbook = await openWorkbook({ id: "split", name: "Orders", revision: 0, version: 1, dateSystem: "1904", sheets: [
@@ -199,6 +226,54 @@ it("reapplies a saved merge to the same worksheet and undoes a shrinking result 
   } finally { await workbook.close(); }
 });
 
+it("refreshes an automatic merge with its source edit and protects cells outside the generated result", async () => {
+  let protectResult = false;
+  const workbook = await openWorkbook({ id: "auto-merge", name: "Orders", version: 1, revision: 0, sheets: [
+    { id: "north", name: "North", cells: cells([["Order", "Amount"], ["0007", 20]]) },
+    { id: "south", name: "South", cells: cells([["Order", "Amount"], ["0008", 30]]) }
+  ] }, { authorizeWrite: ranges => !protectResult || ranges.every(range => ["north", "south"].includes(range.sheetId) || range.endRow === 0) });
+  try {
+    const created = await workbook.commit(prepare(workbook, { name: "mergeTables", target: parseWorkbookRange("north", "A1"), params: {
+      sources: [{ sheetId: "north", range: "A1:B2" }, { sheetId: "south", range: "A1:B2" }],
+      autoRefresh: true, followSourceRows: true, deduplicate: true
+    } }).id);
+    const { sheetId } = created.tableAssemblyEffects![0]!.targets[0]!;
+    const amount = { name: "setCells", target: parseWorkbookRange("north", "B2"), params: { value: 40 } };
+    const candidate = prepare(workbook, amount);
+    expect(candidate.tableAssemblyEffects?.[0]).toMatchObject({ kind: "remergeTables", targets: [parseWorkbookRange(sheetId, "A1:B3")] });
+    await workbook.commit(candidate.id);
+    expect(read(workbook, sheetId, "B2")).toEqual({ kind: "value", value: 40 });
+    await workbook.undo("undo-auto-merge");
+    expect(read(workbook, "north", "B2")).toEqual({ kind: "value", value: 20 });
+    expect(read(workbook, sheetId, "B2")).toEqual({ kind: "value", value: 20 });
+    await workbook.redo("redo-auto-merge");
+    expect(read(workbook, sheetId, "B2")).toEqual({ kind: "value", value: 40 });
+
+    const add = { name: "setCells", target: parseWorkbookRange("north", "A3:B3"), params: {
+      cells: [[{ kind: "value", value: "0009" }, { kind: "value", value: 60 }]]
+    } };
+    const note = { name: "setCells", target: parseWorkbookRange(sheetId, "A4"), params: { value: "保留" } };
+    await workbook.commit(prepare(workbook, note).id);
+    expect(() => prepare(workbook, add)).toThrow(/automatic merge/i);
+    expect(read(workbook, "north", "A3")).toBeNull();
+    expect(read(workbook, sheetId, "A4")).toEqual({ kind: "value", value: "保留" });
+    await workbook.undo("remove-result-note");
+    await workbook.commit(prepare(workbook, add).id);
+    expect(read(workbook, sheetId, "A3")).toEqual({ kind: "value", value: "0009" });
+    expect(read(workbook, sheetId, "A4")).toEqual({ kind: "value", value: "0008" });
+    expect(workbook.tableMergeRecipes()[0]!.output.endRow).toBe(3);
+
+    protectResult = true;
+    expect(() => prepare(workbook, { ...amount, params: { value: 50 } })).toThrow(/permission/iu);
+    await workbook.commit(prepare(workbook, {
+      name: "setMergeAutoRefresh", target: parseWorkbookRange(sheetId, "A1"), params: { enabled: false }
+    }).id);
+    await workbook.commit(prepare(workbook, { ...amount, params: { value: 50 } }).id);
+    expect(read(workbook, sheetId, "B2")).toEqual({ kind: "value", value: 40 });
+    expect(workbook.tableMergeRecipes()[0]!.options.autoRefresh).toBe(false);
+  } finally { workbook.close(); }
+});
+
 it("maps saved anchors across row insertions and brings back the association when source deletion is undone", async () => {
   const workbook = await openWorkbook({ id: "move-recipe", name: "Orders", version: 1, revision: 0, sheets: [
     { id: "north", name: "North", cells: cells([["Order", "Amount"], ["0007", 20]]) },
@@ -230,4 +305,59 @@ it("maps saved anchors across row insertions and brings back the association whe
     expect(read(workbook, sheetId, "B3")).toEqual({ kind: "value", value: 44 });
     expect(read(workbook, sheetId, "A1")).toBeNull();
   } finally { await workbook.close(); }
+});
+
+it("keeps automatic merge changes in the same fill history when the mode changes", async () => {
+  const workbook = await openWorkbook({ id: "fill-auto-merge", name: "Orders", version: 1, revision: 0, sheets: [
+    { id: "north", name: "North", cells: cells([["Amount"], [1], [2]]) },
+    { id: "south", name: "South", cells: cells([["Amount"], [7]]) }
+  ] });
+  try {
+    const created = await workbook.commit(prepare(workbook, { name: "mergeTables", target: parseWorkbookRange("north", "A1"), params: {
+      sources: [{ sheetId: "north", range: "A1:A3" }, { sheetId: "south", range: "A1:A2" }],
+      autoRefresh: true, followSourceRows: true, deduplicate: true
+    } }).id);
+    const { sheetId } = created.tableAssemblyEffects![0]!.targets[0]!;
+    const native = prepare(workbook, { name: "fillCells", target: parseWorkbookRange("north", "A2:A5"), params: {
+      direction: "down", sourceLength: 2, mode: "series"
+    } });
+    await workbook.commit(native.id);
+    expect(read(workbook, sheetId, "A6")).toEqual({ kind: "value", value: 7 });
+    expect(workbook.tableMergeRecipes()[0]!.output.endRow).toBe(5);
+    await workbook.changeFillMode({ operationId: "repeat-source", previousOperationId: native.operationId, baseRevision: workbook.revision, mode: "copy" });
+    expect(read(workbook, "north", "A4")).toEqual({ kind: "value", value: 1 });
+    expect(read(workbook, sheetId, "A4")).toEqual({ kind: "value", value: 7 });
+    expect(read(workbook, sheetId, "A6")).toBeNull();
+    expect(workbook.tableMergeRecipes()[0]!.output.endRow).toBe(3);
+    await workbook.undo("undo-replaced-fill");
+    expect(read(workbook, "north", "A4")).toBeNull();
+    expect(read(workbook, sheetId, "A4")).toEqual({ kind: "value", value: 7 });
+    await workbook.redo("redo-replaced-fill");
+    expect(read(workbook, "north", "A4")).toEqual({ kind: "value", value: 1 });
+    expect(workbook.tableMergeRecipes()[0]!.output.endRow).toBe(3);
+  } finally { workbook.close(); }
+});
+
+it("clears an automatic result with no remaining rows and repopulates the saved anchor", async () => {
+  const workbook = await openWorkbook({ id: "empty-auto-merge", name: "Orders", version: 1, revision: 0, sheets: [
+    { id: "north", name: "North", cells: cells([[5]]) }, { id: "south", name: "South", cells: cells([[7]]) }
+  ] });
+  try {
+    const target = parseWorkbookRange("north", "A1");
+    const receipt = await workbook.commit(prepare(workbook, { name: "mergeTables", target, params: {
+      sources: [{ sheetId: "north", range: "A1" }, { sheetId: "south", range: "A1" }], headers: 0, autoRefresh: true
+    } }).id);
+    const { sheetId } = receipt.tableAssemblyEffects![0]!.targets[0]!;
+    const before = workbook.revision;
+    const emptied = workbook.prepare({ baseRevision: before, operationId: "clear-merge-sources", commands: [
+      { name: "setCells", target, params: { value: null } },
+      { name: "setCells", target: parseWorkbookRange("south", "A1"), params: { value: null } }
+    ] });
+    await workbook.commit(emptied.id);
+    expect(read(workbook, sheetId, "A1")).toBeNull();
+    expect(read(workbook, sheetId, "A2")).toBeNull();
+    await workbook.commit(prepare(workbook, { name: "setCells", target, params: { value: 9 } }).id);
+    expect(read(workbook, sheetId, "A1")).toMatchObject({ value: 9 });
+    expect(workbook.tableMergeRecipes()[0]!.options.autoRefresh).toBe(true);
+  } finally { workbook.close(); }
 });

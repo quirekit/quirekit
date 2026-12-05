@@ -1,5 +1,109 @@
 # @quirekit/xlsx
 
+## 0.3.1
+
+### Patch Changes
+
+- Copy a whole worksheet to a standalone XLSX from its tab menu. The copy keeps the worksheet's original coordinates, formatting, native tables, and formulas whose references remain available. Viewers with read access can download a copy.
+
+  从工作表标签菜单复制整张表到独立的 XLSX，保留原坐标、格式、原生表和引用仍可用的公式。拥有读取权限的查看者可以下载副本。
+
+- Edit fixed-size floating pictures in native XLSX files. Pictures can move with their anchor cells and keep their size as row heights and column widths change. The drawing toolbar and workbook commands can switch between placement modes.
+
+  支持编辑原生 XLSX 中的固定尺寸浮动图片。图片可跟随起点单元格移动，在行高和列宽变化时保持尺寸。绘图工具栏和工作簿命令均可切换定位方式。
+
+- Import selected ranges from local XLSX files into new sheets in the current workbook. Review typed values, saved formula results and number formats before committing the import as one undoable edit.
+
+  支持将多份本地 XLSX 的选定区域导入当前工作簿的新工作表。导入前可核对类型、已保存的公式结果和数字格式，整批可一次撤销。
+
+- Allow manual workbooks to recalculate before XLSX saves. Preserve the native save option and formula caches, and let the assistant configure the option through workbook review.
+
+  手动计算模式支持保存 XLSX 前重新计算。保存原生选项与公式缓存，AI 可以通过工作簿审批设置此选项。
+
+- Edit XLSX workbooks with native scalar calculated columns. Extend those formulas when rows join the table, preserve individual cell values and formulas, and include generated formulas in AI review, undo, and XLSX export.
+
+  支持编辑含原生标量计算列的 XLSX。扩展表行时自动续填计算公式，保留单格手工输入，将生成的公式纳入 AI 审阅、撤销和 XLSX 导出。
+
+- Filter a PivotTable by multiple typed members of a source field outside its layout. The filter updates summaries and drill-down records together and is preserved by collaboration, undo, and saving and reopening XLSX in QuireKit.
+
+  透视表可以多选未放入报表的源字段成员。筛选同时更新汇总和明细，支持协作、撤销及在 QuireKit 中保存和重开 XLSX。
+
+- Add worksheet slicers for ordinary PivotTables. A slicer filters connected reports together, supports undo and collaboration, and travels with its native XLSX selection, placement, and report connections.
+
+  普通数据透视表支持工作表切片器。一个切片器可以联动筛选多张同源报表，支持撤销和协作，并将选择、位置和报表连接保存为原生 XLSX。
+
+- Repeat worksheet rows at the bottom of each printed page in PDF and OFD. The shared print layout command supports approval and undo, and XLSX preserves the setting as the worksheet-scoped WPS print title.
+
+  支持在 PDF 和 OFD 的每页底部重复工作表行。打印设置与 AI 共用可审阅、可撤销的工作簿命令，XLSX 使用 WPS 的工作表局部底端标题定义保存该设置。
+
+- Save the approved reconciliation rule on its result sheet. Reuse rules in the current workbook or load them from a local XLSX to reconcile a new period, with exact column mapping, review, and undo.
+
+  将确认过的对账口径保存在主结果表中。支持复用当前工作簿的口径或从本地 XLSX 载入上期口径，核对本期列映射与差额后生成结果，支持整笔撤销。
+
+- Rotate and proportionally resize a worksheet drawing group with canvas handles, quarter-turn buttons, or an AI edit. The whole group updates in one undoable change and keeps its editable placement and nesting when saved and reopened as XLSX.
+
+  支持通过画布手柄、90° 按钮或 AI 修改，整体旋转和等比缩放工作表绘图组合。变换可一次撤销，保存并重开 XLSX 后保留可编辑的位置及组合层级。
+
+- Keep rotated XLSX drawing groups editable when their member geometry can be preserved, including nested transforms and picture reflections.
+
+  保持可完整还原成员几何的 XLSX 旋转组合可编辑，支持嵌套变换及图片翻转。
+
+- Add optional local PNG and JPEG compression to the workbook file-size preview. A smaller XLSX copy retains editable floating and in-cell images, their positions, and their relationships.
+
+  文件瘦身预览新增可选的本地 PNG、JPEG 压缩。下载的 XLSX 副本保留可编辑的浮动和格内图片及其位置与关系。
+
+- Add a workbook option to calculate at displayed precision. The editor and AI use the same reversible edit to round numeric inputs and formula results. XLSX files retain the native setting.
+
+  新增工作簿「计算以显示精度为准」选项。编辑器和 AI 共用可撤销的工作簿命令，按数字格式舍入数值与公式结果。XLSX 保留对应的原生计算设置。
+
+- Set cell indentation from the alignment and context menus. Indentation follows the workbook's Normal font, uses the shared formatting transaction, and stays editable in XLSX. Worksheet exports retain the corresponding text insets.
+
+  从对齐菜单和单元格右键菜单设置缩进。缩进以工作簿的常规字体为基准，沿用统一格式事务，支持 XLSX 保存重开和工作表导出。
+
+- Center text across a selection from the alignment menu. The cells remain independently editable, and XLSX files keep the native alignment, formulas, and addresses. Worksheet images and fixed-layout exports use the same text placement.
+
+  从对齐菜单将文字跨列居中。各单元格可以独立编辑，XLSX 保留原生对齐、公式及地址。工作表图片和固定版式导出沿用跨列文字位置。
+
+- Group and ungroup worksheet shapes, connectors and floating pictures from the grid or in an AI edit. A group moves and changes drawing order as one unit, and supported groups remain editable after saving and reopening XLSX.
+
+  可在网格中或通过 AI 修改，将工作表形状、连接线和浮动图片组合或解除组合。组合可以整体移动和调整层级，支持的组合保存为 XLSX 后仍可编辑。
+
+- Change worksheet drawing layers from the contextual toolbar or grid menu. The workbench and AI use the same undoable command, and XLSX preserves the order of shapes, pictures, connectors and charts.
+
+  从绘图工具栏或右键菜单调整工作表对象层级。工作台与 AI 共用可撤销的命令，XLSX 保留形状、图片、连接线和图表的前后顺序。
+
+- The worksheet alignment menu adds Fill, Justify, and Distributed alignment. Fill repeats the formatted display within the cell width while retaining editable values and formulas. XLSX preserves native Fill alignment, and worksheet image and fixed-layout exports retain its appearance.
+
+  工作表的对齐菜单新增填充对齐、两端对齐和分散对齐。填充对齐按格宽重复显示格式化结果，并保留可编辑的格值和公式。XLSX 保留原生填充对齐，导出图片及固定版式沿用其外观。
+
+- Insert and edit worksheet flowcharts with the shared Flow Editor. Each save publishes a single collaborative change, and XLSX stores an ordinary PNG alongside the source QuireKit reopens for editing.
+
+  工作表支持用共享流程图编辑器插入、修改流程图。每次保存作为一笔协作修改提交，XLSX 同时保存可通用显示的 PNG 和 QuireKit 可重新编辑的图源。
+
+- Create and reopen editable worksheet mind maps from the Drawings menu. Mind maps and flowcharts use the same workbook history, collaboration, and portable XLSX image storage.
+
+  在工作表的绘图菜单创建和继续编辑思维导图。思维导图与流程图共用工作簿历史、协作和 XLSX 图片存储。
+
+- Set horizontal and vertical print centering independently in the sheet editor or through AI review. Save both settings in native XLSX and use them in page previews, PDF and OFD.
+
+  打印设置支持独立开启水平和垂直居中。工作台与 AI 审阅使用同一工作簿命令，原生 XLSX 保存设置，分页预览、PDF 和 OFD 按各页应用。
+
+- Create editable XY scatter charts with independent series ranges, numeric axes, and five line and marker styles. Charts update with source data and support undo, AI review, room synchronization, and native XLSX round trips.
+
+  创建可编辑的 XY 散点图，每个系列可指定独立范围，两个数值轴可设置上下界，支持五种连线和标记样式。图表随源数据更新，并支持撤销、AI 审阅、房间同步及原生 XLSX 保存重开。
+
+- Choose, customize, and clear worksheet tab colors from the tab menu. Tab colors support undo, room synchronization, AI approval, and native XLSX round trips.
+
+  在工作表标签菜单选择、自定义和清除标签颜色。设色支持撤销、房间同步、AI 审批和原生 XLSX 保存重开。
+
+- Add vertical justify and distributed alignment to worksheets. Both modes preserve the original values and formulas, follow the current row height in the grid and fixed-layout exports, and round-trip as native XLSX styles.
+
+  工作表支持垂直两端对齐和垂直分散对齐。网格与固定版式导出随当前行高排布文字，保留原格值和公式，两种样式均可在 XLSX 中原生保存和重开。
+
+- Display native XLSX drawing groups in the worksheet and fixed-layout exports. Keep nested transforms and drawing order, including artwork that extends beyond its group frame, and retain the original workbook for download.
+
+  在工作表及固定版式导出中显示原生 XLSX 绘图组合，保留嵌套变换、叠放顺序及超出组框的内容，并提供原工作簿下载。
+
 ## 0.3.0
 
 ### Patch Changes

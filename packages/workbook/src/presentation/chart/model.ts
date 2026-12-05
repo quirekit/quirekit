@@ -5,9 +5,10 @@ import type { WorkbookAddress, WorkbookRange } from "../../model/types";
 import { assertWorkbookDrawingOrder, copyWorkbookDrawingAnchor } from "../drawing/anchor";
 import type { WorkbookDrawingAnchor, WorkbookDrawingSource } from "../types";
 import { copyCombinationValueAxes, copyWorkbookChartSeriesPlot, defaultWorkbookChartSeriesPlot, workbookCombinationPlotGroups } from "./combination";
+import { copyScatterValueAxes, workbookChartScatterStyles } from "./scatter";
 import type { WorkbookChart, WorkbookChartBinding, WorkbookChartSeries, WorkbookChartSeriesPlot, WorkbookChartType } from "./types";
 
-export const workbookChartTypes = ["column", "bar", "line", "area", "pie", "doughnut", "combination"] as const;
+export const workbookChartTypes = ["column", "bar", "line", "area", "pie", "doughnut", "combination", "scatter"] as const;
 export const workbookChartGroupings = ["standard", "stacked", "percentStacked"] as const;
 export const workbookChartLegends = ["none", "top", "bottom", "left", "right"] as const;
 export const workbookChartBlankPolicies = ["gap", "zero", "span"] as const;
@@ -32,7 +33,9 @@ function oneCell({ sheetId, row, column }: WorkbookAddress): WorkbookRange {
 export function workbookChartSources({ binding }: WorkbookChart): readonly WorkbookDrawingSource[] {
   return [
     ...(binding.categories ? [{ role: "categories" as const, range: binding.categories }] : []),
-    ...binding.series.map(({ values }) => ({ role: "values" as const, range: values }))
+    ...binding.series.flatMap(({ xValues, values }) => [
+      ...(xValues ? [{ role: "x-values" as const, range: xValues }] : []), { role: "values" as const, range: values }
+    ])
   ];
 }
 
@@ -69,12 +72,16 @@ function copyVector(range: WorkbookRange): WorkbookRange {
 
 /** @param series - Series definition. @param plot - Selected plot for this series when combined.
  * @returns Validated copy with exactly one kind of label. */
-function copySeries({ values, name, nameCell }: WorkbookChartSeries, plot?: WorkbookChartSeriesPlot): WorkbookChartSeries {
+function copySeries({ values, xValues, name, nameCell }: WorkbookChartSeries, plot?: WorkbookChartSeriesPlot): WorkbookChartSeries {
   if (name !== undefined && (typeof name !== "string" || name.length > maximumWorkbookChartText || nameCell)) {
     throw new WorkbookError("invalid-input", "Use a short series label or one name cell.");
   }
   if (nameCell) validateWorkbookAddress(nameCell);
-  return Object.freeze({ values: copyVector(values), ...(name !== undefined && { name }),
+  const vector = copyVector(values), horizontal = xValues && copyVector(xValues);
+  if (horizontal && workbookRangeSize(horizontal) !== workbookRangeSize(vector)) {
+    throw new WorkbookError("invalid-input", "Each scatter series needs the same number of X and Y cells.");
+  }
+  return Object.freeze({ values: vector, ...(horizontal && { xValues: horizontal }), ...(name !== undefined && { name }),
     ...(nameCell && { nameCell: Object.freeze({ sheetId: nameCell.sheetId, row: nameCell.row, column: nameCell.column }) }),
     ...(plot && { plot: copyWorkbookChartSeriesPlot(plot) }) });
 }
@@ -88,8 +95,10 @@ function copyBinding({ categories, series }: WorkbookChartBinding, type: Workboo
   const vectors = series.map((item, index) => {
     const named = item.name === undefined && !item.nameCell ? { ...item, name: `Series ${index + 1}` } : item;
     const plot = type === "combination" ? item.plot ?? defaultWorkbookChartSeriesPlot(index, series.length) : undefined;
-    return copySeries(named, plot);
+    const xValues = type === "scatter" ? item.xValues ?? categories : undefined;
+    return copySeries({ ...named, xValues }, plot);
   });
+  if (type === "scatter") return Object.freeze({ series: Object.freeze(vectors) });
   const labels = categories && copyVector(categories);
   const points = workbookRangeSize(labels ?? vectors[0]!.values);
   if (vectors.some(({ values }) => workbookRangeSize(values) !== points)) {
@@ -102,8 +111,10 @@ function copyBinding({ categories, series }: WorkbookChartBinding, type: Workboo
 export function copyWorkbookChart(chart: WorkbookChart): WorkbookChart {
   const { id, anchor, type, title, grouping, legend, dataLabels, blankPolicy, showHidden, binding, order } = chart;
   const circular = isCircularWorkbookChart(type);
+  const scatterStyle = type === "scatter" ? chart.scatterStyle ?? "marker" : undefined;
   if (!validateUuid(id) || !workbookChartTypes.includes(type) || !workbookChartGroupings.includes(grouping)
-    || (circular && grouping !== "standard") || !workbookChartLegends.includes(legend) || !workbookChartBlankPolicies.includes(blankPolicy)
+    || ((circular || scatterStyle) && grouping !== "standard") || !workbookChartLegends.includes(legend) || !workbookChartBlankPolicies.includes(blankPolicy)
+    || (scatterStyle !== undefined && !workbookChartScatterStyles.includes(scatterStyle))
     || typeof title !== "string" || title.length > maximumWorkbookChartText
     || typeof dataLabels !== "boolean" || typeof showHidden !== "boolean") {
     throw new WorkbookError("invalid-input", "The chart's identity, family, grouping, title and display options must be valid.");
@@ -112,13 +123,22 @@ export function copyWorkbookChart(chart: WorkbookChart): WorkbookChart {
     throw new WorkbookError("invalid-input", "Combination charts support standard and stacked plots. Use a percentage value axis for fractional data.");
   }
   const bindings = copyBinding(binding, type);
-  const valueAxes = type === "combination" ? copyCombinationValueAxes(chart.valueAxes, workbookCombinationPlotGroups(bindings.series)) : undefined;
+  const valueAxes = type === "combination" ? copyCombinationValueAxes(chart.valueAxes, workbookCombinationPlotGroups(bindings.series))
+    : type === "scatter" ? copyScatterValueAxes(chart.valueAxes) : undefined;
   assertWorkbookDrawingOrder(order);
   return Object.freeze({ id: id.toLowerCase(), anchor: copyWorkbookDrawingAnchor(anchor), type, title, grouping, legend, dataLabels, blankPolicy, showHidden,
-    binding: bindings, ...(valueAxes && { valueAxes }), ...(order !== undefined && { order }) });
+    binding: bindings, ...(scatterStyle && { scatterStyle }), ...(valueAxes && { valueAxes }), ...(order !== undefined && { order }) });
 }
 
 /** @param left - Prior canonical chart. @param right - Next canonical chart. @returns Whether they have the same content. */
 export function sameWorkbookChart(left: WorkbookChart | null, right: WorkbookChart | null): boolean {
   return left === right || JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** @param left - Previous chart. @param right - Current chart.
+ * @returns Whether both charts have the same geometry, appearance and binding. */
+export function sameWorkbookChartContent(left: WorkbookChart, right: WorkbookChart): boolean {
+  const { order: _left, ...previous } = left;
+  const { order: _right, ...current } = right;
+  return JSON.stringify(previous) === JSON.stringify(current);
 }

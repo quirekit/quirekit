@@ -2,6 +2,7 @@ export type { WorkbookRoomDraftAppend, WorkbookRoomDraftDiscard, WorkbookRoomDra
 export type { WorkbookRoomVersion, WorkbookRoomVersionPage } from "./room/versions/types";
 export { readWorkbookRoomCheckpoint } from "./room/versions/checkpoint";
 export type { WorkbookRoomProtection, WorkbookRoomProtectedRange, WorkbookRoomProtectionAction } from "./room/protection/types";
+export { isWorkbookRoomWorksheetProtection } from "./room/protection/permission";
 export type { WorkbookRoomFinalizationAction, WorkbookRoomFinalizationState, WorkbookRoomFinalizationMark, WorkbookRoomFinalizationConfirmation,
   WorkbookRoomFinalizationPage, WorkbookRoomFinalizationQuery } from "./room/finalization/types";
 export { openWorkbookRoom } from "./room/authority";

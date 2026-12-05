@@ -3,6 +3,7 @@ import { commentRoles } from "../../comments/xml";
 import type { PackageRelationship } from "../../opc/types";
 import { child, children } from "../../opc/xml";
 import { pivotRoles } from "../../pivot/xml";
+import { slicerParts } from "../../pivot/slicer/xml";
 import { featurePropertyRelationship } from "../../styles/checkbox/bags";
 import { hasKnownWorkbookExtensions } from "../extensions";
 
@@ -15,7 +16,8 @@ export function noteXlsxWorkbookRestrictions(parts: Readonly<Record<string, Uint
   arrayMetadataRelationshipId: string | undefined, restrictions: Set<string>, worksheetRestrictions: Set<string>): void {
   if (Object.keys(parts).some(path => /vbaProject|^_xmlsignatures\//iu.test(path))) restrictions.add("宏或数字签名");
   for (const relation of relationships.values()) {
-    if (imageRoles.has(relation.id) || externalRelationshipIds?.has(relation.id) || relation.type === pivotRoles.cache || relation.type === commentRoles.people) continue;
+    if (imageRoles.has(relation.id) || externalRelationshipIds?.has(relation.id) || relation.type === pivotRoles.cache
+      || relation.type === commentRoles.people || relation.type === slicerParts.cache.role) continue;
     if (relation.type !== featurePropertyRelationship && !/\/(worksheet|sharedStrings|styles|theme|calcChain|sheetMetadata)$/u.test(relation.type)) restrictions.add("专用工作簿部件");
     if (relation.type.endsWith("/sheetMetadata") && arrayMetadataRelationshipId !== relation.id) restrictions.add("动态数组元数据");
   }

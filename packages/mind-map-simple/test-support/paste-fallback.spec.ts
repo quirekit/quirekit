@@ -13,7 +13,7 @@ test("refused native paste preserves final LF, caret position and one fallback i
   const source = page.locator("#fallback-copy"); await source.fill("第一行\n");
   await source.press("ControlOrMeta+a"); await source.press("ControlOrMeta+c");
   await page.locator("#first .smm-node").filter({ hasText: /^时间管理$/ }).dblclick();
-  const input = page.locator('#first [contenteditable="true"]');
+  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
   await expect(input).toBeVisible();
   await page.evaluate(() => {
     window.mindMapHarness.trace.start();

@@ -1,4 +1,4 @@
-import { copyWorkbookFloatingPicture } from "@quirekit/workbook";
+import { copyWorkbookFloatingPicture, workbookFixedPictureAnchor, type WorkbookDrawingAnchor } from "@quirekit/workbook";
 import type { Element } from "@xmldom/xmldom";
 import { v4 as uuidv4 } from "uuid";
 import type { XlsxImageAssetReader } from "../image/types";
@@ -6,8 +6,12 @@ import { hasKnownAttributes, hasKnownChildren } from "../opc/shape";
 import type { PackageRelationship } from "../opc/types";
 import { child, children, readIndex, relationshipNs } from "../opc/xml";
 import { drawingCreationId } from "./identity";
-import { drawingMainNamespace, drawingNamespace } from "./namespaces";
-import { readDrawingPicture } from "./picture";
+import { pictureDiagramExtension, readPictureDiagram } from "./diagram";
+import type { XlsxEditableGroupMember } from "./group/types";
+import { drawingMainNamespace, drawingNamespace, emuPerCssPixel } from "./namespaces";
+import { readDrawingPicture, readDrawingPictureContent } from "./picture";
+import { drawingElement } from "./placement/anchor";
+import { readXlsxDrawingTransformRect } from "./placement/transform";
 import type { XlsxDrawingLayout } from "./placement/types";
 import type { XlsxPicturePart } from "./types";
 
@@ -43,7 +47,7 @@ function knownShape(shape: Element | undefined): boolean {
 }
 
 /**
- * @param node - Strict two-cell anchor checked by the parent graph.
+ * @param node - Strict native placement or the resolved anchor within a group.
  * @param pic - Its native picture element.
  * @param sheetId - Worksheet owner.
  * @param order - Native stacking position.
@@ -51,11 +55,13 @@ function knownShape(shape: Element | undefined): boolean {
  * @param image - Raster reader with existing byte and pixel limits.
  * @param register - Associates media bytes with a workbook resource ID by package path.
  * @param layout - Native worksheet metrics.
+ * @param member - Resolved placement and ancestry when the picture is nested.
  * @returns A simple native rectangular picture with fully mapped properties.
  */
-export function readEditableXlsxPicture(node: Element, pic: Element, sheetId: string, order: number,
+export function readEditableXlsxPicture(node: Element | WorkbookDrawingAnchor, pic: Element, sheetId: string, order: number,
   relations: ReadonlyMap<string, PackageRelationship>, image: XlsxImageAssetReader,
-  register: (path: string, asset: NonNullable<ReturnType<XlsxImageAssetReader>>) => string, layout: XlsxDrawingLayout): XlsxPicturePart | undefined {
+  register: (path: string, asset: NonNullable<ReturnType<XlsxImageAssetReader>>) => string, layout: XlsxDrawingLayout,
+  member?: XlsxEditableGroupMember): XlsxPicturePart | undefined {
   const relationshipId = pictureRelationship(pic, child(pic, "blipFill"));
   const relation = relationshipId && relations.get(relationshipId);
   if (!relationshipId || !relation || !relation.path || relation.type !== relationshipNs + "/image"
@@ -67,14 +73,28 @@ export function readEditableXlsxPicture(node: Element, pic: Element, sheetId: st
     || !knownShape(child(pic, "spPr"))) return;
   const lock = child(locking, "picLocks");
   if (lock && (!known(lock, ["noChangeAspect"]) || !["1", "true"].includes(lock.getAttribute("noChangeAspect") ?? ""))) return;
-  const id = drawingCreationId(props, ["id", "name", "descr"]);
+  const embedded = pictureDiagramExtension(props);
+  const id = drawingCreationId(props, ["id", "name", "descr"], embedded?.element);
   const frameId = readIndex(props, "id");
-  const native = readDrawingPicture(node, pic, sheetId, order, relations, image, layout);
-  if (!frameId || id === null || !native) return;
-  const { asset, ...appearance } = native.picture;
+  const resolved = "sheetId" in node
+    ? { anchor: node, picture: readDrawingPictureContent(pic, relations, image) }
+    : readDrawingPicture(node, pic, sheetId, order, relations, image, layout);
+  if (!frameId || id === null || !resolved?.picture) return;
+  const { asset, ...appearance } = resolved.picture;
+  const source = embedded && readPictureDiagram(embedded.kind, embedded.element, asset);
+  if (embedded && !source) return;
+  const fixed = !("sheetId" in node) && (node.localName === "oneCellAnchor" || node.getAttribute("editAs") === "oneCell");
+  let anchor = resolved.anchor;
+  if (fixed) {
+    const transform = drawingElement(drawingElement(pic, "spPr", drawingNamespace), "xfrm");
+    const sameCell = anchor.from.row === anchor.to.row && anchor.from.column === anchor.to.column;
+    const size = (!sameCell && readXlsxDrawingTransformRect(transform)) || layout().bounds(anchor);
+    anchor = workbookFixedPictureAnchor(anchor, { width: size.width / emuPerCssPixel, height: size.height / emuPerCssPixel });
+  }
   const picture = copyWorkbookFloatingPicture({
-    ...appearance, anchor: native.anchor, order, id: id ?? uuidv4(),
-    name: props.getAttribute("name") ?? "", assetId: register(relation.path, asset)
+    ...appearance, anchor, order, id: id ?? uuidv4(), ...(fixed && { resizeWithCells: false }),
+    name: props.getAttribute("name") ?? "", assetId: register(relation.path, asset), ...(embedded && { [embedded.kind]: source }),
+    ...(member && { groupPath: member.groupPath, rotation: member.rotation, flipHorizontal: member.mirrored !== Boolean(appearance.flipHorizontal) })
   });
   return { picture, path: relation.path, relationshipId, frameId };
 }

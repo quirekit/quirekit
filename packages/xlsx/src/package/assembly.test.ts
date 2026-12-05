@@ -73,6 +73,52 @@ it("round-trips overwritten imported formatting while leaving unrelated workshee
   } finally { await workbook.close(); }
 });
 
+it("opens a saved reconciliation rule on the file's sheet ID and applies it to the next period", async () => {
+  /** @param id - Source identity. @param rows - Short source table. @returns Typed inputs in an ordinary worksheet. */
+  function data(id: string, rows: (string | number)[][]): WorkbookSnapshot["sheets"][number] {
+    return { id, name: id, cells: rows.flatMap((values, row) => values.map((value, column) => ({ row, column, input: { kind: "value", value } }))) };
+  }
+  const source = openXlsx("Period report", createXlsx({ ...seed, sheets: [
+    data("Orders", [["Reference", "Expected"], ["0007", 15]]), data("Ledger", [["ID", "Reference", "Paid"], ["T1", "0007", 12.5]]),
+    data("Next orders", [["Expected", "Reference"], [20, "0008"]]), data("Next ledger", [["Paid", "ID", "Reference"], [15, "T2", "0008"]])
+  ] }));
+  const firstSession = await openWorkbook(source.snapshot, { appearance: source.appearance });
+  const [orders, ledger] = firstSession.worksheets();
+  let saved: Uint8Array;
+  try {
+    const candidate = firstSession.prepare({ operationId: "reconciliation-xlsx-first", baseRevision: firstSession.revision, commands: [{
+      name: "reconcileTables", target: parseWorkbookRange(orders!.id, "A1:B2"), params: {
+        ledger: { sheetId: ledger!.id, range: "A1:C2" }, primaryKey: "A", primaryAmount: "B", ledgerId: "A", ledgerKey: "B", ledgerAmount: "C",
+        decimals: 3, name: "Previous result"
+      }
+    }] });
+    await firstSession.commit(candidate.id);
+    saved = source.write(firstSession.snapshot());
+  } finally { await firstSession.close(); }
+
+  const reopened = openXlsx("Period report", saved);
+  expect(reopened.write(reopened.snapshot)).toEqual(saved);
+  const previous = reopened.snapshot.sheets.find(({ name }) => name === "Previous result")!;
+  expect(previous.reconciliationRule).toMatchObject({ primaryKey: { offset: 0, title: "Reference" },
+    ledgerAmount: { offset: 2, title: "Paid" }, decimals: 3 });
+  const session = await openWorkbook(reopened.snapshot, { appearance: reopened.appearance });
+  try {
+    const [nextOrders, nextLedger] = ["Next orders", "Next ledger"].map(name => session.worksheets().find(sheet => sheet.name === name)!);
+    const target = parseWorkbookRange(nextOrders!.id, "A1:B2");
+    const params = { ruleSheetId: previous.id, ledger: { sheetId: nextLedger!.id, range: "A1:C2" }, name: "Current result" };
+    expect(session.previewTableAssembly(target, { kind: "reconcileTables", options: params }).reconciliation?.totals)
+      .toEqual([{ currency: null, expected: 20, matched: 15, difference: 5, unmatched: 0 }]);
+    const candidate = session.prepare({ operationId: "reconciliation-xlsx-next", baseRevision: session.revision,
+      commands: [{ name: "reconcileTables", target, params }] });
+    await session.commit(candidate.id);
+    const final = openXlsx("Period report", reopened.write(session.snapshot()));
+    const current = final.snapshot.sheets.find(({ name }) => name === "Current result");
+    expect(current?.reconciliationRule).toMatchObject({ primaryKey: { title: "Reference", offset: 1 }, ledgerAmount: { title: "Paid", offset: 0 }, decimals: 3 });
+    expect(final.snapshot.sheets.find(({ name }) => name === "Previous result")?.reconciliationRule).toEqual(previous.reconciliationRule);
+    expect(current?.cells).toContainEqual({ row: 1, column: 0, input: { kind: "value", value: "0008" } });
+  } finally { await session.close(); }
+});
+
 it("reopens saved merge settings on the serialized worksheet IDs and writes a refreshed result in place", async () => {
   const file = openXlsx("Ledger", createXlsx(seed));
   const workbook = await openWorkbook(file.snapshot, { appearance: file.appearance });

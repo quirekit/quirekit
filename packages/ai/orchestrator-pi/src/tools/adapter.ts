@@ -1,6 +1,7 @@
 import type { AgentHarnessTool } from "@earendil-works/pi-agent-core";
 import type { AssistantMessageEvent } from "@earendil-works/pi-ai";
 import type { QuireDocumentSdk } from "@quirekit/ai-runtime";
+import { readWrittenArguments } from "./arguments";
 import { committedDocumentToolFailure } from "./failure";
 
 /**
@@ -42,7 +43,8 @@ export function createDocumentPiTools(
     // Runs before Pi's own schema check, so a rejected call gets the SDK's precise
     // explanation (which operation and field) instead of a generic union mismatch
     // followed by an echo of every argument.
-    prepareArguments(args: unknown) {
+    prepareArguments(written: unknown) {
+      const args = readWrittenArguments(descriptor.parameters, written);
       const problem = document.checkInput({ toolName: descriptor.name, input: args, operationId: "", requestId });
       if (problem !== undefined) throw new Error(problem);
       return args as never;

@@ -69,7 +69,8 @@ export function planGridClipboardPaste(action: GridPasteAction, internal: string
   const basis = !valuesOnly && !formatsOnly && typed?.source;
   const batch: WorkbookCommandCall[] = [];
   if (contents || formats) batch.push({ name: "pasteCells", target: target.range, params: {
-    ...contents, ...(formats && { formats }), ...(links && { hyperlinks: links }), ...(onlyFormulas && { onlyFormulas }),
+    ...contents, ...(contents && !moved && { expandTable: true }), ...(formats && { formats }),
+    ...(links && { hyperlinks: links }), ...(onlyFormulas && { onlyFormulas }),
     ...(basis && { source: { ...basis, ...(transpose && { transpose }),
       ...(moved && !transpose && { rows: placements.map(({ index }) => basis.rows[index]!) }) } }),
     ...((visible || moved) && { rowOffsets: target.rows.map(row => row - target.range.startRow) })

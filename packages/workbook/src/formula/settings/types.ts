@@ -5,6 +5,10 @@ export type WorkbookCalculationMode = "automatic" | "manual";
 export interface WorkbookCalculationSettings {
   /** Omission uses automatic calculation. */
   readonly mode?: WorkbookCalculationMode | undefined;
+  /** Whether an explicit XLSX save recalculates in manual mode. Older manual snapshots omit this and retain cached values. */
+  readonly recalculateBeforeSave?: boolean | undefined;
+  /** Whether stored numeric values and formula results use their displayed precision. Omission uses full precision. */
+  readonly precisionAsDisplayed?: boolean | undefined;
   /** Enables iterative evaluation of mutually dependent formulas. */
   readonly iterativeCalculation: boolean;
   /** Maximum rounds for one circular dependency group. */

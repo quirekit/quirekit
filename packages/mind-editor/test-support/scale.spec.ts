@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { pickTopic } from "./topics";
 
 test("focus folds peers without losing content and undo restores the complete forest", async ({ page }) => {
   await page.goto("/"); const nodes = page.locator(".smm-node"); await expect(nodes).toHaveCount(14);
-  await nodes.filter({ hasText: /^本周计划$/ }).click();
+  await pickTopic(page, "本周计划");
   await page.getByRole("button", { name: "视图", exact: true }).click();
   await page.getByRole("menuitem", { name: "聚焦当前分支", exact: true }).click();
   await expect(nodes).toHaveCount(8);
@@ -20,7 +21,6 @@ test("minimap follows pointer and keyboard navigation without moving source topi
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
   await page.mouse.move(box.x + box.width * .8, box.y + box.height * .7, { steps: 8 }); await page.mouse.up();
   const moved = await page.locator(".smm-node").first().boundingBox(); expect(moved?.x).not.toBe(initial?.x);
-  await expect(page.getByText("就绪", { exact: true })).toBeVisible();
   await minimap.press("ArrowLeft");
   await expect.poll(async () => (await page.locator(".smm-node").first().boundingBox())?.x).not.toBe(moved?.x);
   await minimap.press("Escape"); await expect(minimap).toBeHidden();

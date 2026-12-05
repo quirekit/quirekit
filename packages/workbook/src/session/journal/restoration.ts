@@ -2,6 +2,7 @@ import { WorkbookError } from "../../model/error";
 import { workbookColumns, workbookRows } from "../../model/range";
 import type { WorkbookRange, WorkbookSnapshot } from "../../model/types";
 import { sameWorkbookDashboard } from "../../presentation/dashboard/model";
+import { sameWorkbookReconciliationRule } from "../../data/assembly/reconciliation/rule";
 import type { WorkbookWorksheetChange } from "../../structure/types";
 import { workbookWorksheetLocation } from "../../structure/worksheets";
 import type { WorkbookReceipt, WorkbookRevisionEvent } from "../types";
@@ -39,8 +40,9 @@ export function prepareWorkbookRestoration(models: ReturnType<typeof createWorkb
   for (const sheetId of directory) {
     const prior = before.get(sheetId) ?? null;
     const restored = after.get(sheetId) ?? null;
-    if (prior?.name !== restored?.name || prior?.index !== restored?.index
-      || (prior?.visibility ?? "visible") !== (restored?.visibility ?? "visible") || !sameWorkbookDashboard(prior?.dashboard, restored?.dashboard)) {
+    if (prior?.name !== restored?.name || prior?.index !== restored?.index || prior?.tabColor !== restored?.tabColor
+      || (prior?.visibility ?? "visible") !== (restored?.visibility ?? "visible") || !sameWorkbookDashboard(prior?.dashboard, restored?.dashboard)
+      || !sameWorkbookReconciliationRule(prior?.reconciliationRule, restored?.reconciliationRule)) {
       worksheetChanges.push({ sheetId, before: prior, after: restored });
     }
     scopes.push({ sheetId, startRow: 0, startColumn: 0, endRow: workbookRows - 1, endColumn: workbookColumns - 1 });

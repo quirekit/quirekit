@@ -25,7 +25,7 @@ export function mountWorkbookGrid(options: WorkbookGridOptions): WorkbookGrid {
         return;
       }
       const restored = receipt.restoredFromRevision !== undefined;
-      const drawing = restored ? undefined : mounted.selectedDrawing();
+      const drawingIds = restored ? undefined : mounted.selectedDrawingIds();
       drawings = next;
       const axes = event.positionEdits?.filter(edit => isWorkbookAxisSplice(edit) || isWorkbookAxisMove(edit)) ?? [];
       const before = mounted.position();
@@ -39,7 +39,7 @@ export function mountWorkbookGrid(options: WorkbookGridOptions): WorkbookGrid {
       // The workbook session and history outlive this projection of the committed layout.
       mounted.destroy();
       mounted = mountGridProjection({ ...options, drawings, locale });
-      mounted.restore(position, drawing, restored || Boolean(dimension) || movedSelection || workbookGridFiltersChanged(event));
+      mounted.restore(position, drawingIds, restored || Boolean(dimension) || movedSelection || workbookGridFiltersChanged(event));
       if (restored) overlays = [];
       mounted.setOverlayRanges?.(overlays);
       mounted.setReadingEffects?.(readingEffects);
@@ -54,10 +54,21 @@ export function mountWorkbookGrid(options: WorkbookGridOptions): WorkbookGrid {
     },
     showSheet(sheetId) { mounted.showSheet(sheetId); },
     select(range, additional) { mounted.select(range, additional); },
+    /** @param cell - Canonical destination. @returns Whether the mounted grid accepted the extension. */
+    extendSelectionTo(cell) { return mounted.extendSelectionTo(cell); },
     openColumnMenu(cell, x, y) { mounted.openColumnMenu(cell, x, y); },
     refreshFilters(sheetId) { mounted.refreshFilters(sheetId); },
     selectDrawing(id) { mounted.selectDrawing(id); },
-    picturePlacement(cell, width, height) { return mounted.picturePlacement(cell, width, height); },
+    selectAllDrawings() { return mounted.selectAllDrawings(); },
+    deleteSelectedDrawings() { mounted.deleteSelectedDrawings(); },
+    drawingClipboard(action, keyboard) { return mounted.drawingClipboard(action, keyboard); },
+    /** @param id - Selected picture. @param resizeWithCells - Desired placement mode. @returns Its frame in the live worksheet. */
+    pictureAnchor(id, resizeWithCells) { return mounted.pictureAnchor(id, resizeWithCells); },
+    /** @param id - Selected group. @param rotation - Relative clockwise angle. @returns Whether the current grid handled the action. */
+    rotateDrawingGroup(id, rotation) { return mounted.rotateDrawingGroup(id, rotation); },
+    /** @param cell - Placement origin. @param width - Raster width. @param height - Raster height.
+     * @param resizeWithCells - Whether both corners should follow the cell dimensions. @returns The fitted frame. */
+    picturePlacement(cell, width, height, resizeWithCells) { return mounted.picturePlacement(cell, width, height, resizeWithCells); },
     clipboard(action, range, revision, axis) { return mounted.clipboard(action, range, revision, axis); },
     cancelClipboardCut() { mounted.cancelClipboardCut(); },
     fitDimension(axis, target, revision) { return mounted.fitDimension(axis, target, revision); },

@@ -1,12 +1,13 @@
 import type { Element } from "@xmldom/xmldom";
-import type { WorkbookAppearance, WorkbookCellAppearance, WorkbookCellBorder } from "@quirekit/workbook";
+import { workbookIndentLimit, type WorkbookAppearance, type WorkbookCellAppearance, type WorkbookCellBorder } from "@quirekit/workbook";
 import { child, children, isTrue, readIndex, readSize } from "../opc/xml";
 import { styleColorReader } from "./color";
 import { builtinNumberFormats } from "./numbers";
 import { appliedStyleIndex } from "./reference";
 
-const horizontal = { left: "left", center: "center", centerContinuous: "center", right: "right", justify: "justify", distributed: "distributed" } as const;
-const vertical = { top: "top", center: "center", bottom: "bottom" } as const;
+const horizontal = { left: "left", center: "center", centerContinuous: "centerContinuous", right: "right",
+  justify: "justify", distributed: "distributed", fill: "fill" } as const;
+const vertical = { top: "top", center: "center", bottom: "bottom", justify: "justify", distributed: "distributed" } as const;
 const strokes = new Set<WorkbookCellBorder["stroke"]>([
   "hair", "thin", "medium", "thick", "dotted", "dashed", "dashDot", "dashDotDot",
   "mediumDashed", "mediumDashDot", "mediumDashDotDot", "slantDashDot", "double"
@@ -80,7 +81,7 @@ export function readWorkbookStyles(node: Element | undefined, theme: readonly st
       background,
       horizontal: h && Object.hasOwn(horizontal, h) ? horizontal[h as keyof typeof horizontal] : undefined,
       vertical: v && Object.hasOwn(vertical, v) ? vertical[v as keyof typeof vertical] : undefined,
-      ...(indent !== undefined && indent <= 250 && { indent }),
+      ...(indent !== undefined && indent <= workbookIndentLimit && { indent }),
       wrap: align ? isTrue(align.getAttribute("wrapText")) : undefined,
       shrinkToFit: align ? isTrue(align.getAttribute("shrinkToFit")) : undefined,
       borders: Object.keys(edges).length ? edges : undefined,

@@ -1,12 +1,16 @@
-import { drawingFrameRotation, type DrawingFrame } from "@quirekit/drawing-geometry";
+import type { DrawingFrame, DrawingFrameRect } from "@quirekit/drawing-geometry";
 import type { IRange, IScale } from "@univerjs/core";
 import { SheetExtension, type IDrawInfo, type SpreadsheetSkeleton, type UniverRenderingContext } from "@univerjs/preset-sheets-core";
 import type { WorkbookCellImageAsset, WorkbookFloatingShape } from "@quirekit/workbook";
 import { createGridImageThumbnails } from "../image/thumbnail";
-import { gridPictureTexture, hitGridDrawing, visibleGridDrawingBounds } from "./geometry";
-import { paintDrawingSelection, paintGridConnectionSites } from "./handles";
+import { hitGridDrawing, visibleGridDrawingBounds } from "./geometry";
+import { canTransformGridDrawingGroup, gridDrawingGroupFrame, selectedGridDrawingGroup } from "./group";
+import { paintDrawingGroupSelection, paintDrawingSelection, paintGridConnectionSites } from "./handles";
+import { translatedGridDrawingRect } from "./motion";
+import { paintGridDrawingCut, paintGridDrawingFrame, paintGridDrawingGroupFocus } from "./paint";
 import { createGridDrawingProjection } from "./projection";
-import type { GridDrawingPreview } from "./types";
+import { gridDrawingId } from "./selection/identity";
+import type { GridDrawingPlacement, GridDrawingPreview } from "./types";
 import type { WorkbookGridDrawing, WorkbookGridObject, WorkbookGridOptions } from "../../types";
 
 /** Raster lifetime for one static drawing. */
@@ -22,13 +26,22 @@ export class WorkbookDrawings extends SheetExtension {
   override uKey = "quirekit-workbook-drawings";
   private readonly lifetime = new AbortController();
   private readonly sheets = new Map<string, DrawingResource[]>();
+  private readonly ids = new Map<string, WorkbookGridObject>();
+  private readonly groups = new Map<string, WorkbookGridObject[]>();
   private readonly bitmaps = createGridImageThumbnails(0, () => this.parent?.makeDirty(true));
   private pictureAssets = new Set<WorkbookCellImageAsset>();
   private pending = 0;
-  private selected: WorkbookGridObject | null = null;
+  private selected = new Set<WorkbookGridObject>();
+  private groupFocus?: { readonly id: string; readonly transformable: boolean } | undefined;
+  private cut = new Set<string>();
   private gesture: GridDrawingPreview | null = null;
   /** Shared placement for the current revision and the active drag preview. */
-  readonly geometry = createGridDrawingProjection(target => this.selected === target && this.gesture?.live ? this.gesture.frame : undefined);
+  readonly geometry = createGridDrawingProjection((target, frame) => {
+    if (!this.selected.has(target) || !this.gesture?.live) return;
+    const { translation, members } = this.gesture;
+    if (members) return members.get(target);
+    return translation ? { frame: { ...frame, rect: translatedGridDrawingRect(frame.rect, translation) } } : this.gesture;
+  });
   private outline = "#087F66";
 
   /** @param options - Grid host and its static drawings. */
@@ -41,9 +54,19 @@ export class WorkbookDrawings extends SheetExtension {
   replace(drawings: readonly WorkbookGridObject[]): void {
     const previous = new Map([...this.sheets.values()].flatMap(list => list.map(resource => [resource.drawing, resource] as const)));
     this.sheets.clear();
+    this.ids.clear();
+    this.groups.clear();
     this.geometry.replace(drawings);
     const assets = new Set<WorkbookCellImageAsset>();
     for (const drawing of drawings) {
+      const id = gridDrawingId(drawing);
+      if (id) this.ids.set(id, drawing);
+      const group = drawing.selection?.group?.id;
+      if (group) {
+        const members = this.groups.get(group);
+        if (members) members.push(drawing);
+        else this.groups.set(group, [drawing]);
+      }
       if ("picture" in drawing) assets.add(drawing.picture.asset);
       const sheet = this.sheets.get(drawing.anchor.sheetId) ?? [];
       sheet.push(previous.get(drawing) ?? { drawing });
@@ -56,11 +79,17 @@ export class WorkbookDrawings extends SheetExtension {
   }
 
   /** @param id - Workbook object identity. @returns Its current drawable projection. */
-  drawing(id: string): WorkbookGridObject | undefined {
-    for (const sheet of this.sheets.values()) {
-      const drawing = sheet.find(({ drawing: { selection } }) => (selection?.chartId ?? selection?.pictureId ?? selection?.shapeId) === id)?.drawing;
-      if (drawing) return drawing;
-    }
+  drawing(id: string): WorkbookGridObject | undefined { return this.ids.get(id); }
+
+  /** @param drawing - An interactive object. @returns All members selected together with it. */
+  selectionUnit(drawing: WorkbookGridObject): readonly WorkbookGridObject[] {
+    const id = drawing.selection?.group?.id;
+    return id ? this.groups.get(id) ?? [drawing] : [drawing];
+  }
+
+  /** @param sheetId - Active worksheet. @returns Its focusable objects in sheet paint order. */
+  selectable(sheetId: string): WorkbookGridObject[] {
+    return this.sheets.get(sheetId)?.flatMap(({ drawing }) => drawing.selection ? [drawing] : []) ?? [];
   }
 
   /** @returns Order above native cells and their contents. */
@@ -80,20 +109,36 @@ export class WorkbookDrawings extends SheetExtension {
     return undefined;
   }
 
-  /** @param drawing - Active object or null when a cell has focus. */
-  select(drawing: WorkbookGridObject | null): void {
-    if (this.selected === drawing) return;
-    this.selected = drawing;
-    if (drawing) {
+  /** @param drawings - Active objects, or an empty list when a cell has focus. */
+  select(drawings: readonly WorkbookGridObject[]): void {
+    this.selected = new Set(drawings);
+    const group = selectedGridDrawingGroup(drawings);
+    this.groupFocus = group && { id: group.id, transformable: canTransformGridDrawingGroup(drawings) };
+    if (drawings.length) {
       const { parent } = this.options;
       this.outline = parent.ownerDocument.defaultView?.getComputedStyle(parent).getPropertyValue("--qk-color-border-focus").trim() || "#087F66";
     }
     this.parent?.makeDirty(true);
   }
 
+  /** @param skeleton - Active worksheet layout. @returns The group's current oriented bounds and available controls. */
+  selectedGroup(skeleton: SpreadsheetSkeleton) {
+    const focus = this.groupFocus, members = focus && this.groups.get(focus.id), first = members?.[0];
+    if (!focus || !members || !first || first.anchor.sheetId !== skeleton.worksheet.getSheetId()) return;
+    const frame = this.gesture?.members ? this.gesture.frame : gridDrawingGroupFrame(members, drawing => this.geometry.placement(skeleton, drawing));
+    const cut = members.some(member => this.cut.has(gridDrawingId(member) ?? ""));
+    return { groupId: focus.id, frame, first, cut, editable: !cut && focus.transformable && this.options.workbook.isEditable() };
+  }
+
   /** @param next - Transient object frame, or null when idle. */
   preview(next: GridDrawingPreview | null): void {
     this.gesture = next;
+    this.parent?.makeDirty(true);
+  }
+
+  /** @param ids - Objects whose frames indicate a local pending move. */
+  markCut(ids: readonly string[]): void {
+    this.cut = new Set(ids);
     this.parent?.makeDirty(true);
   }
 
@@ -110,23 +155,51 @@ export class WorkbookDrawings extends SheetExtension {
 
     // Cull the painted footprint after rotation in the same sheet coordinates used by the native clip.
     ctx.save();
+    const selected: { drawing: WorkbookGridObject; placement: GridDrawingPlacement; cut?: boolean }[] = [];
+    const groups = new Map<string, { bounds: DrawingFrameRect; cut: boolean }>();
+    const groupFrame = this.selectedGroup(skeleton);
     for (const resource of sheet) {
       const { drawing } = resource;
-      const gesture = this.gesture?.live && drawing === this.selected ? this.gesture : null;
-      const { frame, shape } = gesture ?? this.geometry.placement(skeleton, drawing);
+      const focused = this.selected.has(drawing);
+      const gesture = focused && this.gesture?.live && !this.gesture.translation && !this.gesture.members ? this.gesture : null;
+      const ghost = focused && this.gesture && !this.gesture.live ? this.gesture : null;
+      if (ghost) selected.push({ drawing, placement: ghost });
+      const placement = gesture ?? this.geometry.placement(skeleton, drawing);
+      const { frame, shape } = placement;
       const bounds = visibleGridDrawingBounds(drawing, frame, shape);
       if (!bounds) continue;
+      const cut = this.cut.size > 0 && this.cut.has(gridDrawingId(drawing) ?? "");
+      const group = drawing.selection?.group?.id;
+      if (group && group !== groupFrame?.groupId && (focused || cut)) {
+        const previous = groups.get(group);
+        const first = previous?.bounds;
+        if (!first) groups.set(group, { bounds, cut });
+        else {
+          const x = Math.min(first.x, bounds.x), y = Math.min(first.y, bounds.y);
+          groups.set(group, { cut: cut || previous?.cut === true,
+            bounds: { x, y, width: Math.max(first.x + first.width, bounds.x + bounds.width) - x,
+              height: Math.max(first.y + first.height, bounds.y + bounds.height) - y } });
+        }
+      }
       const { x, y, width, height } = bounds;
       if (!visible.some(view => x < view.right && x + width > view.left && y < view.bottom && y + height > view.top)) continue;
       this.paintFrame(ctx, resource, frame, shape);
+      if (!group && (focused || cut) && !ghost) selected.push({ drawing, placement, cut });
     }
-    if (this.selected && this.selected.anchor.sheetId === skeleton.worksheet.getSheetId()) {
-      const { frame, shape } = this.gesture ?? this.geometry.placement(skeleton, this.selected);
-      const focus = this.selected.selection;
-      const editable = Boolean(focus?.chartId || focus?.pictureId || focus?.shapeId) && this.options.workbook.isEditable();
-      const zoom = Math.max(scale.scaleX ?? 1, scale.scaleY ?? 1, 0.1);
-      paintDrawingSelection(ctx, this.selected, frame, zoom,
-        this.outline, editable, Boolean(this.gesture && !this.gesture.live), shape);
+    const zoom = Math.max(scale.scaleX ?? 1, scale.scaleY ?? 1, 0.1);
+    for (const { bounds, cut } of groups.values()) {
+      if (cut) paintGridDrawingCut(ctx, { rect: bounds, rotation: 0 }, zoom, this.outline);
+      else paintGridDrawingGroupFocus(ctx, bounds, zoom, this.outline);
+    }
+    if (groupFrame) {
+      if (groupFrame.cut) paintGridDrawingCut(ctx, groupFrame.frame, zoom, this.outline);
+      else paintDrawingGroupSelection(ctx, groupFrame.frame, zoom, this.outline, groupFrame.editable);
+    }
+    for (const { drawing, placement, cut } of selected) {
+      const { frame, shape } = placement;
+      if (cut) { paintGridDrawingCut(ctx, frame, zoom, this.outline); continue; }
+      const editable = this.selected.size === 1 && Boolean(gridDrawingId(drawing)) && this.options.workbook.isEditable();
+      paintDrawingSelection(ctx, drawing, frame, zoom, this.outline, editable, Boolean(this.gesture && !this.gesture.live), shape);
       if (editable && this.gesture?.connectionSites) {
         paintGridConnectionSites(ctx, this.gesture.connectionSites, this.gesture.snappedSite, zoom, this.outline);
       }
@@ -138,51 +211,24 @@ export class WorkbookDrawings extends SheetExtension {
    * @param frame - Rectangle before rotation, in sheet coordinates. @param preview - Unpublished line direction or guides. */
   private paintFrame(ctx: UniverRenderingContext, resource: DrawingResource, frame: DrawingFrame, preview?: WorkbookFloatingShape): void {
     const { drawing } = resource;
-    const { x, y, width, height } = frame.rect;
-    if (!("render" in drawing)) {
-      ctx.save();
-      if (frame.rotation) {
-        const { a, b, c, d, e, f } = drawingFrameRotation(frame);
-        ctx.transform(a, b, c, d, e, f);
-      }
-      if ("shape" in drawing) drawing.paint(ctx, x, y, width, height, preview);
-      else {
-        const decoded = this.bitmaps.get(drawing.picture.asset);
-        if (decoded) {
-          const { rect, transform } = gridPictureTexture(drawing.picture, x, y, width, height);
-          if (transform) ctx.transform(transform.a, transform.b, transform.c, transform.d, transform.e, transform.f);
-          ctx.beginPath();
-          ctx.rect(x, y, width, height);
-          ctx.clip();
-          ctx.drawImage(decoded.bitmap, rect.x, rect.y, rect.width, rect.height);
-        }
-      }
-      ctx.restore();
+    if ("render" in drawing) {
+      if (resource.image === undefined && this.pending < 2) void this.prepare(resource, drawing, frame.rect.width, frame.rect.height);
+      paintGridDrawingFrame(ctx, drawing, frame, typeof resource.image === "string" ? undefined : resource.image);
       return;
     }
-    if (resource.image === undefined && this.pending < 2) void this.prepare(resource, drawing, width, height);
-    if (!resource.image || typeof resource.image === "string") return;
-    if (drawing.hasOwnFrame) {
-      ctx.drawImage(resource.image, x, y, width, height);
-      return;
-    }
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(x, y, width, height);
-    ctx.drawImage(resource.image, x, y, width, height);
-    ctx.strokeStyle = "#D7DCE3";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, Math.max(0, width - 1), Math.max(0, height - 1));
+    const bitmap = "picture" in drawing ? this.bitmaps.get(drawing.picture.asset)?.bitmap : undefined;
+    paintGridDrawingFrame(ctx, drawing, frame, bitmap, preview);
   }
 
-  /** @param resource - Drawing becoming visible. @param chart - Its rasterizer. @param width - Layout width. @param height - Layout height. */
-  private async prepare(resource: DrawingResource, chart: WorkbookGridDrawing, width: number, height: number): Promise<void> {
+  /** @param resource - Drawing becoming visible. @param drawing - Its rasterizer. @param width - Layout width. @param height - Layout height. */
+  private async prepare(resource: DrawingResource, drawing: WorkbookGridDrawing, width: number, height: number): Promise<void> {
     const signal = this.lifetime.signal;
     resource.image = "pending";
     this.pending++;
     try {
-      const source = await chart.render(width, height, signal);
+      const source = await drawing.render(width, height, signal);
       if (signal.aborted) return;
-      if (!source.startsWith("data:image/png;base64,")) throw new Error("无效的图表预览图像。");
+      if (!source.startsWith("data:image/png;base64,")) throw new Error("无效的绘图预览图像。");
       const image = this.options.parent.ownerDocument.createElement("img");
       image.src = source;
       await image.decode();
@@ -190,7 +236,7 @@ export class WorkbookDrawings extends SheetExtension {
     } catch (error) {
       if (signal.aborted) return;
       resource.image = "unavailable";
-      this.options.onError(new Error("有一张原生图表未能显示。", { cause: error }));
+      this.options.onError(new Error("有一个原生绘图对象未能显示。", { cause: error }));
     } finally {
       this.pending--;
       if (!signal.aborted) this.parent?.makeDirty(true);
@@ -203,6 +249,10 @@ export class WorkbookDrawings extends SheetExtension {
     this.bitmaps.dispose();
     this.pictureAssets.clear();
     this.sheets.clear();
+    this.ids.clear();
+    this.groups.clear();
+    this.selected.clear();
+    this.cut.clear();
     this.geometry.replace([]);
     super.dispose();
   }

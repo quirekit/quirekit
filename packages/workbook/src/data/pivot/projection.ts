@@ -1,6 +1,7 @@
 import { workbookPivotKey } from "./cache";
 import { workbookPivotFieldNames } from "./calculated/names";
 import { projectWorkbookPivotDates } from "./calendar/project";
+import { isWorkbookPivotSourceMemberField } from "./field-settings/model";
 import { workbookPivotAxisFieldKey, workbookPivotAxisFieldRef } from "./hierarchy/fields";
 import type { WorkbookPivotCollapsedItems } from "./hierarchy/types";
 import { projectWorkbookPivotMembers } from "./members/project";
@@ -24,6 +25,11 @@ export function projectWorkbookPivotFields(cache: WorkbookPivotCache, canonical:
   const refs = new Map([...layout.rowFields, ...layout.columnFields].map(field =>
     [field, workbookPivotAxisFieldRef(field, dates.get(field), groups.get(field))]));
   const nativeFields = new Map([...refs].map(([field, ref]) => [workbookPivotAxisFieldKey(ref), field]));
+  // Fields outside the report retain source cache ordinals, even when grouping adds native axis fields.
+  for (let field = 0; field < cache.fields.length; field++) {
+    const ref = { field };
+    if (isWorkbookPivotSourceMemberField(canonical, cache.fields.length, ref)) nativeFields.set(workbookPivotAxisFieldKey(ref), field);
+  }
   const fieldSettings = canonical.fieldSettings?.map(entry =>
     ({ field: nativeFields.get(workbookPivotAxisFieldKey(entry))!, filter: entry.filter, sort: entry.sort }));
   const blankRows = canonical.reportPresentation?.blankRows;

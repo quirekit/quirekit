@@ -193,3 +193,7 @@ SOFTWARE.
 The `/open` entry uses saxes 5.0.1 (ISC) for XML namespaces, @noble/ciphers 1.3.0 (MIT) for AES-CBC and @noble/hashes 1.8.0 (MIT) for SHA-512 and HMAC. These external packages retain their respective license files.
 
 `/open` 使用 saxes 5.0.1（ISC）读取 XML 命名空间，使用 @noble/ciphers 1.3.0（MIT）执行 AES-CBC，使用 @noble/hashes 1.8.0（MIT）执行 SHA-512 与 HMAC。各依赖随包保留其许可。
+
+The Office encryption writer uses SheetJS `cfb` 1.2.2 to package the encrypted streams. `cfb` and its `adler-32` 1.3.1 and `crc-32` 1.2.2 dependencies are licensed under Apache-2.0. The QuireKit reader continues to validate incoming CFB files.
+
+Office 加密写出使用 SheetJS `cfb` 1.2.2 封装密文流。`cfb` 及其依赖 `adler-32` 1.3.1 和 `crc-32` 1.2.2 采用 Apache-2.0。输入文件由 QuireKit 的 CFB 读取器校验。

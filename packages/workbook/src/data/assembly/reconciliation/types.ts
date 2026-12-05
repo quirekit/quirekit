@@ -29,6 +29,47 @@ export interface WorkbookReconciliationOptions {
   readonly detailName?: string | undefined;
 }
 
+/** Reuse an approved rule with two newly selected source ranges. */
+export interface WorkbookReconciliationReuseOptions extends Pick<WorkbookReconciliationOptions, "ledger" | "name" | "detailName"> {
+  /** ID of the report worksheet that carries the rule. */
+  readonly ruleSheetId: string;
+}
+
+/** Source field stored independently of an individual period's worksheet coordinates. */
+export interface WorkbookReconciliationField {
+  /** Zero-based position within the source rectangle, used for a field without a title. */
+  readonly offset: number;
+  /** Complete visible field title from the last header row, when one exists. */
+  readonly title?: string | undefined;
+}
+
+/** Approved matching and amount settings that accompany a reconciliation report. */
+export interface WorkbookReconciliationRule {
+  /** Primary key field. */
+  readonly primaryKey: WorkbookReconciliationField;
+  /** Primary expected amount field. */
+  readonly primaryAmount: WorkbookReconciliationField;
+  /** Unique transaction ID in the ledger. */
+  readonly ledgerId: WorkbookReconciliationField;
+  /** Ledger key matched against the primary key. */
+  readonly ledgerKey: WorkbookReconciliationField;
+  /** Actual amount field in the ledger. */
+  readonly ledgerAmount: WorkbookReconciliationField;
+  /** Both currency fields when the approved rule separates currencies. */
+  readonly currencies?: {
+    /** Primary currency field. */
+    readonly primary: WorkbookReconciliationField;
+    /** Ledger currency field. */
+    readonly ledger: WorkbookReconciliationField;
+  } | undefined;
+  /** Number of leading header rows on both sources. */
+  readonly headers: number;
+  /** Amount precision applied before matching totals. */
+  readonly decimals: number;
+  /** Whether hidden and filtered source rows participate. */
+  readonly includeHidden: boolean;
+}
+
 /** Accepted amounts and independent unmatched transactions for one currency. */
 export interface WorkbookReconciliationTotal {
   /** Uppercase source code or null if the scope uses one implicit currency. */

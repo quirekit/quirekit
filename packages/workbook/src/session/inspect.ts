@@ -65,7 +65,7 @@ export async function projectWorkbookDraft(
   authorize: (ranges: readonly WorkbookRange[]) => void,
   actor: () => WorkbookCommentActor | null,
   draft: WorkbookDraft, assertCurrent: () => void,
-  policy?: Pick<WorkbookPublicationPolicy, "onValidationWarning" | "replay">
+  policy?: Pick<WorkbookPublicationPolicy, "onValidationWarning" | "replay" | "pendingDerivedWrites" | "recalculationBasis">
 ) {
   const snapshot = source.snapshot();
   // A manual or explicit calculation starts with the actual volatile values of the source revision.

@@ -30,6 +30,42 @@ test("projects embedded pictures in source order with the native anchor modes an
   expect(source.original()).toEqual(bytes);
 });
 
+test("edits both native fixed-size picture anchors and preserves their extents on save", async () => {
+  const parts = unzipSync(new Uint8Array(readFileSync(new URL("../../test/fixtures/native-floating-pictures.xlsx", import.meta.url))));
+  const path = "xl/drawings/drawing1.xml";
+  const xml = strFromU8(parts[path]!);
+  let pictureIndex = 0;
+  parts[path] = strToU8(xml.replace(/<xdr:twoCellAnchor>.*?<\/xdr:twoCellAnchor>/gu, anchor => {
+    if (pictureIndex++ === 0) return anchor.replace("<xdr:twoCellAnchor>", '<xdr:twoCellAnchor editAs="oneCell">');
+    return anchor.replaceAll("twoCellAnchor", "oneCellAnchor")
+      .replace(/<xdr:to>.*?<\/xdr:to>/u, '<xdr:ext cx="609600" cy="342900"/>');
+  }));
+  const bytes = zipSync(parts);
+  const source = openXlsx("Fixed-size pictures", bytes);
+  expect(source.restrictions).toEqual([]);
+  expect(source.write(source.snapshot)).toEqual(bytes);
+  const [first, second] = source.snapshot.pictures!;
+  expect(first).toMatchObject({ resizeWithCells: false, anchor: {
+    from: { row: 1, column: 1, x: 5, y: 4 }, to: { row: 1, column: 1, x: 133, y: 76 }
+  } });
+  expect(second).toMatchObject({ resizeWithCells: false, anchor: {
+    from: { row: 5, column: 6, x: 0, y: 0 }, to: { row: 5, column: 6, x: 64, y: 36 }
+  } });
+  const sheetId = source.snapshot.sheets[0]!.id;
+  const workbook = await openWorkbook(source.snapshot);
+  try {
+    const change = workbook.prepare({ operationId: "fixed-picture-edit", baseRevision: 0, commands: [{
+      name: "updateFloatingPicture", target: parseWorkbookRange(sheetId, "B2"), params: { id: first!.id, name: "Fixed picture", rotation: 90 }
+    }] });
+    await workbook.commit(change.id);
+    const saved = source.write(workbook.snapshot());
+    const drawing = strFromU8(unzipSync(saved)[path]!);
+    expect(drawing.match(/<xdr:oneCellAnchor>/gu)).toHaveLength(2);
+    expect(drawing).toContain('<xdr:ext cx="1219200" cy="685800"/>');
+    expect(openXlsx("Reopened", saved).snapshot.pictures).toEqual(workbook.pictures());
+  } finally { await workbook.close(); }
+});
+
 test("round-trips native XlsxWriter pictures and shares one drawing with an editable chart", async () => {
   const original = new Uint8Array(readFileSync(new URL("../../test/fixtures/native-floating-pictures.xlsx", import.meta.url)));
   const native = unzipSync(original), drawingPart = "xl/drawings/drawing1.xml";
@@ -95,4 +131,56 @@ test("round-trips native XlsxWriter pictures and shares one drawing with an edit
     expect(remaining["xl/media/image2.jpeg"]).toBeDefined();
     expect(openXlsx("Remaining", withoutPng).snapshot.charts).toHaveLength(1);
   } finally { await workbook.close(); }
+});
+
+test("reopens an embedded flowchart only when its native PNG still matches", () => {
+  const bytes = new Uint8Array(readFileSync(new URL("../../test/fixtures/native-floating-pictures.xlsx", import.meta.url)));
+  const original = openXlsx("Source pictures", bytes);
+  const flowchart = JSON.stringify({ format: "quirekit-flowchart", version: 1, revision: 1, nodes: [
+    { id: "step", shape: "process", x: 12, y: 24, width: 128, height: 48, text: "核对 <订单> & 金额\n审批", style: {} }
+  ], edges: [] });
+  const [first, second] = original.snapshot.pictures!;
+  const output = original.write({ ...original.snapshot, pictures: [{ ...first!, flowchart }, second!] });
+  const saved = openXlsx("Flowchart", output);
+  expect(saved.restrictions).toEqual([]);
+  expect(JSON.parse(saved.snapshot.pictures?.[0]?.flowchart ?? "null")).toMatchObject(JSON.parse(flowchart));
+  expect(saved.snapshot.pictures?.[1]).toEqual(second);
+  expect(saved.write(saved.snapshot)).toEqual(output);
+
+  const parts = unzipSync(output), path = "xl/drawings/drawing1.xml";
+  parts[path] = strToU8(strFromU8(parts[path]!).replace(/pngSha256="[a-f0-9]{64}"/u, `pngSha256="${"0".repeat(64)}"`));
+  const changed = zipSync(parts), detached = openXlsx("Mismatched preview", changed);
+  expect(detached.snapshot.pictures?.some(picture => picture.flowchart)).toBeFalsy();
+  expect(detached.pictures?.[0]?.picture.asset.width).toBe(128);
+  expect(detached.original()).toEqual(changed);
+});
+
+test("preserves a mind map, a flowchart and their shared native image in one drawing", () => {
+  const bytes = new Uint8Array(readFileSync(new URL("../../test/fixtures/native-floating-pictures.xlsx", import.meta.url)));
+  const original = openXlsx("Two diagrams", bytes);
+  const [first, second] = original.snapshot.pictures!;
+  const mindMap = { version: 1, revision: 2, layout: "mind-map", root: { id: "topic", text: "回款 <计划> & 审阅", collapsed: false, children: [
+    { id: "check", text: "核对\n异常", collapsed: false, children: [] }
+  ] } };
+  const flowchart = { format: "quirekit-flowchart", version: 1, revision: 1, nodes: [
+    { id: "step", shape: "process", x: 12, y: 24, width: 128, height: 48, text: "复核", style: {} }
+  ], edges: [] };
+  const output = original.write({ ...original.snapshot, pictures: [
+    { ...first!, mindMap: JSON.stringify(mindMap) },
+    { ...second!, assetId: first!.assetId, flowchart: JSON.stringify(flowchart) }
+  ] });
+  const reopened = openXlsx("Editable diagrams", output);
+  expect(reopened.restrictions).toEqual([]);
+  const [map, flow] = reopened.snapshot.pictures!;
+  expect(JSON.parse(map?.mindMap ?? "null")).toMatchObject(mindMap);
+  expect(JSON.parse(flow?.flowchart ?? "null")).toMatchObject(flowchart);
+  expect(map?.assetId).toBe(flow?.assetId);
+  expect(reopened.write(reopened.snapshot)).toEqual(output);
+
+  const parts = unzipSync(output), drawing = "xl/drawings/drawing1.xml";
+  parts[drawing] = strToU8(strFromU8(parts[drawing]!).replace("/mind-map/1", "/mind-map/2"));
+  const future = zipSync(parts), preserved = openXlsx("Future mind map", future);
+  expect(preserved.restrictions).toContain("绘图或图表");
+  expect(preserved.pictures?.map(({ picture }) => picture.asset.mimeType)).toEqual(["image/png", "image/png"]);
+  expect(preserved.write(preserved.snapshot)).toEqual(future);
 });

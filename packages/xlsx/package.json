@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/xlsx",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -40,6 +40,7 @@
     "test": "vitest run src"
   },
   "dependencies": {
+    "@noble/hashes": "1.8.0",
     "@quirekit/chart": "workspace:*",
     "@quirekit/workbook": "workspace:*",
     "@xmldom/xmldom": "0.9.12",

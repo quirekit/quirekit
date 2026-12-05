@@ -5,10 +5,11 @@ import type { WorkbookAppearance } from "../../presentation/types";
 import { copyWorkbookDimensions } from "../../presentation/dimensions/spans";
 import { copyWorkbookWorksheetView, defaultWorkbookWorksheetView } from "../../presentation/view/settings";
 import { copyWorkbookDashboard } from "../../presentation/dashboard/model";
+import { copyWorkbookReconciliationRule } from "../../data/assembly/reconciliation/rule";
 import { WorkbookError } from "../error";
 import { validateWorkbookAddress } from "../range";
 import type { WorkbookCell, WorkbookSnapshot } from "../types";
-import { copyWorksheetOrigin, isWorkbookWorksheetVisible, validateWorkbookWorksheetName, validateWorksheetId,
+import { copyWorksheetOrigin, isWorkbookWorksheetVisible, validateWorkbookWorksheetName, validateWorksheetId, workbookWorksheetTabColor,
   workbookWorksheetVisibility } from "../../structure/worksheets";
 import type { StoredSheet } from "./types";
 
@@ -48,9 +49,11 @@ export function hydrateWorkbookStore(snapshot: WorkbookSnapshot, appearance?: Wo
     }
     names.add(canonicalName);
     const visibility = workbookWorksheetVisibility(sheet.visibility);
+    const tabColor = workbookWorksheetTabColor(sheet.tabColor);
     const identity = Object.freeze({
       id: sheet.id, name: sheet.name, ...(sheet.dashboard && { dashboard: copyWorkbookDashboard(sheet.dashboard, snapshot.sheets, sheet.id) }),
-      ...(visibility && { visibility }), ...(sheet.origin && { origin: copyWorksheetOrigin(sheet.origin, sheet.id) })
+      ...(sheet.reconciliationRule && { reconciliationRule: copyWorkbookReconciliationRule(sheet.reconciliationRule) }),
+      ...(visibility && { visibility }), ...(tabColor && { tabColor }), ...(sheet.origin && { origin: copyWorksheetOrigin(sheet.origin, sheet.id) })
     });
     const autoFilter = sheet.autoFilter && copyWorkbookAutoFilter(sheet.autoFilter, sheet.id);
     const sorts = copyWorkbookWorksheetSorts(sheet.sorts, sheet.id, autoFilter?.range);

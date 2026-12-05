@@ -38,6 +38,14 @@ function boundsOf(shapes: ReadonlyMap<number, QuireAiSlidesShape>, ids: readonly
   return { x, y, width: Math.max(...frames.map(f => f.x + f.width)) - x, height: Math.max(...frames.map(f => f.y + f.height)) - y };
 }
 
+/** Parts from which a group without text reads as one drawing. */
+const drawingParts = 4;
+
+/** @param slide - Slide. @param group - Group shape. @returns What it holds, nested groups included. */
+function partsOf(slide: QuireAiSlidesSlide, group: number): QuireAiSlidesShape[] {
+  return slide.shapes.flatMap(shape => shape.parent === group ? [shape, ...partsOf(slide, shape.id)] : []);
+}
+
 /**
  * Lists shapes on one line: texts with their text, then drawn shapes by form, runs of consecutive ids with the same
  * form collapsed, such as `[b7]–[b24] ellipse ×18`.
@@ -72,9 +80,10 @@ function compactLine(ids: readonly number[], shapes: ReadonlyMap<number, QuireAi
  * @param slide - Slide with its structure.
  * @param structure - What the slide shows.
  * @param identity - Id table.
+ * @param details - Whether to list every part of a drawing with its frame, rather than its parts on one line.
  * @returns View lines.
  */
-export function renderStructure(slide: QuireAiSlidesSlide, structure: QuireAiSlidesStructure, identity: QuireAiSlidesIdentity): string[] {
+export function renderStructure(slide: QuireAiSlidesSlide, structure: QuireAiSlidesStructure, identity: QuireAiSlidesIdentity, details = false): string[] {
   const shapes = new Map(slide.shapes.map(shape => [shape.id, shape]));
   const block = (id: number) => identity.shape(slide.key, id);
   const named = new Set<number>();
@@ -84,8 +93,12 @@ export function renderStructure(slide: QuireAiSlidesSlide, structure: QuireAiSli
     if (found === undefined) return;
     named.add(id);
     lines.push(...renderShape(block(id), found, options));
-    // A group brings its members, indented under it.
-    for (const member of slide.shapes) if (member.parent === id) shape(member.id, { indent: `${options.indent ?? "  "}    ` });
+    // A group brings its members, indented under it; a drawing made of many parts, such as a mascot, reads as one thing.
+    const parts = details ? [] : partsOf(slide, id);
+    if (parts.length >= drawingParts && parts.every(part => part.text === "" && part.table === undefined && part.chart === undefined && part.pending === undefined)) {
+      for (const part of parts) named.add(part.id);
+      lines.push(`${options.indent ?? "  "}    ${compactLine(parts.map(part => part.id), shapes, block)}`);
+    } else for (const member of slide.shapes) if (member.parent === id) shape(member.id, { indent: `${options.indent ?? "  "}    ` });
   };
   // Each level of boxes indents what it holds by four more spaces.
   const element = (item: QuireAiSlidesElement, indent: string) => {

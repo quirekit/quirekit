@@ -34,7 +34,8 @@ async function save(): Promise<void> {
     if (!alive) return;
     const next = await storeMindMapPreview(prepareMindMapSave(props.request.document, raster), props.uploadPreview, lifetime.signal);
     if (!alive) return;
-    const result = props.request.commit(next);
+    const result = await props.request.commit(next);
+    if (!alive) return;
     if (result === "saved") { await workbench.value?.finishRecovery(); if (alive) emit("close"); } else error.value = t(reasons[result]);
   } catch (reason) { if (alive) error.value = failure(reason); }
   finally { if (alive) { current.setReadOnly(false); frozen.value = false; busy.value = false; } }

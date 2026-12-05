@@ -1,5 +1,5 @@
 import type { Scene } from "@univerjs/preset-sheets-core";
-import type { WorkbookPivotExpansionPoint, WorkbookPivotHeadingField, WorkbookRange } from "@quirekit/workbook";
+import type { WorkbookPivotExpansionPoint, WorkbookPivotHeadingField, WorkbookPivotSlicer, WorkbookPivotSlicerView, WorkbookPivotTable, WorkbookRange } from "@quirekit/workbook";
 import type { UniverGridWorksheet, WorkbookGridCellAnchor, WorkbookGridRectangle } from "../../types";
 import type { readGridViewportProjection } from "./coordinates";
 
@@ -35,6 +35,24 @@ export interface WorkbookGridPivotFieldHeader extends WorkbookGridCellAnchor {
   readonly fields: readonly WorkbookPivotHeadingField[];
   /** Whether its icon should indicate an active filter. */
   readonly filtered: boolean;
+}
+
+/** One committed slicer view and the report supplying its cache. */
+export interface WorkbookGridPivotSlicerSource {
+  /** Primary report with a refreshed source cache. */
+  readonly table: WorkbookPivotTable;
+  /** Shared member selection and report connections. */
+  readonly group: WorkbookPivotSlicer;
+  /** Logical frame on the projected worksheet. */
+  readonly view: WorkbookPivotSlicerView;
+}
+
+/** Interactive slicer layer geometry expressed in grid host CSS pixels. */
+export interface WorkbookGridPivotSlicer extends WorkbookGridPivotSlicerSource {
+  /** Full control bounds, before clipping to the viewport. */
+  readonly frame: WorkbookGridRectangle;
+  /** Visible portion of the control within the owning sheet pane. */
+  readonly visible: WorkbookGridRectangle;
 }
 
 /** Display-only worksheet effects requested by the host. */

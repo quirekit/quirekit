@@ -18,6 +18,7 @@ export function replaceWorkbookTableFormat(inherited: WorkbookCellAppearance | u
     ...(inherited.background && { background: null }),
     ...(inherited.horizontal && { horizontal: null }),
     ...(inherited.vertical && { vertical: "bottom" }),
+    ...(inherited.indent && { indent: 0 }),
     ...(inherited.wrap && { wrap: false }),
     ...(inherited.shrinkToFit && { shrinkToFit: false }),
     ...(inherited.numberFormat && { numberFormat: "General" }),

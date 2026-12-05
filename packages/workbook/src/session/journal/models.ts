@@ -10,6 +10,7 @@ import { createWorkbookStore } from "../../model/store";
 import { WorkbookError } from "../../model/error";
 import type { WorkbookAddress, WorkbookRange, WorkbookSnapshot } from "../../model/types";
 import { createWorkbookPlacedDrawingStores } from "../../presentation/drawing/store";
+import { assertWorkbookDrawingGroups } from "../../presentation/drawing/group/stack";
 import { createWorkbookChartStore } from "../../presentation/chart/store";
 import { createWorkbookCheckboxStore } from "../../presentation/checkbox/store";
 import { createWorkbookConditionalStore } from "../../presentation/conditional/store";
@@ -37,6 +38,7 @@ export function createWorkbookRevisionModels(initial: WorkbookSnapshot, appearan
   if (pictures.list().some(({ id }) => charts.has(id) || shapes.has(id)) || shapes.list().some(({ id }) => charts.has(id) || pictures.has(id))) {
     throw new WorkbookError("invalid-input", "Worksheet drawings must have distinct identities.");
   }
+  assertWorkbookDrawingGroups(charts.list(), pictures.list(), shapes.list());
   const pivots = createWorkbookPivotStore(initial.pivotTables ?? [], store.worksheetList());
   const comments = createWorkbookCommentStore(initial.commentThreads ?? [], store.worksheetList());
   const merges = createWorkbookMergeStore(initial, structure.appearance());

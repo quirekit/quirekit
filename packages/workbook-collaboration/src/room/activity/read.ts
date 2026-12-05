@@ -133,7 +133,8 @@ function categories(draft: WorkbookDraft): WorkbookActivityCategory[] {
     ...(draft.commentChanges?.length ? ["comment" as const] : []),
     ...(draft.validationChanges?.length ? ["validation" as const] : []), ...(draft.conditionalFormatChanges?.length ? ["conditionalFormat" as const] : []),
     ...(draft.checkboxChanges?.length ? ["checkbox" as const] : []),
-    ...(draft.cleanupEffects?.length ? ["cleanup" as const] : []), ...(draft.tableAssemblyEffects?.length ? ["assembly" as const] : [])
+    ...(draft.cleanupEffects?.length ? ["cleanup" as const] : []),
+    ...(draft.tableAssemblyEffects?.length || draft.mergeRecipeChanges?.length ? ["assembly" as const] : [])
   ];
 }
 

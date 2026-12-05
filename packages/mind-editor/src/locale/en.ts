@@ -253,7 +253,7 @@ export const en: MindEditorMessages = {
   "firstDifferences": "Showing the first 20 differences.",
   "failed": "Unable to complete this action",
   "dismiss": "Got it",
-  "saveConflict": "The mind map in the document has changed. Your draft is retained. Export your draft before reopening.",
+  "saveConflict": "The document has changed. Your draft is retained. Export it to reopen for editing.",
   "saveReadOnly": "The document is now read-only. Your draft has not been saved.",
   "saveMissing": "The original mind map or document was removed. Your draft has not been saved.",
   "saveComposition": "Finish typing before saving",

@@ -1,5 +1,13 @@
 # @quirekit/license
 
+## 0.3.1
+
+### Patch Changes
+
+- Support time-limited and permanent standard license keys alongside release-cutoff keys. Mounted evaluation notices and subsequent exports reflect expiry, and replacing a key applies the renewed term.
+
+  标准授权码新增限时使用和永久授权，继续支持按版本截止。限时授权到期时，已打开的界面和后续导出恢复评估标记，替换授权码后应用续期期限。
+
 ## 0.3.0
 
 ### Patch Changes

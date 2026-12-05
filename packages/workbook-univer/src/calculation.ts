@@ -28,6 +28,9 @@ import { rewriteUniverWorksheetReferences } from "./references/worksheet";
 import { rewriteUniverCellMoveReferences } from "./references/transfer";
 import { createUniverCalculationUnit, univerCheckpointInputs } from "./formula/model/unit";
 import { UniverWorkbookFormulaRowsPlugin } from "./formula/model/rows";
+import { roundUniverDisplayedNumber } from "./formula/precision/format";
+import { UniverDisplayPrecisionPlugin } from "./formula/precision/runtime";
+import { applyUniverInputPrecision, createUniverDisplayPrecision } from "./formula/precision/source";
 
 /**
  * Opens a dedicated headless Univer calculation projection. The workbook session owns writes and undo.
@@ -49,9 +52,11 @@ async function openUniverCalculationProjection(snapshot: WorkbookCalculationSour
   const selection = recalculation?.selection;
   const manual = !recalculation && calculationSettings?.mode === "manual";
   const shareFilledFormulas = !recalculation && !manual && !calculationSettings?.iterativeCalculation;
+  const precision = calculationSettings?.precisionAsDisplayed ? createUniverDisplayPrecision(snapshot, appearance) : undefined;
   const univer = new Univer({ locale: LocaleType.EN_US, locales: { [LocaleType.EN_US]: formulaSheetLocale } });
   try {
     univer.registerPlugin(UniverFormulaEnginePlugin);
+    if (precision) univer.registerPlugin(UniverDisplayPrecisionPlugin, { injector: univer.__getInjector(), unitId: snapshot.id, round: precision });
     univer.registerPlugin(UniverWorkbookFormulaRowsPlugin, univer.__getInjector());
     if (shareFilledFormulas) univer.registerPlugin(UniverSharedFormulaPlugin, univer.__getInjector());
     univer.registerPlugin(UniverSheetsPlugin);
@@ -61,7 +66,7 @@ async function openUniverCalculationProjection(snapshot: WorkbookCalculationSour
       ? indexWorkbookFormulaResults(snapshot.formulaResults) : undefined;
     const external = createUniverExternalFormulaResults();
     let retained = recalculation ? undefined : cached;
-    const { workbook, injector } = createUniverCalculationUnit(univer, snapshot, appearance, names, external, cached, shareFilledFormulas);
+    const { workbook, injector } = createUniverCalculationUnit(univer, snapshot, appearance, names, external, cached, shareFilledFormulas, precision);
     const functions = injector.get(IFunctionService);
     registerUniverSpillReference(functions);
     const commands = injector.get(ICommandService);
@@ -115,6 +120,7 @@ async function openUniverCalculationProjection(snapshot: WorkbookCalculationSour
     return {
       supportsIteration: true,
       supportsManualCalculation: true,
+      roundDisplayedNumber: roundUniverDisplayedNumber,
       /** @param result - Cell value or error. @param pattern - Effective cell format. @returns Display text in the workbook calendar. */
       formatResult(result, pattern) { return formatGridCellResult(result, pattern, dateSystem); },
       /** @param source - Authoritative formulas and retained results. @param layout - Source visibility and dimensions.
@@ -168,7 +174,7 @@ async function openUniverCalculationProjection(snapshot: WorkbookCalculationSour
           const cell = producer ? { ...toUniverCell(after), ...toUniverResultData(producer) } : names.cell(address, after);
           // An authored replacement supplies its own formula and releases the native shared binding.
           if (cell) cell.si = null;
-          (cellData[row] ??= {})[column] = cell;
+          (cellData[row] ??= {})[column] = cell && applyUniverInputPrecision(cell, address, precision);
           sheets.set(sheetId, cellData);
         }
         /** Updates native inputs and formula registrations within one calculation policy. */

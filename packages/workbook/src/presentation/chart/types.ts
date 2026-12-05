@@ -2,7 +2,10 @@ import type { WorkbookAddress, WorkbookCellResult, WorkbookRange } from "../../m
 import type { WorkbookDrawingAnchor } from "../types";
 
 /** Native two-dimensional chart families. */
-export type WorkbookChartType = "column" | "bar" | "line" | "area" | "pie" | "doughnut" | "combination";
+export type WorkbookChartType = "column" | "bar" | "line" | "area" | "pie" | "doughnut" | "combination" | "scatter";
+
+/** Native XY plot styles specifying the line and sampled points. */
+export type WorkbookChartScatterStyle = "marker" | "line" | "lineMarker" | "smooth" | "smoothMarker";
 
 /** Arrangement of multiple series on a common axis. */
 export type WorkbookChartGrouping = "standard" | "stacked" | "percentStacked";
@@ -43,18 +46,22 @@ export interface WorkbookChartValueScale {
   readonly format?: WorkbookChartTickFormat;
 }
 
-/** Persisted options for the value axes used by a combination chart. */
+/** Persisted options for explicitly configured numeric axes. */
 export interface WorkbookChartValueAxes {
   /** Left value axis. */
   readonly primary?: WorkbookChartValueScale;
   /** Right value axis, if a plotted series uses it. */
   readonly secondary?: WorkbookChartValueScale;
+  /** Horizontal numeric scale of an XY chart. */
+  readonly horizontal?: WorkbookChartValueScale;
 }
 
 /** One series bound to an ordered, one-dimensional range. */
 export interface WorkbookChartSeries {
   /** Exact vector of values, preserving blank positions. */
   readonly values: WorkbookRange;
+  /** Matched horizontal values of an XY series. Omission uses one-based positions. */
+  readonly xValues?: WorkbookRange | undefined;
   /** Static label used when no name cell is bound. */
   readonly name?: string | undefined;
   /** Workbook cell whose current value names the series. */
@@ -81,6 +88,8 @@ export interface WorkbookChart {
   readonly order?: number | undefined;
   /** Native family. */
   readonly type: WorkbookChartType;
+  /** XY line and marker style, omitted for other chart families. */
+  readonly scatterStyle?: WorkbookChartScatterStyle | undefined;
   /** Arrangement of points in multiple value series. */
   readonly grouping: WorkbookChartGrouping;
   /** Plain display title, empty to hide it. */
@@ -93,7 +102,7 @@ export interface WorkbookChart {
   readonly blankPolicy: WorkbookChartBlankPolicy;
   /** Whether to plot source cells in hidden rows or columns. */
   readonly showHidden: boolean;
-  /** Explicit bounds and tick formats for combination charts. */
+  /** Explicit bounds and tick formats for combination and XY charts. */
   readonly valueAxes?: WorkbookChartValueAxes;
   /** Category and numeric vectors from committed worksheet cells. */
   readonly binding: WorkbookChartBinding;
@@ -145,7 +154,14 @@ export interface WorkbookChartData {
   /** Ordered categories, including missing labels. */
   readonly categories: readonly string[];
   /** Ordered series with optional points at the corresponding category positions. */
-  readonly series: readonly { readonly name: string; readonly values: readonly (number | null)[] }[];
+  readonly series: readonly {
+    /** Resolved series label. */
+    readonly name: string;
+    /** Numeric points or gaps in source order. */
+    readonly values: readonly (number | null)[];
+    /** Matched horizontal numeric coordinates or gaps for an XY plot. */
+    readonly xValues?: readonly (number | null)[] | undefined;
+  }[];
   /** Whether other input edits may affect any of these values through a formula. */
   readonly hasFormula: boolean;
 }

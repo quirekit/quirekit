@@ -53,6 +53,30 @@ export function formatWorkbookTableColumn(name: string, selector: Pick<WorkbookT
   return !selector.nested && (/[^\p{L}\p{M}\p{N} ]/u.test(name) || name.trim() !== name) ? `[${escaped}]` : escaped;
 }
 
+/** @param formula - Cell formula or row-adjusted template. @param tableName - Its native table.
+ * @returns A comparison key that recognizes equivalent spellings of the table's own references. */
+export function workbookOwnedTableFormulaKey(formula: string, tableName: string): string {
+  const tokens = [...scanWorkbookFormula(formula)];
+  const parts: unknown[] = [];
+  const name = tableName.toUpperCase();
+  let cursor = 0;
+  for (const [index, token] of tokens.entries()) {
+    if (token.kind !== "opaque" || !token.text.startsWith("[")) continue;
+    const previous = tokens[index - 1], following = tokens[index + 1];
+    const qualified = previous?.kind === "word" && previous.end === token.start;
+    if (qualified && previous.text.toUpperCase() !== name || (qualified ? tokens[index - 2] : previous)?.text === "!"
+      || following?.text === "!" || tokens[index + 2]?.text === "!" || following?.start === token.end && following.kind === "word") continue;
+    const selection = readWorkbookTableSelectors(token.text);
+    if (!selection) continue;
+    // Keep item selectors and literal formula text distinct even when they currently resolve to the same cell.
+    parts.push(formula.slice(cursor, qualified ? previous.start : token.start),
+      [selection.sections, selection.first?.name.toUpperCase(), selection.last?.name.toUpperCase()]);
+    cursor = token.end;
+  }
+  parts.push(formula.slice(cursor));
+  return JSON.stringify(parts);
+}
+
 /** @param formula - Authored formula, possibly mixing A1 and structured references.
  * @param rewrite - Formula host's positional reference rewriter.
  * @returns Formula with structured bindings preserved and its positional references remapped. */

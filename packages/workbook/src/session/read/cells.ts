@@ -118,15 +118,21 @@ export function createWorkbookCellQueries(context: WorkbookReadContext): Workboo
       const { store } = workbook;
       store.sheetName(sheetId);
       const hidden = query.kind === "visible" ? new Set(rows ?? filteredRows(sheetId)) : undefined;
+      /** @returns Authored bounds expanded to cover calculated array results. */
+      function used(): WorkbookRange | null {
+        let bounds = store.inputBounds(sheetId);
+        for (const { range } of workbook.formulaSpills()) if (range.sheetId === sheetId) {
+          bounds = bounds ? { sheetId, startRow: Math.min(bounds.startRow, range.startRow), startColumn: Math.min(bounds.startColumn, range.startColumn),
+            endRow: Math.max(bounds.endRow, range.endRow), endColumn: Math.max(bounds.endColumn, range.endColumn) } : range;
+        }
+        return bounds;
+      }
       return locateWorkbookCells(anchor, query, {
-        /** @returns Authored bounds expanded to cover calculated array results. */
-        used() {
-          let bounds = store.inputBounds(sheetId);
-          for (const { range } of workbook.formulaSpills()) if (range.sheetId === sheetId) {
-            bounds = bounds ? { sheetId, startRow: Math.min(bounds.startRow, range.startRow), startColumn: Math.min(bounds.startColumn, range.startColumn),
-              endRow: Math.max(bounds.endRow, range.endRow), endColumn: Math.max(bounds.endColumn, range.endColumn) } : range;
-          }
-          return bounds;
+        used,
+        /** @returns The final used row and column, including cells with format only. */
+        last() {
+          const inputs = used(), format = workbook.formats.lastCell(sheetId);
+          return { sheetId, row: Math.max(inputs?.endRow ?? 0, format?.row ?? 0), column: Math.max(inputs?.endColumn ?? 0, format?.column ?? 0) };
         },
         region: address => detectWorkbookDataRegion(address, store.occupied(sheetId)),
         *inputs(scope) { for (const { row, column } of store.inputsInRange(scope)) yield cell(sheetId, row, column); },

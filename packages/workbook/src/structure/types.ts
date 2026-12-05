@@ -1,4 +1,5 @@
 import type { WorkbookDashboard, WorkbookDashboardEdit } from "../presentation/dashboard/types";
+import type { WorkbookReconciliationRule } from "../data/assembly/reconciliation/types";
 import type { WorkbookRange } from "../model/types";
 import type { WorkbookAxisAppearance, WorkbookColumnAppearance } from "../presentation/types";
 
@@ -189,8 +190,12 @@ export interface WorkbookWorksheetIdentity {
   readonly name: string;
   /** Native sheet visibility. Omission means visible. */
   readonly visibility?: WorkbookWorksheetVisibility | undefined;
+  /** Opaque sRGB color of the worksheet tab. Omission uses the default appearance. */
+  readonly tabColor?: string | undefined;
   /** Optional data-linked dashboard presented in place of the grid. */
   readonly dashboard?: WorkbookDashboard | undefined;
+  /** Saved matching rule on a generated reconciliation report. */
+  readonly reconciliationRule?: WorkbookReconciliationRule | undefined;
   /** Retained source layout used by copies of imported worksheets. */
   readonly origin?: WorkbookWorksheetOrigin | undefined;
 }
@@ -203,8 +208,12 @@ export interface WorkbookWorksheetLocation {
   readonly index: number;
   /** Dashboard definition at this operation, when present. */
   readonly dashboard?: WorkbookDashboard | undefined;
+  /** Approved rule retained with the report across directory edits. */
+  readonly reconciliationRule?: WorkbookReconciliationRule | undefined;
   /** Native visibility at this operation. Omission means visible. */
   readonly visibility?: WorkbookWorksheetVisibility | undefined;
+  /** Opaque sRGB color of the tab at this operation. */
+  readonly tabColor?: string | undefined;
 }
 
 /** Reversible directory action with no cell contents. */
@@ -221,12 +230,14 @@ export interface WorkbookWorksheetChange {
 
 /** Validated worksheet operation on an existing target sheet or insertion anchor. */
 export type WorkbookWorksheetAction =
-  | { readonly kind: "insert"; readonly name?: string | undefined; readonly newSheetId?: string | undefined; readonly dashboard?: WorkbookDashboard }
+  | { readonly kind: "insert"; readonly name?: string | undefined; readonly newSheetId?: string | undefined; readonly dashboard?: WorkbookDashboard;
+    readonly reconciliationRule?: WorkbookReconciliationRule | undefined }
   | { readonly kind: "duplicate"; readonly name?: string | undefined; readonly newSheetId?: string | undefined }
   | { readonly kind: "dashboard"; readonly edit: WorkbookDashboardEdit }
   | { readonly kind: "rename"; readonly name: string }
   | { readonly kind: "move"; readonly position: number }
   | { readonly kind: "visibility"; readonly visibility: "visible" | "hidden" }
+  | { readonly kind: "tabColor"; readonly color: string | null }
   | { readonly kind: "delete" };
 
 /** Formula mapping required when the sheet directory changes. */

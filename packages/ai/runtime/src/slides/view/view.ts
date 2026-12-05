@@ -2,6 +2,7 @@ import { nameShapes, renderBuilds } from "./builds";
 import { briefLine, designLines, designNoteLine, directionLines, planLines, rhythmNotes } from "./design";
 import { cm, renderShape } from "./shape";
 import { renderStructure } from "./structure";
+import { templateLines, templateSampleLines } from "./template";
 import type { QuireAiSlidesLayoutProblem, QuireAiSlidesSlide, QuireAiSlidesSnapshot } from "../types";
 
 /** Short ids for slides (`s1`), shapes (`b1`) and repeated items (`u1`), stable while the object exists. */
@@ -99,12 +100,13 @@ function problemLine(problem: QuireAiSlidesLayoutProblem, block: (shape: number)
  * @param index - Position counted from 0.
  * @param identity - Id table.
  * @param rhythm - Note on the deck's rhythm at this slide, if any.
+ * @param details - Whether drawings list every part.
  * @returns View lines.
  */
-function renderSlide(slide: QuireAiSlidesSlide, index: number, identity: QuireAiSlidesIdentity, rhythm?: string): string[] {
+function renderSlide(slide: QuireAiSlidesSlide, index: number, identity: QuireAiSlidesIdentity, rhythm?: string, details?: boolean): string[] {
   const flags = [slide.layout === null ? "" : ` layout "${slide.layout}"`, slide.hidden ? " hidden" : ""].join("");
   const lines = [`[${identity.slide(slide.key)}] Slide ${index + 1}${flags}`];
-  if (slide.structure !== undefined) lines.push(...renderStructure(slide, slide.structure, identity));
+  if (slide.structure !== undefined) lines.push(...renderStructure(slide, slide.structure, identity, details));
   else for (const shape of slide.shapes) lines.push(...renderShape(identity.shape(slide.key, shape.id), shape));
   lines.push(...renderBuilds(slide, identity));
   if (slide.notes.length > 0) lines.push(`  notes: ${slide.notes.replaceAll("\n", "<br/>")}`);
@@ -127,6 +129,8 @@ export interface QuireAiSlidesViewOptions {
   readonly only?: ReadonlySet<string> | undefined;
   /** Whether to state the deck's brief, storyline, design language, directions and pictures; true when left out. */
   readonly header?: boolean | undefined;
+  /** Whether drawings list every part with its frame; by default their parts share one line. */
+  readonly details?: boolean | undefined;
 }
 
 /** A rendered view. */
@@ -149,6 +153,7 @@ export function deckHeader(snapshot: QuireAiSlidesSnapshot): string[] {
   const lines: string[] = [];
   if (snapshot.brief !== undefined) lines.push(briefLine(snapshot.brief));
   if (snapshot.plan) lines.push(...planLines(snapshot.plan));
+  if (snapshot.template) lines.push(...templateLines(snapshot.template));
   if (snapshot.design) lines.push(...designLines(snapshot.design));
   else if (snapshot.design === null) lines.push("No design language recorded for this deck.");
   if (snapshot.directions?.length) lines.push(...directionLines(snapshot.directions));
@@ -170,6 +175,7 @@ export function renderQuireAiSlidesView(snapshot: QuireAiSlidesSnapshot, identit
   if (start < 0) throw new RangeError(`Slide ${options.from} no longer exists.`);
   const lines = [`Slide size ${cm(snapshot.size.width)}×${cm(snapshot.size.height)}cm; ${snapshot.slides.length} slide(s).`];
   if (options.header !== false) lines.push(...deckHeader(snapshot));
+  if (snapshot.template) lines.push(...templateSampleLines(snapshot.template, identity));
   let listed = 0;
   let next: string | undefined;
   const rhythm = rhythmNotes(snapshot);
@@ -177,7 +183,7 @@ export function renderQuireAiSlidesView(snapshot: QuireAiSlidesSnapshot, identit
     const slide = snapshot.slides[index]!;
     if (options.only !== undefined && !options.only.has(slide.key)) continue;
     if (listed === limit) { next = identity.slide(slide.key); break; }
-    lines.push(...renderSlide(slide, index, identity, rhythm.get(slide.key)));
+    lines.push(...renderSlide(slide, index, identity, rhythm.get(slide.key), options.details));
     listed += 1;
   }
   return { text: lines.join("\n"), listed, total: snapshot.slides.length, ...(next === undefined ? {} : { next }) };

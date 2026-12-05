@@ -1,6 +1,7 @@
 import { LifecycleStages, LocaleService } from "@univerjs/core";
 import type { WorkbookAddress } from "@quirekit/workbook";
 import { bindGridClipboard } from "./clipboard";
+import { createGridDrawingClipboard, gridDrawingPasteNear } from "./clipboard/drawings";
 import { bindGridContextMenu } from "./context-menu/bind";
 import { bindGridMountInput } from "./mount/input";
 import { createGridMountPositions } from "./mount/positions";
@@ -54,9 +55,6 @@ export function mountGridProjection(host: WorkbookGridOptions) {
     const images = bindGridCellImages(univer, workbook, options, imageInputs);
     releaseImages = images.dispose;
     const unsubscribe = bindGridMountRevisions(context, presentation, positions, images);
-    const clipboard = bindGridClipboard(options, activeSelection, isTextEditing);
-    const contextMenu = bindGridContextMenu(univerAPI, workbook, options, () => state.ready && !state.destroyed && !state.drawings?.selected, anchor?.bounds);
-    const selectionGesture = bindGridSelectionGesture(univerAPI, workbook, options, () => state.ready && !state.destroyed && !state.replaying && !state.drawings?.selected);
     state.drawings = mountGridDrawings(univer, univerAPI, workbook, {
       ...options,
       ...(options.onDrawingSelection && {
@@ -66,6 +64,15 @@ export function mountGridProjection(host: WorkbookGridOptions) {
         }
       })
     }, positions.notify);
+    const drawings = state.drawings;
+    const drawingClipboard = createGridDrawingClipboard(options, drawings.captureSelected, drawings.markCut);
+    const clipboard = bindGridClipboard(options, activeSelection, isTextEditing, {
+      transfer: drawingClipboard,
+      focused: () => Boolean(drawings.selected),
+      nearby: () => drawings.selected && gridDrawingPasteNear(drawings.selected)
+    });
+    const contextMenu = bindGridContextMenu(univerAPI, workbook, options, () => state.ready && !state.destroyed && !drawings.selected, anchor?.bounds);
+    const selectionGesture = bindGridSelectionGesture(univerAPI, workbook, options, () => state.ready && !state.destroyed && !state.replaying && !drawings.selected);
     const lifecycle = univerAPI.addEvent(univerAPI.Event.LifeCycleChanged, ({ stage }) => {
       if (stage >= LifecycleStages.Rendered) positions.renderReady();
     });
@@ -75,20 +82,27 @@ export function mountGridProjection(host: WorkbookGridOptions) {
       /** @param locale - Interface language for this mounted projection. */
       setLocale(locale: WorkbookGridLocale) { univer.__getInjector().get(LocaleService).setLocale(gridLocale(locale)); },
       restore: positions.restore,
+      extendSelectionTo: positions.extendSelectionTo,
       refreshFilters: positions.refreshFilters,
       clipboard: clipboard.execute,
+      drawingClipboard: clipboard.executeDrawing,
+      pictureAnchor: drawings.pictureAnchor,
+      rotateDrawingGroup: drawings.rotateDrawingGroup,
       cancelClipboardCut: clipboard.cancelCut,
       fitDimension: dimensions.fit,
       setOverlayRanges: overlays?.setRanges,
       setReadingEffects: overlays?.setReadingEffects,
       /** @returns Canonical object focus that can survive structural projection changes. */
-      selectedDrawing() {
-        const focus = state.drawings!.selected?.selection;
-        return focus?.chartId ?? focus?.pictureId ?? focus?.shapeId;
+      selectedDrawingIds() { return state.drawings?.selectedIds ?? []; },
+      /** @param cell - Placement origin. @param width - Source width. @param height - Source height.
+       * @param resizeWithCells - Whether both corners should follow the cell dimensions. @returns A native frame. */
+      picturePlacement(cell: WorkbookAddress, width: number, height: number, resizeWithCells?: boolean) {
+        return placeGridPicture(workbook, cell, width, height, resizeWithCells);
       },
-      /** @param cell - Placement origin. @param width - Source width. @param height - Source height. @returns A native frame. */
-      picturePlacement(cell: WorkbookAddress, width: number, height: number) { return placeGridPicture(workbook, cell, width, height); },
       selectDrawing: positions.selectDrawing,
+      selectAllDrawings: positions.selectAllDrawings,
+      /** Removes the currently focused group or object. */
+      deleteSelectedDrawings() { state.drawings?.removeSelected(); },
       /** @param resources - Committed drawing metadata and rendering resources. */
       replaceDrawings(resources: readonly WorkbookGridObject[]): void {
         replay(() => fitGridDrawings(workbook, resources));

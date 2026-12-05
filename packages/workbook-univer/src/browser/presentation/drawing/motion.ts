@@ -1,10 +1,23 @@
 import { resizeDrawingFrame, rotateDrawingFrame, type DrawingFrame, type DrawingFramePoint,
   type DrawingFrameRect } from "@quirekit/drawing-geometry";
 import { drawingHandleAxes } from "./handles";
-import type { GridDrawingDrag } from "./types";
+import type { GridDrawingDrag, GridDrawingTarget } from "./types";
 
 /** @param value - Proposed movement. @param min - Lowest value. @param max - Highest value. @returns Clamped position. */
 function clamp(value: number, min: number, max: number): number { return Math.max(min, Math.min(max, value)); }
+
+/** @param rect - Unrotated worksheet anchor rectangle. @param skeleton - Frozen grid geometry at pickup.
+ * @param delta - Requested worksheet-pixel movement. @returns Admitted movement within both sheet edges. */
+export function limitGridDrawingTranslation(rect: DrawingFrameRect, skeleton: GridDrawingTarget["skeleton"], delta: DrawingFramePoint): DrawingFramePoint {
+  const { x, y, width, height } = rect;
+  return { x: clamp(delta.x, -x, Math.max(0, (skeleton.columnWidthAccumulation.at(-1) ?? 0) - x - width)),
+    y: clamp(delta.y, -y, Math.max(0, (skeleton.rowHeightAccumulation.at(-1) ?? 0) - y - height)) };
+}
+
+/** @param rect - Accepted worksheet frame. @param delta - Admitted movement. @returns Frame with its original dimensions. */
+export function translatedGridDrawingRect(rect: DrawingFrameRect, delta: DrawingFramePoint): DrawingFrameRect {
+  return { ...rect, x: rect.x + delta.x, y: rect.y + delta.y };
+}
 
 /** @param start - Accepted frame. @param end - Locally resized frame.
  * @param right - End of sheet horizontally. @param bottom - End of sheet vertically.
@@ -37,7 +50,8 @@ export function moveGridDrawing(state: GridDrawingDrag, current: DrawingFramePoi
   if (typeof handle === "number" || handle === "connector-start" || handle === "connector-end") return null;
   const far = Math.max(right, state.skeleton.columnWidthAccumulation.at(-1) ?? 0);
   const end = Math.max(bottom, state.skeleton.rowHeightAccumulation.at(-1) ?? 0);
-  if (!handle) return { ...frame, rect: { x: clamp(left + horizontal, 0, far - width), y: clamp(top + vertical, 0, end - height), width, height } };
+  if (!handle) return { ...frame, rect: translatedGridDrawingRect(frame.rect,
+    limitGridDrawingTranslation(frame.rect, state.skeleton, { x: horizontal, y: vertical })) };
   const native = state.command !== "updateChart";
   const minWidth = Math.min(native ? 12 : 90, width), minHeight = Math.min(native ? 12 : 64, height);
   if (frame.rotation) {

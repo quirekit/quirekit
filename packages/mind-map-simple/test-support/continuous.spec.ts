@@ -18,7 +18,7 @@ test(`${cycles} edit/history/selection/pan cycles retain one owner and reopen th
       const e = window.mindMapHarness.editors.at(-1)!; e.select("n0"); await e.execute("edit-text");
       await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); window.mindMapHarness.trace.start();
     });
-    const input = page.locator('#first [contenteditable="true"]');
+    const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
     await input.fill(`连续创作第 ${cycle} 次`);
     await expect.poll(() => page.evaluate(() => window.mindMapHarness.trace.read().events.filter(e => e.name === "node_tree_render_end").length)).toBe(1);
     const trace = await page.evaluate(() => { window.mindMapHarness.trace.stop(); return window.mindMapHarness.trace.read(); });

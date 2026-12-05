@@ -68,6 +68,7 @@ it("saves print layout with whole-sheet permission and relocates print areas and
     authorizeWrite: ranges => ranges.every(range => allowed || range.endRow < workbookRows - 1)
   });
   const layout = { areas: ["B2:D8", "B12:D20"], titleRows: "1:2", titleColumns: "A:A", landscape: true,
+    horizontalCentered: true,
     scaling: { kind: "fit", width: 1, height: 0 } };
   try {
     expect(() => edit(workbook, "setWorksheetPrintLayout", { layout })).toThrow(/permission/u);
@@ -76,7 +77,7 @@ it("saves print layout with whole-sheet permission and relocates print areas and
     expect(receipt).toMatchObject({ changedCells: 0, viewChanges: [{ after: { printLayout: { landscape: true } } }] });
     const print = workbook.worksheetView("stock").printLayout!;
     expect(print).toMatchObject({ areas: [{ startRow: 1, endRow: 7 }, { startRow: 11, endRow: 19 }],
-      titleRows: { first: 0, last: 1 }, titleColumns: { first: 0, last: 0 } });
+      titleRows: { first: 0, last: 1 }, titleColumns: { first: 0, last: 0 }, horizontalCentered: true });
     await edit(workbook, "insertRows");
     expect(workbook.worksheetView("stock").printLayout).toMatchObject({ areas: [{ startRow: 2, endRow: 8 }, { startRow: 12, endRow: 20 }],
       titleRows: { first: 0, last: 2 } });
@@ -84,6 +85,9 @@ it("saves print layout with whole-sheet permission and relocates print areas and
     expect(workbook.worksheetView("stock").printLayout).toEqual(print);
     await edit(workbook, "setWorksheetPrintLayout", { layout: { landscape: false } });
     expect(workbook.worksheetView("stock").printLayout).toEqual({ ...print, landscape: false });
+    await edit(workbook, "setWorksheetPrintLayout", { layout: { horizontalCentered: false, verticalCentered: true } });
+    expect(workbook.worksheetView("stock").printLayout?.horizontalCentered).toBeUndefined();
+    expect(workbook.worksheetView("stock").printLayout?.verticalCentered).toBe(true);
     await edit(workbook, "setWorksheetPrintLayout", { layout: null });
     expect(workbook.worksheetView("stock").printLayout).toBeUndefined();
   } finally { await workbook.close(); }

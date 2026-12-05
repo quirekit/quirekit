@@ -49,13 +49,14 @@ export function createWorkbookPublisher(context: WorkbookPublicationContext) {
 
     const step: WorkbookCalculationTransition = {
       calculation, draft, replay: Boolean(policy.replay), wasManual: previousSettings.mode === "manual", manual,
+      precisionAsDisplayed: nextCalculationSettings.precisionAsDisplayed === true,
       results: models.formulaResults?.entries, pendingRevision: models.formulaPendingRevision, revision: nextRevision,
       affectsCalculation,
       inputs: inputChanges, positions: position?.move ?? [], appearance: nextAppearance,
       previous: checkpoint, next: nextInputs
     };
     const { results: formulaResultsChange, pending: formulaPendingChange } = await (policy.fill && affectsCalculation
-      ? resolveWorkbookFillCalculation(step, policy.fill.previous, policy.fill.desired) : resolveWorkbookCalculationEffects(step));
+      ? resolveWorkbookFillCalculation(step, policy.fill.previous, policy.fill.desired) : resolveWorkbookCalculationEffects(step, policy.recalculationBasis));
     const nextValues = formulaResultsChange ? formulaResultsChange.after : models.formulaResults?.entries;
     const pendingRevision = formulaPendingChange ? formulaPendingChange.after ?? undefined : models.formulaPendingRevision;
     let recordedDraft = formulaResultsChange !== draft.formulaResultsChange || formulaPendingChange !== draft.formulaPendingChange
@@ -91,7 +92,7 @@ export function createWorkbookPublisher(context: WorkbookPublicationContext) {
           installMerges?.intersects ?? (range => models.merges.list(range.sheetId, range).length > 0));
         assertWorkbookSourceTableSpills(nextAppearance, nextFormulaResults.spills.entries);
       }
-      if (!policy.replay && kind === "commit" && (stagedValidation || models.validations.hasRules())) {
+      if (!policy.replay && !policy.pendingDerivedWrites && kind === "commit" && (stagedValidation || models.validations.hasRules())) {
         /** @param error - Failed candidate check. Lets private previews record advisory messages. */
         function handleValidation(error: unknown): void {
           if (!(error instanceof WorkbookValidationError) || error.code !== "validation-warning" || !policy.onValidationWarning) throw error;

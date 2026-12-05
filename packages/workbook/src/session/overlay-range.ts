@@ -3,9 +3,11 @@ import type { WorkbookDefinedName } from "../formula/names/types";
 import { copyWorkbookCell, sameWorkbookInputValue } from "../model/cell";
 import { WorkbookError } from "../model/error";
 import { formatWorkbookRange } from "../model/range";
-import type { WorkbookAddress, WorkbookRange } from "../model/types";
+import type { WorkbookAddress, WorkbookCell, WorkbookRange } from "../model/types";
 import { patchWorkbookCellFormat } from "../presentation/format";
 import { copyWorkbookHyperlink } from "../presentation/hyperlink/model";
+import { sourceWorkbookCellAppearance } from "../presentation/table/styles/source";
+import type { WorkbookAppearance } from "../presentation/types";
 import type { createWorkbookOverlay } from "./overlay";
 
 /**
@@ -14,8 +16,9 @@ import type { createWorkbookOverlay } from "./overlay";
  * @param target - Validated write rectangle.
  * @param commandName - Command description used in out-of-range errors.
  * @param isCovered - Whether a position is covered by a merge with a different anchor.
- * @param onInputChange - Invalidates published calculation results for later draft operations.
+ * @param onInputWrite - Observes accepted input writes and whether each value changed at this step.
  * @param definedNames - Transaction-local definitions after prior commands.
+ * @param appearance - Native styles at the current draft coordinates.
  * @returns Range-checked reads, writes, and formatting.
  */
 export function workbookOverlayRange(
@@ -23,8 +26,9 @@ export function workbookOverlayRange(
   { sheetId, startRow, endRow, startColumn, endColumn }: WorkbookRange,
   commandName: string,
   isCovered: (address: WorkbookAddress) => boolean,
-  onInputChange: () => void,
-  definedNames: () => readonly WorkbookDefinedName[]
+  onInputWrite: (address: WorkbookAddress, input: WorkbookCell | null, changed: boolean) => void,
+  definedNames: () => readonly WorkbookDefinedName[],
+  appearance: WorkbookAppearance | undefined
 ): Pick<WorkbookCommandContext, "get" | "set" | "format" | "setHyperlink"> {
   /**
    * @param row - Candidate row.
@@ -53,11 +57,11 @@ export function workbookOverlayRange(
       if ((input || hyperlink) && isCovered(cell.address)) {
         throw new WorkbookError("invalid-input", "Write to the anchor of the merged cell or split the range before writing here.");
       }
-      if (!sameWorkbookInputValue(cell.input, input)) onInputChange();
       const nextLink = hyperlink === undefined ? input && cell.hyperlink : hyperlink && copyWorkbookHyperlink(hyperlink);
       if (hyperlink?.target.kind === "worksheet") overlay.sheetName(hyperlink.target.range.sheetId);
       if (hyperlink?.target.kind === "definedName") linkName(hyperlink.target.nameId);
       overlay.set({ ...cell, input: input && copyWorkbookCell(input), hyperlink: nextLink });
+      onInputWrite(cell.address, input, !sameWorkbookInputValue(cell.input, input));
     },
     setHyperlink(row, column, link, text) {
       const cell = overlay.get(address(row, column));
@@ -82,12 +86,13 @@ export function workbookOverlayRange(
         const value = text ?? (input === null && !hyperlink.display ? label : undefined);
         if (value !== undefined && (input?.kind !== "value" || input.value !== value)) input = copyWorkbookCell({ kind: "value", value });
       }
-      if (!sameWorkbookInputValue(cell.input, input)) onInputChange();
       overlay.set({ ...cell, input, hyperlink });
+      if (!sameWorkbookInputValue(cell.input, input)) onInputWrite(cell.address, input, true);
     },
     format(row, column, patch) {
       const cell = overlay.get(address(row, column));
-      overlay.set({ ...cell, format: patchWorkbookCellFormat(cell.format, patch) });
+      const basis = patch.horizontal !== undefined || patch.indent !== undefined ? sourceWorkbookCellAppearance(appearance, cell.address) : undefined;
+      overlay.set({ ...cell, format: patchWorkbookCellFormat(cell.format, patch, basis) });
     }
   };
 }

@@ -1,8 +1,8 @@
 import { drawingFrameRotation, projectDrawingInkBounds, rotatedDrawingBounds, transformDrawingPoint,
   type DrawingFrame, type DrawingFramePoint, type DrawingFrameRect } from "@quirekit/drawing-geometry";
 import type { SpreadsheetSkeleton } from "@univerjs/preset-sheets-core";
-import type { WorkbookDrawingAnchor, WorkbookDrawingPicture, WorkbookDrawingPoint, WorkbookFloatingShape } from "@quirekit/workbook";
-import type { WorkbookGridObject } from "../../types";
+import { formatWorkbookColumn, workbookFixedPictureAnchor, type WorkbookDrawingAnchor, type WorkbookDrawingPicture, type WorkbookDrawingPoint, type WorkbookFloatingShape } from "@quirekit/workbook";
+import type { WorkbookGridDrawing, WorkbookGridObject } from "../../types";
 
 /** @param drawing - Projected worksheet resource. @returns Its clockwise angle, with chart frames upright. */
 export function gridDrawingRotation(drawing: WorkbookGridObject): number {
@@ -34,8 +34,17 @@ export function hitGridDrawing(drawing: WorkbookGridObject, frame: DrawingFrame,
 export function visibleGridDrawingBounds(drawing: WorkbookGridObject, frame: DrawingFrame, preview?: WorkbookFloatingShape): DrawingFrameRect | undefined {
   if ("shape" in drawing && drawing.shape.connector) return gridConnectorInkBounds(drawing, frame, preview);
   if (frame.rect.width <= 0 || frame.rect.height <= 0) return;
+  if ("render" in drawing) return gridDrawingRasterBounds(drawing, frame.rect);
   const outline = "shape" in drawing && drawing.shape.style.stroke ? drawing.shape.style.strokeWidth / 2 : 0;
   return rotatedDrawingBounds(frame, outline);
+}
+
+/** @param drawing - A raster resource with an optional extended frame. @param anchor - Resolved nominal anchor.
+ * @returns The bitmap's rectangle in the same unscaled coordinate space. */
+export function gridDrawingRasterBounds({ rasterFrame }: WorkbookGridDrawing, anchor: DrawingFrameRect): DrawingFrameRect {
+  if (!rasterFrame) return anchor;
+  return { x: anchor.x + rasterFrame.x * anchor.width, y: anchor.y + rasterFrame.y * anchor.height,
+    width: rasterFrame.width * anchor.width, height: rasterFrame.height * anchor.height };
 }
 
 /** @param skeleton - Native cell geometry. @param drawing - Worksheet drawing. @returns Its unscrolled frame and angle. */
@@ -60,15 +69,23 @@ function findMarker(ends: readonly number[], value: number): { index: number; of
   return { index, offset: Math.max(0, value - (ends[index - 1] ?? 0)) };
 }
 
-/** @param skeleton - Native sheet geometry. @param rect - Unrotated frame in sheet pixels. @returns Ordered cell anchors, including exact offsets. */
-export function drawingAnchor(skeleton: SpreadsheetSkeleton, { x, y, width, height }: DrawingFrameRect): WorkbookDrawingAnchor {
+/** @param skeleton - Native sheet geometry. @param rect - Unrotated frame in sheet pixels.
+ * @param fixedPicture - Whether the extent uses the origin's cell. @returns Ordered cell anchors, including exact offsets. */
+export function drawingAnchor(skeleton: SpreadsheetSkeleton, { x, y, width, height }: DrawingFrameRect, fixedPicture = false): WorkbookDrawingAnchor {
   /** @param x - Sheet x. @param y - Sheet y. @returns A marker in worksheet CSS pixels. */
   function point(x: number, y: number): WorkbookDrawingPoint {
     const row = findMarker(skeleton.rowHeightAccumulation, y);
     const column = findMarker(skeleton.columnWidthAccumulation, x);
     return { row: row.index, column: column.index, x: column.offset, y: row.offset };
   }
-  return { sheetId: skeleton.worksheet.getSheetId(), from: point(x, y), to: point(x + width, y + height) };
+  const origin = { sheetId: skeleton.worksheet.getSheetId(), from: point(x, y) };
+  return fixedPicture ? workbookFixedPictureAnchor(origin, { width, height })
+    : { ...origin, to: point(x + width, y + height) };
+}
+
+/** @param marker - Worksheet drawing corner. @returns The drawing command's A1 marker with pixel offsets. */
+export function drawingCorner({ row, column, x, y }: WorkbookDrawingPoint) {
+  return { cell: formatWorkbookColumn(column) + (row + 1), x, y };
 }
 
 /** @param picture - Source raster and its image-space crop. @param x - Frame left. @param y - Frame top.

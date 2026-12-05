@@ -48,6 +48,10 @@ The reader supports MS-OFFCRYPTO Agile 4.4 with a single password key encryptor,
 An `incorrect-password` error permits another attempt. `invalid-encryption` indicates an invalid descriptor, length or integrity check. `unsupported-encryption` identifies other encryption schemes.
 Standard, certificate-based encryption and legacy encrypted DOC are outside this scope. Editing restrictions come from the decrypted document settings.
 
+## Preserve an Office opening password
+
+`inspectOfficePackageEncryption(bytes)` from `@quirekit/lit-doc/open` recognizes the same Agile profile in other Office formats. Call `unlock(password, signal)` and pass its `bytes` to the host's DOCX or XLSX parser for content validation. Save with `protect(editedZip, signal)` to wrap the edited ZIP with the same password, a fresh package salt and fresh integrity data. Call `release()` when closing the file to clear the retained package key. Reading and writing both cap the CFB file at 64 MiB.
+
 ## Node or synchronous inspection
 
 ```ts

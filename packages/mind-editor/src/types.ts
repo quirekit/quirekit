@@ -7,4 +7,4 @@ export interface MindEditorOptions extends Omit<SimpleMindMapOptions, "appearanc
   readonly theme?: QuireKitTheme;
 }
 
-export type { MindMapDialogOptions, MindMapDialogHandle, MindMapPreviewUpload, MindMapPreviewUploadContext } from "./runtime/dialog/types";
+export type { MindMapDialogOptions, MindMapDialogRequest, MindMapDialogHandle, MindMapPreviewUpload, MindMapPreviewUploadContext } from "./runtime/dialog/types";

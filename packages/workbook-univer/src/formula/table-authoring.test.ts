@@ -13,6 +13,72 @@ const seed: WorkbookSnapshot = { version: 1, id: "ledger", name: "Ledger", revis
   { id: "report", name: "Report", cells: [] }
 ] };
 
+it("extends a native table through a contiguous paste and keeps its binding, filter and history", async () => {
+  const first = parseWorkbookRange("orders", "A1:B4");
+  const expanded = parseWorkbookRange("orders", "A1:B7");
+  const id = "revenue", formula = "=SUM(Revenue[Amount])";
+  const report = { sheetId: "report", row: 0, column: 0 };
+  const book = await openWorkbook({ ...seed, sheets: [seed.sheets[0]!, { ...seed.sheets[1]!, cells: [
+    { row: 0, column: 0, input: { kind: "formula", formula } }
+  ] }], structuredTables: [{ id, name: "Revenue", range: first, columns: ["Product", "Amount"],
+    header: true, totals: false, showFilter: true,
+    filter: { range: first, columns: [{ column: 1, rule: { kind: "values", values: ["100"], blanks: false } }], hiddenRows: [2, 3] }
+  }] }, { calculation: openUniverWorkbookCalculation });
+  const cells = [
+    [{ kind: "value", value: "Delta" }, { kind: "value", value: 30 }, { kind: "value", value: "Outside" }],
+    [null, null, null],
+    [{ kind: "value", value: "Epsilon" }, { kind: "value", value: 40 }, null]
+  ];
+  try {
+    const pending = book.prepare({ operationId: "append-rows", baseRevision: 0, commands: [{
+      name: "pasteCells", target: parseWorkbookRange("orders", "A5:C7"), params: { cells, expandTable: true }
+    }] });
+    expect(pending.structuredTableChanges).toMatchObject([{ id, before: { range: first }, after: { range: expanded } }]);
+    expect(book.readCell(report).result).toMatchObject({ value: 175 });
+    await book.commit(pending.id);
+    expect(book.snapshot().structuredTables![0]).toMatchObject({ id, range: expanded, filter: { range: expanded, hiddenRows: [2, 3] } });
+    expect(book.readCell(report)).toMatchObject({ input: { formula }, result: { value: 245 } });
+    expect(book.readCell({ sheetId: "orders", row: 4, column: 2 }).result).toMatchObject({ value: "Outside" });
+    await book.undo("undo-appended-rows");
+    expect(book.snapshot().structuredTables![0]).toMatchObject({ id, range: first });
+    expect(book.readCell({ sheetId: "orders", row: 4, column: 1 }).input).toBeNull();
+    expect(book.readCell(report).result).toMatchObject({ value: 175 });
+    await book.redo("redo-appended-rows");
+    expect(book.readCell(report).result).toMatchObject({ value: 245 });
+  } finally { await book.close(); }
+});
+
+it("keeps explicit targets and preserves ordinary entry when table expansion is outside the grant", async () => {
+  let fullGrant = false;
+  const first = parseWorkbookRange("orders", "A1:B4");
+  const book = await openWorkbook({ ...seed, structuredTables: [{ id: "revenue", name: "Revenue", range: first,
+    columns: ["Product", "Amount"], header: true, totals: false, showFilter: true }] }, {
+    calculation: openUniverWorkbookCalculation, authorizeWrite: ranges => fullGrant || ranges.every(range => range.startRow >= 4)
+  });
+  /** @param operationId - Recorded edit identity. @param commands - Commands in a single edit. @returns Pending edit. */
+  const prepare = (operationId: string, ...commands: WorkbookCommandCall[]) => book.prepare({ operationId, baseRevision: book.revision, commands });
+  const address = { sheetId: "orders", row: 4, column: 1 };
+  const adjacent = { name: "setCells", target: parseWorkbookRange("orders", "B5"), params: { value: 30, expandTable: true } };
+  try {
+    await book.commit(prepare("restricted-input", adjacent).id);
+    expect(book.readCell(address).result).toMatchObject({ value: 30 });
+    expect(book.snapshot().structuredTables![0]!.range).toEqual(first);
+    fullGrant = true;
+    const candidate = prepare("expanded-before-revocation", { ...adjacent, params: { ...adjacent.params, value: 35 } });
+    fullGrant = false;
+    await expect(book.commit(candidate.id)).rejects.toThrow(/write permission/iu);
+    expect(book.readCell(address).result).toMatchObject({ value: 30 });
+    fullGrant = true;
+    await book.commit(prepare("outside-with-gap", { ...adjacent, target: parseWorkbookRange("orders", "B6") }).id);
+    await book.commit(prepare("fixed-range-input", { ...adjacent, params: { value: 35 } }).id);
+    expect(book.snapshot().structuredTables![0]!.range).toEqual(first);
+    await book.commit(prepare("only-consecutive-written-rows", { name: "pasteCells", target: parseWorkbookRange("orders", "B5:B7"),
+      params: { cells: [[{ kind: "value", value: 45 }], [{ kind: "value", value: 50 }]], rowOffsets: [0, 2], expandTable: true } }).id);
+    expect(book.snapshot().structuredTables![0]!.range).toEqual(parseWorkbookRange("orders", "A1:B5"));
+    expect(book.readCell({ ...address, row: 6 }).result).toMatchObject({ value: 50 });
+  } finally { await book.close(); }
+});
+
 it("opens and closes only the table's totals strip, recalculating filters and other sheets", async () => {
   const target = parseWorkbookRange("orders", "A1:B4");
   const id = "revenue";

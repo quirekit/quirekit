@@ -14,6 +14,16 @@ pnpm add @quirekit/license
 
 Set your issued license with `setQuireKitLicense()` during application startup. Use `checkQuireKitLicense()` to inspect its status. The licensor supplies the license; this package does not issue one.
 
+### Standard license terms
+
+| Term | Validity |
+| --- | --- |
+| Release cutoff | Releases published on or before the cutoff remain licensed. Existing keys retain this rule. |
+| Time-limited | `expiresAt` is a Unix timestamp in milliseconds. At that instant the check returns `invalid` with reason `expired`, and evaluation marks return. |
+| Permanent | Covers all releases within the licensed product and address scope. |
+
+Use commercial component versions that support the new terms for time-limited or permanent keys. After a renewal, call `setQuireKitLicense(newKey)` to recheck mounted components. An issuer can issue an address-unbound key for desktop or Node use. Offline expiry uses the host clock.
+
 ### OEM vendors
 
 A vendor that ships QuireKit inside its own product to many customers holds an OEM certificate and signs one sub-license per customer:

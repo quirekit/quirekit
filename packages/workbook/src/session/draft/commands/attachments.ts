@@ -4,6 +4,9 @@ import { workbookRangeSize, workbookTransactionCellLimit } from "../../../model/
 import type { WorkbookRange } from "../../../model/types";
 import type { WorkbookCellShift } from "../../../structure/types";
 import { workbookCheckboxUsedRows } from "../../structure/checkbox/inputs";
+import { applyWorkbookDrawingGroup } from "../../structure/drawing/group";
+import { applyWorkbookDrawingLayers } from "../../structure/drawing/layers";
+import { applyWorkbookDrawingTransfer } from "../../structure/drawing/transfer";
 import { applyWorksheetToDraft } from "../../structure/worksheet";
 import { applyWorkbookDraftCellShift } from "./cell-shift";
 import type { WorkbookDraftModel, WorkbookDraftScope, WorkbookRangeDraft } from "../types";
@@ -17,7 +20,7 @@ import type { WorkbookDraftModel, WorkbookDraftScope, WorkbookRangeDraft } from 
  */
 export function createWorkbookAttachmentDraftCommands(
   model: WorkbookDraftModel, scope: WorkbookDraftScope, range: WorkbookRangeDraft
-): Pick<WorkbookCommandContext, "setDataValidation" | "setCheckboxes" | "toggleCheckboxes" | "editConditionalFormat" | "editChart" | "editPicture" | "editShape" | "editComment" | "editStructuredTable" | "editStructuredTableTotals" | "convertStructuredTable" | "editPivotTable" | "editMerge"> {
+): Pick<WorkbookCommandContext, "setDataValidation" | "setCheckboxes" | "toggleCheckboxes" | "editConditionalFormat" | "editChart" | "editPicture" | "editShape" | "transferDrawings" | "reorderDrawings" | "editDrawingGroup" | "editComment" | "editStructuredTable" | "editStructuredTableTotals" | "editStructuredTableCalculatedColumns" | "convertStructuredTable" | "editPivotTable" | "editMerge"> {
   const {
     source, flags, validations, names, checkboxes, overlay, conditional, charts, pictures, shapes, comments,
     pivots, merges, structuredTables, layout, positionEdits, extraScopes, worksheetChanges
@@ -54,6 +57,12 @@ export function createWorkbookAttachmentDraftCommands(
     editPicture(action) { pictures.edit(sheetId, action); },
     /** @param action - Floating shape operation. */
     editShape(action) { shapes.edit(sheetId, action); },
+    /** @param transfer - Drawing clipboard or explicit workbook transfer. */
+    transferDrawings(transfer) { applyWorkbookDrawingTransfer(model, target, transfer); },
+    /** @param edit - Layer change limited to the exact drawing frames it affects. */
+    reorderDrawings(edit) { applyWorkbookDrawingLayers(model, sheetId, edit); },
+    /** @param edit - Membership change scoped to the affected drawings. */
+    editDrawingGroup(edit) { applyWorkbookDrawingGroup(model, sheetId, edit); },
     /** @param action - Comment thread operation. */
     editComment(action) { comments.edit(target, action); },
     /** @param options - Table fields to update. */
@@ -65,6 +74,10 @@ export function createWorkbookAttachmentDraftCommands(
     /** @param options - Totals row settings and calculations. */
     editStructuredTableTotals(options) {
       if (structuredTables.totals(target, options, applyCellShift)) flags.inputsChanged = true;
+    },
+    /** @param options - Settings for the native table's calculated columns. */
+    editStructuredTableCalculatedColumns(options) {
+      if (structuredTables.editCalculatedColumns(target, options)) flags.inputsChanged = true;
     },
     /** @param id - Identity of the table to convert to a range. */
     convertStructuredTable(id) {

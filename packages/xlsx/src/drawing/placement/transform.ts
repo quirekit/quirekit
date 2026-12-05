@@ -40,13 +40,18 @@ function sameDrawingRect(left: XlsxDrawingRect, right: XlsxDrawingRect): boolean
 }
 
 /** @param transform - Native 2D transform. @param allowFlat - Permit a connector extent with one zero axis.
- * @returns A complete physical geometry hint, if provided by the producer. */
-function explicitFrame(transform: Element | undefined, allowFlat: boolean): XlsxDrawingRect | undefined {
-  const point = drawingElement(transform, "off"), size = drawingElement(transform, "ext");
+ * @param childCoordinates - Read the input domain of a group transform.
+ * @param allowPoint - Permit a collapsed attached connector.
+ * @returns The transform frame in the producer's native coordinates, if complete. */
+export function readXlsxDrawingTransformRect(transform: Element | undefined, allowFlat = false, childCoordinates = false,
+  allowPoint = false): XlsxDrawingRect | undefined {
+  const point = drawingElement(transform, childCoordinates ? "chOff" : "off"), size = drawingElement(transform, childCoordinates ? "chExt" : "ext");
   const attributes = [point?.getAttribute("x"), point?.getAttribute("y"), size?.getAttribute("cx"), size?.getAttribute("cy")];
   if (!attributes.every(value => typeof value === "string" && /^[+-]?\d+$/u.test(value.trim()))) return;
   const [x, y, width, height] = attributes.map(Number) as [number, number, number, number];
-  if ([x, y, width, height].every(Number.isSafeInteger) && hasExtent(width, height, allowFlat)) return { x, y, width, height };
+  if ([x, y, width, height].every(Number.isSafeInteger) && (hasExtent(width, height, allowFlat) || allowPoint && width === 0 && height === 0)) {
+    return { x, y, width, height };
+  }
 }
 
 /** @param width - Native horizontal extent. @param height - Native vertical extent. @param allowFlat - Whether a line may have one zero axis.
@@ -58,7 +63,7 @@ function hasExtent(width: number, height: number, allowFlat: boolean): boolean {
 /** @param layout - Worksheet axis resolver. @param anchor - Native marker pair. @param expected - Native frame inferred from complete transform data.
  * @param fixed - Whether extent comes from the transform and only the start marker can calibrate a font width.
  * @returns A deterministic column metric, preferring geometry corroborated by both the transform and the markers. */
-function compatibleDrawingAxes(layout: XlsxDrawingLayout, anchor: WorkbookDrawingAnchor,
+export function compatibleDrawingAxes(layout: XlsxDrawingLayout, anchor: WorkbookDrawingAnchor,
   expected: XlsxDrawingRect | undefined, fixed: boolean): XlsxDrawingAxes {
   const defaults = layout();
   if (!expected) return defaults;
@@ -90,7 +95,11 @@ export function readXlsxDrawingPlacement(node: Element, transform: Element | und
   layout: XlsxDrawingLayout, allowFlat = false, allowPoint = false): WorkbookDrawingAnchor | undefined {
   const anchor = readDrawingAnchor(node, transform, sheetId, allowFlat, allowPoint);
   if (!anchor || !xlsxDrawingUsesSwappedAxes(rotation)) return anchor;
-  const complete = explicitFrame(transform, allowFlat), behavior = node.getAttribute("editAs");
+  const complete = readXlsxDrawingTransformRect(transform, allowFlat), behavior = node.getAttribute("editAs");
+  // A one-cell anchor and an equal extent on its transform describe the same unrotated frame.
+  if (node.localName === "oneCellAnchor" && (!complete ||
+    complete.width === Math.round((anchor.to.x - anchor.from.x) * emuPerCssPixel)
+    && complete.height === Math.round((anchor.to.y - anchor.from.y) * emuPerCssPixel))) return anchor;
   if (node.localName === "twoCellAnchor" && behavior === "absolute" && complete) return anchor;
   const fixed = node.localName === "twoCellAnchor" && behavior === "oneCell" && complete !== undefined;
   const expected = complete && swapDrawingAxes(complete);

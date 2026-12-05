@@ -138,15 +138,14 @@ function addsBrokenReference(before: string, after: string): boolean {
 export function rewriteWorkbookMovementFormula(source: Pick<WorkbookDraftSource, "rewriteAxisReferences" | "rewriteAxisMoveReferences" | "rewriteCellShiftReferences">,
   edit: WorkbookAxisSplice | WorkbookCellShift | WorkbookAxisMove, formula: string, ownerName: string, editedName: string, replace = false): string {
   if (isWorkbookAxisMove(edit)) {
-    const next = source.rewriteAxisMoveReferences({ formula, ownerName, editedName, move: edit });
+    const next = rewriteWorkbookTableLaneFormula(formula, input => source.rewriteAxisMoveReferences({ formula: input, ownerName, editedName, move: edit }));
     if (!replace && addsBrokenReference(formula, next)) {
       throw new WorkbookAxisMoveConfirmationRequired("移动会使指向旧目标的公式引用失效。请确认后再移动。");
     }
     return next;
   }
   if (isWorkbookCellShift(edit)) {
-    if (edit.totalsTableId === undefined) return source.rewriteCellShiftReferences({ formula, ownerName, editedName, shift: edit });
     return rewriteWorkbookTableLaneFormula(formula, input => source.rewriteCellShiftReferences({ formula: input, ownerName, editedName, shift: edit }));
   }
-  return source.rewriteAxisReferences({ formula, ownerName, editedName, splice: edit });
+  return rewriteWorkbookTableLaneFormula(formula, input => source.rewriteAxisReferences({ formula: input, ownerName, editedName, splice: edit }));
 }

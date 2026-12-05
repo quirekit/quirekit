@@ -13,12 +13,16 @@ export interface WorkbookForecastOptions extends WorkbookTableOptions {
   readonly periods?: number | undefined;
   /** Timeline units. Defaults to numerical periods. */
   readonly cadence?: WorkbookForecastCadence | undefined;
-  /** Positive step. Months default to one. Other units default to the last observed interval. */
+  /** Positive step. Months default to one. Other units use the first observed interval for a seasonal fit or the last interval for a linear fit. */
   readonly step?: number | undefined;
   /** Preferred name of the result worksheet. */
   readonly name?: string | undefined;
   /** Whether to create a native line chart. Defaults to true. */
   readonly chart?: boolean | undefined;
+  /** Optional number of observations in a repeating cycle on an equally spaced timeline. */
+  readonly seasonalPeriod?: number | undefined;
+  /** Optional coverage of each future observation, expressed as a proportion. */
+  readonly confidenceLevel?: number | undefined;
 }
 
 /** One future period, preview value, and corresponding output position. */
@@ -31,6 +35,10 @@ export interface WorkbookForecastPoint {
   readonly label: string;
   /** Forecast computed from current historical inputs for the preview. */
   readonly value: number;
+  /** Lower prediction bound, when requested. */
+  readonly lower?: number | undefined;
+  /** Upper prediction bound, when requested. */
+  readonly upper?: number | undefined;
 }
 
 /** Chart data vectors within a generated result worksheet. */
@@ -53,6 +61,12 @@ export interface WorkbookForecastOutput {
   readonly step: number;
   /** Future points in the same order as the worksheet. */
   readonly points: readonly WorkbookForecastPoint[];
+  /** Number of periods per cycle, when fitted with seasonal effects. */
+  readonly seasonalPeriod?: number | undefined;
+  /** Coverage used for the displayed prediction bounds. */
+  readonly confidenceLevel?: number | undefined;
+  /** Result columns containing the lower and upper prediction bounds. */
+  readonly bounds?: readonly [lower: number, upper: number] | undefined;
   /** Data vectors for an optional chart. */
   readonly chart?: WorkbookForecastChartData | undefined;
 }

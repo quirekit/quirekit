@@ -5,7 +5,7 @@ import type { WorkbookWorksheetIdentity } from "../../structure/types";
 import type { WorkbookAdvancedFilterCopyOptions } from "../filter/advanced/types";
 import type { WorkbookPivotTable } from "../pivot/types";
 import type { WorkbookForecastOptions, WorkbookForecastOutput } from "./forecast/types";
-import type { WorkbookReconciliationOptions, WorkbookReconciliationSummary } from "./reconciliation/types";
+import type { WorkbookReconciliationOptions, WorkbookReconciliationReuseOptions, WorkbookReconciliationRule, WorkbookReconciliationSummary } from "./reconciliation/types";
 import type { workbookSummaryMetrics } from "./summary/metrics";
 
 /** A rectangular input in the current workbook, in user-visible coordinates. */
@@ -57,8 +57,10 @@ export interface WorkbookMergeTablesOptions extends WorkbookTableOptions {
   readonly sourceColumn?: string | undefined;
   /** Output placement. Defaults to a new worksheet. */
   readonly destination?: WorkbookTableDestination | undefined;
-  /** Include added records in the same source columns when manually refreshing a generated worksheet. */
+  /** Include added records in the same source columns when refreshing a generated worksheet. */
   readonly followSourceRows?: boolean | undefined;
+  /** Refresh a new result worksheet in the same transaction as changes to its sources. */
+  readonly autoRefresh?: boolean | undefined;
 }
 
 /** Independent rectangular data copies, one for each selected worksheet. */
@@ -72,12 +74,22 @@ export interface WorkbookTableCopiesOptions {
 /** Content captured from the visible records of one filter range. */
 export type WorkbookFilterExportMode = "counts" | "chart" | "rows" | "groups";
 
+/** Exact accepted filter labels used to copy records without applying a worksheet filter. */
+export interface WorkbookFilterExportSelection {
+  /** Nonempty labels compared using the workbook's ordinary column filter semantics. */
+  readonly values: readonly string[];
+  /** Whether empty cell results qualify. */
+  readonly blanks: boolean;
+}
+
 /** Snapshot export of a filtered rectangle with one leading header row. */
 export interface WorkbookFilterExportOptions extends Pick<WorkbookTableOptions, "copyFormats"> {
   /** Absolute column whose filter labels identify groups. */
   readonly column: string;
   /** Whether to copy all records, partition them, or produce a frequency table. */
   readonly mode: WorkbookFilterExportMode;
+  /** Optional explicit values that further constrain the currently visible records. */
+  readonly selection?: WorkbookFilterExportSelection | undefined;
 }
 
 /** Numeric reductions supported by editable summary formulas. */
@@ -118,7 +130,7 @@ export type WorkbookTableAssemblyAction =
   | { readonly kind: "splitTable"; readonly options: WorkbookSplitRecordsOptions }
   | { readonly kind: "mergeTables"; readonly options: WorkbookMergeTablesOptions }
   | { readonly kind: "remergeTables"; readonly options: WorkbookRemergeOptions }
-  | { readonly kind: "reconcileTables"; readonly options: WorkbookReconciliationOptions }
+  | { readonly kind: "reconcileTables"; readonly options: WorkbookReconciliationOptions | WorkbookReconciliationReuseOptions }
   | { readonly kind: "createSummaryReport"; readonly options: WorkbookSummaryReportOptions }
   | { readonly kind: "createForecastReport"; readonly options: WorkbookForecastOptions }
   | { readonly kind: "extractUniqueValues"; readonly options: WorkbookUniqueValuesOptions }
@@ -259,6 +271,8 @@ export interface WorkbookTablePlan {
   readonly outputs: readonly WorkbookTableOutput[];
   /** Original recipe of the result being refreshed. */
   readonly refresh?: WorkbookMergeRecipe | undefined;
+  /** Confirmed reconciliation rule to install on the first output worksheet. */
+  readonly reconciliationRule?: WorkbookReconciliationRule | undefined;
 }
 
 /** Confirmable change to worksheet data, with actual output addresses. */

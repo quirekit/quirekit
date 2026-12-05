@@ -19,6 +19,7 @@ import { presentWorkbookAnalysisCharts } from "../tasks/chart";
 import { presentWorkbookFormulaResults } from "../tasks/formula";
 import { presentWorkbookAnalysisReports } from "../tasks/report";
 import { requireWorkbookTaskCandidate } from "../tasks/scope";
+import { presentWorkbookWrapChanges } from "../tasks/wrap";
 import { presentWorkbookValidationChanges, presentWorkbookValidationWarning } from "../validation";
 import type { QuireAiWorkbookPort, QuireAiWorkbookSdkOptions, WorkbookAiRequest } from "../types";
 
@@ -41,7 +42,7 @@ export function createWorkbookEditPublisher(
         || candidate.chartChanges?.length || candidate.pictureChanges?.length || candidate.shapeChanges?.length || candidate.pivotChanges?.length || candidate.structuredTableChanges?.length
         || candidate.mergeChanges?.length || candidate.checkboxChanges?.length || candidate.definedNameChanges?.length
         || candidate.commentChanges?.length || candidate.validationChanges?.length || candidate.conditionalFormatChanges?.length || candidate.cleanupEffects?.length
-        || candidate.tableAssemblyEffects?.length || candidate.calculationSettingsChange || candidate.recalculation);
+        || candidate.tableAssemblyEffects?.length || candidate.mergeAutoRefreshChanges?.length || candidate.calculationSettingsChange || candidate.recalculation);
     /** @returns The detached preview and the latest committed worksheet names. */
     const review = async () => {
       const directory = workbook.directory();
@@ -51,7 +52,8 @@ export function createWorkbookEditPublisher(
       const changes = options.task?.kind === "analysis" ? [
         ...presentWorkbookAnalysisCharts(workbook, candidate),
         ...await presentWorkbookAnalysisReports(workbook, candidate, caller)
-      ] : options.task?.kind === "formula" ? await presentWorkbookFormulaResults(workbook, candidate, options.task.destination, caller) : undefined;
+      ] : options.task?.kind === "formula" ? await presentWorkbookFormulaResults(workbook, candidate, options.task.destination, caller)
+        : options.task?.kind === "wrap" ? presentWorkbookWrapChanges(names, candidate) : undefined;
       for (const change of candidate.worksheetChanges ?? []) if (change.after) names.set(change.sheetId, change.after.name);
       return { preview: changes ? { ...preview, changes } : preview, names };
     };
@@ -124,6 +126,7 @@ export function createWorkbookEditPublisher(
       ...(committed.calculationSettingsChange ? ["workbook calculation settings"] : []),
       ...(cleanupEffects?.length ? [`${cleanupEffects.length} data cleanup operations`] : []),
       ...(tableAssemblyEffects?.length ? [`${tableAssemblyEffects.length} table assembly operations`] : []),
+      ...(committed.mergeAutoRefreshChanges?.length ? [`${committed.mergeAutoRefreshChanges.length} automatic merge setting change(s)`] : []),
       ...(validationChanges?.length ? [`${validation.addedCount + validation.removedCount} data validation area changes`] : []),
       ...(checkboxChanges?.length ? [`${checkboxes.addedCount + checkboxes.removedCount} checkbox area changes`] : []),
       ...(conditionalFormatChanges?.length ? [`conditional formatting changes on ${conditionalFormatChanges.length} worksheet(s)`] : []),

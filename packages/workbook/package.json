@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/workbook",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -41,6 +41,8 @@
   "dependencies": {
     "@quirekit/drawing-geometry": "workspace:*",
     "@quirekit/extension-authoring": "workspace:*",
+    "@quirekit/flowchart": "workspace:*",
+    "@quirekit/mind-map": "workspace:*",
     "typebox": "1.1.38",
     "uuid": "14.0.3"
   },

@@ -25,7 +25,7 @@ test("direction keys follow branches, reveal clipped nodes, and leave text keys 
   expect(box.x).toBeGreaterThanOrEqual(bounds.x);
   expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width);
   await page.keyboard.press("F2");
-  const input = page.locator('#first [contenteditable="true"]');
+  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
   await expect(input).toBeVisible(); await input.press("ControlOrMeta+a");
   expect(await page.evaluate(() => window.mindMapHarness.editors[0]!.getState().selectedId)).toBe(selected);
   await input.press("ArrowLeft"); await input.press("Enter");

@@ -61,13 +61,17 @@ function compileSeries(preview: ChartPreview, series: ChartPreviewCartesianSerie
     emphasis: { disabled: true }, ...(series.color === undefined ? {} : { itemStyle: { color: series.color }, lineStyle: { color: series.color } }) };
   if ("points" in series) {
     const maxDiameter = Math.max(8, Math.min(preview.extent.width, preview.extent.height) * 0.18);
+    const labels = series.dataLabels === true;
     return {
       ...common, type: series.line === "none" ? "scatter" : "line", smooth: series.line === "smooth",
-      data: series.points.map(point => point ?? [null, null]), showSymbol: series.markers, clip: true,
+      data: series.points.map(point => point ?? [null, null]), showSymbol: series.markers || labels, clip: true,
+      connectNulls: series.connectNulls ?? false,
+      ...(labels && { label: { show: true, position: "top",
+        formatter: (point: { dataIndex: number }) => String(series.points[point.dataIndex]?.[1] ?? "") } }),
       symbolSize: series.kind === "bubble" ? (point: readonly number[]) => {
         const fraction = largestBubble > 0 ? (point[2] ?? 0) / largestBubble : 0;
         return maxDiameter * series.bubbleScale * (series.bubbleArea ? Math.sqrt(fraction) : fraction);
-      } : series.markers ? 5 : 0
+      } : series.markers ? 5 : labels ? 1 : 0
     };
   }
   const bar = series.kind === "bar";

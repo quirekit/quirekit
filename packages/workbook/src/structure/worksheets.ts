@@ -49,10 +49,25 @@ export function workbookWorksheetVisibility(visibility: unknown): Exclude<Workbo
   if (visibility !== undefined && visibility !== "visible") throw new WorkbookError("invalid-input", "Unknown worksheet visibility.");
 }
 
+/** Opaque sRGB color accepted at the worksheet command boundary. */
+export const workbookWorksheetTabColorPattern = "^#[0-9A-Fa-f]{6}$";
+const worksheetTabColor = new RegExp(workbookWorksheetTabColorPattern, "u");
+
+/** @param color - Imported or authored tab color. @returns An uppercase opaque sRGB color or no color. */
+export function workbookWorksheetTabColor(color: unknown): string | undefined {
+  if (color === undefined) return;
+  if (typeof color !== "string" || !worksheetTabColor.test(color)) {
+    throw new WorkbookError("invalid-input", "Enter a worksheet tab color in #RRGGBB format.");
+  }
+  return color.toUpperCase();
+}
+
 /** @param sheet - Stable worksheet identity and visibility. @param index - Physical directory position.
  * @returns A reversible location record. */
 export function workbookWorksheetLocation(sheet: WorkbookWorksheetIdentity, index: number): WorkbookWorksheetLocation {
-  return Object.freeze({ name: sheet.name, index, ...(sheet.visibility && { visibility: sheet.visibility }), ...(sheet.dashboard && { dashboard: sheet.dashboard }) });
+  return Object.freeze({ name: sheet.name, index, ...(sheet.visibility && { visibility: sheet.visibility }),
+    ...(sheet.dashboard && { dashboard: sheet.dashboard }), ...(sheet.tabColor && { tabColor: sheet.tabColor }),
+    ...(sheet.reconciliationRule && { reconciliationRule: sheet.reconciliationRule }) });
 }
 
 /** @param change - Published directory operation. @returns Whether it changes only the worksheet's display state. */

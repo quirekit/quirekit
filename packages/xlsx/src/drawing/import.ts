@@ -5,6 +5,7 @@ import { readRelationships } from "../opc/relationships";
 import { child, children, contentTypeNs, parsePart, parseWorksheetPart, rootOf } from "../opc/xml";
 import type { XlsxChart, XlsxFloatingPicture } from "../types";
 import { readXlsxDrawingGraph } from "./graph";
+import type { XlsxDrawingGroup } from "./group/types";
 import { drawingContentTypes } from "./namespaces";
 import { createXlsxDrawingLayout } from "./placement/axes";
 import { readSheetDrawings } from "./read";
@@ -24,6 +25,10 @@ function exclusivelyOwned(archive: Readonly<Record<string, Uint8Array>>, graphs:
     for (const graph of graphs.values()) {
       if (owners.has(graph.drawingPath)) return false;
       owners.set(graph.drawingPath, graph.worksheetPath);
+      for (const id of graph.groupFrames?.keys() ?? []) {
+        if (drawingIds.has(id)) return false;
+        drawingIds.add(id);
+      }
       for (const { picture } of graph.pictures) {
         if (drawingIds.has(picture.id)) return false;
         pictureIds.add(picture.id);
@@ -76,6 +81,7 @@ export function createXlsxDrawingImport(
   const previews: XlsxChart[] = [];
   const pictures: XlsxFloatingPicture[] = [];
   const shapes: WorkbookFloatingShape[] = [];
+  const groups: XlsxDrawingGroup[] = [];
   const image = createXlsxImageAssetReader(archive);
   const assets = new Map<string, WorkbookRasterAsset>();
 
@@ -96,6 +102,7 @@ export function createXlsxDrawingImport(
     for (const chart of source.charts) previews.push(chart);
     for (const picture of source.pictures) pictures.push(picture);
     for (const shape of source.shapes) shapes.push(shape);
+    for (const group of source.groups) groups.push(group);
   }
 
   return {
@@ -124,7 +131,7 @@ export function createXlsxDrawingImport(
       }
       const mapped = [...drawingGraphs.values()];
       const editable = mapped.flatMap(graph => graph.pictures);
-      return { charts: mapped.flatMap(graph => graph.parts.map(part => part.chart)), drawingGraphs, previews, pictures, shapes,
+      return { charts: mapped.flatMap(graph => graph.parts.map(part => part.chart)), drawingGraphs, previews, pictures, shapes, groups,
         editableShapes: mapped.flatMap(graph => graph.shapes.map(part => part.shape)),
         editablePictures: editable.map(part => part.picture),
         pictureAssets: [...new Set(editable.map(part => part.path))].map(path => assets.get(path)!) };

@@ -14,7 +14,8 @@ const parameters = Type.Object({ names: Type.Array(Type.String({ minLength: 1, m
  * @returns The shared document_help endpoint for workbook capabilities.
  */
 export function createWorkbookHelpTool(workbook: QuireAiWorkbookPort, task?: QuireAiWorkbookTask): QuireDocumentTool<typeof parameters> {
-  const example = task?.kind === "analysis" ? "aggregate" : task?.kind === "split" ? "splitTextToColumns" : "setCells";
+  const example = task?.kind === "analysis" ? "aggregate" : task?.kind === "split" ? "splitTextToColumns"
+    : task?.kind === "wrap" ? "insertCellLineBreaks" : "setCells";
   return {
     name: "document_help", label: "Workbook Command Reference", effect: "read",
     description: `Look up a query or edit command before calling it, for example {"names":["${example}"]}. Returns its purpose, accepted target, exact parameters and effect.`,
@@ -22,7 +23,9 @@ export function createWorkbookHelpTool(workbook: QuireAiWorkbookPort, task?: Qui
     async execute({ names }) {
       const commands = workbook.isEditable() ? workbookTaskCommands(workbook, task) : [];
       const queries = new Map<string, { description: string; params: TSchema }>(Object.entries(workbookQueries));
-      if (task) for (const name of queries.keys()) if (!workbookTaskQueryNames.has(name)) queries.delete(name);
+      if (task) for (const name of queries.keys()) {
+        if (task.kind === "wrap" ? name !== "readRange" : !workbookTaskQueryNames.has(name)) queries.delete(name);
+      }
       if (task?.kind === "split") queries.set("previewDataCleanup", workbookSplitTaskPreviewQuery);
       if (!workbook.inspectCandidate || !workbook.isEditable()) queries.delete("evaluateEdit");
       if (!workbook.traceFormula) queries.delete("traceFormula");

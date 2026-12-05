@@ -1,4 +1,5 @@
 import type { WorkbookAutoFilter } from "../../../data/types";
+import type { WorkbookCalculatedTableColumn } from "../../../data/structured-table/types";
 import type { WorkbookRange } from "../../../model/types";
 import type { WorkbookCellBorder, WorkbookCellFormat } from "../../types";
 
@@ -37,6 +38,8 @@ export interface WorkbookSourceTable {
   readonly name: string;
   /** Native table column names in sheet order, when the metadata was understood. */
   readonly columns?: readonly string[] | undefined;
+  /** Declared scalar formulas for the table's calculated columns. */
+  readonly calculatedColumns?: readonly WorkbookCalculatedTableColumn[] | undefined;
   /** Inclusive area including visible heading and totals rows. */
   readonly range: WorkbookRange;
   /** Whether the first row is the heading. */

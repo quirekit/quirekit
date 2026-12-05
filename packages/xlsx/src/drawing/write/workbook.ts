@@ -1,5 +1,5 @@
-import { workbookLiteralResult,
-  copyWorkbookChart, maximumWorkbookCharts, readWorkbookChartData, sameWorkbookChart, sameWorkbookFloatingPicture, workbookChartDataRanges, workbookColumns,
+import { assertWorkbookDrawingGroups, workbookLiteralResult,
+  copyWorkbookChart, maximumWorkbookCharts, readWorkbookChartData, sameWorkbookChart, sameWorkbookChartContent, sameWorkbookFloatingPicture, workbookChartDataRanges, workbookColumns,
   type WorkbookAddress, type WorkbookCell, type WorkbookChart, type WorkbookRasterMimeType, type WorkbookSnapshot
 } from "@quirekit/workbook";
 import { editPartRelationships, hyperlinkRelationship, relationshipsPath } from "../../opc/relationships";
@@ -11,8 +11,10 @@ import { readXlsxDrawingLayout } from "../placement/axes";
 import type { XlsxChartPart, XlsxDrawingFrame } from "../types";
 import { writeChartSpace } from "./chart";
 import { writeXlsxDrawing, writeXlsxDrawingRelationships, writeWorksheetDrawing } from "./drawing";
+import { reorderXlsxDrawingAnchors } from "./order";
 import { planXlsxPictures } from "./pictures";
 import { planXlsxShapes, sameXlsxShape } from "./shapes";
+import { planXlsxSlicerDrawings, planXlsxSlicerFrames } from "../slicer/plan";
 
 /** @param snapshot - Saved data. @param options - Cache access for the same revision.
  * @returns Sparse lookup scoped to the sheets referenced by charts. */
@@ -54,9 +56,11 @@ export function sameXlsxCharts(left: WorkbookSnapshot, right: WorkbookSnapshot):
  */
 export function writeWorkbookDrawings(source: XlsxPackage, parts: Record<string, Uint8Array>, paths: ReadonlyMap<string, string>,
   snapshot: WorkbookSnapshot, options: XlsxWriteOptions, refreshData: boolean, revisedLayout: ReadonlySet<string>): void {
-  if (!snapshot.charts?.length && !snapshot.pictures?.length && !snapshot.shapes?.length && !source.drawingGraphs?.size) return;
+  const slicers = planXlsxSlicerDrawings(snapshot);
+  if (!snapshot.charts?.length && !snapshot.pictures?.length && !snapshot.shapes?.length && !slicers.size && !source.drawingGraphs?.size) return;
   const images = planXlsxPictures(source, parts, paths, snapshot);
   const shapes = planXlsxShapes(snapshot, paths);
+  assertWorkbookDrawingGroups(snapshot.charts ?? [], [...images.bySheet.values()].flat(), [...shapes.values()].flat());
   const names = new Map(snapshot.sheets.map(sheet => [sheet.id, sheet.name]));
   const bySheet = new Map<string, WorkbookChart[]>();
   const chartIds = new Set<string>();
@@ -118,14 +122,16 @@ export function writeWorkbookDrawings(source: XlsxPackage, parts: Record<string,
     if (override) { root.removeChild(override); manifestChanged = true; }
   }
 
-  for (const sheetId of new Set([...(source.drawingGraphs?.keys() ?? []), ...bySheet.keys(), ...images.bySheet.keys(), ...shapes.keys()])) {
+  for (const sheetId of new Set([...(source.drawingGraphs?.keys() ?? []), ...bySheet.keys(), ...images.bySheet.keys(), ...shapes.keys(), ...slicers.keys()])) {
     const native = source.drawingGraphs?.get(sheetId);
     const path = paths.get(sheetId);
     const charts = bySheet.get(sheetId) ?? [];
     const pictures = images.bySheet.get(sheetId) ?? [];
     const worksheetShapes = shapes.get(sheetId) ?? [];
+    const views = slicers.get(sheetId) ?? [];
+    if (views.length && !path) throw new Error("切片器位置指向不存在的工作表。");
     const before = new Map(native?.parts.map(part => [part.chart.id, part]));
-    if (!path || !charts.length && !pictures.length && !worksheetShapes.length) {
+    if (!path || !charts.length && !pictures.length && !worksheetShapes.length && !views.length) {
       if (native) {
         for (const { path } of native.parts) remove(path);
         remove(native.drawingPath);
@@ -141,7 +147,9 @@ export function writeWorkbookDrawings(source: XlsxPackage, parts: Record<string,
     const after: XlsxChartPart[] = [];
     const frames = [...(native?.parts ?? []), ...(native?.pictures ?? [])];
     const originalShapes = native?.shapes ?? [];
-    const occupied = new Set([...frames, ...originalShapes].map(part => part.frameId));
+    const originalSlicers = native?.slicers ?? [];
+    const occupied = new Set([...frames, ...originalShapes, ...originalSlicers].map(part => part.frameId));
+    for (const id of native?.groupFrames?.values() ?? []) occupied.add(id);
     const linked = new Set(frames.map(part => part.relationshipId));
     let nextFrame = 1, nextRelationship = 1;
     /** @returns The next unused object ID in this drawing. */
@@ -159,7 +167,7 @@ export function writeWorkbookDrawings(source: XlsxPackage, parts: Record<string,
       if (prior) {
         after.push({ ...prior, chart });
         before.delete(chart.id);
-        if (refreshData || !sameWorkbookChart(prior.chart, chart)) {
+        if (refreshData || !sameWorkbookChartContent(prior.chart, chart)) {
           parts[prior.path] = writeChartSpace(chart, readWorkbookChartData(chart, reader), names);
         }
       } else {
@@ -182,9 +190,10 @@ export function writeWorkbookDrawings(source: XlsxPackage, parts: Record<string,
     });
     const priorShapes = new Map(originalShapes.map(part => [part.shape.id, part]));
     const nextShapes = worksheetShapes.map(shape => ({ shape, frameId: priorShapes.get(shape.id)?.frameId ?? frameId() }));
-    const needsDrawingLayout = pictures.some(picture => picture.rotation)
-      || worksheetShapes.some(shape => shape.rotation || shape.connector);
-    const changed = needsDrawingLayout && revisedLayout.has(sheetId) || after.length !== originalParts.length || after.some(({ chart }, index) => {
+    const nextSlicers = planXlsxSlicerFrames(views, originalSlicers, frameId);
+    const needsDrawingLayout = pictures.some(picture => picture.rotation || picture.groupPath || picture.resizeWithCells === false)
+      || worksheetShapes.some(shape => shape.rotation || shape.connector || shape.groupPath);
+    const changed = nextSlicers.changed || needsDrawingLayout && revisedLayout.has(sheetId) || after.length !== originalParts.length || after.some(({ chart }, index) => {
       const original = originalParts[index]?.chart;
       return original?.id !== chart.id || original.order !== chart.order || JSON.stringify(original.anchor) !== JSON.stringify(chart.anchor);
     }) || nextPictures.length !== originalPictures.length || nextPictures.some(({ picture, path }) => {
@@ -195,16 +204,24 @@ export function writeWorkbookDrawings(source: XlsxPackage, parts: Record<string,
       const ordered: { readonly part: XlsxDrawingFrame; readonly order: number }[] = after.map((part, index) => ({ part, order: part.chart.order ?? index }));
       for (const part of nextPictures) ordered.push({ part, order: part.picture.order });
       for (const part of nextShapes) ordered.push({ part, order: part.shape.order });
+      for (const part of nextSlicers.parts) ordered.push({ part, order: part.slicer.order });
       const frames = ordered.sort((left, right) => left.order - right.order).map(({ part }) => part);
-      const dimensions = needsDrawingLayout ? readXlsxDrawingLayout(rootOf(parsePart(parts[path], path), spreadNs, "worksheet"), sheetId)(options.drawingDigitWidth) : undefined;
-      parts[drawingPath] = writeXlsxDrawing(frames, dimensions);
-      const entry = relationshipsPath(drawingPath);
-      if (after.length || nextPictures.length) parts[entry] = writeXlsxDrawingRelationships([...after, ...nextPictures]);
-      else delete parts[entry];
+      const reordered = native && !revisedLayout.has(sheetId) && !nextSlicers.changed
+        ? reorderXlsxDrawingAnchors(native, parts[drawingPath]!, frames) : undefined;
+      if (reordered) parts[drawingPath] = reordered;
+      else {
+        const dimensions = needsDrawingLayout ? readXlsxDrawingLayout(rootOf(parsePart(parts[path], path), spreadNs, "worksheet"), sheetId)(options.drawingDigitWidth) : undefined;
+        parts[drawingPath] = writeXlsxDrawing(frames, parts, dimensions, group => native?.groupFrames?.get(group.id) ?? frameId());
+        const entry = relationshipsPath(drawingPath);
+        if (after.length || nextPictures.length) parts[entry] = writeXlsxDrawingRelationships([...after, ...nextPictures]);
+        else delete parts[entry];
+      }
     }
     if (!native) {
       const relationships = editPartRelationships(parts, path);
-      if ([...relationships.entries.values()].some(relation => relation.type !== hyperlinkRelationship || relation.path !== null)) {
+      const managed = source.pivotGraph?.worksheetRelations.get(path);
+      if ([...relationships.entries.values()].some(relation =>
+        !managed?.has(relation.id) && (relation.type !== hyperlinkRelationship || relation.path !== null))) {
         throw new Error("工作表的绘图关系无法安全替换。");
       }
       const relationshipId = relationships.add(relationshipNs + "/drawing", "/" + drawingPath.split("/").map(encodeURIComponent).join("/"));

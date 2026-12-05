@@ -91,6 +91,8 @@ export function createWorkbookStagedRequests(workbook: QuireAiWorkbookPort, opti
           entry.positionChanges = step.positionChanges;
         }
         const mode = changedCalculationMode(step);
+        const precision = changedCalculationPrecision(step);
+        const recalculateBeforeSave = step.calculationSettingsChange?.after.recalculateBeforeSave;
         if (options.task?.kind === "formula") return {
           value: { status: "staged", baseRevision: request.revision, step: entry.steps, changedCells: step.changedCells },
           summary: `Staged ${step.changedCells} formula inputs for review. The workbook has not changed.`
@@ -103,8 +105,10 @@ export function createWorkbookStagedRequests(workbook: QuireAiWorkbookPort, opti
             ...(step.sortChangeCount && { sortChangeCount: step.sortChangeCount }),
             ...(step.recalculation && { recalculation: step.recalculation }),
             ...(step.formulaSpillChanges && { formulaSpillChanges: step.formulaSpillChanges }),
+            ...(recalculateBeforeSave !== undefined && { recalculateBeforeSave }),
+            ...(precision !== undefined && { precisionAsDisplayed: precision }),
             ...(mode && { calculationMode: mode, existingFormulaResults: mode === "automatic" ? "recalculated" : "retained" }) },
-          summary: describeStage(entry.steps, step, mode)
+          summary: describeStage(entry.steps, step, mode, options.task?.kind === "analysis")
         };
       } catch (error) {
         // The native draft is closed after a failed step. With no accepted checkpoint,
@@ -174,15 +178,30 @@ function changedCalculationMode(step: WorkbookStagedStep): "manual" | "automatic
   return before === after ? undefined : after;
 }
 
+/** @param step - Calculated draft summary. @returns The new precision policy if it changed. */
+function changedCalculationPrecision(step: WorkbookStagedStep): boolean | undefined {
+  const settings = step.calculationSettingsChange;
+  const before = settings?.before.precisionAsDisplayed ?? false;
+  const after = settings?.after.precisionAsDisplayed ?? false;
+  return before === after ? undefined : after;
+}
+
 /** @param stage - One-based calculation checkpoint. @param step - Actual draft changes. @param mode - New mode if it changed.
+ * @param analysis - Whether the app owns the review of results produced from a fixed source range.
  * @returns A concise model-facing report that does not claim publication. */
-function describeStage(stage: number, step: WorkbookStagedStep, mode: "manual" | "automatic" | undefined): string {
+function describeStage(stage: number, step: WorkbookStagedStep, mode: "manual" | "automatic" | undefined, analysis: boolean): string {
   const result = mode === "automatic" ? "automatic mode, formula results recalculated in the draft"
     : mode === "manual" ? "manual mode, existing formula results retained"
     : step.recalculation ? `${step.recalculation.formulaCount} formulas recalculated` : `${step.changedCells} cell inputs changed so far`;
   const charts = step.chartChangeCount ? `, ${step.chartChangeCount} chart change${step.chartChangeCount === 1 ? "" : "s"} so far` : "";
   const sorts = step.sortChangeCount ? `, saved sort changes on ${step.sortChangeCount} worksheet(s)` : "";
   const shapes = step.shapeChangeCount ? `, ${step.shapeChangeCount} shape changes` : "";
-  return `Staged workbook step ${stage} (${result}${charts}${shapes}${sorts}). Read the calculated draft with document_read. No changes have been published.`
+  const save = step.calculationSettingsChange?.after.recalculateBeforeSave;
+  const savePolicy = save === undefined ? "" : `, recalculation before saving ${save ? "enabled" : "disabled"}`;
+  const precision = changedCalculationPrecision(step);
+  const precisionPolicy = precision === undefined ? "" : precision ? ", precision as displayed" : ", full precision";
+  const review = analysis ? "The app will show the calculated result for approval. When the requested outputs are staged, finish with the proposed result and source."
+    : "Read the calculated draft with document_read.";
+  return `Staged workbook step ${stage} (${result}${savePolicy}${precisionPolicy}${charts}${shapes}${sorts}). ${review} No changes have been published.`
     + (step.positionChanges ? " Read target ranges again after moving cells." : "");
 }

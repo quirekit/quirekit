@@ -17,6 +17,9 @@ const put = {
     rowFields: [0], columnFields: [1], values: [{ field: 2, aggregate: "sum" }], filters: [] }
 } satisfies WorkbookCommandCall;
 const refresh: WorkbookCommandCall = { name: "refreshPivotTable", target: put.target, params: { id } };
+const linkedId = "00000000-0000-4000-8000-000000000033";
+const slicerId = "00000000-0000-4000-8000-000000000034";
+const viewId = "00000000-0000-4000-8000-000000000035";
 
 /** @param workbook - Live workbook. @param command - One ordinary transaction command.
  * @returns Receipt after calculation and authorization. */
@@ -30,6 +33,46 @@ function write(sheetId: string, address: string, value: string | number): Workbo
   return { name: "setCells", target: parseWorkbookRange(sheetId, address),
     params: { cells: [[{ kind: "value", value }]] } };
 }
+
+it("filters and refreshes every connected PivotTable in one authorized revision", async () => {
+  let allowSecondReport = true;
+  const workbook = await openWorkbook(initial, { authorizeWrite: ranges => allowSecondReport
+    || ranges.every(range => range.sheetId !== "report" || range.startColumn < 5) });
+  const slicer = { name: "setPivotSlicer", target: parseWorkbookRange("report", "J1:M13"),
+    params: { id, slicerId, viewId, field: 1, reports: [linkedId] } } satisfies WorkbookCommandCall;
+  const filter = { name: "setPivotFieldSettings", target: put.target,
+    params: { id, field: 1, filter: { kind: "members", mode: "include", items: ["部分回款"] } } } satisfies WorkbookCommandCall;
+  /** @returns Grand totals from the two report layouts. */
+  function totals() {
+    return workbook.pivotTables().map(({ output }) =>
+      workbook.readCell({ sheetId: output.sheetId, row: output.endRow, column: output.endColumn }).result);
+  }
+  try {
+    await edit(workbook, put);
+    await edit(workbook, { ...put, target: parseWorkbookRange("report", "F1"),
+      params: { ...put.params, id: linkedId, name: "按地区合计", columnFields: [] } });
+    expect(() => edit(workbook, { ...slicer, params: { ...slicer.params, position: { from: { cell: "J1" }, to: { cell: "M13" } } } }))
+      .toThrow(expect.objectContaining({ code: "invalid-input" }));
+    await edit(workbook, slicer);
+    expect(workbook.directory().pivotTables?.[0]?.slicers?.[0]).toMatchObject({ id: slicerId, reports: [id, linkedId], views: [{ id: viewId }] });
+    const pending = workbook.prepare({ baseRevision: workbook.revision, operationId: "connected-filter", commands: [filter] });
+    allowSecondReport = false;
+    await expect(workbook.commit(pending.id)).rejects.toMatchObject({ code: "permission-denied" });
+    expect(totals().map(result => result.status === "value" && result.value)).toEqual([1370, 1370]);
+    allowSecondReport = true;
+    await edit(workbook, filter);
+    expect(totals().map(result => result.status === "value" && result.value)).toEqual([250, 250]);
+    await workbook.undo("undo-linked-filter");
+    expect(totals().map(result => result.status === "value" && result.value)).toEqual([1370, 1370]);
+    await workbook.redo("redo-linked-filter");
+    await edit(workbook, write("orders", "C2", 300));
+    await edit(workbook, refresh);
+    expect(totals().map(result => result.status === "value" && result.value)).toEqual([300, 300]);
+    await edit(workbook, { name: "deletePivotTable", target: put.target, params: { id } });
+    expect(workbook.pivotTables()[0]?.slicers?.[0]).toMatchObject({ id: slicerId, reports: [linkedId] });
+    expect(totals().map(result => result.status === "value" && result.value)).toEqual([300]);
+  } finally { await workbook.close(); }
+});
 
 it("publishes a typed cache with its result, protects the output, and refreshes and undoes one revision", async () => {
   let canReadSource = false;
@@ -288,5 +331,40 @@ it("keeps measured rules on their summaries through value reordering and clears 
     expect(workbook.pivotTables()[0]?.fieldSettings).toEqual([{ field: 0, sort }]);
     await workbook.undo("restore-removed-filter-summary");
     expect(workbook.pivotTables()[0]?.fieldSettings).toEqual(reordered);
+  } finally { await workbook.close(); }
+});
+
+it("publishes unplaced member filters with the existing permission, refresh and undo contracts", async () => {
+  let sourceIsWritable = true;
+  const workbook = await openWorkbook(initial, { authorizeWrite: ranges => sourceIsWritable || ranges.every(range => range.sheetId !== "orders") });
+  const layout = { ...put, params: { ...put.params, columnFields: [] } };
+  const filter = { kind: "members", mode: "include", items: ["已结清"] } as const;
+  const command = { name: "setPivotFieldSettings", target: put.target, params: { id, field: 1, filter } } as const;
+  try {
+    await edit(workbook, layout);
+    expect(() => edit(workbook, { ...command, params: { id, field: 1, sort: "asc" } }))
+      .toThrow(expect.objectContaining({ code: "invalid-input" }));
+    const revision = workbook.revision;
+    const pending = workbook.prepare({ baseRevision: revision, operationId: "filter-permission-revoked", commands: [command] });
+    sourceIsWritable = false;
+    await expect(workbook.commit(pending.id)).rejects.toMatchObject({ code: "permission-denied" });
+    expect(workbook.revision).toBe(revision);
+    sourceIsWritable = true;
+    const result = { sheetId: "report", row: 3, column: 1 };
+    const applied = await edit(workbook, command);
+    expect(applied.pivotChanges?.[0]?.after?.fieldSettings).toEqual([{ field: 1, filter }]);
+    expect(workbook.readCell(result).result).toMatchObject({ value: 1120 });
+    await workbook.undo("undo-source-filter");
+    expect(workbook.readCell(result).result).toMatchObject({ value: 1370 });
+    await workbook.redo("redo-source-filter");
+    expect(workbook.readCell(result).result).toMatchObject({ value: 1120 });
+    await edit(workbook, put);
+    expect(workbook.pivotTables()[0]?.fieldSettings).toEqual([{ field: 1, filter }]);
+    await edit(workbook, layout);
+    expect(workbook.readCell(result).result).toMatchObject({ value: 1120 });
+    await edit(workbook, write("orders", "B2", "待审核"));
+    await edit(workbook, refresh);
+    expect(workbook.readCell(result).result).toMatchObject({ value: 1120 });
+    expect(workbook.pivotTables()[0]?.cache.records[0]?.[1]).toBe("待审核");
   } finally { await workbook.close(); }
 });

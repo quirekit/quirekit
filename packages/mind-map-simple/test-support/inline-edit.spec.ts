@@ -14,7 +14,8 @@ test("editing uses transparent text in place and restores one visible SVG label"
   const root = page.locator("#first .smm-node").filter({ hasText: /^时间管理$/ });
   const before = (await root.locator("text").boundingBox())!;
   await root.dblclick();
-  const input = page.locator('#first [contenteditable="true"]');
+  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
+  await expect(page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])')).toBeFocused();
   await expect(input).toHaveCSS("box-shadow", "none");
   await expect(input).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   expect(await root.locator("text").evaluate(element => {
@@ -85,7 +86,7 @@ test("root, branch and leaf keep their text after unchanged edits at different z
         const editor = window.mindMapHarness.editors[0]!;
         editor.select(nodeId); await editor.execute("edit-text");
       }, id);
-      const input = page.locator('#first [contenteditable="true"]');
+      const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
       await expect(input).toHaveCSS("box-shadow", "none");
       await expect(input).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       await expect(input).toHaveText(label);
@@ -102,7 +103,7 @@ test("root, branch and leaf keep their text after unchanged edits at different z
 
 test("native empty lines and existing trailing LF survive editing and reopening exactly", async ({ page }) => {
   await page.locator("#first .smm-node").filter({ hasText: /^时间管理$/ }).dblclick();
-  const input = page.locator('#first [contenteditable="true"]');
+  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
   await input.fill("保留空行"); await input.press("End");
   await input.press("Shift+Enter"); await input.press("Shift+Enter"); await input.press("Enter");
   const before = await page.evaluate(() => window.mindMapHarness.editors[0]!.getDocument());
@@ -138,7 +139,7 @@ test("native plain paste retains literal markup and a final empty line", async (
   const source = page.locator("#plain-copy"), value = "<b>纯文本</b>\n第二行\n";
   await source.fill(value); await source.press("ControlOrMeta+a"); await source.press("ControlOrMeta+c");
   await page.locator("#first .smm-node").filter({ hasText: /^时间管理$/ }).dblclick();
-  const input = page.locator('#first [contenteditable="true"]'); await input.press("ControlOrMeta+v");
+  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])'); await input.press("ControlOrMeta+v");
   const native = await input.evaluate(e => Array.from(e.childNodes).map(node => ({ name: node.nodeName, text: node.nodeValue })));
   await input.press("Enter");
   expect((await page.evaluate(() => window.mindMapHarness.editors[0]!.getDocument())).root.text, JSON.stringify(native)).toBe(value);
@@ -151,7 +152,7 @@ test("a newer edit request supersedes an overlay still waiting for geometry", as
     editor.select("n5"); const current = editor.execute("edit-text");
     await Promise.all([previous, current]);
   });
-  await expect(page.locator('#first [contenteditable="true"]')).toHaveText("主题 5 · 本周计划");
+  await expect(page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])')).toHaveText("主题 5 · 本周计划");
   await page.keyboard.press("Enter");
   expect(await page.evaluate(async () => (await window.mindMapHarness.editors[0]!.getDocument()).root.children[0]!.children[0]!.text)).toBe("主题 5 · 本周计划");
 });
@@ -161,10 +162,10 @@ test("readonly or a different selection cancels an edit awaiting geometry", asyn
     const editor = window.mindMapHarness.editors[0]!;
     editor.select("n1"); const pending = editor.execute("edit-text"); editor.setReadOnly(true); await pending;
   });
-  await expect(page.locator('#first [contenteditable="true"]')).not.toBeVisible();
+  await expect(page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])')).not.toBeVisible();
   await page.evaluate(async () => {
     const editor = window.mindMapHarness.editors[0]!; editor.setReadOnly(false);
     editor.select("n1"); const pending = editor.execute("edit-text"); editor.select("n5"); await pending;
   });
-  await expect(page.locator('#first [contenteditable="true"]')).not.toBeVisible();
+  await expect(page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])')).not.toBeVisible();
 });

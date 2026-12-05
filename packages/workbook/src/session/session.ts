@@ -53,6 +53,7 @@ async function openWorkbookRuntime(initial: WorkbookSnapshot, options: WorkbookJ
   if (calculation.supportsIteration()) ports.add("formula-iteration");
   if (calculation.supportsRecalculation()) ports.add("recalculation");
   if (calculation.supportsManualCalculation()) ports.add("calculation-mode");
+  if (calculation.supportsDisplayPrecision()) ports.add("display-precision");
   let commands: ReturnType<typeof createWorkbookCommands>;
   try { commands = createWorkbookCommands(options.commands ?? {}, ports); }
   catch (error) {

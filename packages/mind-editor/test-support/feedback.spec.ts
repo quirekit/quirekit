@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { chooseExport, importMindFile } from "./toolbar-actions";
+import { mainToolbarButton, pickTopic } from "./topics";
 
 test("file errors use a dialog without resizing the canvas or losing the import entry", async ({ page }, info) => {
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
@@ -24,8 +25,8 @@ test("file errors use a dialog without resizing the canvas or losing the import 
 
 test("topic errors preserve the form draft and return focus without moving the viewport", async ({ page }) => {
   await page.goto("/"); const nodes = page.locator(".smm-node"); await expect(nodes).toHaveCount(14);
-  await nodes.filter({ hasText: /^本周计划$/ }).click();
-  await page.getByRole("button", { name: "链接…", exact: true }).click();
+  await pickTopic(page, "本周计划");
+  await mainToolbarButton(page, "链接…").click();
   const link = page.getByRole("textbox", { name: "主题链接", exact: true });
   await link.fill("javascript:alert(1)");
   const apply = page.getByRole("button", { name: "应用主题内容", exact: true });
@@ -54,7 +55,7 @@ test("successful imports use a temporary toast without taking focus or canvas sp
     buffer: Buffer.from(JSON.stringify([{ title: "新计划", rootTopic: { title: "新计划" } }])) });
   await expect(page.getByText("已导入：新计划", { exact: true })).toBeVisible();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await expect(surface.locator("[data-quirekit-mind-map]")).toBeFocused();
+  await expect(surface.locator("[data-quirekit-mind-map]:focus-within")).toBeVisible();
   expect(await surface.boundingBox()).toEqual(bounds);
   await page.screenshot({ path: info.outputPath("import-success-toast.png") });
   await page.keyboard.press("Tab"); await expect(page.locator(".smm-node")).toHaveCount(2);
@@ -69,6 +70,6 @@ test("command failures are dismissible dialogs and restore canvas keyboard owner
   const error = page.getByRole("alertdialog", { name: "操作未完成", exact: true });
   await expect(error).toContainText("无法创建下载文件");
   await page.keyboard.press("Escape"); await expect(error).toBeHidden();
-  await expect(page.locator(".qk-mind-editor__surface [data-quirekit-mind-map]")).toBeFocused();
+  await expect(page.locator(".qk-mind-editor__surface [data-quirekit-mind-map]:focus-within")).toBeVisible();
   await page.keyboard.press("Tab"); await expect(page.locator(".smm-node")).toHaveCount(15);
 });

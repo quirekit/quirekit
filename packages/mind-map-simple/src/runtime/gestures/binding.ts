@@ -1,3 +1,4 @@
+import { isMindMapTextTarget } from "../input/target";
 import type { SimpleInstance, SimpleNode } from "../../vendor/types";
 import { setMindMapSelection } from "../../vendor/selection";
 import { createMindMapDropResolver, mindMapDropLocation } from "./drop";
@@ -172,7 +173,7 @@ export function bindMindMapGestures(instance: SimpleInstance, mount: HTMLElement
   // Window capture: the surface's own key handling stops keys before mount listeners run.
   window.addEventListener("keydown", (event) => {
     if (event.key !== " " || event.ctrlKey || event.metaKey || event.altKey || !mount.contains(event.target as Node)) return;
-    if ((event.target as Element).closest("[contenteditable],input,textarea") || options.blocked()) return;
+    if (isMindMapTextTarget(event.target) || options.blocked()) return;
     event.preventDefault(); holdSpace(true);
   }, { capture: true, signal: abort.signal });
   window.addEventListener("keyup", (event) => { if (event.key === " ") holdSpace(false); }, { signal: abort.signal });

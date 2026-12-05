@@ -9,7 +9,7 @@ test("Chinese text, literal markup, structure, history and SVG round-trip", asyn
   const failures: string[] = []; page.on("pageerror", error => failures.push(error.message));
   await page.evaluate(() => window.mindMapHarness.mount());
   await page.locator("#first .smm-node").filter({ hasText: "时间管理" }).dblclick();
-  const editor = page.locator('#first [contenteditable="true"]');
+  const editor = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
   await expect(editor).toBeVisible();
   await editor.fill("中文输入测试😀");
   // Exercise the surface's actual multiline input gesture, not synthetic paragraph HTML.
@@ -58,7 +58,7 @@ test("focus and composition isolate two maps from each other and outer input", a
   await page.locator("#second [data-quirekit-mind-map]").dispatchEvent("compositionstart", { data: "中" });
   expect(await page.evaluate(() => window.mindMapHarness.editors[1]!.getState().composing)).toBe(false);
   await page.keyboard.press("F2");
-  const text = page.locator("#second .smm-node-edit-wrap");
+  const text = page.locator("#second .smm-node-edit-wrap:not([data-qk-mind-typing])");
   await expect(text).toBeFocused();
   await text.dispatchEvent("compositionstart");
   await text.evaluate(element => {

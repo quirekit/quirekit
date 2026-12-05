@@ -67,7 +67,9 @@ export function prepareWorkbookPublication(
     || mergeChanges !== undefined || mergeRecipeChanges !== undefined || validationChanges !== undefined || checkboxChanges !== undefined
     || commentChanges !== undefined || structuredTableChanges !== undefined || conditionalFormatChanges !== undefined
     || definedNameChanges !== undefined || calculationSettingsChange !== undefined || externalLinkChanges !== undefined;
-  if (recalculation && authoredChanges) throw new WorkbookError("invalid-input", "Run an explicit recalculation as its own workbook command.");
+  if (recalculation && authoredChanges && !(draft.tableAssemblyEffects?.length && draft.tableAssemblyEffects.every(effect => effect.kind === "remergeTables"))) {
+    throw new WorkbookError("invalid-input", "Run an explicit recalculation as its own workbook command.");
+  }
   const changed = authoredChanges || recalculation !== undefined || draft.formulaResultsChange !== undefined || draft.formulaPendingChange !== undefined;
   if (changed && !Number.isSafeInteger(revision + 1)) throw new WorkbookError("resource-limit", "Workbook revision limit reached.");
   const nextRevision = changed ? revision + 1 : revision;
@@ -117,14 +119,18 @@ export function prepareWorkbookPublication(
   if (kind === "commit" && !policy.replay && !policy.fill && currentArrays?.entries.length && (inputChanges.length || position?.move.length)) {
     assertWorkbookSpillWrites(currentArrays, inputChanges, position?.move ?? []);
   }
-  const rebuildForInputs = structuralDirectory || filterVisibility || hiddenRowMove || manualVisibilityChanged
-    || definedNameChanges || calculationSettingsChange || tableLayout || externalLinkChanges;
   const manual = nextCalculationSettings.mode === "manual";
   const previousSettings = models.calculationSettings;
   const iterationChanged = previousSettings.iterativeCalculation !== nextCalculationSettings.iterativeCalculation
     || previousSettings.maxIterations !== nextCalculationSettings.maxIterations || previousSettings.maxChange !== nextCalculationSettings.maxChange;
+  const precisionChanged = previousSettings.precisionAsDisplayed !== nextCalculationSettings.precisionAsDisplayed;
+  const precisionLayoutChanged = nextCalculationSettings.precisionAsDisplayed
+    && (draft.positionEdits?.length || draft.changes.some(({ format }) => format?.before?.numberFormat !== format?.after?.numberFormat));
+  const rebuildForInputs = structuralDirectory || filterVisibility || hiddenRowMove || manualVisibilityChanged
+    || definedNameChanges || iterationChanged || precisionChanged || precisionLayoutChanged
+    || (previousSettings.mode === "manual") !== manual || tableLayout || externalLinkChanges;
   const affectsCalculation = Boolean(structuralDirectory || filterVisibility || hiddenRowMove || manualVisibilityChanged || definedNameChanges
-    || iterationChanged || inputChanges.length || draft.positionEdits?.length || tableLayout || externalLinkChanges);
+    || iterationChanged || precisionChanged || precisionLayoutChanged || inputChanges.length || draft.positionEdits?.length || tableLayout || externalLinkChanges);
   let proposed: WorkbookSnapshot | undefined;
   /** @returns Final authored inputs, materialized only for a structural or calculation transition. */
   function nextInputs(): WorkbookSnapshot {

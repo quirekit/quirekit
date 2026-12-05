@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { mainToolbarButton, pickTopic } from "./topics";
 
 test("content panel stores literal notes, links, priority and normalized local images", async ({ page }, info) => {
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto("/"); const nodes = page.locator(".smm-node"); await expect(nodes).toHaveCount(14);
-  await nodes.filter({ hasText: /^本周计划$/ }).click(); await page.getByRole("button", { name: "备注…", exact: true }).click();
+  await pickTopic(page, "本周计划"); await mainToolbarButton(page, "备注…").click();
   await page.getByRole("textbox", { name: "主题链接", exact: true }).fill("https://example.com/plan");
   await page.getByRole("textbox", { name: "主题备注", exact: true }).fill("会议前复核\n<script>纯文本</script>");
   await page.getByRole("combobox", { name: "优先级标记", exact: true }).click();
@@ -32,14 +33,14 @@ test("content panel stores literal notes, links, priority and normalized local i
   await page.getByRole("button", { name: "撤销", exact: true }).click();
   await expect(page.locator(".smm-node image")).toHaveCount(1);
   await page.reload(); await expect(page.locator(".smm-node image")).toHaveCount(1);
-  await nodes.filter({ hasText: /^本周计划$/ }).click(); await page.getByRole("button", { name: "备注…", exact: true }).click();
+  await pickTopic(page, "本周计划"); await mainToolbarButton(page, "备注…").click();
   await expect(page.getByRole("textbox", { name: "主题备注", exact: true })).toHaveValue("会议前复核\n<script>纯文本</script>");
   expect(errors).toEqual([]);
 });
 
 test("a delayed image upload never writes to a newly selected topic", async ({ page }) => {
   await page.goto("/"); const nodes = page.locator(".smm-node"); await expect(nodes).toHaveCount(14);
-  await nodes.filter({ hasText: /^本周计划$/ }).click(); await page.getByRole("button", { name: "备注…", exact: true }).click();
+  await pickTopic(page, "本周计划"); await mainToolbarButton(page, "备注…").click();
   const image = await page.evaluate(() => {
     const canvas = document.createElement("canvas"); canvas.width = 20; canvas.height = 10;
     const data = canvas.toDataURL().split(",")[1]!;

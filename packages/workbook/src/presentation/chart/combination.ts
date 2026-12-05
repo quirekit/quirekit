@@ -35,7 +35,7 @@ export function copyWorkbookChartSeriesPlot({ type, axis }: WorkbookChartSeriesP
 }
 
 /** @param scale - Explicit axis configuration. @returns Axis overrides, excluding defaults. */
-function copyValueScale(scale: WorkbookChartValueScale | undefined): WorkbookChartValueScale | undefined {
+export function copyWorkbookChartValueScale(scale: WorkbookChartValueScale | undefined): WorkbookChartValueScale | undefined {
   if (!scale) return;
   const { min, max, format } = scale;
   if ((min !== undefined && !Number.isFinite(min)) || (max !== undefined && !Number.isFinite(max))
@@ -57,7 +57,7 @@ export function copyCombinationValueAxes(axes: WorkbookChartValueAxes | undefine
   if (groups.length < 2 || !groups.some(group => group.axis === "primary")) {
     throw new WorkbookError("invalid-input", "A combination chart needs two different plot groups and at least one primary-axis series.");
   }
-  const primary = copyValueScale(axes?.primary);
-  const secondary = groups.some(group => group.axis === "secondary") ? copyValueScale(axes?.secondary) : undefined;
+  const primary = copyWorkbookChartValueScale(axes?.primary);
+  const secondary = groups.some(group => group.axis === "secondary") ? copyWorkbookChartValueScale(axes?.secondary) : undefined;
   return primary || secondary ? Object.freeze({ ...(primary && { primary }), ...(secondary && { secondary }) }) : undefined;
 }

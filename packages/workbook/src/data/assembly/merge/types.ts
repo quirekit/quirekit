@@ -15,6 +15,16 @@ export interface WorkbookRemergeOptions {
   readonly overwrite?: boolean | undefined;
 }
 
+/** A published or proposed change of a saved merge's refresh setting. */
+export interface WorkbookMergeAutoRefreshChange {
+  /** Stable result worksheet identity. */
+  readonly sheetId: string;
+  /** Earlier automatic refresh setting. */
+  readonly before: boolean;
+  /** Proposed automatic refresh setting. */
+  readonly after: boolean;
+}
+
 /** Reversible change to the saved merge attached to a result sheet. */
 export interface WorkbookMergeRecipeChange {
   /** Stable worksheet identity of the generated result. */

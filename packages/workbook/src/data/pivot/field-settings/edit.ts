@@ -5,22 +5,33 @@ import type { WorkbookPivotAxisFieldRef } from "../hierarchy/types";
 import { projectWorkbookPivotFields, workbookPivotAxisMembers } from "../projection";
 import type { WorkbookPivotCache, WorkbookPivotLayout, WorkbookPivotTable } from "../types";
 import { isWorkbookPivotMeasureFilter } from "./measure/settings";
+import { isWorkbookPivotSourceMemberField } from "./model";
 import type { WorkbookPivotFieldChange, WorkbookPivotFieldSettings } from "./types";
 
-/** @param table - Immutable published report. @param ref - Dimension on either grouping axis.
+/** @param table - Immutable published report. @param ref - Grouped dimension or standalone source field.
  * @returns The validated field caption, current preferences and distinct cache members, including hidden ones. */
 export function readWorkbookPivotFieldOptions(table: WorkbookPivotTable, ref: WorkbookPivotAxisFieldRef) {
   const key = workbookPivotAxisFieldKey(ref);
   const { nativeFields, fields, member, captions } = projectWorkbookPivotFields(table.cache, table);
   const field = nativeFields.get(key);
-  if (field === undefined) throw new WorkbookError("invalid-input", "请选择数据透视表中的行列字段。");
+  if (field === undefined) throw new WorkbookError("invalid-input", "请选择数据透视表中的行列字段或可筛选的源字段。");
   const settings = table.fieldSettings?.find(entry => workbookPivotAxisFieldKey(entry) === key);
   return { caption: fields[field]!, captions, settings, items: workbookPivotAxisMembers(table.cache, field, member) };
+}
+
+/** @param table - Published report. @returns Cached source columns eligible for standalone member selection. */
+export function listWorkbookPivotSourceMemberFields(table: WorkbookPivotTable) {
+  return table.cache.fields.flatMap((caption, field) => isWorkbookPivotSourceMemberField(table, table.cache.fields.length, { field })
+    ? [{ field, caption }] : []);
 }
 
 /** @param table - Report before the edit. @param change - Filter and sort changes for one dimension.
  * @returns Sparse settings with other fields and omitted properties preserved. */
 export function changeWorkbookPivotFieldSettings(table: WorkbookPivotTable, change: WorkbookPivotFieldChange): readonly WorkbookPivotFieldSettings[] {
+  if (isWorkbookPivotSourceMemberField(table, table.cache.fields.length, change)
+    && (change.sort != null || change.filter != null && change.filter.kind !== "members")) {
+    throw new WorkbookError("invalid-input", "未放入报表的源字段只支持按成员筛选。");
+  }
   const key = workbookPivotAxisFieldKey(change);
   const fields = [...table.fieldSettings ?? []];
   const position = fields.findIndex(entry => workbookPivotAxisFieldKey(entry) === key);

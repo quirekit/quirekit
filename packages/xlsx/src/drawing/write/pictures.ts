@@ -1,5 +1,5 @@
 import {
-  copyWorkbookFloatingPicture, maximumWorkbookPictures, sameWorkbookFloatingPicture, workbookImagePresentation,
+  copyWorkbookFloatingPicture, maximumWorkbookPictures, sameWorkbookFloatingPicture, workbookImagePresentation, workbookPictureDiagramKind,
   type WorkbookFloatingPicture, type WorkbookRasterMimeType, type WorkbookSnapshot
 } from "@quirekit/workbook";
 import { retainedXlsxRelationshipTargets } from "../../image/relationships";
@@ -31,6 +31,9 @@ export function planXlsxPictures(source: XlsxPackage, parts: Record<string, Uint
     const { id, assetId, anchor: { sheetId } } = picture;
     if (ids.has(id) || !paths.has(sheetId) || !assets.has(assetId)) {
       throw new Error("浮动图片标识重复，或对应的工作表或媒体不存在。");
+    }
+    if (workbookPictureDiagramKind(picture) && assets.get(assetId)!.mimeType !== "image/png") {
+      throw new Error("可编辑绘图必须包含原生 PNG 预览。");
     }
     const list = bySheet.get(sheetId) ?? [];
     list.push(picture);

@@ -1,5 +1,13 @@
 # @quirekit/mind-map-simple
 
+## 0.3.1
+
+### Patch Changes
+
+- Type on a selected mind map topic, or right after Enter creates one, to edit its text. Marks after a topic show their content on hover and open the link or the matching field on click, and they no longer cover the end of the text.
+
+  选中思维导图主题，或按 Enter 新建主题后，直接打字即可编辑文字。主题后的标志悬停时显示内容，单击可打开链接或对应字段，也不再压住文字末尾。
+
 ## 0.3.0
 
 ### Patch Changes

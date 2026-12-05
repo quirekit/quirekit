@@ -18,7 +18,7 @@ test("native Xmind saved files import, remain editable and reopen with complete 
   await expect(page.locator("[data-qk-mind-annotation]")).toHaveCount(3);
   await expect(page.locator(".smm-node image")).toHaveCount(1);
   const added = page.locator(".smm-node").filter({ hasText: /^XMind 原生保存验收$/ });
-  await added.dblclick(); const input = page.locator('[contenteditable="true"]');
+  await added.dblclick(); const input = page.locator('[contenteditable="true"]:not([data-qk-mind-typing])');
   await expect(input).toBeFocused(); await input.fill("原生回导后继续编辑"); await input.press("Enter");
   await expect(input).toBeHidden();
   await page.getByRole("button", { name: /保存到本机/ }).click();

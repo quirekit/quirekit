@@ -1,6 +1,8 @@
 import type { WorkbookCommandContext } from "../../commands/types";
 import { combineWorkbookFilteredRows } from "../../data/visibility";
+import { WorkbookError } from "../../model/error";
 import { indexWorkbookRanges } from "../../model/range-index";
+import { workbookRangeSize, workbookRangesOverlap, workbookTransactionCellLimit } from "../../model/range";
 import type { WorkbookRange } from "../../model/types";
 import { resolveWorkbookDimension } from "../../presentation/dimensions/resolve";
 import { workbookOutlineHides } from "../../presentation/outline/model";
@@ -13,7 +15,7 @@ import type { WorkbookDraftModel } from "./types";
  * @returns Scope operations shared by range commands and write validation.
  */
 export function createWorkbookDraftScope(model: WorkbookDraftModel) {
-  const { source, flags, layout, structuredTables, filters, dimensions, merges, checkboxes } = model;
+  const { source, flags, overlay, layout, structuredTables, filters, dimensions, merges, checkboxes, pivots } = model;
 
   /** @param sheetId - Worksheet gaining a filter scope. @returns Native tables that keep their own geometry. */
   function filterTableRanges(sheetId: string): readonly WorkbookRange[] {
@@ -21,6 +23,25 @@ export function createWorkbookDraftScope(model: WorkbookDraftModel) {
     const retained = native?.tables?.filter(({ id }) => !id) ?? [];
     const managed = [...structuredTables.list()].filter(table => table.range.sheetId === sheetId);
     return [...retained, ...managed].map(({ range }) => range);
+  }
+
+  /** @param added - New table rows. @param expanded - Complete table after the append.
+   * @returns Whether this implicit extension fits the current geometry and authorization. */
+  function canAppendTableRows(added: WorkbookRange, expanded: WorkbookRange): boolean {
+    const filter = filters.read(added.sheetId);
+    if (workbookRangeSize(added) > workbookTransactionCellLimit || merges.intersects(added)
+      || filter && workbookRangesOverlap(added, filter.range)
+      || source.formulaSpills().some(({ range }) => workbookRangesOverlap(added, range))
+      || filterTableRanges(added.sheetId).some(range => workbookRangesOverlap(added, range))) return false;
+    // Entry at a permitted address can still proceed as an ordinary input when the table cannot grow.
+    try {
+      pivots.assertRangeWritable(added);
+      if (!overlay.hasCreatedSheet(expanded.sheetId)) source.authorize([expanded]);
+    } catch (error) {
+      if (error instanceof WorkbookError && error.code === "permission-denied") return false;
+      throw error;
+    }
+    return true;
   }
 
   /** @param sheetId - Worksheet in the draft. @returns Combined filter rows at this command's position. */
@@ -65,5 +86,5 @@ export function createWorkbookDraftScope(model: WorkbookDraftModel) {
       && !resolveWorkbookDimension(base, sizes, "column", point.startColumn).hidden && !isMerged(point, () => true), Boolean(initialize), includeBlank);
   }
 
-  return { filterTableRanges, filteredRows, withoutFormulaWrites, hiddenByLayout, rowHiddenByLayout, checkboxInputs };
+  return { filterTableRanges, canAppendTableRows, filteredRows, withoutFormulaWrites, hiddenByLayout, rowHiddenByLayout, checkboxInputs };
 }

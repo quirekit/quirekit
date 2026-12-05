@@ -2,6 +2,7 @@ import { drawingPresetNames, isDrawingPreset, isOpenDrawingPreset, readDrawingAd
 import { validate as validateUuid } from "uuid";
 import { WorkbookError } from "../../model/error";
 import { assertWorkbookDrawingOrder, copyWorkbookDrawingAnchor, copyWorkbookDrawingRotation } from "../drawing/anchor";
+import { copyWorkbookDrawingGroupPath } from "../drawing/group/path";
 import { workbookImageAltLimit } from "../image/asset";
 import { copyWorkbookShapeConnector, isWorkbookConnectorPreset } from "./connector";
 import type { WorkbookFloatingShape, WorkbookShapeAction, WorkbookShapePreset, WorkbookShapeStyle } from "./types";
@@ -45,8 +46,9 @@ export function copyWorkbookFloatingShape(input: WorkbookFloatingShape): Workboo
   }
   const appearance = connector ? { ...defaultWorkbookShapeStyle(preset), stroke: style.stroke, strokeWidth: style.strokeWidth } : style;
   const bounds = copyWorkbookDrawingAnchor(anchor, connector !== undefined, Boolean(connector?.startConnection || connector?.endConnection));
+  const groupPath = copyWorkbookDrawingGroupPath(input.groupPath);
   return Object.freeze({ id: id.toLowerCase(), anchor: bounds, order, name, ...(alt && { alt }), preset,
-    ...(rotation && { rotation }), ...(connector && { connector }),
+    ...(rotation && { rotation }), ...(connector && { connector }), ...(groupPath && { groupPath }),
     text: text.replace(/\r\n?/gu, "\n"), style: copyShapeStyle(appearance), ...(guides && Object.keys(guides).length && { adjustments: Object.freeze(guides) }) });
 }
 

@@ -33,4 +33,8 @@ export interface XlsxPivotGraph {
   readonly worksheetRelations: ReadonlyMap<string, ReadonlySet<string>>;
   /** Native definitions, records, and their own relationship parts. */
   readonly parts: ReadonlySet<string>;
+  /** Old worksheet roots that register slicer views. */
+  readonly slicerWorksheets?: ReadonlySet<string> | undefined;
+  /** Native cache names keyed by their parsed workbook pivot slicer ID. */
+  readonly slicerNames?: ReadonlyMap<string, string> | undefined;
 }

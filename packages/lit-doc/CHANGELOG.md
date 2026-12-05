@@ -1,5 +1,13 @@
 # @quirekit/lit-doc
 
+## 0.3.1
+
+### Patch Changes
+
+- Open supported password-encrypted XLSX files locally and retain their navigation, editing and undo behavior. Saved workbooks and XLSX copies keep the original opening password. Hosts can also reuse the Office encryption envelope API for local opens and saves.
+
+  在本机打开支持的密码保护 XLSX，沿用工作表切换、编辑与撤销。保存工作簿及导出 XLSX 副本时保留原打开密码。宿主可复用 Office 加密封装接口完成本地打开和保存。
+
 ## 0.3.0
 
 ### Patch Changes

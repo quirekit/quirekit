@@ -2,8 +2,8 @@ import type { Locator, Page } from "@playwright/test";
 
 /** @param page - Preview or host page. @param scope - Optional embedded workspace. @returns Open template gallery through the file menu. */
 export async function openFlowTemplates(page: Page, scope: Page | Locator = page): Promise<void> {
-  await scope.getByRole("button", { name: "图表", exact: true }).click();
-  await page.getByRole("menuitem", { name: "从模板创建…", exact: true }).click();
+  await scope.getByRole("button", { name: "文件", exact: true }).click();
+  await page.getByRole("menuitem", { name: "使用模板…", exact: true }).click();
 }
 
 /** @param page - Preview or host page. @param label - Gallery card. @param scope - Optional workspace. @returns Applied template through the real gallery. */

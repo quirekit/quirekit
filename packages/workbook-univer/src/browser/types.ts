@@ -1,11 +1,11 @@
 import type { DrawingFrameRect } from "@quirekit/drawing-geometry";
 import type { WorkbookGridOutlineProjection } from "./presentation/outline/types";
 import type { FUniver } from "@univerjs/core/facade";
-import type { WorkbookAddress, WorkbookAppearance, WorkbookAutoFilter, WorkbookCellImages, WorkbookCommandCall, WorkbookDimensionAxis, WorkbookDrawingAnchor, WorkbookDrawingPicture, WorkbookDrawingSource, WorkbookFloatingShape, WorkbookRange, WorkbookRevisionEvent, WorkbookSession, WorkbookSourceTable,
+import type { WorkbookAddress, WorkbookAppearance, WorkbookAutoFilter, WorkbookCellImages, WorkbookCommandCall, WorkbookDimensionAxis, WorkbookDrawingAnchor, WorkbookDrawingGroupRef, WorkbookDrawingPicture, WorkbookDrawingSource, WorkbookFloatingShape, WorkbookRange, WorkbookRevisionEvent, WorkbookSession, WorkbookSourceTable,
   WorkbookFillOptions, WorkbookReceipt, WorkbookRowProjection, WorkbookTextRange, WorkbookTextStyle, WorkbookTextStylePatch } from "@quirekit/workbook";
 import type { WorkbookGridContextRequest } from "./context-menu/types";
 import type { GridPasteAction } from "./clipboard/types";
-import type { GridScrollAnchor, WorkbookGridFilterHeaderProjection, WorkbookGridPivotButton, WorkbookGridPivotFieldHeader, WorkbookGridReadingEffects, WorkbookGridReadingProjection } from "./presentation/viewport/types";
+import type { GridScrollAnchor, WorkbookGridFilterHeaderProjection, WorkbookGridPivotButton, WorkbookGridPivotFieldHeader, WorkbookGridPivotSlicer, WorkbookGridReadingEffects, WorkbookGridReadingProjection } from "./presentation/viewport/types";
 
 /** Workbook facade exposed by the installed sheet preset. */
 export type UniverGridWorkbook = ReturnType<FUniver["createWorkbook"]>;
@@ -102,6 +102,8 @@ export interface WorkbookGridDrawingSelection {
   readonly pictureId?: string | undefined;
   /** Present when the selected object is an editable shape or text box. */
   readonly shapeId?: string | undefined;
+  /** Outermost persisted group that takes focus with this object. */
+  readonly group?: WorkbookDrawingGroupRef | undefined;
   /** Sheet containing the drawing. */
   readonly sheetId: string;
   /** Name announced by the workbench. */
@@ -110,12 +112,20 @@ export interface WorkbookGridDrawingSelection {
   readonly sources: readonly WorkbookDrawingSource[];
 }
 
+/** Selection published by the grid after an object takes focus. */
+export interface WorkbookGridDrawingFocus extends WorkbookGridDrawingSelection {
+  /** Selected drawing members, including every member of a focused group. */
+  readonly members?: readonly WorkbookGridDrawingSelection[];
+}
+
 /** One rendering resource attached to a worksheet layout. */
 export interface WorkbookGridDrawing {
   /** Worksheet coordinates for the drawing and its end bounds. */
   readonly anchor: WorkbookDrawingAnchor;
-  /** The bitmap includes its authored chart surface, including blank transparent areas. */
+  /** The bitmap includes its authored surface, including any transparent areas. */
   readonly hasOwnFrame?: true;
+  /** Raster placement as fractions of the anchor frame, including any ink outside the anchor. */
+  readonly rasterFrame?: DrawingFrameRect;
   /** Selection semantics; omitted for decorative drawings. */
   readonly selection?: WorkbookGridDrawingSelection;
   /** @param width - CSS pixel width. @param height - CSS pixel height. @param signal - Workbook lifetime.
@@ -127,6 +137,8 @@ export interface WorkbookGridDrawing {
 export interface WorkbookGridPicture {
   /** Two markers with offsets in unscaled worksheet pixels. */
   readonly anchor: WorkbookDrawingAnchor;
+  /** False when dragging must commit the extent relative to a single origin cell. */
+  readonly resizeWithCells?: boolean | undefined;
   /** Local raster media and its visual transform. */
   readonly picture: WorkbookDrawingPicture;
   /** Optional authoring focus for this image. */
@@ -233,17 +245,24 @@ export interface WorkbookGridOptions {
   readonly onPivotButtons?: (buttons: readonly WorkbookGridPivotButton[]) => void;
   /** Projects report field filter buttons at visible header cells. */
   readonly onPivotFieldHeaders?: (headers: readonly WorkbookGridPivotFieldHeader[]) => void;
+  /** @param views - Visible pivot slicers, projected independently of paint and cell selection. */
+  readonly onPivotSlicers?: (views: readonly WorkbookGridPivotSlicer[]) => void;
   /** @param projection - Clipped local reading effects, or null when there is no overlay. */
   readonly onReadingProjection?: (projection: WorkbookGridReadingProjection | null) => void;
   /** @param outline - Visible outline geometry beside the current native heading panes. */
   readonly onOutlineProjection?: (outline: WorkbookGridOutlineProjection | null) => void;
-  /** @param drawing - New active drawing; the next cell selection dismisses it. */
-  readonly onDrawingSelection?: (drawing: WorkbookGridDrawingSelection) => void;
+  /** @param drawing - New drawing focus; the next cell selection dismisses it. */
+  readonly onDrawingSelection?: (drawing: WorkbookGridDrawingFocus) => void;
   /** @param id - Selected shape whose text and appearance the user requested to edit. */
   readonly onShapeEdit?: (id: string) => void;
+  /** @param point - Viewport CSS coordinates of the requested drawing context menu. */
+  readonly onDrawingContextMenu?: (point: { readonly x: number; readonly y: number }) => void;
   /** @param commands - Parsed, ordered grid commands. @param revision - Captured basis.
    * @returns Optional publication feedback, used to keep cut mode alive after rejected edits. */
   readonly onEdit: (commands: readonly WorkbookCommandCall[], revision?: number) => void | boolean | Promise<boolean>;
+  /** @param image - First supported raster in a regular browser paste. @param cell - Canonical destination cell.
+   * @param revision - Workbook revision captured when paste began. @returns Completion of the host's insertion. */
+  readonly onPasteImage?: (image: Blob, cell: WorkbookAddress, revision: number) => Promise<void>;
   /** @param target - Extended selection. @param options - Native gesture intent. @param revision - Captured basis.
    * @returns The receipt if the workbench handles this fill and its later options. */
   readonly onFill?: (target: WorkbookRange, options: WorkbookFillOptions, revision: number) => Promise<WorkbookReceipt | null>;
@@ -276,15 +295,30 @@ export interface WorkbookGrid {
   showSheet(sheetId: string): void;
   /** @param range - Rectangle to activate and reveal. @param additional - Other areas on the same worksheet. */
   select(range: WorkbookRange, additional?: readonly WorkbookRange[]): void;
+  /** @param cell - Canonical cell on the active worksheet. @returns Whether the displayed selection extended to that cell. */
+  extendSelectionTo?(cell: WorkbookAddress): boolean;
   /** @param cell - Primary cell of the active heading. @param x - Viewport x for the menu. @param y - Viewport y for the menu. */
   openColumnMenu?(cell: WorkbookAddress, x: number, y: number): void;
   /** @param sheetId - Worksheet whose local filter mask changed. */
   refreshFilters?(sheetId: string): void;
   /** @param id - Workbook drawing identity to activate and reveal. */
   selectDrawing(id: string): void;
+  /** @returns Whether the current worksheet has drawings to select. */
+  selectAllDrawings?(): boolean;
+  /** Removes the focused editable objects together. */
+  deleteSelectedDrawings?(): void;
+  /** @param action - Copies or prepares to move the currently focused drawing objects.
+   * @param keyboard - Whether the native keyboard event has first opportunity to transfer the selection. */
+  drawingClipboard?(action: "copy" | "cut", keyboard?: boolean): Promise<void>;
+  /** @param id - Selected picture. @param resizeWithCells - Desired placement mode.
+   * @returns An equivalent picture placement using the live, unzoomed grid geometry. */
+  pictureAnchor?(id: string, resizeWithCells: boolean): WorkbookDrawingAnchor | undefined;
+  /** @param id - Selected group. @param rotation - Relative clockwise angle. @returns Whether the current grid handled the action. */
+  rotateDrawingGroup?(id: string, rotation: number): boolean;
   /** @param cell - Origin on the active sheet. @param width - Source pixel width. @param height - Source pixel height.
+   * @param resizeWithCells - Whether both corners should follow the cell dimensions.
    * @returns Native placement fitted to the visible sheet geometry. */
-  picturePlacement(cell: WorkbookAddress, width: number, height: number): WorkbookDrawingAnchor;
+  picturePlacement(cell: WorkbookAddress, width: number, height: number, resizeWithCells?: boolean): WorkbookDrawingAnchor;
   /** @param action - User-selected clipboard command. @param range - Captured selection.
    * @param revision - Basis checked after asynchronous clipboard access. @param axis - Heading selection, when applicable.
    * @returns Completion of the requested clipboard operation. */

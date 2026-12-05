@@ -1,7 +1,7 @@
 import { sameWorkbookInputValue } from "../../model/cell";
 import { WorkbookError } from "../../model/error";
 import { workbookRangeContains, workbookRangesOverlap } from "../../model/range";
-import type { WorkbookRange } from "../../model/types";
+import type { WorkbookAddress, WorkbookRange } from "../../model/types";
 import type { WorkbookFormulaSpill } from "../../formula/results/types";
 import { createWorkbookStructuredFormulaProjection, workbookStructuredTableData } from "../../formula/tables/projection";
 import { workbookSourceTableAt } from "../../presentation/table/styles/source";
@@ -62,16 +62,30 @@ export function assertWorkbookSourceTableDraft(appearance: WorkbookAppearance | 
   const intersects = (range: WorkbookRange) => nextAppearance?.sheets.get(range.sheetId)?.tables?.some(table => workbookRangesOverlap(range, table.range));
   let projection: ReturnType<typeof createWorkbookStructuredFormulaProjection> | undefined;
   let writableTotals: Set<string> | undefined;
+  /** @param formula - Proposed cell or template formula. @param address - Its formula origin.
+   * @param tableId - Explicit owner when the input is a template. */
+  function assertStructuredFormula(formula: string, address: WorkbookAddress, tableId?: string): void {
+    if (!formula.includes("[")) return;
+    // Only representability matters here. The calculator binds the published names.
+    projection ??= createWorkbookStructuredFormulaProjection(nextAppearance, id => id);
+    if (projection.project(formula, address, tableId) === undefined) {
+      throw new WorkbookError("command-unavailable", "Use a contiguous structured reference to an available table section.");
+    }
+  }
+  // Validate a newly authored template even if all its data cells have individual overrides.
+  for (const { before, after } of changed.values()) {
+    if (!after?.calculatedColumns?.length) continue;
+    const previous = new Map(before?.calculatedColumns?.map(({ column, formula }) => [column, formula]));
+    for (const { column, formula } of after.calculatedColumns) {
+      if (formula === previous.get(column)) continue;
+      const anchor = { sheetId: after.range.sheetId, row: after.range.startRow + Number(after.header), column };
+      assertStructuredFormula(formula, anchor, after.id);
+    }
+  }
   for (const { address, before, after } of draft.changes) {
     const table = workbookSourceTableAt(appearance?.sheets.get(address.sheetId), address);
     if (sameWorkbookInputValue(before, after)) continue;
-    if (after?.kind === "formula" && after.formula.includes("[")) {
-      // Only representability matters here. The calculator binds the real sheet names at publication.
-      projection ??= createWorkbookStructuredFormulaProjection(nextAppearance, id => id);
-      if (projection.project(after.formula, address) === undefined) {
-        throw new WorkbookError("command-unavailable", "Use a contiguous structured reference to an available table section.");
-      }
-    }
+    if (after?.kind === "formula") assertStructuredFormula(after.formula, address);
     if (!table) continue;
     if (table.header && address.row === table.range.startRow) {
       const definition = table.id && changed.get(table.id);

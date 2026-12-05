@@ -1,23 +1,26 @@
 import { WorkbookError } from "../../../model/error";
 import { parseWorkbookColumn, workbookTransactionCellLimit } from "../../../model/range";
 import type { WorkbookRange, WorkbookValue } from "../../../model/types";
-import { workbookFilterValue } from "../../filter";
+import { compileWorkbookRowFilter, workbookFilterValue } from "../../filter";
 import { createWorkbookTableNames, workbookTableGroupName } from "../names";
 import { workbookTableOutput } from "../output";
 import { maximumWorkbookTableOutputs } from "../schema";
-import type { WorkbookFilterExportOptions, WorkbookTableDatum, WorkbookTableOutput, WorkbookTablePlan, WorkbookTableReader } from "../types";
+import type { WorkbookFilterExportOptions, WorkbookTableDatum, WorkbookTableOutput, WorkbookTablePlan, WorkbookTableReader, WorkbookTableValue } from "../types";
 
 /** @param label - Generated spreadsheet scalar. @returns A value cell detached from the source. */
 function literal(label: WorkbookValue | null): WorkbookTableDatum { return { value: { status: "value", value: label } }; }
 
 /** @param target - Validated filter rectangle. @param options - Output and active filter column.
  * @param reader - Visibility, values, and formatting from the captured revision. @returns Copy plan for sheets and independent files. */
-export function planWorkbookFilterExport(target: WorkbookRange, { column: label, mode }: WorkbookFilterExportOptions,
+export function planWorkbookFilterExport(target: WorkbookRange, { column: label, mode, selection }: WorkbookFilterExportOptions,
   reader: WorkbookTableReader): WorkbookTablePlan {
   const { sheetId, startRow, endRow, startColumn, endColumn } = target;
   const column = parseWorkbookColumn(label);
   if (column < startColumn || column > endColumn || reader.columnHidden(sheetId, column)) {
     throw new WorkbookError("invalid-input", "请选择筛选范围中的可见列。");
+  }
+  if (selection && !selection.blanks && !selection.values.length) {
+    throw new WorkbookError("invalid-input", "请至少选择一个要导出的筛选值。");
   }
   const count = mode === "counts" || mode === "chart";
   if (!count && reader.mergedRanges(target).length) {
@@ -25,23 +28,26 @@ export function planWorkbookFilterExport(target: WorkbookRange, { column: label,
   }
   const columns = count ? [column] : Array.from({ length: endColumn - startColumn + 1 }, (_, index) => startColumn + index)
     .filter(index => !reader.columnHidden(sheetId, index));
+  /** @param row - Source row. @param column - Source column. @returns A settled value or formula error. */
+  function readValue(row: number, column: number): WorkbookTableValue {
+    const value = reader.result({ sheetId, row, column });
+    if (value.status !== "value" && value.status !== "error") {
+      throw new WorkbookError("calculation-unavailable", "请先完成筛选范围的公式计算，再导出结果。");
+    }
+    return value;
+  }
   /** @param row - Visible source row or the header. @returns Values in exported column order. */
   function readRow(row: number): WorkbookTableDatum[] {
-    return columns.map(column => {
-      const source = { sheetId, row, column };
-      const value = reader.result(source);
-      if (value.status !== "value" && value.status !== "error") {
-        throw new WorkbookError("calculation-unavailable", "请先完成筛选范围的公式计算，再导出结果。");
-      }
-      return { source, value };
-    });
+    return columns.map(column => ({ source: { sheetId, row, column }, value: readValue(row, column) }));
   }
 
-  // Read records visible to the reviewed filter. Counts need just the active column.
+  // Intersect the saved criterion with the reviewed visible rows before reading each result record.
+  const accepts = selection && compileWorkbookRowFilter([{ column, rule: { kind: "values", ...selection } }], reader.dateSystem);
   const header = readRow(startRow);
   const rows: WorkbookTableDatum[][] = [];
   for (let row = startRow + 1; row <= endRow; row++) {
-    if (!reader.hidden(sheetId, row)) rows.push(readRow(row));
+    if (reader.hidden(sheetId, row) || accepts && !accepts(column => readValue(row, column))) continue;
+    rows.push(readRow(row));
   }
   if (!rows.length) throw new WorkbookError("invalid-input", "筛选范围没有可导出的数据行。");
   const name = createWorkbookTableNames(reader.worksheets().map(sheet => sheet.name));

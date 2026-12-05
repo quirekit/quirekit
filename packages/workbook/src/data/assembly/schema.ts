@@ -7,6 +7,10 @@ import { workbookSummaryMetrics } from "./summary/metrics";
 export const maximumWorkbookTableOutputs = 128;
 /** Maximum number of future points written by one forecast. */
 export const maximumWorkbookForecastPeriods = 120;
+/** Maximum number of explicitly selected labels in one reusable filter export. */
+export const maximumWorkbookFilterExportValues = 128;
+/** Longest raw label allowed in an explicit filter export. */
+export const maximumWorkbookFilterExportValueLength = 2_048;
 
 const worksheetId = Type.String({ minLength: 1, maxLength: 255 });
 const worksheetName = Type.String({ minLength: 1, maxLength: 31 });
@@ -29,7 +33,8 @@ export const workbookMergeRecipeSettingsSchema = Type.Object({
   align: Type.Optional(Type.Union([Type.Literal("position"), Type.Literal("title")])),
   deduplicate: Type.Optional(Type.Boolean()),
   sourceColumn: Type.Optional(Type.String({ minLength: 1, maxLength: 128, description: "Name of the output column identifying source worksheets." })),
-  followSourceRows: Type.Optional(Type.Boolean({ description: "Include new records below saved source ranges when manually refreshing the generated result." }))
+  followSourceRows: Type.Optional(Type.Boolean({ description: "Include new records below saved source ranges when refreshing the generated result." })),
+  autoRefresh: Type.Optional(Type.Boolean({ description: "For a new result worksheet, rewrite its generated cells as part of future changes to its sources. Requires authority to write the result." }))
 }, { additionalProperties: false });
 
 /** Shared, JSON-serializable inputs used in read previews and native commands. */
@@ -49,17 +54,26 @@ export const workbookTableAssemblyParameters = {
   remergeTables: Type.Object({
     overwrite: Type.Optional(Type.Boolean({ description: "Set after reviewing the saved result and the old cells that will be replaced or cleared." }))
   }, { additionalProperties: false }),
-  reconcileTables: Type.Object({
-    ledger: reference, primaryKey: column, primaryAmount: column, ledgerId: column, ledgerKey: column, ledgerAmount: column,
-    currencies: Type.Optional(Type.Object({ primary: column, ledger: column }, { additionalProperties: false })),
-    headers,
-    includeHidden: Type.Optional(Type.Boolean({ description: "Include hidden and filtered records, default true." })),
-    decimals: Type.Optional(Type.Integer({ minimum: 0, maximum: 6, description: "Amount decimals. Round each input before summing, default 2." })),
-    name: Type.Optional(worksheetName), detailName: Type.Optional(worksheetName)
-  }, { additionalProperties: false, examples: [{
-    ledger: { sheetId: "receipts", range: "A1:C5" }, primaryKey: "A", primaryAmount: "D",
-    ledgerId: "A", ledgerKey: "B", ledgerAmount: "C"
-  }] }),
+  setMergeAutoRefresh: Type.Object({
+    enabled: Type.Boolean({ description: "Whether future source edits automatically refresh this saved merge." })
+  }, { additionalProperties: false }),
+  reconcileTables: Type.Union([
+    Type.Object({
+      ledger: reference, primaryKey: column, primaryAmount: column, ledgerId: column, ledgerKey: column, ledgerAmount: column,
+      currencies: Type.Optional(Type.Object({ primary: column, ledger: column }, { additionalProperties: false })),
+      headers,
+      includeHidden: Type.Optional(Type.Boolean({ description: "Include hidden and filtered records, default true." })),
+      decimals: Type.Optional(Type.Integer({ minimum: 0, maximum: 6, description: "Amount decimals. Round each input before summing, default 2." })),
+      name: Type.Optional(worksheetName), detailName: Type.Optional(worksheetName)
+    }, { additionalProperties: false, examples: [{
+      ledger: { sheetId: "receipts", range: "A1:C5" }, primaryKey: "A", primaryAmount: "D",
+      ledgerId: "A", ledgerKey: "B", ledgerAmount: "C"
+    }] }),
+    Type.Object({
+      ruleSheetId: Type.String({ minLength: 1, maxLength: 255, description: "Sheet ID of the earlier report with a saved reconciliation rule." }),
+      ledger: reference, name: Type.Optional(worksheetName), detailName: Type.Optional(worksheetName)
+    }, { additionalProperties: false, description: "Reuse a saved rule. Target the new primary range and supply the new ledger range." })
+  ]),
   createSummaryReport: Type.Object({
     ...settings, name: Type.Optional(worksheetName),
     columns: Type.Optional(Type.Array(column, { minItems: 1, maxItems: workbookColumns, description: "Source columns to include in report order." })),
@@ -73,7 +87,11 @@ export const workbookTableAssemblyParameters = {
     cadence: Type.Optional(Type.Union([Type.Literal("periods"), Type.Literal("days"), Type.Literal("months")], {
       description: "Numerical periods (default) or whole Excel date serials advanced by days or calendar months."
     })),
-    step: Type.Optional(Type.Number({ exclusiveMinimum: 0, description: "Positive time step in the chosen units. Defaults to the last observed interval, or one month for monthly forecasts." })),
+    step: Type.Optional(Type.Number({ exclusiveMinimum: 0, description: "Positive time step. Monthly forecasts default to one month. Other forecasts use the first observed interval for seasonal fits or the last observed interval for linear fits." })),
+    seasonalPeriod: Type.Optional(Type.Integer({ minimum: 2, maximum: 366,
+      description: "Observations in one repeating cycle. Requires a regular timeline with at least two cycles. Omit for ordinary linear regression." })),
+    confidenceLevel: Type.Optional(Type.Number({ minimum: 0.5, maximum: 0.999,
+      description: "Coverage for lower and upper prediction bounds for each future observation, for example 0.95. Omit to skip bounds." })),
     chart: Type.Optional(Type.Boolean({ description: "Include an editable line chart, default true." }))
   }, { additionalProperties: false, examples: [{ name: "实收预测", timeColumn: "A", valueColumn: "B", periods: 2 }] }),
   exportFilterResults: Type.Object({
@@ -81,6 +99,11 @@ export const workbookTableAssemblyParameters = {
     mode: Type.Union([Type.Literal("counts"), Type.Literal("chart"), Type.Literal("rows"), Type.Literal("groups")], {
       description: "counts writes labels, counts, and shares. chart adds a column chart. rows copies visible records. groups makes one worksheet per filter label."
     }),
+    selection: Type.Optional(Type.Object({
+      values: Type.Array(Type.String({ minLength: 1, maxLength: maximumWorkbookFilterExportValueLength }),
+        { maxItems: maximumWorkbookFilterExportValues, description: "Exact filter labels, matched case-insensitively." }),
+      blanks: Type.Boolean({ description: "Also include blank values in the filter column." })
+    }, { additionalProperties: false, description: "When present, export only visible records matching one of these labels or an explicitly included blank." })),
     copyFormats: Type.Optional(Type.Boolean())
   }, { additionalProperties: false }),
   copyAdvancedFilterResults: Type.Object({

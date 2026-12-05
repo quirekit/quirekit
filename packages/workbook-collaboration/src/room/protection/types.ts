@@ -4,7 +4,7 @@ import type { WorkbookRange } from "@quirekit/workbook";
 export interface WorkbookRoomProtectedRange {
   /** Identity allocated by the authority. */
   readonly id: string;
-  /** Inclusive bounds in the worksheet's current coordinates. */
+  /** Inclusive worksheet coordinates. Full bounds apply to the worksheet identity across axis edits. */
   readonly range: WorkbookRange;
 }
 
@@ -14,6 +14,8 @@ export interface WorkbookRoomProtection {
   readonly sequence: number;
   /** Member can change protection and edit protected areas within the host's write policy. */
   readonly canManage: boolean;
+  /** Host treats full bounds as worksheet-wide across structural edits. Older hosts omit this capability. */
+  readonly supportsWholeWorksheet?: boolean;
   /** Regions reserved for managers, including ones retained for removed worksheet identities. */
   readonly ranges: readonly WorkbookRoomProtectedRange[];
 }

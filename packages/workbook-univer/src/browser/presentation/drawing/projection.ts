@@ -7,7 +7,7 @@ import type { GridConnectionCandidate, GridConnectorSite, GridDrawingPlacement }
 
 /** @param liveFrame - Unpublished target geometry while a pointer is captured.
  * @returns Per-grid placement and site cache shared by painting, hit testing, and endpoint pickup. */
-export function createGridDrawingProjection(liveFrame: (shape: WorkbookGridShape) => DrawingFrame | undefined) {
+export function createGridDrawingProjection(liveFrame: (drawing: WorkbookGridObject, frame: DrawingFrame) => GridDrawingPlacement | undefined) {
   const shapes = new Map<string, WorkbookGridShape>();
   const followed = new Set<string>();
   const siteCache = new WeakMap<WorkbookGridShape, { frame: DrawingFrame; sites: readonly GridConnectorSite[] }>();
@@ -53,19 +53,22 @@ export function createGridDrawingProjection(liveFrame: (shape: WorkbookGridShape
     /** @param skeleton - Current sheet coordinates. @param drawing - Candidate object.
      * @returns The physical frame and path direction used for both paint and input. */
     placement(skeleton: SpreadsheetSkeleton, drawing: WorkbookGridObject): GridDrawingPlacement {
-      const frame = drawingFrame(skeleton, drawing);
+      const base = drawingFrame(skeleton, drawing);
+      const preview = liveFrame(drawing, base);
+      const frame = preview?.frame ?? base;
       if (!("shape" in drawing)) return { frame };
-      const { shape } = drawing;
+      const shape = preview?.shape ?? drawing.shape;
       const connector = shape.connector;
       if (!connector?.startConnection && !connector?.endConnection) return { frame };
       const projected = projectWorkbookConnectorFrame(connector, frame, ({ shapeId, site }) => {
         const target = shapes.get(shapeId);
         if (!target || target.anchor.sheetId !== drawing.anchor.sheetId) return;
-        return sitesAt(target, liveFrame(target) ?? drawingFrame(skeleton, target))[site];
+        const base = drawingFrame(skeleton, target);
+        return sitesAt(target, liveFrame(target, base)?.frame ?? base)[site];
       });
       const { flipHorizontal, flipVertical } = projected;
       return { frame: projected.frame,
-        ...(Boolean(connector.flipHorizontal) !== flipHorizontal || Boolean(connector.flipVertical) !== flipVertical
+        ...(shape !== drawing.shape || Boolean(connector.flipHorizontal) !== flipHorizontal || Boolean(connector.flipVertical) !== flipVertical
           ? { shape: { ...shape, connector: { ...connector, flipHorizontal, flipVertical } } } : {}) };
     }
   };

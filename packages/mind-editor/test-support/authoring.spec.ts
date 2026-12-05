@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pickTopic } from "./topics";
 
 test("shared layout menu tracks undo and saved source after reopening", async ({ page }, info) => {
   const failures: string[] = []; page.on("pageerror", error => failures.push(error.message));
@@ -26,7 +27,7 @@ test("shared layout menu tracks undo and saved source after reopening", async ({
 
 test("native subtree paste updates toolbar state and survives local save/reopen", async ({ page }) => {
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
-  await page.locator(".smm-node").filter({ hasText: /^本周计划$/ }).click();
+  await pickTopic(page, "本周计划");
   await page.keyboard.press("ControlOrMeta+c");
   await page.keyboard.press("Home"); await page.keyboard.press("ControlOrMeta+v");
   await expect(page.locator(".smm-node")).toHaveCount(18);

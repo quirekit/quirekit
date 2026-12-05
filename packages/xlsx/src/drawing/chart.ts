@@ -5,6 +5,7 @@ import { child, children, isTrue, readIndex } from "../opc/xml";
 import { chartCache, chartCategories, chartSeriesName, chartValues } from "./cache";
 import { chartNamespace } from "./namespaces";
 import { readCartesianPreview } from "./presentation/cartesian/plot";
+import { readScatterPreview } from "./presentation/cartesian/scatter";
 import { readChartPlotLayout } from "./presentation/layout";
 import { readChartPaint, readCircularSeriesPaint } from "./presentation/paint";
 import { chartChild, chartPosition, chartSeriesInOrder, chartValue } from "./presentation/properties";
@@ -65,7 +66,8 @@ export function readChart(chart: Element, id: string, theme: readonly string[], 
   const circular = first.localName === "pieChart" || first.localName === "doughnutChart";
   const blanks = chartValue(content, "dispBlanksAs");
   const plot = circular && plots.length === 1 ? readCircularPreview(first, area, nativeSeries, blanks === "zero", theme)
-    : readCartesianPreview(area, plots, blanks, theme);
+    : first.localName === "scatterChart" && plots.length === 1 ? readScatterPreview(area, first, blanks, theme)
+      : readCartesianPreview(area, plots, blanks, theme);
   if (!plot) return null;
   const labels = chartChild(first, "dLbls") ?? chartChild(nativeSeries[0], "dLbls");
   const frame = readChartPaint(chartChild(chart, "spPr"), theme);

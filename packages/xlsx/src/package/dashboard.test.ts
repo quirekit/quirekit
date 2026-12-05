@@ -25,11 +25,11 @@ it("keeps live dashboard data bindings and writes board-only settings into the n
     const [source, target] = workbook.worksheets();
     expect(target?.dashboard?.components[0]).toMatchObject({ source: { sheetId: source!.id, range: "A1:A2" }, width: "half" });
     await workbook.commit(workbook.prepare({ operationId: "edit-dashboard-settings", baseRevision: workbook.revision, commands: [{
-      name: "updateDashboard", target: parseWorkbookRange(target!.id, "A1"), params: { title: "应收总览", theme: "jade" }
+      name: "updateDashboard", target: parseWorkbookRange(target!.id, "A1"), params: { title: "应收总览", theme: "jade", backgroundImage: "tide" }
     }] }).id);
     const saved = openXlsx("仪表盘", file.write(workbook.snapshot()));
     expect(saved.restrictions).toEqual([]);
-    expect(saved.snapshot.sheets[1]?.dashboard).toMatchObject({ title: "应收总览", theme: "jade" });
+    expect(saved.snapshot.sheets[1]?.dashboard).toMatchObject({ title: "应收总览", theme: "jade", backgroundImage: "tide" });
     const reopened = await openWorkbook(saved.snapshot, { appearance: saved.appearance });
     try {
       const dashboard = reopened.worksheets()[1]!.dashboard!;

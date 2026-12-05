@@ -68,7 +68,8 @@ export const workbookQueries = {
   },
   previewTableAssembly: {
     description: "Preview a table assembly command before editing. To refresh a saved merge, target the result worksheet and use {kind:'remergeTables'} as params. For default extraction of distinct displayed text, use {kind:'extractUniqueValues'}. Put custom settings in params.action with their kind and options." +
-      " Forecast previews include the next periods and fit statistics. A summary report includes samples of its numeric reductions. Filter results use visible rows and columns in the supplied rectangle. Exact-key reconciliation reports typed matches, duplicates, unmatched records, and totals by currency. For showPivotDetails use a single PivotTable value cell to preview the cached records behind it.",
+      " For saved reconciliation, use params={action:{kind:'reconcileTables',options:{ruleSheetId,ledger:{sheetId,range}}}}. Exact-key reconciliation reports typed matches, duplicates, unmatched records, and totals by currency."
+      + " Forecast previews include the next periods, optional prediction bounds, and fit statistics. A summary report includes samples of its numeric reductions. Filter results use visible rows and columns in the supplied rectangle. For showPivotDetails use a single PivotTable value cell to preview the cached records behind it.",
     params: Type.Union([
       Type.Object({ action: workbookTableAssemblyActionSchema, ...pagination }, { additionalProperties: false }),
       Type.Object({ kind: Type.Union([Type.Literal("remergeTables"), Type.Literal("extractUniqueValues")]), ...pagination }, { additionalProperties: false })
@@ -208,6 +209,8 @@ const workbookSplitTaskQueries = Type.Union([...workbookTaskQueries.anyOf, Type.
 export const workbookTaskReadSchema = workbookReadEnvelope(workbookTaskQueries, scopedSections);
 /** Includes the single native cleanup preview supported by the split workflow. */
 export const workbookSplitTaskReadSchema = workbookReadEnvelope(workbookSplitTaskQueries, scopedSections);
+/** The wrap workflow reads visible source cells in their original positions. */
+export const workbookWrapTaskReadSchema = workbookReadEnvelope(rangeRead, scopedSections);
 /** Compact model schema limiting task reads to native data queries. */
 export const workbookTaskReadModelSchema = workbookReadEnvelope(modelQuery(workbookTaskQueries.anyOf), scopedSections);
 /** Ordinary data queries offered to every fixed-scope workflow. */

@@ -4,6 +4,7 @@ import { relocateWorkbookAutoFilter } from "../../../data/filter/index";
 import { WorkbookError } from "../../../model/error";
 import { workbookRangesOverlap } from "../../../model/range";
 import type { WorkbookRange } from "../../../model/types";
+import { workbookDrawingAxisMove } from "../../../presentation/drawing/move";
 import { relocateWorkbookWorksheetView } from "../../../presentation/view/settings";
 import { assertAxisAppearanceFits, mapWorksheetAppearance, mapWorksheetMovedAppearance } from "../../../structure/appearance";
 import { installWorkbookAxisCopyLayout } from "../../../structure/copy/appearance";
@@ -24,7 +25,7 @@ export function applyWorkbookDraftAxisSplice(model: WorkbookDraftModel, splice: 
   const {
     source, flags, pivots, comments, layout, dimensions, merges, validations, checkboxes, conditional, tracked,
     formulaWrites, overlay, extraScopes, filters, sorts, views, charts, pictures, shapes, names, mergeRecipes,
-    worksheetChanges, positionEdits
+    worksheetChanges, positionEdits, structuredTables
   } = model;
   const { sheetId } = splice;
   pivots.relocate(splice);
@@ -39,6 +40,7 @@ export function applyWorkbookDraftAxisSplice(model: WorkbookDraftModel, splice: 
   tracked?.relocate(splice);
   formulaWrites.relocate(splice);
   const writes = applyWorkbookCellMovement(overlay, splice, [scope], sheetName, source);
+  structuredTables.relocateColumnFormulas(splice, sheetName);
   extraScopes.push(scope, ...writes);
   if (appearance) layout.set(sheetId, mapWorksheetAppearance(appearance, splice));
   else if (splice.copy?.layout) layout.set(sheetId, installWorkbookAxisCopyLayout(undefined, splice.copy.layout));
@@ -68,7 +70,7 @@ export function createWorkbookAxisDraftCommands(
 ): Pick<WorkbookCommandContext, "spliceAxis" | "insertCopiedAxis" | "moveAxis" | "shiftCells"> {
   const {
     source, flags, overlay, layout, merges, dimensions, validations, names, conditional, checkboxes, comments,
-    filters, pivots, charts, pictures, shapes, sorts, tracked, formulaWrites, extraScopes, mergeRecipes, positionEdits
+    filters, pivots, charts, pictures, shapes, sorts, tracked, formulaWrites, extraScopes, mergeRecipes, positionEdits, structuredTables
   } = model;
   const { withoutFormulaWrites } = scope;
   const { target, sheetId, sheetName } = range;
@@ -119,20 +121,20 @@ export function createWorkbookAxisDraftCommands(
         throw new WorkbookError("command-unavailable", "移动的行列涉及筛选区域，请调整范围或关闭筛选。");
       }
       for (const scope of scopes) {
-        pivots.assertShiftAllowed(scope, "移动行列");
-        charts.assertShiftAllowed(scope, "移动行列");
         assertWorkbookDashboardShiftAllowed(overlay.worksheetList(), scope, "移动行列");
-        pictures.assertShiftAllowed(scope, "移动行列");
-        shapes.assertShiftAllowed(scope, "移动行列");
       }
       const appearance = layout.get(sheetId) ?? source.appearance()?.sheets.get(sheetId);
+      const beforeDimensions = dimensions.read(sheetId);
       const replacement = workbookAxisMoveReplacement(move)!;
-      assertWorkbookAxisMoveLayout(move, scopes, dimensions.read(sheetId), appearance, replacement, replace);
+      assertWorkbookAxisMoveLayout(move, scopes, beforeDimensions, appearance, replacement, replace);
       if (!replace && (checkboxes.read(sheetId).some(range => workbookRangesOverlap(range, replacement))
         || validations.read(sheetId).some(rule => workbookRangesOverlap(rule.range, replacement))
         || conditional.read(sheetId).some(rule => rule.ranges.some(range => workbookRangesOverlap(range, replacement))))) {
         throw new WorkbookAxisMoveConfirmationRequired("移动会替换目标范围内的单元格规则。请确认后再移动。");
       }
+      const drawingMove = workbookDrawingAxisMove(move, appearance, beforeDimensions);
+      pivots.move(drawingMove, scopes);
+      charts.relocate(drawingMove, replace);
       merges.move(move, replace);
       comments.relocate(move, replace);
       validations.move(move, replace);
@@ -144,8 +146,11 @@ export function createWorkbookAxisDraftCommands(
       tracked?.relocate(move);
       formulaWrites.relocate(move);
       const writes = withoutFormulaWrites(() => applyWorkbookCellMovement(overlay, move, scopes, sheetName, source, replace));
+      structuredTables.relocateColumnFormulas(move, sheetName, replace);
       extraScopes.push(...scopes, ...writes);
       if (appearance) layout.set(sheetId, mapWorksheetMovedAppearance(appearance, move));
+      pictures.relocate(drawingMove);
+      shapes.move(drawingMove, appearance, beforeDimensions);
       mergeRecipes.relocate(move);
       positionEdits.push(move);
       flags.inputsChanged = true;

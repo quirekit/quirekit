@@ -45,7 +45,7 @@ function captureEdit(event: ISetRangeValuesCommandParams, fallback: WorkbookRang
     if (sparse) return fromGridCell((data as Record<number, Record<number, ICellData>>)[target.startRow + row]?.[target.startColumn + column]);
     return fromGridCell(data as ICellData);
   }));
-  return { name: "setCells", target, params: { cells } };
+  return { name: "setCells", target, params: { cells, expandTable: true } };
 }
 
 /**

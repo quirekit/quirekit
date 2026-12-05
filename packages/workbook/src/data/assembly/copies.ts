@@ -20,6 +20,9 @@ export function copyWorkbookTableResults(target: WorkbookRange, request: Workboo
     throw new WorkbookError("command-unavailable", "Generate both linked reconciliation worksheets before downloading the workbook.");
   }
   if (request.kind === "remergeTables") throw new WorkbookError("command-unavailable", "Refresh the generated worksheet before downloading the workbook.");
+  if (request.kind === "mergeTables" && request.options.autoRefresh) {
+    throw new WorkbookError("invalid-input", "Automatic refresh requires a result worksheet in the source workbook.");
+  }
   const action: Exclude<WorkbookTableAssemblyAction, { kind: "reconcileTables" | "remergeTables" }> = request.kind === "mergeTables"
     ? { ...request, options: { ...request.options, contents: "values",
       destination: request.options.destination?.kind === "sheet" ? request.options.destination : { kind: "sheet" } } }

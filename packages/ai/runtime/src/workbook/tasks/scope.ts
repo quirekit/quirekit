@@ -35,6 +35,12 @@ export function captureWorkbookTask(task: QuireAiWorkbookTask, workbook: QuireAi
       && commands.some(command => command.name === "createForecastReport");
     return Object.freeze({ ...task, source, allowChartCreation, allowReportCreation, allowForecastCreation });
   }
+  if (task.kind === "wrap") {
+    if (workbookRangeSize(source) > workbookTransactionCellLimit) {
+      throw new QuireDocumentSdkError("resource-limit", "Choose a smaller selection of text to wrap.");
+    }
+    return Object.freeze({ ...task, source });
+  }
   if (task.kind !== "formula" && task.destination.sheetId !== source.sheetId) {
     throw new QuireDocumentSdkError("invalid-input", "Choose the source and destination on the same worksheet.");
   }
@@ -57,7 +63,7 @@ export function captureWorkbookTask(task: QuireAiWorkbookTask, workbook: QuireAi
 /** @param task - Active scoped workflow. @param range - Requested physical rectangle. */
 export function requireWorkbookTaskRead(task: QuireAiWorkbookTask, range: WorkbookRange): void {
   if (task.kind === "split" && isWorkbookSplitTaskReadCovered(task, range)) return;
-  if (workbookRangeContains(task.source, range) || task.kind !== "analysis" && workbookRangeContains(task.destination, range)) return;
+  if (workbookRangeContains(task.source, range) || "destination" in task && workbookRangeContains(task.destination, range)) return;
   throw new QuireDocumentSdkError("permission-denied", "Use only the reference and destination ranges accepted for this task.");
 }
 
@@ -66,6 +72,7 @@ export function requireWorkbookTaskRead(task: QuireAiWorkbookTask, range: Workbo
 export function workbookTaskCommands(workbook: QuireAiWorkbookPort, task: QuireAiWorkbookTask | undefined) {
   if (!task) return workbook.commands().filter(command => !command.hostOnly);
   if (task.kind === "formula") return workbookFormulaTaskCommands(workbook.commands());
+  if (task.kind === "wrap") return workbook.commands().filter(command => command.name === "insertCellLineBreaks");
   if (task.kind === "analysis") return workbook.commands().filter(command =>
     (task.allowChartCreation && command.name === "createChart")
     || (task.allowReportCreation && command.name === "createSummaryReport")
@@ -84,6 +91,13 @@ export function workbookTaskCommands(workbook: QuireAiWorkbookPort, task: QuireA
 export function scopeWorkbookTaskWrites(workbook: QuireAiWorkbookPort, task: QuireAiWorkbookTask | undefined,
   commands: WorkbookEdit["commands"], request: WorkbookAiRequest): WorkbookEdit["commands"] {
   if (!task) return commands;
+  if (task.kind === "wrap") {
+    if (commands.some(({ name, target }) => name !== "insertCellLineBreaks" || target === "workbook"
+      || !workbookRangeContains(task.source, target))) {
+      throw new QuireDocumentSdkError("permission-denied", "Insert line breaks only in literal text cells inside the accepted selection.");
+    }
+    return commands;
+  }
   if (task.kind === "formula") {
     requireWorkbookFormulaTargets(workbook, task.destination, commands);
     return commands;
@@ -156,9 +170,11 @@ export function requireWorkbookTaskCandidate(task: QuireAiWorkbookTask | undefin
     return;
   }
   if (task.kind === "split") return requireWorkbookSplitTaskCandidate(task, candidate);
-  if (candidate.structuredTableChanges?.length || candidate.ranges.some(range => !workbookRangeContains(task.destination, range))) {
+  const destination = task.kind === "wrap" ? task.source : task.destination;
+  if (candidate.structuredTableChanges?.length || candidate.ranges.some(range => !workbookRangeContains(destination, range))) {
     throw new QuireDocumentSdkError("permission-denied", task.kind === "formula"
       ? "The formula proposal must stay in the accepted destination and preserve its table definitions."
+      : task.kind === "wrap" ? "The line breaks must stay inside the accepted selection and preserve its table definitions."
       : "The candidate changes positions or table definitions beyond the permitted blank-cell fill.");
   }
 }

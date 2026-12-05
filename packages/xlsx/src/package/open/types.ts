@@ -44,8 +44,8 @@ export interface XlsxWorksheetReadResources {
   readonly comments: ReturnType<typeof readXlsxCommentPackage>;
   /** Cells that refer to native image values. */
   readonly images: ReturnType<typeof createXlsxCellImageImport>;
-  /** Optional collection of retained formula caches at their source locations. */
-  readonly retainResult: ((entry: WorkbookStoredFormulaResult) => void) | undefined;
+  /** @param entry - Saved worksheet result. @param authored - Whether the worksheet input retains the formula. */
+  readonly retainResult: ((entry: WorkbookStoredFormulaResult, authored: boolean) => void) | undefined;
   /** Native array metadata graph. */
   readonly arrays: ReturnType<typeof readXlsxArrayMetadataPart>;
   /** Supported native external links and cached values. */

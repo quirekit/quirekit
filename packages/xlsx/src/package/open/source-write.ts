@@ -14,7 +14,8 @@ import { supportsXlsxStructuredFormulas } from "../../table/ownership";
 import { sameXlsxStructuredTables } from "../../table/write";
 import type { XlsxWorkbookFile } from "../../types";
 import { sameXlsxDashboards } from "../dashboard";
-import { sameXlsxMergeRecipes } from "../merge-recipes";
+import { sameXlsxReconciliationRules } from "../assembly/reconciliation";
+import { sameXlsxMergeRecipes } from "../assembly/merge";
 import { assertXlsxPositionWrites } from "../positions";
 import type { XlsxPackage } from "../types";
 import { assertWorksheetDirectory, sameWorksheetDirectory, sameWorksheetStructure } from "../worksheets";
@@ -46,8 +47,10 @@ export function createXlsxSourceWriter(source: Omit<XlsxPackage, "parts"> & { re
     const commentsChanged = !sameXlsxComments(baseline, snapshot);
     const mergeRecipesChanged = !sameXlsxMergeRecipes(baseline.tableMergeRecipes, snapshot.tableMergeRecipes);
     const dashboardsChanged = !sameXlsxDashboards(baseline.sheets, snapshot.sheets);
+    const reconciliationRulesChanged = !sameXlsxReconciliationRules(baseline.sheets, snapshot.sheets);
     const directoryChanged = !sameWorksheetDirectory(sheets, snapshot.sheets);
     const directoryStructureChanged = !sameWorksheetStructure(sheets, snapshot.sheets);
+    const tabColorsChanged = !directoryStructureChanged && snapshot.sheets.some((sheet, index) => sheet.tabColor !== sheets[index]?.tabColor);
     const structureChanged = directoryStructureChanged || workbookPositionEdits(snapshot).length > 0;
     const hyperlinksChanged = !directoryStructureChanged && snapshot.sheets.some((sheet, index) =>
       !sameWorkbookHyperlinks(sheets[index]?.hyperlinks, sheet.hyperlinks));
@@ -62,9 +65,9 @@ export function createXlsxSourceWriter(source: Omit<XlsxPackage, "parts"> & { re
     const checkboxesChanged = !directoryStructureChanged && snapshot.sheets.some((sheet, index) => !sameWorkbookCheckboxes(sheet.checkboxes, sheets[index]?.checkboxes));
     const conditionalChanged = !directoryStructureChanged && snapshot.sheets.some((sheet, index) => !sameWorkbookConditionalFormats(sheet.conditionalFormats, sheets[index]?.conditionalFormats));
     if (inputsUnchanged && mediaUnchanged && !externalLinksChanged && !calculationChanged && !namesChanged
-      && !pivotsChanged && !nativeTablesChanged && !commentsChanged && !mergeRecipesChanged && !dashboardsChanged
+      && !pivotsChanged && !nativeTablesChanged && !commentsChanged && !mergeRecipesChanged && !dashboardsChanged && !reconciliationRulesChanged
       && !hyperlinksChanged && !validationsChanged && !checkboxesChanged && !conditionalChanged
-      && !structureChanged && !directoryChanged && !filterChanged && !sortsChanged && !viewChanged && !dimensionsChanged
+      && !structureChanged && !directoryChanged && !tabColorsChanged && !filterChanged && !sortsChanged && !viewChanged && !dimensionsChanged
       && !mergesChanged && sameXlsxCharts(baseline, snapshot) && sameXlsxPictures(baseline, snapshot) && sameXlsxShapes(baseline, snapshot)
       && !snapshot.sheets.some(sheet => sheet.formats?.length)) return original.slice();
     if (restrictions.size > 0) throw new Error(`原文件仅可原样下载：${[...restrictions].join("、")}。`);
@@ -76,7 +79,7 @@ export function createXlsxSourceWriter(source: Omit<XlsxPackage, "parts"> & { re
         throw new Error(reason);
       }
     }
-    if (directoryChanged) {
+    if (directoryChanged || tabColorsChanged) {
       if (worksheetRestriction) throw new Error(worksheetRestriction);
       assertWorksheetDirectory(snapshot.sheets, sheetPaths);
     }

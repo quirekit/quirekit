@@ -25,9 +25,11 @@ function point({ sheetId, row, column }: WorkbookAddress): WorkbookRange {
 /** @param overlay - Staged native workbook. @param authority - Format, calculation and authorization ports.
  * @param appearance - Retained style base at current draft positions.
  * @param from - Original source rectangle. @param to - Same-sized destination rectangle.
+ * @param rewriteColumns - Formula templates that may reference the moved source.
  * @returns Authorized movement and formula ranges. */
 export function transferWorkbookCells(overlay: ReturnType<typeof createWorkbookOverlay>, authority: WorkbookDraftSource,
-  appearance: WorkbookAppearance | undefined, from: WorkbookRange, to: WorkbookRange): readonly WorkbookRange[] {
+  appearance: WorkbookAppearance | undefined, from: WorkbookRange, to: WorkbookRange,
+  rewriteColumns: (rewrite: (formula: string, address: WorkbookAddress) => string) => void): readonly WorkbookRange[] {
   const fromName = overlay.sheetName(from.sheetId);
   const toName = overlay.sheetName(to.sheetId);
   if (from.endRow - from.startRow !== to.endRow - to.startRow || from.endColumn - from.startColumn !== to.endColumn - to.startColumn) {
@@ -43,12 +45,18 @@ export function transferWorkbookCells(overlay: ReturnType<typeof createWorkbookO
     return appearance?.styles[sourceWorkbookStyleId(appearance, address)] ?? appearance?.normal;
   }
 
+  /** @param formula - Authored spreadsheet expression. @param ownerName - Original worksheet.
+   * @param nextOwnerName - Destination worksheet. @returns The same references after the move. */
+  function rewriteFormula(formula: string, ownerName: string, nextOwnerName: string): string {
+    return rewriteWorkbookTableLaneFormula(formula, source =>
+      authority.rewriteCellMoveReferences({ formula: source, ownerName, nextOwnerName, fromName, toName, from, to }));
+  }
+
   /** @param input - Captured cell. @param ownerName - Original formula worksheet.
    * @param nextOwnerName - Worksheet where it will calculate. @returns Original or rewritten input. */
   function rewrite(input: WorkbookDraftCell["input"], ownerName: string, nextOwnerName: string) {
     if (input?.kind !== "formula") return input;
-    const formula = rewriteWorkbookTableLaneFormula(input.formula, source =>
-      authority.rewriteCellMoveReferences({ formula: source, ownerName, nextOwnerName, fromName, toName, from, to }));
+    const formula = rewriteFormula(input.formula, ownerName, nextOwnerName);
     return formula === input.formula ? input : copyWorkbookCell({ kind: "formula", formula });
   }
 
@@ -67,6 +75,10 @@ export function transferWorkbookCells(overlay: ReturnType<typeof createWorkbookO
 
   // Surviving cells may refer to this block from any worksheet. Check their permissions before writing.
   const dependent: WorkbookDraftCell[] = [];
+  rewriteColumns((formula, { sheetId }) => {
+    const name = overlay.sheetName(sheetId);
+    return rewriteFormula(formula, name, name);
+  });
   for (const { id, name } of overlay.worksheetList()) {
     for (const { row, column, input } of overlay.inputsInRange(worksheetWriteRange(id))) {
       if (input.kind !== "formula") continue;

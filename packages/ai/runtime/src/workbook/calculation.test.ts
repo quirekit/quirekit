@@ -75,6 +75,42 @@ it("reads and previews iteration as workbook settings, publishes after approval,
   } finally { unsubscribe(); sdk.destroy(); await workbook.close(); }
 });
 
+it("previews the rounded values of a displayed-precision policy before publishing", async () => {
+  const workbook = await openWorkbook({ ...seed, sheets: [{ id: "model", name: "成本", cells: [
+    { row: 0, column: 0, input: { kind: "value", value: 1.2367 } },
+    { row: 0, column: 1, input: { kind: "formula", formula: "=A1*100" } }
+  ], formats: [{ row: 0, column: 0, format: { numberFormat: "0.00" } }] }] }, { calculation: openUniverWorkbookCalculation });
+  const sdk = createQuireAiWorkbookSdk(workbook, { stageEdits: true, authorizationMode: () => "full-access" });
+  const { id: requestId } = sdk.captureRequest();
+  const reviews: QuireDocumentPreview[] = [];
+  const unsubscribe = sdk.subscribe(event => { if (event.type === "preview") reviews.push(event.preview); });
+  const operations = [{ op: "setWorkbookCalculationPrecision", target: "workbook", params: { precisionAsDisplayed: true } }];
+  const input = { sheetId: "model", row: 0, column: 0 };
+  const calculated = { ...input, column: 1 };
+  try {
+    await expect(sdk.invoke({ requestId, toolName: "document_help", operationId: "precision-help",
+      input: { names: ["setWorkbookCalculationPrecision"] } }))
+      .resolves.toMatchObject({ value: { entries: [{ name: "setWorkbookCalculationPrecision", target: "workbook", risk: "policy" }] } });
+    await expect(sdk.invoke({ requestId, toolName: "document_edit", operationId: "stage-precision", input: { operations } }))
+      .resolves.toMatchObject({ value: { status: "staged", precisionAsDisplayed: true, changedCells: 1 } });
+    await expect(sdk.invoke({ requestId, toolName: "document_read", operationId: "precision-review",
+      input: { sheetId: "model", range: "A1:B1" } }))
+      .resolves.toMatchObject({ value: { cells: [{ value: 1.24 }, { value: 124 }] } });
+    const pending = sdk.finishRequest!(requestId, new AbortController().signal);
+    await expect.poll(() => reviews.length).toBe(1);
+    expect(reviews[0]).toMatchObject({ target: { kind: "workbook" }, sourceText: expect.stringContaining("1.2367"),
+      candidateText: expect.stringContaining("displayed precision"), candidateDocument: { calculationSettings: { precisionAsDisplayed: true } } });
+    expect(workbook.readCell(input).input).toEqual({ kind: "value", value: 1.2367 });
+    expect(sdk.decidePreview(reviews[0]!.id, "approved")).toBe(true);
+    await pending;
+    expect(workbook.readCell(input).input).toEqual({ kind: "value", value: 1.24 });
+    expect(workbook.readCell(calculated).result).toEqual({ status: "value", value: 124 });
+    await workbook.undo("undo-precision");
+    expect(workbook.readCell(input).input).toEqual({ kind: "value", value: 1.2367 });
+    expect(workbook.readCell(calculated).result).toMatchObject({ status: "value", value: expect.closeTo(123.67, 7) });
+  } finally { unsubscribe(); sdk.destroy(); await workbook.close(); }
+});
+
 it("approves the exact result of a private worksheet recalculation and leaves other worksheets alone", async () => {
   const address = { sheetId: "model", row: 0, column: 0 };
   const outside = { sheetId: "report", row: 0, column: 0 };
@@ -131,6 +167,7 @@ it("discloses manual calculation lag and approves the calculated automatic mode 
   sdk.subscribe(event => { if (event.type === "preview") previews.push(event.preview); });
   const input = { sheetId: "model", range: "B1" };
   try {
+    expect(workbook.calculationSettings().recalculateBeforeSave).toBe(false);
     const known = await sdk.invoke({ requestId, toolName: "document_read", operationId: "manual-output", input });
     expect(known.value).toMatchObject({ calculationPending: true, cells: [{ value: 20 }] });
     await expect(sdk.invoke({ requestId, toolName: "document_read", operationId: "evaluate-manual", input: {
@@ -155,5 +192,39 @@ it("discloses manual calculation lag and approves the calculated automatic mode 
     await workbook.undo("undo-automatic");
     expect(workbook.calculationPending()).toBe(true);
     expect(workbook.readCell(address).result).toEqual({ status: "value", value: 20 });
+  } finally { sdk.destroy(); await workbook.close(); }
+});
+
+it("reads and approves changing only the save-time calculation policy of a manual workbook", async () => {
+  const address = { sheetId: "model", row: 0, column: 0 };
+  const workbook = await openWorkbook({ ...seed, formulaPendingRevision: 0,
+    calculationSettings: { mode: "manual", recalculateBeforeSave: true, iterativeCalculation: false, maxIterations: 100, maxChange: 0.001 },
+    formulaResults: [{ ...address, result: { status: "value", value: 2 } }]
+  }, { calculation: openUniverWorkbookCalculation });
+  const sdk = createQuireAiWorkbookSdk(workbook, { stageEdits: true, authorizationMode: () => "request-approval" });
+  const { id: requestId } = sdk.captureRequest();
+  const reviews: QuireDocumentPreview[] = [];
+  sdk.subscribe(event => { if (event.type === "preview") reviews.push(event.preview); });
+  try {
+    await expect(sdk.invoke({ requestId, toolName: "document_read", operationId: "policy-before", input: {} }))
+      .resolves.toMatchObject({ value: { calculationSettings: { recalculateBeforeSave: true }, calculationPending: true } });
+    await expect(sdk.invoke({ requestId, toolName: "document_edit", operationId: "disable-saving-calculation", input: {
+      operations: [{ op: "setWorkbookCalculationMode", target: "workbook", params: { mode: "manual", recalculateBeforeSave: false } }]
+    } })).resolves.toMatchObject({ value: { status: "staged", recalculateBeforeSave: false, changedCells: 0 } });
+    await expect(sdk.invoke({ requestId, toolName: "document_read", operationId: "policy-staged", input: {} }))
+      .resolves.toMatchObject({ value: { calculationSettings: { recalculateBeforeSave: false }, calculationPending: true } });
+    const pending = sdk.finishRequest!(requestId, new AbortController().signal);
+    await expect.poll(() => reviews.length).toBe(1);
+    expect(reviews[0]).toMatchObject({ target: { kind: "workbook" },
+      sourceText: expect.stringContaining("Recalculation before saving is enabled"),
+      candidateText: expect.stringContaining("Recalculation before saving is disabled") });
+    expect(workbook.calculationSettings().recalculateBeforeSave).toBe(true);
+    expect(sdk.decidePreview(reviews[0]!.id, "approved")).toBe(true);
+    await pending;
+    expect(workbook.calculationSettings().recalculateBeforeSave).toBe(false);
+    expect(workbook.calculationPending()).toBe(true);
+    expect(workbook.readCell(address).result).toEqual({ status: "value", value: 2 });
+    await workbook.undo("restore-saving-calculation");
+    expect(workbook.calculationSettings().recalculateBeforeSave).toBe(true);
   } finally { sdk.destroy(); await workbook.close(); }
 });

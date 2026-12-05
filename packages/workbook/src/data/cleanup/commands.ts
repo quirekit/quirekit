@@ -9,6 +9,13 @@ export const workbookCleanupCommands = {
     params: workbookCleanupParameters.deduplicateRows,
     run({ cleanup }, options) { cleanup({ kind: "deduplicateRows", options }); }
   }),
+  highlightDuplicateRows: defineWorkbookCommand({
+    description: "Highlight all rows of each repeated record in the selected rectangle. Provide comparison column letters, and set header to true to skip its first row. Each group receives a static cell background and retains all its values and formulas. Case-sensitive by default. Hidden rows are excluded unless includeHidden is true. Preview with previewDataCleanup.",
+    target: "range", category: "Data cleanup", readsCalculatedValues: true,
+    params: workbookCleanupParameters.highlightDuplicateRows,
+    /** @param context - Native cleanup transaction. @param options - Columns and visibility used to compare records. */
+    run({ cleanup }, options) { cleanup({ kind: "highlightDuplicateRows", options }); }
+  }),
   splitTextToColumns: defineWorkbookCommand({
     description: "Split literal text from one worksheet column. Use mode auto to detect separators, delimited for explicit separators, fixed for character positions, or labels for known keys. Use extract for free text with ordered fields and exact substrings from each source row. Optionally set the output types or skip fields. Extraction requires a destination outside the source. Use previewDataCleanup to inspect the output before writing.",
     target: "range", category: "Data cleanup",

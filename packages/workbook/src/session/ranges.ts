@@ -12,7 +12,8 @@ import type { WorkbookEdit } from "./types";
 
 /** @param name - Described workbook operation. @returns Whether the operation may move existing inputs. */
 export function isWorkbookRelocationCommand(name: string): boolean {
-  return name === "convertStructuredTableToRange" || Object.hasOwn(workbookAxisCommands, name) || Object.hasOwn(workbookWorksheetCommands, name);
+  return name === "convertStructuredTableToRange" || Object.hasOwn(workbookAxisCommands, name)
+    || name !== "setWorksheetTabColor" && Object.hasOwn(workbookWorksheetCommands, name);
 }
 
 /** @param calls - Commands in workbook order. @param commandScope - Installed command scope by name.
@@ -37,7 +38,7 @@ export function workbookDraftTargets(calls: WorkbookEdit["commands"],
     const sparseCheckbox = name === "setCellCheckboxes" && !(checkbox?.enabled === true && checkbox.initializeBlank === true);
     if (!isWorkbookRelocationCommand(name) && !Object.hasOwn(workbookFilterCommands, name)
       && !Object.hasOwn(workbookChartCommands, name) && !Object.hasOwn(workbookValidationCommands, name) && !Object.hasOwn(workbookDefinedNameCommands, name)
-      && !Object.hasOwn(workbookCommentCommands, name) && !sparseCheckbox && name !== "setWorksheetView"
+      && !Object.hasOwn(workbookCommentCommands, name) && !sparseCheckbox && name !== "setWorksheetView" && name !== "setWorksheetTabColor"
       && name !== "setWorksheetBackground" && name !== "setWorksheetPrintLayout" && name !== "setWorksheetDimension" && name !== "replaceMatchingCells") {
       const rows = name === "pasteCells" ? (params as { rowOffsets?: unknown } | null | undefined)?.rowOffsets : undefined;
       addressedCells += Array.isArray(rows) ? rows.length * (target.endColumn - target.startColumn + 1) : workbookRangeSize(target);

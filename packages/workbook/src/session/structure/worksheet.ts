@@ -1,11 +1,13 @@
 import { v4 as uuidv4 } from "uuid";
+import { copyWorkbookReconciliationRule } from "../../data/assembly/reconciliation/rule";
 import { copyWorkbookCell } from "../../model/cell";
 import { WorkbookError } from "../../model/error";
 import { copyWorkbookDashboard, workbookDashboardRanges } from "../../presentation/dashboard/model";
 import type { WorkbookRange, WorkbookSnapshot } from "../../model/types";
 import { copyWorkbookPositionEdit, workbookPositionEdits, workbookPositionLog } from "../../structure/positions";
 import type { WorkbookPositionEdit, WorkbookWorksheetAction, WorkbookWorksheetChange, WorkbookWorksheetFormulaChange, WorkbookWorksheetIdentity } from "../../structure/types";
-import { isWorkbookWorksheetVisible, validateWorkbookWorksheetName, validateWorksheetId, workbookWorksheetLocation, worksheetWriteRange } from "../../structure/worksheets";
+import { isWorkbookWorksheetVisible, validateWorkbookWorksheetName, validateWorksheetId, workbookWorksheetLocation,
+  workbookWorksheetTabColor, worksheetWriteRange } from "../../structure/worksheets";
 import type { createWorkbookOverlay } from "../overlay";
 import type { WorkbookDraftSource } from "../types";
 import { editWorkbookDashboardWorksheet } from "./dashboard";
@@ -76,7 +78,11 @@ export function applyWorksheetToDraft(
         ...positions.filter(edit => edit.sheetId === sheetId)
       ].map(edit => copyWorkbookPositionEdit(edit, id)))
     } : undefined;
-    added = Object.freeze({ id, name, ...(dashboard && { dashboard }), ...(origin && { origin: Object.freeze(origin) }) });
+    const tabColor = action.kind === "duplicate" ? selected.tabColor : undefined;
+    const rule = action.kind === "duplicate" ? selected.reconciliationRule : action.reconciliationRule;
+    const reconciliationRule = rule && copyWorkbookReconciliationRule(rule);
+    added = Object.freeze({ id, name, ...(dashboard && { dashboard }), ...(origin && { origin: Object.freeze(origin) }),
+      ...(tabColor && { tabColor }), ...(reconciliationRule && { reconciliationRule }) });
     order.splice(index + 1, 0, added);
     change = { sheetId: id, ...(origin && { sourceSheetId: sheetId }), before: null, after: workbookWorksheetLocation(added, index + 1) };
   } else {
@@ -106,6 +112,12 @@ export function applyWorksheetToDraft(
       const { visibility: _, ...identity } = selected;
       order[index] = Object.freeze({ ...identity, ...(action.visibility === "hidden" && { visibility: action.visibility }) });
       after = workbookWorksheetLocation(order[index]!, index);
+    } else if (action.kind === "tabColor") {
+      const { tabColor: previous, ...identity } = selected;
+      const tabColor = workbookWorksheetTabColor(action.color ?? undefined);
+      if (previous === tabColor) return;
+      order[index] = Object.freeze({ ...identity, ...(tabColor && { tabColor }) });
+      after = workbookWorksheetLocation(order[index]!, index);
     } else {
       if (isWorkbookWorksheetVisible(selected) && !directory.some(sheet => sheet.id !== sheetId && isWorkbookWorksheetVisible(sheet))) {
         throw new WorkbookError("invalid-input", "Keep at least one visible worksheet in the workbook.");
@@ -119,7 +131,7 @@ export function applyWorksheetToDraft(
   }
 
   overlay.setWorksheetList(Object.freeze(order), added?.id);
-  if (action.kind === "visibility") return Object.freeze(change);
+  if (action.kind === "visibility" || action.kind === "tabColor") return Object.freeze(change);
   // Adding a blank sheet leaves existing reference text in place; the staged workbook recalculates in the new order.
   if (action.kind === "insert" && preserveFormulaText) return Object.freeze(change);
   snapshot ??= source.snapshot();

@@ -62,7 +62,7 @@ export function resolveWorkbookPivotSettings(options: WorkbookPivotOptions, repo
   const requested = options.reportPresentation;
   const oldRows = typeof earlier?.blankRows === "boolean" ? earlier.blankRows : previous?.reportPresentation?.blankRows;
   const blankRows = requested?.blankRows ?? retainWorkbookPivotRowSeparators(settings, oldRows);
-  const retainedFields = retainWorkbookPivotFieldSettings(settings, options.fieldSettings ?? previous?.fieldSettings);
+  const retainedFields = retainWorkbookPivotFieldSettings(settings, cache.fields.length, options.fieldSettings ?? previous?.fieldSettings, previous);
   const fieldSettings = previous && options.fieldSettings === undefined
     ? remapWorkbookPivotFieldMeasures(retainedFields, previous, settings) : retainedFields;
   const appliedFieldSettings = refreshing ? refreshWorkbookPivotFieldSettings(cache, { ...settings, fieldSettings }) : fieldSettings;

@@ -36,6 +36,36 @@ async function fixture(valuesAxis?: WorkbookPivotValuesAxis): Promise<Uint8Array
 }
 
 describe("editable native PivotTable parts", () => {
+  it("restores the hidden members of an unplaced source field from a native definition", async () => {
+    const workbook = await openWorkbook(seed);
+    try {
+      const target = parseWorkbookRange("report", "B3");
+      await edit(workbook, { name: "setPivotTable", target, params: { name: "渠道汇总",
+        source: { sheetId: "orders", range: "A1:D6" }, rowFields: [0], columnFields: [], values: [{ field: 2, aggregate: "sum" }], filters: [] } });
+      const { id } = workbook.pivotTables()[0]!;
+      const filter = { kind: "members", mode: "include", items: ["直营"] };
+      await edit(workbook, { name: "setPivotFieldSettings", target, params: { id, field: 3, filter } });
+      const bytes = createXlsx(workbook.snapshot());
+      const parts = unzipSync(bytes);
+      const definition = Object.keys(parts).find(path => /^xl\/pivotTables\/pivotTable\d+\.xml$/u.test(path))!;
+      const xml = strFromU8(parts[definition]!);
+      expect(xml).toMatch(/<pivotField[^>]*hideNewItems="1"[^>]*><items count="2"><item x="0"\/><item x="1" h="1"\/><\/items><\/pivotField>/u);
+      expect(xml).not.toContain("<pageFields");
+
+      // WPS stores the same manual filter with a trailing default item and no explicit hide-new setting.
+      parts[definition] = strToU8(xml.replace(' hideNewItems="1"', "").replace(
+        '<items count="2"><item x="0"/><item x="1" h="1"/></items>',
+        '<items count="3"><item x="0"/><item x="1" h="1"/><item t="default"/></items>'));
+      for (const input of [bytes, zipSync(parts)]) {
+        const file = openXlsx("渠道汇总", input);
+        expect(file.restrictions).toEqual([]);
+        expect(file.snapshot.pivotTables?.[0]?.fieldSettings).toEqual([{ field: 3, filter }]);
+        expect(file.snapshot.pivotTables?.[0]?.filters).toEqual([]);
+        expect(file.snapshot.sheets[1]?.cells).toContainEqual({ row: 5, column: 2, input: { kind: "value", value: 1300 } });
+      }
+    } finally { await workbook.close(); }
+  });
+
   it("reopens a local region with ordered axes, typed cache, measures, filters and materialized results", async () => {
     const bytes = await fixture();
     const parts = unzipSync(bytes);

@@ -1,4 +1,4 @@
-import { workbookChartPalette, type WorkbookChart, type WorkbookChartData, type WorkbookChartType } from "@quirekit/workbook";
+import { workbookChartPalette, workbookScatterAppearance, type WorkbookChart, type WorkbookChartData, type WorkbookChartType } from "@quirekit/workbook";
 import { emuPerCssPixel } from "../namespaces";
 import { chartFormula, chartValue, chartXmlText } from "./text";
 
@@ -11,6 +11,12 @@ function points(values: readonly (string | number | null)[]): string {
 /** @param formula - Absolute local reference. @param values - Known values in that vector. @returns Native string reference. */
 function stringReference(formula: string, values: readonly string[]): string {
   return `<c:strRef><c:f>${chartXmlText(formula)}</c:f><c:strCache>${points(values)}</c:strCache></c:strRef>`;
+}
+
+/** @param formula - Absolute worksheet reference. @param values - Numeric cache retaining holes.
+ * @returns Reference and its computed native cache. */
+function numericReference(formula: string, values: readonly (number | null)[]): string {
+  return `<c:numRef><c:f>${chartXmlText(formula)}</c:f><c:numCache><c:formatCode>General</c:formatCode>${points(values)}</c:numCache></c:numRef>`;
 }
 
 /** @param type - Assigned plot shape. @param index - Global series index. @returns Native default paint independent of the theme. */
@@ -28,16 +34,24 @@ export function chartSeriesXml(chart: WorkbookChart, data: WorkbookChartData, na
   const categories = chart.binding.categories
     ? `<c:cat>${stringReference(chartFormula(chart.binding.categories, names), data.categories)}</c:cat>` : "";
   return indices.map(index => {
-    const { name, nameCell, values } = chart.binding.series[index]!;
+    const { name, nameCell, values, xValues } = chart.binding.series[index]!;
     const current = data.series[index]!;
     const title = nameCell ? stringReference(chartFormula({
       sheetId: nameCell.sheetId, startRow: nameCell.row, endRow: nameCell.row,
       startColumn: nameCell.column, endColumn: nameCell.column
     }, names), [current.name]) : `<c:v>${chartXmlText(name ?? current.name)}</c:v>`;
-    const value = `<c:val><c:numRef><c:f>${chartXmlText(chartFormula(values, names))}</c:f><c:numCache><c:formatCode>General</c:formatCode>${points(current.values)}</c:numCache></c:numRef></c:val>`;
+    const value = numericReference(chartFormula(values, names), current.values);
+    const head = chartValue("idx", index) + chartValue("order", index) + `<c:tx>${title}</c:tx>`;
+    if (type === "scatter") {
+      const appearance = workbookScatterAppearance(chart.scatterStyle);
+      const paint = appearance.line === "none" ? "<c:spPr><a:ln><a:noFill/></a:ln></c:spPr>" : combinationSeriesPaint("line", index);
+      const marker = `<c:marker>${chartValue("symbol", appearance.markers ? "circle" : "none")}</c:marker>`;
+      const x = xValues ? `<c:xVal>${numericReference(chartFormula(xValues, names), current.xValues ?? [])}</c:xVal>` : "";
+      return `<c:ser>${head}${paint}${marker}${x}<c:yVal>${value}</c:yVal>${chartValue("smooth", appearance.line === "smooth")}</c:ser>`;
+    }
     const marker = type === "line" ? `<c:marker>${chartValue("symbol", "none")}</c:marker>` : "";
     const paint = chart.type === "combination" ? combinationSeriesPaint(type, index) : "";
     const smooth = chart.type === "combination" && type === "line" ? chartValue("smooth", false) : "";
-    return `<c:ser>${chartValue("idx", index)}${chartValue("order", index)}<c:tx>${title}</c:tx>${paint}${marker}${categories}${value}${smooth}</c:ser>`;
+    return `<c:ser>${head}${paint}${marker}${categories}<c:val>${value}</c:val>${smooth}</c:ser>`;
   }).join("");
 }

@@ -21,7 +21,7 @@ const fallback = createTheme(), theme = computed(() => props.theme ?? fallback);
 const editor = shallowRef<FlowchartEditor>(), busy = ref(false), error = ref("");
 let alive = true;
 const lifetime = new AbortController();
-const reasons = { conflict: "正文中的图形已被修改，当前草稿仍保留。请导出草稿后重新打开。", readonly: "文档已变为只读，当前草稿未提交。", missing: "原图形或文档已被移除，当前草稿未提交。" };
+const reasons = { conflict: "文档内容已更新。当前草稿仍保留，导出后可重新打开编辑。", readonly: "文档已变为只读，当前草稿未提交。", missing: "原图形或文档已被移除，当前草稿未提交。" };
 /** Freezes one source-bound snapshot, then asks the host to accept it atomically. */
 async function save(): Promise<void> {
   const current = editor.value; if (!current || busy.value) return;
@@ -35,7 +35,8 @@ async function save(): Promise<void> {
     if (!alive) return;
     const next = await storeFlowchartPreview(prepareFlowchartSave(props.request.document, raster), props.uploadPreview, lifetime.signal);
     if (!alive) return;
-    const result = props.request.commit(next);
+    const result = await props.request.commit(next);
+    if (!alive) return;
     if (result === "saved") emit("close"); else error.value = reasons[result];
   } catch (reason) { if (alive) error.value = reason instanceof Error ? reason.message : String(reason); }
   finally { if (alive) { current.setReadOnly(false); busy.value = false; } }

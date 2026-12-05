@@ -125,6 +125,10 @@ export interface ChartPreviewPointSeries extends ChartPreviewCartesianBinding {
   readonly line: "none" | "straight" | "smooth";
   /** Whether to mark sampled points. */
   readonly markers: boolean;
+  /** Whether to connect across incomplete coordinate pairs. */
+  readonly connectNulls?: boolean;
+  /** Whether numeric Y labels are shown for these points. */
+  readonly dataLabels?: boolean;
   /** Relative diameter multiplier for bubbles. */
   readonly bubbleScale: number;
   /** Whether source sizes represent area. */

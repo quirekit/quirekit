@@ -3,7 +3,7 @@ import { copyWorkbookDefinedNames, formatWorkbookNameTarget, formatWorkbookSpill
   type WorkbookDefinedName, type WorkbookWorksheetIdentity } from "@quirekit/workbook";
 import { child, children, readIndex, spreadNs } from "../../opc/xml";
 import { isWorksheetFilterName } from "./filter";
-import { isPrintName } from "./print";
+import { bottomPrintName, isPrintName } from "./print";
 
 const attributes = new Set(["name", "localSheetId", "comment", "hidden"]);
 const procedureFlags = new Set(["function", "vbProcedure"]);
@@ -53,13 +53,27 @@ export function ensureXlsxDefinedNames(workbook: Element): Element {
 }
 
 /** @param workbook - Workbook part. @param definitions - Currently committed names.
- * @param directory - Final worksheet order and display names. */
+ * @param directory - Final worksheet order and display names.
+ * @param slicerNames - Native view registrations validated by the pivot codec. */
 export function writeWorkbookDefinedNames(workbook: Element, definitions: readonly WorkbookDefinedName[],
-  directory: readonly WorkbookWorksheetIdentity[]): void {
+  directory: readonly WorkbookWorksheetIdentity[], slicerNames: Iterable<string> = []): void {
   const checked = copyWorkbookDefinedNames(definitions, directory);
   const names = checked.length ? ensureXlsxDefinedNames(workbook) : child(workbook, "definedNames");
   if (!names) return;
-  for (const child of children(names, "definedName").filter(isUserName)) names.removeChild(child);
+  const bottomOwners = new Set(children(names, "definedName").filter(node => node.getAttribute("name") === bottomPrintName && isPrintName(node))
+    .map(node => directory[readIndex(node, "localSheetId") ?? -1]?.id));
+  if (checked.some(definition => definition.scopeSheetId !== undefined && bottomOwners.has(definition.scopeSheetId)
+    && definition.name.toUpperCase() === bottomPrintName.toUpperCase())) {
+    throw new Error("该工作表的普通名称与底端打印标题同名，请改名后再保存 XLSX。");
+  }
+  const reserved = new Set([...slicerNames].map(name => name.toUpperCase()));
+  if (checked.some(definition => definition.scopeSheetId === undefined && reserved.has(definition.name.toUpperCase()))) {
+    throw new Error("工作簿定义名称与已有切片器同名，请调整名称后再保存 XLSX。");
+  }
+  for (const node of children(names, "definedName").filter(isUserName)) {
+    if (!node.hasAttribute("localSheetId") && reserved.has(node.getAttribute("name")?.toUpperCase() ?? "")) continue;
+    names.removeChild(node);
+  }
   const sheets = new Map(directory.map((sheet, index) => [sheet.id, { name: sheet.name, index }]));
   for (const definition of checked) {
     const node = workbook.ownerDocument!.createElementNS(spreadNs, "definedName");

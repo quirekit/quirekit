@@ -96,7 +96,7 @@ export function createWorkbookCellDraftCommands(
       const workbookAppearance = source.appearance();
       const appearance = workbookAppearance && layout.size ? { ...workbookAppearance, sheets: new Map([...workbookAppearance.sheets, ...layout]) }
         : workbookAppearance;
-      const writes = transferWorkbookCells(overlay, source, appearance, from, target);
+      const writes = transferWorkbookCells(overlay, source, appearance, from, target, structuredTables.rewriteColumnFormulas);
       extraScopes.push(...writes);
       flags.inputsChanged ||= writes.length > 0;
     },

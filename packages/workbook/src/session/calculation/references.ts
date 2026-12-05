@@ -1,4 +1,5 @@
 import { WorkbookError } from "../../model/error";
+import { rewriteWorkbookTableLaneFormula } from "../../formula/tables/syntax";
 import type { WorkbookAxisFormulaEdit, WorkbookAxisMoveFormulaEdit, WorkbookCellMoveFormulaEdit, WorkbookCellShiftFormulaEdit, WorkbookWorksheetFormulaChange } from "../../structure/types";
 import type { WorkbookCalculation } from "../../model/types";
 
@@ -48,7 +49,7 @@ export function createWorkbookReferenceRewriter(current: () => WorkbookCalculati
       if (!projection?.rewriteWorksheetReferences) {
         throw new WorkbookError("calculation-unavailable", "This workbook's formula engine cannot validate references for a worksheet directory edit.");
       }
-      return projection.rewriteWorksheetReferences(formula, edit);
+      return rewriteWorkbookTableLaneFormula(formula, input => projection.rewriteWorksheetReferences!(input, edit));
     },
   };
 }

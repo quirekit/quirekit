@@ -1,5 +1,17 @@
 # @quirekit/workbook-collaboration
 
+## 0.3.1
+
+### Patch Changes
+
+- Allow saved workbook merges to refresh with their sources. Review the affected output, keep source changes and generated cells in one undo step, and retain the setting when reopening XLSX files.
+
+  支持工作簿内保存的合并结果随来源更新。可以审核受影响的结果范围，一次撤销恢复源数据和汇总，重开 XLSX 后继续使用自动更新。
+
+- Protect and unprotect an entire shared worksheet from its tab menu. Whole-worksheet protection follows the worksheet across row and column edits, including undo and redo. The command uses the room's existing protection grants and logs.
+
+  从工作表标签菜单保护或解除整张共享工作表。整表保护随工作表保留，持续覆盖增删行列和撤销重做后的所有位置。操作沿用房间的区域保护权限和日志。
+
 ## 0.3.0
 
 ### Patch Changes

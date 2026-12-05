@@ -1,5 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import type { QuireKitLicensePayload } from "../types";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { coversProduct, hostMatches } from "./entitlement";
 import { verifyQuireKitLicenseKey } from "./verify";
 
@@ -13,8 +12,8 @@ function encode(bytes: Uint8Array): string {
 }
 
 /** @param overrides - Payload fields to change. @returns A key signed by the test issuer. */
-async function issue(overrides: Partial<QuireKitLicensePayload> = {}): Promise<string> {
-  const payload: QuireKitLicensePayload = { id: "test-1", licensee: "测试学校", plan: "education", products: ["classic"],
+async function issue(overrides: Readonly<Record<string, unknown>> = {}): Promise<string> {
+  const payload = { id: "test-1", licensee: "测试学校", plan: "education", products: ["classic"],
     issuedAt: "2026-10-20", updatesUntil: "2027-10-20", ...overrides };
   const body = new TextEncoder().encode(JSON.stringify(payload));
   return `qk1_${encode(body)}.${encode(new Uint8Array(await subtle.sign({ name: "Ed25519" }, signer, body)))}`;
@@ -25,6 +24,8 @@ beforeAll(async () => {
   signer = pair.privateKey;
   publicKey = new Uint8Array(await subtle.exportKey("raw", pair.publicKey));
 });
+
+afterEach(() => { vi.useRealTimers(); });
 
 describe("license key verification", () => {
   it("licenses a valid key for a covered product and reports its plan and issuance", async () => {
@@ -80,6 +81,27 @@ describe("license key verification", () => {
     expect((await verifyQuireKitLicenseKey(key, { product: "classic", publicKey, releaseDate: "2027-10-20" })).status).toBe("licensed");
     expect((await verifyQuireKitLicenseKey(key, { product: "classic", publicKey, releaseDate: "2027-10-21" })).reason).toBe("updates-expired");
     expect((await verifyQuireKitLicenseKey(key, { product: "classic", publicKey, revoked: new Set(["test-1"]) })).reason).toBe("revoked");
+  });
+  it("uses the current clock for a time-limited key and retains its product and domain scope", async () => {
+    const expiresAt = Date.parse("2027-01-20T08:30:00.000Z");
+    const key = await issue({ updatesUntil: undefined, expiresAt, domains: ["example.com"] });
+    const context = { product: "classic", publicKey, hostname: "example.com", releaseDate: "2028-01-01" } as const;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(expiresAt - 1);
+    expect(await verifyQuireKitLicenseKey(key, context)).toMatchObject({ status: "licensed", expiresAt });
+    expect(await verifyQuireKitLicenseKey(key, { ...context, hostname: undefined })).toMatchObject({ reason: "domain" });
+    vi.setSystemTime(expiresAt);
+    expect(await verifyQuireKitLicenseKey(key, context)).toEqual({ status: "invalid", reason: "expired", expiresAt });
+  });
+  it("accepts permanent keys across releases and rejects ambiguous or invalid terms", async () => {
+    const context = { product: "docx", publicKey, releaseDate: "2099-01-01" } as const;
+    const permanent = await issue({ updatesUntil: undefined, permanent: true });
+    expect(await verifyQuireKitLicenseKey(permanent, context)).toMatchObject({ status: "licensed", permanent: true });
+    expect(await verifyQuireKitLicenseKey(permanent, { ...context, revoked: new Set(["test-1"]) })).toMatchObject({ reason: "revoked" });
+    for (const term of [{ permanent: true }, { updatesUntil: undefined, expiresAt: -1 }, { updatesUntil: undefined, expiresAt: 12.3 },
+      { updatesUntil: undefined, expiresAt: "2027-01-20", permanent: false }, { updatesUntil: undefined }]) {
+      expect(await verifyQuireKitLicenseKey(await issue(term), context)).toMatchObject({ reason: "malformed" });
+    }
   });
   it("lets professional Classic cover standard Classic and Classic cover its DOCX, never the add-ons", () => {
     expect(coversProduct(["classic-pro"], "classic")).toBe(true);

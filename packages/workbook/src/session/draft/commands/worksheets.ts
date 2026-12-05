@@ -3,6 +3,7 @@ import type { WorkbookCommandContext } from "../../../commands/types";
 import { copyWorkbookAutoFilter } from "../../../data/filter/index";
 import { WorkbookError } from "../../../model/error";
 import { emptyWorkbookDimensions } from "../../../presentation/dimensions/spans";
+import { createWorkbookDrawingGroupCopy } from "../../../presentation/drawing/group/path";
 import { sameWorkbookOutlineVisibility } from "../../../presentation/outline/model";
 import { defaultWorkbookPrintLayout } from "../../../presentation/print/settings";
 import { duplicateWorkbookNamedViews, editWorkbookNamedViews, workbookNamedViewOwners } from "../../../presentation/view/named/settings";
@@ -52,8 +53,9 @@ export function createWorkbookWorksheetDraftCommands(
         checkboxes.duplicate(sheetId, change.sheetId);
         conditional.duplicate(sheetId, change.sheetId);
         charts.duplicate(sheetId, change.sheetId);
-        pictures.duplicate(sheetId, change.sheetId);
-        shapes.duplicate(sheetId, change.sheetId);
+        const copyDrawingGroups = createWorkbookDrawingGroupCopy();
+        pictures.duplicate(sheetId, change.sheetId, copyDrawingGroups);
+        shapes.duplicate(sheetId, change.sheetId, copyDrawingGroups);
         pivots.duplicate(sheetId, change.sheetId);
         comments.duplicate(sheetId, change.sheetId);
         names.duplicateWorksheet(sheetId, change.sheetId);
@@ -83,9 +85,10 @@ export function createWorkbookWorksheetDraftCommands(
         const rewrite = action.kind === "rename" ? { kind: "rename" as const, from, to: action.name } : { kind: "delete" as const, from };
         validations.rewriteWorksheets(rewrite);
         conditional.rewriteFormulas(formula => source.rewriteWorksheetReferences(formula, rewrite));
+        structuredTables.rewriteColumnFormulas(formula => source.rewriteWorksheetReferences(formula, rewrite));
       }
       worksheetChanges.push(change);
-      if (action.kind !== "visibility" && action.kind !== "dashboard") flags.inputsChanged = true;
+      if (action.kind !== "visibility" && action.kind !== "dashboard" && action.kind !== "tabColor") flags.inputsChanged = true;
     },
     /** @param patch - Worksheet view settings to update. */
     setView(patch) {

@@ -15,11 +15,54 @@ async function saveLayout(workbook: WorkbookSession, layout: unknown) {
 }
 
 describe("native worksheet print layout", () => {
+  it("keeps an ordinary scoped name when its reference is not a WPS bottom title", async () => {
+    const bytes = createXlsx({ ...seed, definedNames: [{ id: "amount", name: "Print_Bottom_Titles", scopeSheetId: "orders",
+      target: { kind: "range", range: parseWorkbookRange("orders", "D2") } }] });
+    const source = openXlsx("Ledger", bytes);
+    expect(source.snapshot.definedNames).toEqual([expect.objectContaining({ name: "Print_Bottom_Titles" })]);
+    expect(source.snapshot.sheets[0]!.view?.printLayout?.bottomTitleRows).toBeUndefined();
+    const workbook = await openWorkbook(source.snapshot);
+    try {
+      await saveLayout(workbook, { bottomTitleRows: "8:9" });
+      expect(() => source.write(workbook.snapshot())).toThrow(/名称/u);
+      expect(() => createXlsx(workbook.snapshot())).toThrow(/名称/u);
+      expect(source.write(source.snapshot)).toEqual(bytes);
+    } finally { await workbook.close(); }
+  });
+
+  it("reads, changes and clears native page centering without losing other print options", async () => {
+    const parts = unzipSync(createXlsx(seed));
+    parts[sheetPath] = strToU8(strFromU8(parts[sheetPath]!).replace(/(?=<pageMargins\b|<\/worksheet>)/u,
+      '<printOptions horizontalCentered="true" verticalCentered="0" headings="0"/>'));
+    const source = openXlsx("Ledger", zipSync(parts));
+    expect(source.printLayoutRestrictions.size).toBe(0);
+    const workbook = await openWorkbook(source.snapshot);
+    try {
+      const sheetId = workbook.worksheets()[0]!.id;
+      expect(workbook.worksheetView(sheetId).printLayout).toMatchObject({ horizontalCentered: true });
+      expect(workbook.worksheetView(sheetId).printLayout?.verticalCentered).toBeUndefined();
+      await saveLayout(workbook, { horizontalCentered: false, verticalCentered: true });
+      const changed = source.write(workbook.snapshot());
+      const xml = strFromU8(unzipSync(changed)[sheetPath]!);
+      expect(xml).not.toContain("horizontalCentered");
+      expect(xml).toContain('verticalCentered="1"');
+      expect(xml).toContain('headings="0"');
+      const reopened = openXlsx("Ledger", changed);
+      expect(reopened.snapshot.sheets[0]!.view?.printLayout).toEqual(workbook.worksheetView(sheetId).printLayout);
+      await saveLayout(workbook, null);
+      const reset = source.write(workbook.snapshot());
+      const resetXml = strFromU8(unzipSync(reset)[sheetPath]!);
+      expect(resetXml).not.toMatch(/horizontalCentered|verticalCentered/u);
+      expect(resetXml).toContain('headings="0"');
+      expect(openXlsx("Ledger", reset).snapshot.sheets[0]!.view?.printLayout).toBeUndefined();
+    } finally { await workbook.close(); }
+  });
+
   it("saves names, titles and physical settings without rewriting unrelated worksheet values", async () => {
     const original = openXlsx("Ledger", createXlsx(seed));
     const workbook = await openWorkbook(original.snapshot);
     try {
-      await saveLayout(workbook, { areas: ["B2:D30", "A:C"], titleRows: "1:2", titleColumns: "A:A",
+      await saveLayout(workbook, { areas: ["B2:D30", "A:C"], titleRows: "1:2", bottomTitleRows: "8:9", titleColumns: "A:A",
         paper: "a3", landscape: true, scaling: { kind: "fit", width: 1, height: 0 }, gridlines: true,
         pageOrder: "overThenDown", margins: { left: 0.6, right: 0.25, top: 0.4, bottom: 0.5 } });
       const bytes = original.write(workbook.snapshot());
@@ -27,6 +70,7 @@ describe("native worksheet print layout", () => {
       const xml = strFromU8(parts[workbookPath]!);
       expect(xml).toContain(`'Q1, O''Brien'!$B$2:$D$30,'Q1, O''Brien'!$A:$C`);
       expect(xml).toContain(`'Q1, O''Brien'!$1:$2,'Q1, O''Brien'!$A:$A`);
+      expect(xml).toContain(`name="Print_Bottom_Titles" localSheetId="0">'Q1, O''Brien'!$8:$9</definedName>`);
       const sheet = strFromU8(parts[sheetPath]!);
       expect(sheet).toContain('<pageSetUpPr fitToPage="1"');
       expect(sheet).toContain('fitToWidth="1" fitToHeight="0"');
@@ -42,11 +86,13 @@ describe("native worksheet print layout", () => {
         ] }).id);
         const movedFile = openXlsx("Ledger", reopened.write(reset.snapshot()));
         expect(movedFile.snapshot.sheets[0]!.view?.printLayout).toMatchObject({
-          areas: [{ startRow: 2, endRow: 30 }, { startRow: 0, endRow: 1048575 }], titleRows: { first: 0, last: 2 }
+          areas: [{ startRow: 2, endRow: 30 }, { startRow: 0, endRow: 1048575 }], titleRows: { first: 0, last: 2 },
+          bottomTitleRows: { first: 8, last: 9 }
         });
         await saveLayout(reset, null);
         const resetFile = reopened.write(reset.snapshot());
         expect(strFromU8(unzipSync(resetFile)[workbookPath]!)).not.toContain("_xlnm.Print_");
+        expect(strFromU8(unzipSync(resetFile)[workbookPath]!)).not.toContain("Print_Bottom_Titles");
         expect(openXlsx("Ledger", resetFile).snapshot.sheets[0]!.view?.printLayout).toBeUndefined();
       } finally { await reset.close(); }
     } finally { await workbook.close(); }

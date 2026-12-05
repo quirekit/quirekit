@@ -150,6 +150,8 @@ export interface WorkbookPivotTable extends WorkbookPivotOptions {
   readonly output: WorkbookRange;
   /** Source values from the last refresh. */
   readonly cache: WorkbookPivotCache;
+  /** Filter groups whose metadata is carried by this report. */
+  readonly slicers?: readonly import("./slicer/types").WorkbookPivotSlicer[] | undefined;
 }
 
 /** Bounded directory view without raw source records. */
@@ -166,6 +168,8 @@ export interface WorkbookPivotSummary extends WorkbookPivotOptions {
   readonly numberFields?: readonly number[] | undefined;
   /** Count of records captured by the last refresh. */
   readonly records: number;
+  /** Filter groups owned by this report and their worksheet views. */
+  readonly slicers?: WorkbookPivotTable["slicers"];
 }
 
 /** One row or column group used in both the sheet and the XLSX layout. */
@@ -235,7 +239,11 @@ export type WorkbookPivotAction =
   | { readonly kind: "put"; readonly options: WorkbookPivotOptions; readonly newSheet?: { readonly name: string; readonly id?: string | undefined } | undefined }
   | { readonly kind: "refresh" | "remove"; readonly id: string }
   | { readonly kind: "expand"; readonly id: string; readonly expansion: WorkbookPivotExpansion }
-  | { readonly kind: "fieldSettings"; readonly id: string; readonly change: WorkbookPivotFieldChange };
+  | { readonly kind: "fieldSettings"; readonly id: string; readonly change: WorkbookPivotFieldChange }
+  | { readonly kind: "putSlicer"; readonly id: string; readonly slicerId: string; readonly field: number;
+    readonly reports?: readonly string[] | undefined; readonly caption?: string | null | undefined;
+    readonly view: import("./slicer/types").WorkbookPivotSlicerView }
+  | { readonly kind: "removeSlicer"; readonly id: string; readonly slicerId: string; readonly viewId: string };
 
 /** Exact journal patch for a native pivot and its cache. The corresponding cell patch holds its results. */
 export interface WorkbookPivotChange {

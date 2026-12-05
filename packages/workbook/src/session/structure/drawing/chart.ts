@@ -7,7 +7,7 @@ import {
 } from "../../../presentation/chart/model";
 import { duplicateWorkbookChart, relocateWorkbookChart } from "../../../presentation/chart/relocate";
 import type { WorkbookChart, WorkbookChartAction, WorkbookChartChange } from "../../../presentation/chart/types";
-import type { WorkbookAxisSplice } from "../../../structure/types";
+import type { WorkbookAxisMove, WorkbookAxisSplice } from "../../../structure/types";
 import type { WorkbookDraftSource } from "../../types";
 
 /** @param source - Current published charts and authorization. @param checkSheet - Assert a sheet exists in the draft.
@@ -19,11 +19,12 @@ export function createWorkbookChartDraft(source: WorkbookDraftSource, checkSheet
   let draft: WorkbookChart[] | undefined;
   const written = new Set<string>();
 
-  /** @param before - Prior chart. @param after - Final chart, null for removal. */
-  function stage(before: WorkbookChart | null, after: WorkbookChart | null): void {
+  /** @param before - Prior chart. @param after - Final chart, null for removal.
+   * @param orderOnly - Whether the edit is confined to the chart's drawing frame. */
+  function stage(before: WorkbookChart | null, after: WorkbookChart | null, orderOnly = false): void {
     if (sameWorkbookChart(before, after)) return;
     const targets = [before, after].flatMap(chart => chart
-      ? [workbookChartAnchorRange(chart.anchor), ...workbookChartDataRanges(chart)] : []);
+      ? [workbookChartAnchorRange(chart.anchor), ...(orderOnly ? [] : workbookChartDataRanges(chart))] : []);
     if (after) {
       checkSheet(after.anchor.sheetId);
       for (const range of workbookChartDataRanges(after)) checkSheet(range.sheetId);
@@ -41,6 +42,14 @@ export function createWorkbookChartDraft(source: WorkbookDraftSource, checkSheet
   }
 
   return {
+    /** @returns The current chart list in the order used for older charts without layer numbers. */
+    values(): readonly WorkbookChart[] { return draft ?? original; },
+    /** @param id - Editable chart identity. @returns Current chart, across all worksheets. */
+    get(id: string): WorkbookChart | undefined { return (draft ?? original).find(chart => chart.id === id); },
+    /** @param before - Existing chart. @param after - Its validated transfer with a new placement. */
+    replace(before: WorkbookChart, after: WorkbookChart): void { stage(before, copyWorkbookChart(after)); },
+    /** @param chart - Existing chart. @param order - New layer within its worksheet. */
+    reorder(chart: WorkbookChart, order: number): void { stage(chart, copyWorkbookChart({ ...chart, order }), true); },
     /** @param sheetId - Worksheet targeted by the command. @param action - Native chart operation in this draft. */
     edit(sheetId: string, action: WorkbookChartAction): void {
       if (action.kind === "create") {
@@ -59,11 +68,12 @@ export function createWorkbookChartDraft(source: WorkbookDraftSource, checkSheet
       }
       stage(before, action.kind === "delete" ? null : copyWorkbookChart({ ...before, ...action.patch }));
     },
-    /** @param splice - Axis operation about to move data and drawing markers. */
-    relocate(splice: WorkbookAxisSplice): void {
+    /** @param edit - Axis operation about to move data and drawing markers.
+     * @param replace - Whether overwriting destination cells was confirmed. */
+    relocate(edit: WorkbookAxisSplice | WorkbookAxisMove, replace = false): void {
       for (const chart of [...(draft ?? original)]) {
-        if (chart.anchor.sheetId !== splice.sheetId && !workbookChartDataRanges(chart).some(range => range.sheetId === splice.sheetId)) continue;
-        stage(chart, relocateWorkbookChart(chart, splice));
+        if (chart.anchor.sheetId !== edit.sheetId && !workbookChartDataRanges(chart).some(range => range.sheetId === edit.sheetId)) continue;
+        stage(chart, relocateWorkbookChart(chart, edit, replace));
       }
     },
     /** @param scope - Touched area. @param action - Movement being checked for a chart placement or data region. */

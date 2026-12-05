@@ -9,6 +9,36 @@ const seed: WorkbookSnapshot = { version: 1, revision: 0, id: "iterations", name
 const workbook = "xl/workbook.xml";
 const worksheet = "xl/worksheets/sheet1.xml";
 
+it.each(["0", "false"])("reads displayed precision %s and preserves the producer's other flags", precision => {
+  const parts = unzipSync(createXlsx(seed));
+  parts[workbook] = strToU8(strFromU8(parts[workbook]!).replace("<calcPr ",
+    `<calcPr calcId="191029" fullPrecision="${precision}" concurrentCalc="0" `));
+  const bytes = zipSync(parts);
+  const source = openXlsx("Costs", bytes);
+  expect(source.restrictions).toEqual([]);
+  expect(source.snapshot.calculationSettings?.precisionAsDisplayed).toBe(true);
+  expect(source.write(source.snapshot)).toEqual(bytes);
+
+  const full = source.write({ ...source.snapshot, revision: 1, calculationSettings: undefined });
+  const metadata = strFromU8(unzipSync(full)[workbook]!);
+  expect(metadata).toContain('calcId="191029" fullPrecision="1" concurrentCalc="0"');
+  expect(metadata).not.toContain("iterate=");
+  expect(openXlsx("Costs", full).snapshot.calculationSettings).toBeUndefined();
+
+  const created = createXlsx({ ...seed, calculationSettings: source.snapshot.calculationSettings });
+  expect(strFromU8(unzipSync(created)[workbook]!)).toContain('fullPrecision="0"');
+  expect(openXlsx("Costs", created).snapshot.calculationSettings?.precisionAsDisplayed).toBe(true);
+});
+
+it("keeps the valid precision flag when an unrelated iteration setting cannot be used", () => {
+  const parts = unzipSync(createXlsx(seed));
+  parts[workbook] = strToU8(strFromU8(parts[workbook]!).replace("<calcPr ",
+    '<calcPr fullPrecision="false" iterateCount="0" '));
+  const source = openXlsx("Costs", zipSync(parts));
+  expect(source.snapshot.calculationSettings?.precisionAsDisplayed).toBe(true);
+  expect(source.restrictions).toContain("迭代计算参数含暂未支持的值");
+});
+
 it("imports native iteration attributes and keeps unrelated calculation attributes and the new cache", () => {
   const parts = unzipSync(createXlsx(seed));
   parts[workbook] = strToU8(strFromU8(parts[workbook]!).replace("<calcPr ", '<calcPr calcId="191029" refMode="A1" iterate="true" iterateCount="25" iterateDelta="1e-5" '));
@@ -62,7 +92,7 @@ it("reads native manual mode and preserves stale values, unavailable results and
   const bytes = zipSync(parts);
   const incoming = openXlsx("Costs", bytes);
   expect(incoming.restrictions).toEqual([]);
-  expect(incoming.snapshot).toMatchObject({ calculationSettings: { mode: "manual" }, formulaPendingRevision: 0,
+  expect(incoming.snapshot).toMatchObject({ calculationSettings: { mode: "manual", recalculateBeforeSave: true }, formulaPendingRevision: 0,
     formulaResults: [{ row: 0, column: 0, result: { status: "value", value: 0 } }] });
   expect(incoming.write(incoming.snapshot)).toEqual(bytes);
 
@@ -71,9 +101,10 @@ it("reads native manual mode and preserves stale values, unavailable results and
     sheets: [{ ...sheet, cells: [...sheet.cells, { row: 1, column: 0, input: { kind: "formula", formula: "=A1+1" } }] }],
     formulaResults: [...incoming.snapshot.formulaResults!, { sheetId: sheet.id, row: 1, column: 0, result: { status: "unavailable" } }] });
   const saved = unzipSync(pending);
-  expect(strFromU8(saved[workbook]!)).toContain('calcMode="manual" calcOnSave="0" calcCompleted="0" fullCalcOnLoad="0"');
+  expect(strFromU8(saved[workbook]!)).toContain('calcMode="manual" calcOnSave="1" calcCompleted="0" fullCalcOnLoad="0"');
   expect(strFromU8(saved[worksheet]!)).toContain("<f>A1+1</f>");
   const reopened = openXlsx("Costs", pending);
+  expect(reopened.snapshot.calculationSettings?.recalculateBeforeSave).toBe(true);
   expect(reopened.snapshot.formulaPendingRevision).toBe(0);
   expect(reopened.snapshot.formulaResults?.map(entry => entry.result)).toEqual([{ status: "value", value: 0 }, { status: "unavailable" }]);
 
@@ -83,3 +114,19 @@ it("reads native manual mode and preserves stale values, unavailable results and
   expect(metadata).not.toContain("calcOnSave=");
   expect(openXlsx("Costs", automatic).snapshot.calculationSettings).toBeUndefined();
 });
+
+it.each([["", true], [' calcOnSave="true"', true], [' calcOnSave="0"', false], [' calcOnSave="false"', false]] as const)(
+  "interprets native manual save calculation properties %s and preserves unchanged bytes", (attribute, expected) => {
+    const parts = unzipSync(createXlsx(seed, { result: () => ({ status: "value", value: 0 }) }));
+    parts[workbook] = strToU8(strFromU8(parts[workbook]!).replace("<calcPr ", `<calcPr calcMode="manual"${attribute} `));
+    const bytes = zipSync(parts);
+    const source = openXlsx("Costs", bytes);
+    expect(source.snapshot.calculationSettings).toMatchObject({ mode: "manual", recalculateBeforeSave: expected });
+    expect(source.write(source.snapshot)).toEqual(bytes);
+
+    const calculationSettings = { ...source.snapshot.calculationSettings!, recalculateBeforeSave: !expected };
+    const changed = source.write({ ...source.snapshot, revision: 1, calculationSettings });
+    expect(strFromU8(unzipSync(changed)[workbook]!)).toContain(`calcOnSave="${expected ? "0" : "1"}"`);
+    expect(openXlsx("Costs", changed).snapshot.calculationSettings).toEqual(calculationSettings);
+  }
+);

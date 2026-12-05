@@ -26,7 +26,13 @@ export function chartCache(data: Element | undefined): readonly (string | null)[
 /** @param series - Source series. @param zero - Plot blank cells as zero.
  * @returns Authored numeric cache, retaining gaps and rejecting unbounded data. */
 export function chartValues(series: Element, zero: boolean): readonly (number | null)[] | null {
-  const values = chartCache(child(series, "val"));
+  return chartNumericCache(child(series, "val"), zero);
+}
+
+/** @param holder - Category or coordinate data holder. @param zero - Whether a missing value displays as zero.
+ * @returns Native numeric points at their original indexes. */
+export function chartNumericCache(holder: Element | undefined, zero = false): readonly (number | null)[] | null {
+  const values = chartCache(holder);
   return values && values.map(value => {
     if (value === null || value.trim() === "") return zero ? 0 : null;
     const number = Number(value);

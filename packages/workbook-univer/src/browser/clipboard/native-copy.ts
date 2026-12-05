@@ -1,6 +1,9 @@
 import { v4 as uuid } from "uuid";
 import { gridClipboardLimit } from "./payload";
 
+/** Typed workbook payload for trusted native events. */
+export const workbookGridClipboardMime = "application/x-quirekit-workbook";
+
 /** Latest trusted native workbook copy in a document, at most the size of one clipboard transfer. */
 const nativeCopies = new WeakMap<Document, { readonly id: string; readonly data: string; readonly text: string }>();
 
@@ -9,6 +12,22 @@ const nativeCopies = new WeakMap<Document, { readonly id: string; readonly data:
 export function rememberGridNativeCopy(owner: Document, clipboard: DataTransfer, payload: { readonly text: string; readonly data: string }): void {
   if (!owner.defaultView?.navigator.clipboard?.read) return;
   clipboard.setData("text/html", markGridNativeClipboard(owner, payload));
+}
+
+/** @param event - Browser clipboard event. @param editing - Whether the native cell draft is visible.
+ * @returns Whether a text field should retain its native clipboard behavior. */
+export function usesGridInputClipboard(event: ClipboardEvent, editing: boolean): boolean {
+  return event.composedPath().some(item => item instanceof HTMLElement &&
+    (editing && item.isContentEditable || item instanceof HTMLInputElement || item instanceof HTMLTextAreaElement));
+}
+
+/** @param owner - Document holding the notebook clipboard reference. @param event - Trusted or synthetic native request.
+ * @param payload - Typed data alongside its plain text representation. */
+export function writeGridClipboardEvent(owner: Document, event: ClipboardEvent, payload: { data: string; text: string }): void {
+  const clipboard = event.clipboardData!;
+  clipboard.setData("text/plain", payload.text);
+  clipboard.setData(workbookGridClipboardMime, payload.data);
+  if (event.isTrusted) rememberGridNativeCopy(owner, clipboard, payload);
 }
 
 /** @param owner - Originating clipboard document. @param payload - The exact typed selection.

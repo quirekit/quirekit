@@ -1,6 +1,7 @@
 import { WorkbookError } from "../../../model/error";
 import { copyWorkbookPivotValue, maximumWorkbookPivotCells, workbookPivotKey } from "../cache";
 import { copyWorkbookPivotAxisFieldRef, workbookPivotAxisFieldKey, workbookPivotAxisFields } from "../hierarchy/fields";
+import type { WorkbookPivotAxisFieldRef } from "../hierarchy/types";
 import type { WorkbookPivotLayout } from "../types";
 import { copyWorkbookPivotFieldSort, copyWorkbookPivotMeasureFilter, isWorkbookPivotMeasureFilter } from "./measure/settings";
 import type { WorkbookPivotFieldFilter, WorkbookPivotFieldSettings, WorkbookPivotLabelOperator } from "./types";
@@ -20,12 +21,30 @@ function groupedFieldKeys(layout: WorkbookPivotLayout): ReadonlySet<string> {
   return new Set([layout.rowFields, layout.columnFields].flatMap(axis => workbookPivotAxisFields(layout, axis).map(workbookPivotAxisFieldKey)));
 }
 
-/** @param layout - Current layout. @param settings - Preferences before a layout change.
- * @returns Settings for dimensions that still exist on either axis. */
-export function retainWorkbookPivotFieldSettings(layout: WorkbookPivotLayout, settings: readonly WorkbookPivotFieldSettings[] = []) {
+/** @param layout - Current placements. @param sourceFieldCount - Cached source width. @param ref - Candidate field.
+ * @returns Whether this field can filter original records independently of the axes. */
+export function isWorkbookPivotSourceMemberField(layout: WorkbookPivotLayout, sourceFieldCount: number, ref: WorkbookPivotAxisFieldRef): boolean {
+  const { field, level, memberLevel } = ref;
+  return level === undefined && memberLevel === undefined && Number.isInteger(field) && field >= 0 && field < sourceFieldCount
+    && !layout.rowFields.includes(field) && !layout.columnFields.includes(field) && !layout.filters.some(entry => entry.field === field);
+}
+
+/** @param layout - Current layout. @param sourceFieldCount - Cached source width.
+ * @param settings - Preferences before a layout change. @param previous - Earlier layout when retaining choices.
+ * @returns Axis preferences and source member selections that still refer to the same items. */
+export function retainWorkbookPivotFieldSettings(layout: WorkbookPivotLayout, sourceFieldCount: number,
+  settings: readonly WorkbookPivotFieldSettings[] = [], previous?: WorkbookPivotLayout) {
   if (!settings.length) return settings;
   const fields = groupedFieldKeys(layout);
-  return settings.filter(entry => fields.has(workbookPivotAxisFieldKey(entry)));
+  const priorIntervals = new Set(previous?.numberGroups?.map(({ field }) => field));
+  const intervals = new Set(layout.numberGroups?.map(({ field }) => field));
+  return settings.flatMap(entry => {
+    const { field, filter, sort } = entry;
+    const retained = previous && filter?.kind === "members" && priorIntervals.has(field) !== intervals.has(field) ? undefined : filter;
+    if (fields.has(workbookPivotAxisFieldKey(entry))) return retained || sort ? [{ ...entry, filter: retained }] : [];
+    if (retained?.kind === "members" && isWorkbookPivotSourceMemberField(layout, sourceFieldCount, entry)) return [{ field, filter: retained }];
+    return [];
+  });
 }
 
 /** @param filter - Proposed filter. @param measures - Number of values. @returns Validated and detached criteria. */
@@ -47,8 +66,9 @@ function copyFilter(filter: WorkbookPivotFieldFilter, measures: number): Workboo
   throw new WorkbookError("invalid-input", "请选择有效的透视表筛选项或标签条件。");
 }
 
-/** @param layout - Canonical field placements. @returns Bounded, unique and detached field settings. */
-export function copyWorkbookPivotFieldSettings(layout: WorkbookPivotLayout): readonly WorkbookPivotFieldSettings[] {
+/** @param layout - Canonical field placements. @param sourceFieldCount - Cached source width.
+ * @returns Bounded, unique and detached field settings. */
+export function copyWorkbookPivotFieldSettings(layout: WorkbookPivotLayout, sourceFieldCount: number): readonly WorkbookPivotFieldSettings[] {
   const settings = layout.fieldSettings ?? [];
   if (!settings.length) return settings;
   const fields = groupedFieldKeys(layout);
@@ -58,8 +78,9 @@ export function copyWorkbookPivotFieldSettings(layout: WorkbookPivotLayout): rea
     const { filter, sort } = entry;
     const key = workbookPivotAxisFieldKey(entry);
     members += filter?.kind === "members" ? filter.items.length : 0;
-    if (!fields.has(key) || used.has(key) || members > maximumWorkbookPivotCells) {
-      throw new WorkbookError("invalid-input", "筛选或排序需要对应有效且唯一的数据透视表行列字段。");
+    const sourceMembers = filter?.kind === "members" && sort === undefined && isWorkbookPivotSourceMemberField(layout, sourceFieldCount, entry);
+    if ((!fields.has(key) && !sourceMembers) || used.has(key) || members > maximumWorkbookPivotCells) {
+      throw new WorkbookError("invalid-input", "透视表的成员筛选与排序需要有效且唯一的字段。");
     }
     used.add(key);
     return filter || sort !== undefined ? [Object.freeze({ ...copyWorkbookPivotAxisFieldRef(entry),

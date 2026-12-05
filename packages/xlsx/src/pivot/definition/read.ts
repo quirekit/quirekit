@@ -45,8 +45,9 @@ export function readXlsxPivotDefinition(root: Element, owner: string, input: Xls
   // A shared numeric cache can group different fields in different reports. Inactive fields still use raw item indices.
   const cacheItems = input.shared.map((items, field) => axes.get(field) === "axisRow" || axes.get(field) === "axisCol"
     ? input.numberFields.get(field)?.items ?? items : items);
+  const sourceWidth = input.cache.fields.length;
   const { items, subtotals, displayed: shared, folded, blankFields, axisSettings } = checkPivotFieldItems(root, cacheItems, axes, new Set(values.map(value => value.field)),
-    new Set(input.memberFields.keys()), input.calculatedFields);
+    new Set(input.memberFields.keys()), input.calculatedFields, sourceWidth);
   const filters = pageFields.map(page => readPageFilter(page, items, input));
   const numberGroups = readXlsxPivotNumberGroups(input, axes, items);
   const nativeLayout: WorkbookPivotLayout = { ...placement, filters, values, subtotals, numberGroups, reportLayout, showDetails: isTrue(showDetails),
@@ -54,7 +55,6 @@ export function readXlsxPivotDefinition(root: Element, owner: string, input: Xls
     totalRow: !["0", "false"].includes(root.getAttribute("colGrandTotals") ?? ""),
     totalColumn: !["0", "false"].includes(root.getAttribute("rowGrandTotals") ?? "") };
   const collapsed = collapseXlsxPivotMemberAxes(collapseXlsxPivotDateAxes(nativeLayout, input, items), input, items, shared);
-  const sourceWidth = input.cache.fields.length;
   const offsets = new Map([...input.calculatedFields.keys()].map((field, index) => [field, sourceWidth + index]));
   const collapsedItems = [...folded].map(([field, ordinals]) => ({
     ...workbookPivotAxisFieldRef(field, input.dateFields.get(field), input.memberFields.get(field)),

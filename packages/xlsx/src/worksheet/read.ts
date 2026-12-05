@@ -62,6 +62,7 @@ function readInput(cell: Element, strings: readonly WorkbookTextCell[], color: R
   }
   const cached = child(cell, "v")?.textContent;
   if (cached == null) return null;
+  if (formula && !cached.trim() && (type === "" || type === "n")) return null;
   if (type === "s") {
     const shared = /^\d+$/u.test(cached) ? strings[Number(cached)] : undefined;
     if (shared === undefined) throw new Error("XLSX 的共享字符串索引无效。");
@@ -101,7 +102,7 @@ function readInput(cell: Element, strings: readonly WorkbookTextCell[], color: R
 export function readWorksheet({ root, readRows }: XlsxWorksheetSource, sheetId: string, strings: readonly WorkbookTextCell[], color: ReturnType<typeof styleColorReader>,
   dateSystem: WorkbookSession["dateSystem"], restrictions: Set<string>, styles: Omit<WorkbookAppearance, "sheets">,
   imageAt?: XlsxCellImageResolver, sourceTables?: readonly WorkbookSourceTable[],
-  filterStyles: readonly (XlsxDifferentialStyle | undefined)[] = [], retainResult?: (entry: WorkbookStoredFormulaResult) => void,
+  filterStyles: readonly (XlsxDifferentialStyle | undefined)[] = [], retainResult?: (entry: WorkbookStoredFormulaResult, authored: boolean) => void,
   arrayIndexes?: ReadonlySet<number>, conditionalFormats?: readonly WorkbookConditionalFormat[], external?: ((formula: string) => boolean) | undefined,
   supportsSharedNames?: (formula: string, source: WorkbookRange) => boolean) {
   for (const [name, reason] of [
@@ -172,8 +173,8 @@ export function readWorksheet({ root, readRows }: XlsxWorksheetSource, sheetId: 
         const inline = child(cell, "is");
         arrays!.record(spill, offset, inline ? { status: "value", value: readXlsxTextCell(inline, color).value } : readXlsxFormulaCache(cell, strings, dateSystem));
       }
-      if (retainResult && input?.kind === "formula") {
-        retainResult({ ...address, result: readXlsxFormulaCache(cell, strings, dateSystem), ...(spill && { spill }) });
+      if (retainResult && !derived && (input?.kind === "formula" || child(cell, "f"))) {
+        retainResult({ ...address, result: readXlsxFormulaCache(cell, strings, dateSystem), ...(spill && { spill }) }, input?.kind === "formula");
       }
       captureFilter?.(column, () => readXlsxFilterResult(cell, input, strings, dateSystem));
       filterIcons?.capture(address, () => derived ? readXlsxFormulaCache(cell, strings, dateSystem) : readXlsxFilterResult(cell, input, strings, dateSystem));

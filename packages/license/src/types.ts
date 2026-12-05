@@ -12,8 +12,20 @@ export type QuireKitPlan = "community" | "education" | "nonprofit" | "commercial
 /** Plan reported for a sub-license issued by an OEM vendor. */
 export type QuireKitCheckPlan = QuireKitPlan | "oem";
 
-/** Signed content of a license key. */
-export interface QuireKitLicensePayload {
+/** A standard key covers releases up to a date, expires at a time, or covers all releases permanently. */
+export type QuireKitLicenseTerm =
+  | { /** Releases built on or before this date stay licensed, `YYYY-MM-DD`. */ readonly updatesUntil: string;
+      /** Unused for a release cutoff. */ readonly expiresAt?: never;
+      /** Unused for a release cutoff. */ readonly permanent?: never }
+  | { /** Unused for a runtime deadline. */ readonly updatesUntil?: never;
+      /** First unlicensed instant, in Unix epoch milliseconds. */ readonly expiresAt: number;
+      /** Unused for a runtime deadline. */ readonly permanent?: never }
+  | { /** Unused for a permanent entitlement. */ readonly updatesUntil?: never;
+      /** Unused for a permanent entitlement. */ readonly expiresAt?: never;
+      /** Covers all releases for the licensed scope. */ readonly permanent: true };
+
+/** Identity and scope of a standard license. */
+interface QuireKitLicenseIdentity {
   /** Issuance identifier used for support and revocation. */ readonly id: string;
   /** Licensed person or organization. */ readonly licensee: string;
   /** Optional application the key was sold for; informational only. */ readonly application?: string;
@@ -21,8 +33,10 @@ export interface QuireKitLicensePayload {
   /** Covered product lines; `*` covers every product. */ readonly products: readonly (QuireKitProduct | "*")[];
   /** Optional host names, with `*.example.com` wildcards; absent means any host, including headless use. */ readonly domains?: readonly string[];
   /** Issue date, `YYYY-MM-DD`. */ readonly issuedAt: string;
-  /** Releases built on or before this date stay licensed forever, `YYYY-MM-DD`. */ readonly updatesUntil: string;
 }
+
+/** Signed content of a standard license key. */
+export type QuireKitLicensePayload = QuireKitLicenseIdentity & QuireKitLicenseTerm;
 
 /** Signed content of an OEM certificate, issued by QuireKit to a vendor for one of its products. */
 export interface QuireKitOemCertificatePayload {
@@ -70,6 +84,7 @@ export type QuireKitLicenseReason =
   | "product"
   | "domain"
   | "updates-expired"
+  | "expired"
   | "certificate"
   | "application"
   | "vendor"
@@ -84,6 +99,8 @@ export interface QuireKitLicenseCheck {
   /** Licensee of a verified key. */ readonly licensee?: string;
   /** Issuance identifier of a verified key, written into exported files for tracing. */ readonly id?: string;
   /** Last release date a verified key covers, `YYYY-MM-DD`. */ readonly updatesUntil?: string;
+  /** First unlicensed instant of a verified time-limited key, in Unix epoch milliseconds. */ readonly expiresAt?: number;
+  /** Whether a verified standard key covers all releases permanently. */ readonly permanent?: true;
   /** Vendor of a verified OEM sub-license. */ readonly vendor?: string;
   /** Vendor product of a verified OEM sub-license. */ readonly application?: string;
   /** Cause of an evaluation or invalid result. */ readonly reason?: QuireKitLicenseReason;

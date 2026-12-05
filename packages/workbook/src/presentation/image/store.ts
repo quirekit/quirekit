@@ -3,8 +3,16 @@ import type { WorkbookCell, WorkbookCellChange, WorkbookSnapshot } from "../../m
 import type { WorkbookPictureChange } from "../drawing/types";
 import type { WorkbookWorksheetViewChange } from "../view/types";
 import { copyWorkbookImageAsset } from "./asset";
+import { workbookPictureDiagramKind } from "../drawing/diagram";
 import { workbookImageByteLimit } from "./raster";
 import type { WorkbookRasterAsset } from "./types";
+
+/** @param asset - Registered media of a diagram stored in an edit or checkpoint. */
+function assertDiagramPreview(asset: WorkbookRasterAsset | undefined): void {
+  if (asset?.mimeType !== "image/png") {
+    throw new WorkbookError("invalid-input", "Editable diagrams require a matching PNG preview.");
+  }
+}
 
 /** @param known - Lookup in the committed resource table. @param resources - Assets proposed by commands or replay.
  * @param inputs - Cells published by this patch. @param pictures - Published floating objects.
@@ -38,7 +46,10 @@ export function planWorkbookImageAssets(known: (id: string) => WorkbookRasterAss
     else if (!known(id)) throw new WorkbookError("invalid-input", "The image asset is missing from this workbook and edit.");
   }
   for (const input of inputs) if (input?.kind === "image") include(input.assetId);
-  for (const { after } of pictures) if (after) include(after.assetId);
+  for (const { after } of pictures) if (after) {
+    include(after.assetId);
+    if (workbookPictureDiagramKind(after)) assertDiagramPreview(proposed.get(after.assetId) ?? known(after.assetId));
+  }
   for (const { after } of views) if (after.backgroundAssetId) include(after.backgroundAssetId);
   return Object.freeze([...used.values()]);
 }
@@ -92,6 +103,9 @@ function referencedAssets(snapshot: WorkbookSnapshot, assets: ReadonlyMap<string
     for (const { input } of sheet.cells) if (input.kind === "image") include(input.assetId);
     if (sheet.view?.backgroundAssetId) include(sheet.view.backgroundAssetId);
   }
-  for (const picture of snapshot.pictures ?? []) include(picture.assetId);
+  for (const picture of snapshot.pictures ?? []) {
+    include(picture.assetId);
+    if (workbookPictureDiagramKind(picture)) assertDiagramPreview(assets.get(picture.assetId));
+  }
   return Object.freeze([...used.values()]);
 }

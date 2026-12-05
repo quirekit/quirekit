@@ -1,4 +1,6 @@
-import type { WorkbookChartGrouping, WorkbookChartSeriesPlot, WorkbookChartType, WorkbookChartValueAxes } from "@quirekit/workbook";
+import type {
+  WorkbookChartGrouping, WorkbookChartScatterStyle, WorkbookChartSeriesPlot, WorkbookChartType, WorkbookChartValueAxes
+} from "@quirekit/workbook";
 import type { Element } from "@xmldom/xmldom";
 
 /** Native series in authoring order. */
@@ -15,10 +17,12 @@ export interface XlsxChartDefinitionPlots {
   readonly type: WorkbookChartType;
   /** Arrangement supported consistently by the native groups. */
   readonly grouping: WorkbookChartGrouping;
+  /** Line and marker presentation of an XY plot. */
+  readonly scatterStyle?: WorkbookChartScatterStyle;
   /** Common numeric label visibility. */
   readonly dataLabels: boolean;
   /** Exact global series sequence (which can differ from XML group order). */
   readonly series: readonly XlsxChartDefinitionSeries[];
-  /** Authored formats and scaling for combination charts. */
+  /** Authored numeric formats and scaling. */
   readonly valueAxes?: WorkbookChartValueAxes;
 }

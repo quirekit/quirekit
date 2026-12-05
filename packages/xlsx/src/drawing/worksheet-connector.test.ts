@@ -112,6 +112,26 @@ test("previews a missing target without dropping its native binding from the ori
   expect(file.write(file.snapshot)).toEqual(bytes);
 });
 
+test("reorders native drawing anchors without re-encoding a connector's transform or style", async () => {
+  const original = themedConnector(2), file = openXlsx("Layered connector", original);
+  const workbook = await openWorkbook(file.snapshot, { appearance: file.appearance });
+  try {
+    const line = workbook.shapes().find(shape => shape.connector)!;
+    await workbook.commit(workbook.prepare({ operationId: "send-connector-back", baseRevision: 0,
+      commands: [{ name: "reorderDrawings", target: parseWorkbookRange(line.anchor.sheetId, "C5"),
+        params: { direction: "back", ids: [line.id] } }] }).id);
+    const saved = file.write(workbook.snapshot());
+    const xml = strFromU8(unzipSync(saved)[drawing]!);
+    expect(xml.indexOf('name="Review line"')).toBeLessThan(xml.indexOf("<xdr:sp>"));
+    expect(xml).toContain('<a:xfrm flipH="1"/>');
+    expect(xml).toContain('<a:stCxn id="2" idx="3"/>');
+    expect(xml).toContain('<a:lnRef idx="2"><a:srgbClr val="305080"/></a:lnRef>');
+    const reopened = openXlsx("Reordered connector", saved);
+    expect(reopened.restrictions).toEqual([]);
+    expect(reopened.snapshot.shapes?.[0]).toEqual({ ...line, order: 0 });
+  } finally { await workbook.close(); }
+});
+
 test("writes coincident connection sites and reopens them as an editable relation", async () => {
   const seed = openXlsx("Bound point", themedConnector());
   const workbook = await openWorkbook(seed.snapshot, { appearance: seed.appearance });

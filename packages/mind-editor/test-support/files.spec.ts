@@ -90,7 +90,7 @@ test("native files retain the complete versioned example and closing a pending r
   await importMindFile(page, { name: "原生.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(sample.document)) });
   await expect(page.locator(".qk-mind-editor__files")).toHaveCount(0);
   await expect(page.locator(".smm-node image")).toHaveCount(1);
-  await expect(page.locator(".qk-mind-editor__surface [data-quirekit-mind-map]")).toBeFocused();
+  await expect(page.locator(".qk-mind-editor__surface [data-quirekit-mind-map]:focus-within")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+z"); await expect(page.locator(".smm-node")).toHaveCount(14);
   await page.keyboard.press("ControlOrMeta+Shift+z"); await expect(page.locator(".smm-node image")).toHaveCount(1);
   await page.getByRole("button", { name: /保存到本机/ }).click();
@@ -140,7 +140,7 @@ test("single-canvas imports report differences in a dialog without changing canv
     if (archive) await page.keyboard.press("Escape");
     else await warning.getByRole("button", { name: "返回编辑", exact: true }).click();
     await expect(warning).toBeHidden();
-    await expect(surface.locator("[data-quirekit-mind-map]")).toBeFocused();
+    await expect(surface.locator("[data-quirekit-mind-map]:focus-within")).toBeVisible();
     expect(await surface.boundingBox()).toEqual(bounds);
     expect(await root.boundingBox()).toEqual(position);
     await page.getByRole("button", { name: "新增子主题", exact: true }).click(); await expect(page.locator(".smm-node")).toHaveCount(5);

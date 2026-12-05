@@ -16,6 +16,8 @@ export interface WorkbookStructuredTable {
   readonly header: boolean;
   /** Whether the last row is reserved for totals. */
   readonly totals: boolean;
+  /** Formula templates for new rows, independently of the actual cell inputs. */
+  readonly calculatedColumns?: readonly WorkbookCalculatedTableColumn[] | undefined;
   /** Last saved column calculations and labels when the totals row is hidden. */
   readonly hiddenTotals?: readonly WorkbookTableTotal[] | undefined;
   /** Whether the native table has filter controls. */
@@ -24,6 +26,32 @@ export interface WorkbookStructuredTable {
   readonly filter?: WorkbookAutoFilter | undefined;
   /** Saved sort rules for the data body, keyed by their native owner. */
   readonly sorts?: WorkbookStructuredTableSorts | undefined;
+}
+
+/** A native calculated column with a scalar SpreadsheetML formula. */
+export interface WorkbookCalculatedTableColumn {
+  /** Zero-based worksheet column. */
+  readonly column: number;
+  /** Formula anchored at the first data row, including the leading equals sign. */
+  readonly formula: string;
+}
+
+/** Column formulas to create, update or remove in one native table. */
+export interface WorkbookCalculatedTableColumnOptions {
+  /** Stable table identity. */
+  readonly id: string;
+  /** Column changes in the current worksheet's coordinates. */
+  readonly columns: readonly WorkbookCalculatedTableColumnEdit[];
+}
+
+/** Edit to the formula template of one native table column. */
+export interface WorkbookCalculatedTableColumnEdit {
+  /** Physical A1 column label. */
+  readonly column: string;
+  /** Formula at the first data row or null to stop filling new rows. */
+  readonly formula: string | null;
+  /** Whether to replace every input in the column's data body. */
+  readonly replaceExisting?: boolean | undefined;
 }
 
 /** Native column aggregation tokens from SpreadsheetML. */

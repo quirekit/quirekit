@@ -51,12 +51,13 @@ const pageCount = Type.Integer({ minimum: 0, maximum: 32767 });
 
 /** Sets page setup for the worksheet that owns the target. */
 export const setWorksheetPrintLayout = defineWorkbookCommand({
-  description: "Update the target worksheet's saved print layout, used to export or print later. Put all settings inside params.layout. Areas are ordered A1 rectangles on that sheet, such as [\"A1:G40\", \"A51:G90\"]. An empty list uses the occupied area. Titles such as titleRows \"1:2\" and titleColumns \"A:B\" repeat on pages. Use null for either title to clear it, or layout: null to reset all authored settings. Omitted fields keep their current settings. Margins are in inches. In fit scaling, width or height 0 means that axis is unconstrained. Manual breaks start a new page at a given row number or column letter, such as rowBreaks [\"21\"] or columnBreaks [\"D\"]. An empty list clears the breaks on that axis. Fit scaling ignores manual breaks. Use firstPageNumber or null for automatic numbering. Page text has header and footer sections left, center, and right. Specify first or even to override pages of those types, and null to clear all page text. The whole target worksheet must be writable.",
+  description: "Update the target worksheet's saved print layout, used to export or print later. Put all settings inside params.layout. Areas are ordered A1 rectangles on that sheet, such as [\"A1:G40\", \"A51:G90\"]. An empty list uses the occupied area. Title ranges repeat on each page at the top (titleRows \"1:2\"), bottom (bottomTitleRows \"52:53\"), or left (titleColumns \"A:B\"). Use null for a title to clear it, or layout: null to reset all authored settings. Omitted fields keep their current settings. Margins are in inches. In fit scaling, width or height 0 means that axis is unconstrained. Manual breaks start a new page at a given row number or column letter, such as rowBreaks [\"21\"] or columnBreaks [\"D\"]. An empty list clears the breaks on that axis. Fit scaling ignores manual breaks. Use firstPageNumber or null for automatic numbering. Page text has header and footer sections left, center, and right. Specify first or even to override pages of those types, and null to clear all page text. The whole target worksheet must be writable.",
   target: "range",
   category: "View",
   params: Type.Object({ layout: Type.Union([Type.Null(), Type.Object({
     areas: Type.Optional(Type.Array(Type.String({ minLength: 1, maxLength: 32 }), { maxItems: maximumWorkbookPrintAreas })),
     titleRows: titleInput,
+    bottomTitleRows: titleInput,
     titleColumns: titleInput,
     rowBreaks: breaks,
     columnBreaks: breaks,
@@ -65,6 +66,8 @@ export const setWorksheetPrintLayout = defineWorkbookCommand({
     paper: Type.Optional(Type.Union((Object.keys(workbookPrintPaperSizes) as WorkbookPrintPaper[]).map(paper => Type.Literal(paper)))),
     landscape: Type.Optional(Type.Boolean()),
     margins: Type.Optional(Type.Object({ left: inches, right: inches, top: inches, bottom: inches, header: Type.Optional(inches), footer: Type.Optional(inches) }, { additionalProperties: false })),
+    horizontalCentered: Type.Optional(Type.Boolean({ description: "Center the printed cells and repeated titles between the left and right margins. Pass false to align to the left margin." })),
+    verticalCentered: Type.Optional(Type.Boolean({ description: "Center the printed cells and repeated titles between the top and bottom margins. Pass false to align to the top margin." })),
     scaling: Type.Optional(Type.Union([
       Type.Object({ kind: Type.Literal("percent"), percent: Type.Integer({ minimum: 10, maximum: 400 }) }, { additionalProperties: false }),
       Type.Object({ kind: Type.Literal("fit"), width: pageCount, height: pageCount }, { additionalProperties: false })
@@ -74,7 +77,7 @@ export const setWorksheetPrintLayout = defineWorkbookCommand({
   }, { additionalProperties: false })]) }, { additionalProperties: false }),
   run({ setPrintLayout }, { layout }) {
     if (layout === null) { setPrintLayout(null); return; }
-    const { areas, titleRows, titleColumns, rowBreaks, columnBreaks, firstPageNumber, pageText, ...settings } = layout;
+    const { areas, titleRows, bottomTitleRows, titleColumns, rowBreaks, columnBreaks, firstPageNumber, pageText, ...settings } = layout;
     setPrintLayout({
       ...settings,
       ...(rowBreaks !== undefined && { rowBreaks: rowBreaks.map(ref => parseWorkbookPrintBreak(ref, "row")) }),
@@ -83,6 +86,7 @@ export const setWorksheetPrintLayout = defineWorkbookCommand({
       ...(pageText !== undefined && { pageText: pageText ?? undefined }),
       ...(areas !== undefined && { areas: areas.map(parseWorkbookPrintArea) }),
       ...(titleRows !== undefined && { titleRows: titleRows === null ? undefined : parseWorkbookPrintTitles(titleRows, "row") }),
+      ...(bottomTitleRows !== undefined && { bottomTitleRows: bottomTitleRows === null ? undefined : parseWorkbookPrintTitles(bottomTitleRows, "row") }),
       ...(titleColumns !== undefined && { titleColumns: titleColumns === null ? undefined : parseWorkbookPrintTitles(titleColumns, "column") })
     });
   }

@@ -1,5 +1,10 @@
-import { WorkbookError, indexWorkbookRanges, type WorkbookRange } from "@quirekit/workbook";
+import { WorkbookError, indexWorkbookRanges, workbookColumns, workbookRows, type WorkbookRange } from "@quirekit/workbook";
 import type { WorkbookRoomProtectedRange } from "./types";
+
+/** @param range - Recorded protection bounds. @returns Whether the policy covers the whole worksheet. */
+export function isWorkbookRoomWorksheetProtection(range: WorkbookRange): boolean {
+  return range.startRow === 0 && range.startColumn === 0 && range.endRow === workbookRows - 1 && range.endColumn === workbookColumns - 1;
+}
 
 /** @param rules - New confirmed protection list. @returns Indexed checks against the actual write scopes. */
 export function indexWorkbookRoomProtection(rules: readonly WorkbookRoomProtectedRange[]) {

@@ -9,7 +9,7 @@ import type { WorkbookPasteOptions } from "./types";
 
 /** Canonical clipboard transfer and rectangular format writer. */
 export const pasteCells = defineWorkbookCommand({
-  description: "Paste cell inputs, format patches, or both in one edit. Use rowOffsets for non-contiguous destination rows, onlyFormulas to keep other inputs, and source coordinates when copied formulas should shift relative references. Supply values instead of formulas to paste calculated values.",
+  description: "Paste cell inputs, format patches, or both in one edit. Use expandTable to append consecutive rows directly below a native table without totals. Use rowOffsets for non-contiguous destination rows, onlyFormulas to keep other inputs, and source coordinates when copied formulas should shift relative references. Supply values instead of formulas to paste calculated values.",
   target: "range", category: "Cells", params: workbookPasteSchema,
   run({ paste }, options) { paste(options); }
 });

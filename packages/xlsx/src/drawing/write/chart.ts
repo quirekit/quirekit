@@ -4,7 +4,7 @@ import {
   type WorkbookChartType, type WorkbookChartValueAxis
 } from "@quirekit/workbook";
 import { chartNamespace, drawingMainNamespace } from "../namespaces";
-import { chartAxisReferences, writeChartAxes } from "./axes";
+import { chartAxisReferences, writeChartAxes, writeScatterAxes } from "./axes";
 import { chartSeriesXml } from "./series";
 import { chartValue as c, chartXmlText } from "./text";
 
@@ -22,6 +22,7 @@ function plotXml(chart: WorkbookChart, type: Exclude<WorkbookChartType, "combina
   const family = bars ? "bar" : type;
   const grouping = bars && chart.grouping === "standard" ? "clustered" : chart.grouping;
   const labels = chart.dataLabels ? `<c:dLbls>${c("showLegendKey", false)}${c("showVal", true)}${c("showCatName", circular)}${c("showSerName", false)}${c("showPercent", false)}</c:dLbls>` : "";
+  if (type === "scatter") return `<c:scatterChart>${c("scatterStyle", chart.scatterStyle ?? "marker")}${c("varyColors", false)}${series}${labels}${chartAxisReferences(axis)}</c:scatterChart>`;
   const kind = bars ? c("barDir", type === "bar" ? "bar" : "col") : "";
   const options = circular ? c("firstSliceAng", 0) + (type === "doughnut" ? c("holeSize", 50) : "")
     : bars ? c("gapWidth", 150) + (chart.grouping !== "standard" ? c("overlap", 100) : "") : "";
@@ -34,6 +35,7 @@ function plotAreaXml(chart: WorkbookChart, data: WorkbookChartData, names: Reado
   const { type, grouping, valueAxes } = chart;
   if (type !== "combination") {
     const plot = plotXml(chart, type, chartSeriesXml(chart, data, names, type), "primary");
+    if (type === "scatter") return plot + writeScatterAxes(valueAxes?.horizontal, valueAxes?.primary);
     const scale = grouping === "percentStacked" ? { format: "0%" as const } : undefined;
     return plot + (isCircularWorkbookChart(type) ? "" : writeChartAxes("primary", type === "bar", scale));
   }

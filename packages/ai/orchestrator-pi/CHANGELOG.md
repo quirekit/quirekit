@@ -1,5 +1,13 @@
 # @quirekit/ai-orchestrator-pi
 
+## 0.3.1
+
+### Patch Changes
+
+- Keep conversations with Qwen models on Alibaba Cloud cached from one request to the next, which lowers input costs, and turn their thinking off when the thinking level is off. An overdue provider account is now reported as a quota problem instead of a connection failure, and tool arguments that a model writes as JSON text are accepted.
+
+  阿里云上的通义模型在多轮请求之间稳定命中缓存，降低输入费用；思考档位设为关闭时真正关闭思考。服务商账号欠费时提示额度问题，不再提示检查连接；模型把工具参数写成 JSON 文本时也能正常执行。
+
 ## 0.3.0
 
 ### Patch Changes

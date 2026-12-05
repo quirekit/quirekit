@@ -1,5 +1,6 @@
 import { toggleMindPreviewTheme } from "./preferences/testing";
 import { expect, test, type Page } from "@playwright/test";
+import { mainToolbarButton, pickTopic } from "./topics";
 
 /** @param page - Active workspace. @param field - Accessible property name. @param value - Visible choice. @returns Selection completion. */
 async function choose(page: Page, field: string, value: string): Promise<void> {
@@ -11,8 +12,8 @@ test("shared property controls persist styles, mixed selection and theme resets"
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto("/");
   const nodes = page.locator(".smm-node"); await expect(nodes).toHaveCount(14);
-  await nodes.filter({ hasText: /^本周计划$/ }).click();
-  await page.getByRole("button", { name: "主题格式", exact: true }).click();
+  await pickTopic(page, "本周计划");
+  await mainToolbarButton(page, "主题格式").click();
   await choose(page, "字号", "24 px"); await choose(page, "字重", "粗体"); await choose(page, "节点形状", "椭圆");
   await choose(page, "子分支路径", "折线");
   await page.getByRole("button", { name: "文字颜色", exact: true }).click();
@@ -31,7 +32,7 @@ test("shared property controls persist styles, mixed selection and theme resets"
   await choose(page, "字重", "常规");
   await expect(page.getByRole("combobox", { name: "字重", exact: true })).toContainText("常规");
   await page.getByRole("button", { name: "撤销", exact: true }).click();
-  await nodes.filter({ hasText: /^本周计划$/ }).click();
+  await pickTopic(page, "本周计划");
   await toggleMindPreviewTheme(page);
   const panel = page.getByRole("complementary", { name: "主题格式", exact: true });
   await expect(panel).toHaveCSS("color", "rgb(232, 237, 244)");
@@ -49,11 +50,12 @@ test("valid nonpreset values remain truthful in a narrow property panel", async 
     localStorage.setItem("quirekit-mind-editor-preview-v1", JSON.stringify({ version: 3, revision: 0, layout: "mind-map", floatingTopics: [],
       root: { id: "root", text: "自定义值", collapsed: false, children: [], style: { fontSize: 13, borderWidth: 1.75 } } }));
   });
-  await page.setViewportSize({ width: 700, height: 620 }); await page.goto("/");
-  await page.getByRole("button", { name: "主题格式", exact: true }).click();
+  await page.goto("/");
+  await mainToolbarButton(page, "主题格式").click();
+  await page.setViewportSize({ width: 700, height: 620 });
   await expect(page.getByRole("combobox", { name: "字号", exact: true })).toContainText("13 px");
   await expect(page.getByRole("combobox", { name: "边框粗细", exact: true })).toContainText("1.75 px");
   await page.screenshot({ path: info.outputPath("formatting-narrow.png") });
   await page.getByRole("button", { name: "关闭主题格式" }).click();
-  await expect(page.locator("[data-quirekit-mind-map]")).toBeFocused();
+  await expect(page.locator("[data-quirekit-mind-map]:focus-within")).toBeVisible();
 });

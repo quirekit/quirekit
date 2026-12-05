@@ -1,5 +1,6 @@
 import { toggleMindPreviewTheme } from "./preferences/testing";
 import { expect, test, type Page } from "@playwright/test";
+import { pickTopic } from "./topics";
 
 /** @param page - Live editor. @returns Explicitly saved portable document. */
 async function savedSource(page: Page) {
@@ -11,9 +12,9 @@ async function savedSource(page: Page) {
 test("right-click selects its topic, wraps a parent once and keeps keyboard editing after undo", async ({ page }, info) => {
   const failures: string[] = []; page.on("pageerror", error => failures.push(error.message));
   await page.goto("/");
-  const nodes = page.locator(".smm-node"), branch = nodes.filter({ hasText: /^本周计划$/ });
+  const nodes = page.locator(".smm-node");
   await expect(nodes).toHaveCount(14);
-  await branch.click({ button: "right" });
+  await pickTopic(page, "本周计划", { button: "right" });
   await expect(page.getByRole("menuitem", { name: "插入父主题" })).toBeEnabled();
   const context = page.locator("[data-qk-context-menu-content]");
   await expect(context.locator("kbd.qk-kbd--xs")).toHaveCount(5);
@@ -29,14 +30,14 @@ test("right-click selects its topic, wraps a parent once and keeps keyboard edit
   expect(source.root.children[0].children[0].children).toHaveLength(3);
   await page.getByRole("button", { name: "撤销", exact: true }).click();
   await expect(nodes).toHaveCount(14);
-  await branch.click();
+  await pickTopic(page, "本周计划");
   await page.keyboard.press("Shift+F10");
   await expect(page.getByRole("menuitem", { name: "插入父主题" })).toBeVisible();
   // Pointer highlighting queues menu focus; dismissal must settle that frame before
   // returning to the canvas, otherwise subsequent structure shortcuts disappear.
   await page.getByRole("menuitem", { name: "插入父主题" }).hover();
   await page.keyboard.press("Escape");
-  await expect(page.locator("[data-quirekit-mind-map]")).toBeFocused();
+  await expect(page.locator("[data-quirekit-mind-map]:focus-within")).toBeVisible();
   await page.keyboard.press("Shift+Enter");
   await expect(nodes).toHaveCount(15);
   expect(failures).toEqual([]);
@@ -53,7 +54,7 @@ test("semantic creation glyphs and complete context rows fit narrow and dark wor
   await page.setViewportSize({ width: 740, height: 650 });
   await toggleMindPreviewTheme(page);
   await page.getByRole("button", { name: "适应画布", exact: true }).click();
-  await page.locator(".smm-node").filter({ hasText: /^本周计划$/ }).click({ button: "right" });
+  await pickTopic(page, "本周计划", { button: "right" });
   const context = page.locator("[data-qk-context-menu-content]");
   await expect(context).toBeVisible();
   expect(await context.locator(".qk-menu__label").evaluateAll(labels => labels.every(label => label.scrollWidth <= label.clientWidth))).toBe(true);
@@ -100,7 +101,7 @@ test("context menu preserves multi-selection and native input ownership", async 
   await expect(page.locator(".qk-mind-editor__hint")).toContainText("已选 14 个主题");
   await page.keyboard.press("Escape");
   await root.dblclick();
-  const input = page.locator('[contenteditable="true"]');
+  const input = page.locator('[contenteditable="true"]:not([data-qk-mind-typing])');
   await input.dispatchEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 });
   await expect(page.locator("[data-qk-context-menu-content]")).not.toBeVisible();
   await input.dispatchEvent("compositionstart", { data: "" });

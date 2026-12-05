@@ -71,3 +71,50 @@ it("reconciles one to many with exact typed keys, refunds, duplicate quarantine 
     } });
   } finally { await workbook.close(); }
 });
+
+it("reuses reviewed titles in a different column order and requires an explicit mapping for ambiguous ones", async () => {
+  const nextPrimary = parseWorkbookRange("next-orders", "A1:C3");
+  const nextLedger = { sheetId: "next-ledger", range: "A1:D4" };
+  const workbook = await openWorkbook({ ...seed, sheets: [...seed.sheets,
+    { id: nextPrimary.sheetId, name: "下期主表", cells: cells([["币种", "应收", "订单号"], ["CNY", 32.125, "0007"], ["CNY", 8, "0008"]]) },
+    { id: nextLedger.sheetId, name: "下期流水", cells: cells([["回款", "订单号", "币种", "流水号"],
+      [31.112, "0007", "CNY", "N1"], [8, "0008", "CNY", "N2"], [2, "0008", "CNY", "N3"]]),
+    dimensions: { rows: [{ first: 3, last: 3, hidden: true }], columns: [] } },
+    { id: "ambiguous", name: "有重名字段", cells: cells([["订单号", "应收", "订单号", "币种"], ["0007", 8, "0008", "CNY"]]) }
+  ] });
+  try {
+    const accepted = workbook.prepare({ operationId: "approve-first-period", baseRevision: 0, commands: [{ name: "reconcileTables", target,
+      params: { ...options, decimals: 3, includeHidden: false } }] });
+    const first = await workbook.commit(accepted.id);
+    const firstReport = first.tableAssemblyEffects![0]!.targets[0]!.sheetId;
+    const prior = workbook.snapshot().sheets.find(({ id }) => id === firstReport)!;
+    expect(prior.reconciliationRule).toMatchObject({ primaryKey: { offset: 0, title: "订单号" }, ledgerId: { offset: 0, title: "流水号" },
+      currencies: { primary: { offset: 2, title: "币种" }, ledger: { offset: 3, title: "币种" } }, decimals: 3, includeHidden: false });
+    expect(workbook.worksheets().find(({ name }) => name === "核对明细")?.reconciliationRule).toBeUndefined();
+
+    const params = { ruleSheetId: firstReport, ledger: nextLedger };
+    const duplicateTitles = parseWorkbookRange("ambiguous", "A1:D2");
+    expect(() => workbook.previewTableAssembly(duplicateTitles, { kind: "reconcileTables", options: params })).toThrow(/primary key.*unique match/u);
+    expect(() => workbook.prepare({ operationId: "ambiguous-period", baseRevision: workbook.revision,
+      commands: [{ name: "reconcileTables", target: duplicateTitles, params }] })).toThrow(/primary key.*unique match/u);
+    expect(workbook.snapshot().sheets.find(({ id }) => id === firstReport)).toEqual(prior);
+
+    const preview = workbook.previewTableAssembly(nextPrimary, { kind: "reconcileTables", options: params });
+    expect(preview.reconciliation).toMatchObject({ matchedRows: 2, totals: [{ currency: "CNY", expected: 40.125, matched: 39.112,
+      difference: 1.013, unmatched: 0 }] });
+    const next = workbook.prepare({ operationId: "approve-next-period", baseRevision: workbook.revision,
+      commands: [{ name: "reconcileTables", target: nextPrimary, params }] });
+    const receipt = await workbook.commit(next.id);
+    const nextReportId = receipt.tableAssemblyEffects![0]!.targets[0]!.sheetId;
+    const nextReport = workbook.snapshot().sheets.find(({ id }) => id === nextReportId)!;
+    expect(nextReport.reconciliationRule).toMatchObject({ primaryKey: { offset: 2, title: "订单号" }, ledgerId: { offset: 3, title: "流水号" }, decimals: 3 });
+    expect(input(workbook, nextReportId, "A2")).toEqual({ kind: "value", value: "0007" });
+    expect(workbook.snapshot().sheets.find(({ id }) => id === firstReport)).toEqual(prior);
+
+    await workbook.undo("remove-next-period");
+    expect(workbook.worksheets().some(({ id }) => id === nextReportId)).toBe(false);
+    expect(workbook.worksheets().find(({ id }) => id === firstReport)?.reconciliationRule).toEqual(prior.reconciliationRule);
+    await workbook.redo("restore-next-period");
+    expect(workbook.snapshot().sheets.find(({ id }) => id === nextReportId)).toEqual(nextReport);
+  } finally { await workbook.close(); }
+});

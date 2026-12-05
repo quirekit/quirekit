@@ -1,9 +1,9 @@
 import { BooleanNumber } from "@univerjs/core";
 import { IRenderManagerService, SheetSkeletonManagerService } from "@univerjs/preset-sheets-core";
-import { formatWorkbookRange, workbookTransactionCommandLimit, type WorkbookRange, type WorkbookViewAnchor } from "@quirekit/workbook";
+import { formatWorkbookRange, validateWorkbookRange, workbookTransactionCommandLimit, type WorkbookAddress, type WorkbookRange, type WorkbookViewAnchor } from "@quirekit/workbook";
 import { gridPositionAtSheetStart } from "../navigation";
 import { refreshGridCellAppearance } from "../presentation/refresh";
-import { projectGridSelection } from "../row-view/coordinates";
+import { displayGridCell, projectGridSelection } from "../row-view/coordinates";
 import { revealGridDrawing } from "../presentation/drawing/viewport";
 import { bindGridCellCursor } from "../presentation/viewport/cursor";
 import { readGridScrollAnchor, scrollGridToAnchor } from "../presentation/viewport/scroll";
@@ -76,9 +76,9 @@ export function createGridMountPositions({ univer, univerAPI, options, state, re
   }
 
   /** @param position - Cell rectangle, primary cell, and optional existing scroll anchor.
-   * @param drawingId - Object focus to keep if it remains on the restored worksheet.
+   * @param drawingIds - Object focus to keep if it remains on the restored worksheet.
    * @param showVisible - Whether a dimension edit should relocate hidden anchors. */
-  function restore(position: WorkbookGridPosition, drawingId?: string, showVisible = false): void {
+  function restore(position: WorkbookGridPosition, drawingIds: readonly string[] = [], showVisible = false): void {
     const display = { ...position, selection: projectGridSelection(options.filterView, position.selection, "display") };
     const { selection: { range, ranges }, viewport } = display;
     const sheet = workbook.getSheetBySheetId(range.sheetId);
@@ -104,8 +104,11 @@ export function createGridMountPositions({ univer, univerAPI, options, state, re
       // Keep surrounding data in view if the anchor is already visible.
       if (!next.viewport) revealGridCell(univerAPI, workbook.getId(), sheet, next.selection.cell.row, next.selection.cell.column);
       notify();
-      const drawing = drawingId && state.drawings!.drawing(drawingId);
-      if (drawing && drawing.anchor.sheetId === range.sheetId) state.drawings!.select(drawing);
+      const drawings = drawingIds.flatMap(id => {
+        const drawing = state.drawings?.drawing(id);
+        return drawing?.anchor.sheetId === range.sheetId ? [drawing] : [];
+      });
+      if (drawings.length) state.drawings?.select(drawings);
     });
   }
 
@@ -130,9 +133,9 @@ export function createGridMountPositions({ univer, univerAPI, options, state, re
       if (visibilityChanged) manager?.makeDirty({ sheetId });
       if (previous) {
         // Update native row geometry before remapping scroll and selection to surviving logical cells.
-        const selected = state.drawings!.selected?.selection;
+        const selected = state.drawings?.selectedIds;
         if (visibilityChanged) replay(() => manager?.setCurrent({ sheetId }));
-        restore(previous, selected?.chartId ?? selected?.pictureId ?? selected?.shapeId, true);
+        restore(previous, selected, true);
         outline?.schedule();
         autoRows?.schedule();
         anchor?.schedule();
@@ -152,9 +155,16 @@ export function createGridMountPositions({ univer, univerAPI, options, state, re
       }
       state.drawings!.clear();
       revealGridDrawing(univerAPI, workbook, drawing.anchor);
-      state.drawings!.select(drawing);
+      state.drawings!.select([drawing]);
       parent.focus({ preventScroll: true });
     });
+  }
+
+  /** @returns Whether the current worksheet's drawings took focus. */
+  function selectAllDrawings(): boolean {
+    if (!state.ready || !state.drawings?.selectAll(workbook.getActiveSheet().getSheetId())) return false;
+    parent.focus({ preventScroll: true });
+    return true;
   }
 
   /** @param sheetId - Identity of the worksheet to activate. */
@@ -178,8 +188,27 @@ export function createGridMountPositions({ univer, univerAPI, options, state, re
       ...(additional.length && { ranges: [range, ...additional] }) } });
   }
 
+  /** @param end - Canonical target on the active worksheet. @returns Whether the active cell and new focus rectangle were accepted. */
+  function extendSelectionTo(end: WorkbookAddress): boolean {
+    const sheet = workbook.getActiveSheet();
+    if (!state.ready || state.destroyed || sheet.getSheetId() !== end.sheetId || state.drawings?.selected) return false;
+    validateWorkbookRange({ sheetId: end.sheetId, startRow: end.row, endRow: end.row, startColumn: end.column, endColumn: end.column });
+    // Build one rectangle in the displayed row order, then let selection publication map it back to workbook coordinates.
+    const cell = readGridSelection(sheet).cell;
+    const target = displayGridCell(options, end);
+    const first = sheet.getSheet().getCellInfoInMergeData(cell.row, cell.column);
+    const last = sheet.getSheet().getCellInfoInMergeData(target.row, target.column);
+    const range = { sheetId: end.sheetId, startRow: Math.min(first.startRow, last.startRow), startColumn: Math.min(first.startColumn, last.startColumn),
+      endRow: Math.max(first.endRow, last.endRow), endColumn: Math.max(first.endColumn, last.endColumn) };
+    replay(() => extendGridTo(sheet, range.endRow, range.endColumn));
+    replayGridSelection(univerAPI, workbook.getId(), sheet, { range, cell });
+    revealGridCell(univerAPI, workbook.getId(), sheet, target.row, target.column);
+    notify();
+    return true;
+  }
+
   return {
-    renderReady, notify, restore, position, refreshFilters, selectDrawing, showSheet, select,
+    renderReady, notify, restore, position, refreshFilters, selectDrawing, selectAllDrawings, showSheet, select, extendSelectionTo,
     /** Clears the cell selection notification when a drawing acquires focus. */
     drawingSelectionChanged(): void {
       lastSelection = "";

@@ -4,25 +4,26 @@ import { sameWorkbookSortState } from "../../../data/sort/state";
 import type { WorkbookSortState, WorkbookStructuredTableSortScope } from "../../../data/sort/types";
 import { copyWorkbookStructuredTable, sameWorkbookStructuredTable, workbookStructuredTableFilterRange } from "../../../data/structured-table/model";
 import { resizeWorkbookStructuredTableSorts } from "../../../data/structured-table/sort";
-import type { WorkbookStructuredTable, WorkbookStructuredTableChange, WorkbookStructuredTableOptions, WorkbookTableTotalsOptions } from "../../../data/structured-table/types";
+import type { WorkbookCalculatedTableColumnOptions, WorkbookStructuredTable, WorkbookStructuredTableChange, WorkbookStructuredTableOptions, WorkbookTableTotalsOptions } from "../../../data/structured-table/types";
 import type { WorkbookFilterAction } from "../../../data/types";
 import type { WorkbookDefinedName } from "../../../formula/names/types";
 import { createWorkbookTableConversionRewrite } from "../../../formula/tables/conversion";
 import { createWorkbookStructuredTableRewrite } from "../../../formula/tables/rewrite";
 import { WorkbookError } from "../../../model/error";
-import { copyWorkbookCell } from "../../../model/cell";
 import { workbookRangeContains, workbookRangesOverlap, workbookRangeSize, workbookTransactionCellLimit } from "../../../model/range";
-import type { WorkbookAddress, WorkbookRange } from "../../../model/types";
+import type { WorkbookRange } from "../../../model/types";
 import { projectWorkbookStructuredTables } from "../../../presentation/table/styles/managed";
 import { workbookSourceTableAt } from "../../../presentation/table/styles/source";
 import type { WorkbookAppearance } from "../../../presentation/types";
-import { worksheetWriteRange } from "../../../structure/worksheets";
 import type { createWorkbookOverlay } from "../../overlay";
 import type { WorkbookDraftSource } from "../../types";
 import { type createWorkbookFilterDraft, includeWorkbookFilterWriteScopes } from "../data/filter";
+import { trackWorkbookTableAppends } from "./append";
+import { createWorkbookTableBindingRewriter } from "./bindings";
+import { createWorkbookCalculatedColumnRewriter, editWorkbookCalculatedColumns, writeWorkbookCalculatedTableRows } from "./calculated";
 import { preserveWorkbookTableFormats } from "./conversion";
 import { createWorkbookTableHeadingEditor, writeWorkbookTableHeadings } from "./headings";
-import { editWorkbookTableTotals, rewriteWorkbookHiddenTableTotals } from "./totals";
+import { editWorkbookTableTotals } from "./totals";
 
 /** @param overlay - Current sparse edit. @param source - Committed definitions and authorization.
  * @param extraScopes - Additional write ranges owned by the command. @param names - Current shared name catalog.
@@ -73,12 +74,18 @@ export function createWorkbookStructuredTableDraft(overlay: ReturnType<typeof cr
       return kept !== undefined && kept !== title;
     })) throw new WorkbookError("command-unavailable", "调整范围时请保留已有的列标题。");
     const next = { id: before?.id ?? uuidv4(), name, range, columns,
-      header: before?.header ?? true, totals: before?.totals ?? false, showFilter: options.showFilter ?? before?.showFilter ?? true };
+      header: before?.header ?? true, totals: before?.totals ?? false, showFilter: options.showFilter ?? before?.showFilter ?? true,
+      calculatedColumns: before?.calculatedColumns?.filter(({ column }) => column >= range.startColumn && column <= range.endColumn) };
+    const grewCalculatedRows = before && range.endRow > before.range.endRow
+      && writeWorkbookCalculatedTableRows(next, before.range.endRow + 1, overlay, source.translate);
     let filter = next.showFilter ? before?.filter : undefined;
     if (filter && shapeChanged) {
       const scope = workbookStructuredTableFilterRange(next);
-      const prior = { range: scope, columns: filter.columns.filter(({ column }) => column >= scope.startColumn && column <= scope.endColumn), hiddenRows: [] };
-      filter = evaluate({ kind: "reapply" }, scope, prior, inputsChanged, next) ?? undefined;
+      // New formulas have no published values yet. Reapply to existing rows and leave new rows available for entry.
+      const checked = grewCalculatedRows ? { ...scope, endRow: before!.range.endRow } : scope;
+      const prior = { range: checked, columns: filter.columns.filter(({ column }) => column >= scope.startColumn && column <= scope.endColumn), hiddenRows: [] };
+      const applied = evaluate({ kind: "reapply" }, checked, prior, inputsChanged, next);
+      filter = applied ? { ...applied, range: scope } : undefined;
     }
     const after = copyWorkbookStructuredTable({ ...next, filter, sorts: resizeWorkbookStructuredTableSorts(before?.sorts, next),
       hiddenTotals: before?.hiddenTotals?.filter(entry => entry.column >= range.startColumn && entry.column <= range.endColumn) });
@@ -95,19 +102,17 @@ export function createWorkbookStructuredTableDraft(overlay: ReturnType<typeof cr
 
   /** @param id - Known structured table. @param scope - Owner of the saved rule. @param state - Applied data-body criteria. */
   function saveSort(id: string, scope: WorkbookStructuredTableSortScope, state: WorkbookSortState): void {
-    current ??= new Map(original.map(table => [table.id, table]));
-    const before = current.get(id);
+    const before = (current ?? originalById).get(id);
     if (!before) throw new WorkbookError("command-unavailable", "请选择可编辑的原生表。");
     if (sameWorkbookSortState(before.sorts?.[scope], state)) return;
-    current.set(id, copyWorkbookStructuredTable({ ...before, sorts: { ...before.sorts, [scope]: state } }));
+    save(copyWorkbookStructuredTable({ ...before, sorts: { ...before.sorts, [scope]: state } }));
   }
 
   /** @param id - Editable table identity. @param target - Exact native filter range.
    * @param action - Change to its criteria. @param inputsChanged - Whether formula values in the draft may be stale.
    * @returns Whether the table filter changed. */
   function filter(id: string, target: WorkbookRange, action: WorkbookFilterAction, inputsChanged: boolean): boolean {
-    current ??= new Map(original.map(table => [table.id, table]));
-    const before = current.get(id);
+    const before = (current ?? originalById).get(id);
     if (!before?.showFilter) throw new WorkbookError("command-unavailable", "请选择启用了筛选按钮的原生表。");
     const range = workbookStructuredTableFilterRange(before);
     if (!workbookRangeContains(range, target) || !workbookRangeContains(target, range)) {
@@ -116,47 +121,41 @@ export function createWorkbookStructuredTableDraft(overlay: ReturnType<typeof cr
     const applied = evaluate(action, range, before.filter ?? null, inputsChanged, before);
     const active = applied?.columns.length ? applied : undefined;
     if (sameWorkbookAutoFilter(before.filter, active)) return false;
-    current.set(id, copyWorkbookStructuredTable({ ...before, filter: active }));
+    save(copyWorkbookStructuredTable({ ...before, filter: active }));
     includeWorkbookFilterWriteScopes(extraScopes, before.filter, applied);
     return true;
-  }
-
-  /** @param rewrites - Bindings changed by one command. @param authored - Newly supplied formulas that use the final titles. */
-  function rewriteFormulas(rewrites: readonly ReturnType<typeof createWorkbookStructuredTableRewrite>[],
-    authored?: (address: WorkbookAddress) => boolean): void {
-    // Only a changed binding opens the sparse workbook scan. Effective formats and links stay on their original cells.
-    for (const { id: sheetId } of overlay.worksheetList()) for (const { row, column, input } of overlay.inputsInRange(worksheetWriteRange(sheetId))) {
-      if (input.kind !== "formula") continue;
-      const address = { sheetId, row, column };
-      if (authored?.(address)) continue;
-      const formula = rewrites.reduce((value, rewrite) => rewrite(value, address), input.formula);
-      if (formula === input.formula) continue;
-      if (!overlay.hasCreatedSheet(sheetId)) {
-        const scope = { sheetId, startRow: row, endRow: row, startColumn: column, endColumn: column };
-        source.authorize([scope]);
-        extraScopes.push(scope);
-      }
-      overlay.set({ ...overlay.get(address), input: copyWorkbookCell({ kind: "formula", formula }) });
-    }
-    for (const table of current?.values() ?? []) {
-      const next = rewriteWorkbookHiddenTableTotals(table, rewrites);
-      if (next === table) continue;
-      source.authorize([table.range]);
-      extraScopes.push(table.range);
-      current!.set(next.id, next);
-    }
   }
 
   /** @returns Native definitions at the current step of the draft. */
   function list(): Iterable<WorkbookStructuredTable> { return current?.values() ?? original; }
 
-  const headings = createWorkbookTableHeadingEditor(overlay, list, table => {
-    current ??= new Map(original.map(entry => [entry.id, entry]));
+  /** @param table - Successor of an existing native definition. */
+  function save(table: WorkbookStructuredTable): void {
+    current ??= new Map(originalById);
     current.set(table.id, table);
-  }, rewriteFormulas);
+  }
+  const calculated = createWorkbookCalculatedColumnRewriter(overlay, source, list, table => {
+    if (!overlay.hasCreatedSheet(table.range.sheetId)) {
+      source.authorize([table.range]);
+      extraScopes.push(table.range);
+    }
+    save(table);
+  });
+  const rewriteFormulas = createWorkbookTableBindingRewriter(overlay, source, extraScopes, list, save, calculated.rewriteColumnFormulas);
+  const headings = createWorkbookTableHeadingEditor(overlay, list, save, rewriteFormulas);
 
   return {
-    edit, filter, headings, list, saveSort,
+    edit, filter, headings, list, saveSort, ...calculated,
+    /** @param target - Declared cell input rectangle. @param canExpand - Current geometry and authorization check.
+     * @returns A recorder when any editable table can gain data rows from this command. */
+    appendRows(target: WorkbookRange, canExpand: (added: WorkbookRange, expanded: WorkbookRange) => boolean) {
+      return trackWorkbookTableAppends(target, list(), id => (current ?? originalById).get(id), (table, added) => {
+        if (!canExpand(added, table.range)) return;
+        writeWorkbookCalculatedTableRows(table, added.startRow, overlay, source.translate);
+        save(table);
+        if (!overlay.hasCreatedSheet(table.range.sheetId)) extraScopes.push(table.range);
+      });
+    },
     /** @param target - A cell or region within the table. @param id - Stable table identity.
      * @param appearance - Positioned source styles at this command. @returns The rewriter for dependent rules. */
     convert(target: WorkbookRange, id: string, appearance: WorkbookAppearance | undefined) {
@@ -182,13 +181,25 @@ export function createWorkbookStructuredTableDraft(overlay: ReturnType<typeof cr
     /** @param target - Address in the table. @param options - Requested totals row and aggregates.
      * @param shift - Canonical movement of cells below the table. @returns Whether totals changed. */
     totals(target: WorkbookRange, options: WorkbookTableTotalsOptions, shift: Parameters<typeof editWorkbookTableTotals>[5]): boolean {
-      current ??= new Map(original.map(table => [table.id, table]));
-      const before = current.get(options.id);
+      const before = (current ?? originalById).get(options.id);
       const { definition, changedInputs } = editWorkbookTableTotals(before, target, options, overlay, ranges => {
         source.authorize(ranges);
         extraScopes.push(...ranges);
       }, shift);
-      if (definition !== before) current.set(definition.id, definition);
+      if (definition !== before) save(copyWorkbookStructuredTable({ ...definition,
+        calculatedColumns: (current ?? originalById).get(definition.id)?.calculatedColumns }));
+      return changedInputs;
+    },
+    /** @param target - Address inside the owning table. @param options - Its calculated-column edits.
+     * @returns Whether calculation inputs were changed. */
+    editCalculatedColumns(target: WorkbookRange, options: WorkbookCalculatedTableColumnOptions): boolean {
+      const before = (current ?? originalById).get(options.id);
+      const { definition, changedInputs } = editWorkbookCalculatedColumns(before, target, options, overlay, source.translate, range => {
+        if (overlay.hasCreatedSheet(range.sheetId)) return;
+        source.authorize([range]);
+        extraScopes.push(range);
+      });
+      if (definition !== before) save(definition);
       return changedInputs;
     },
     /** @returns Reversible definitions which differ from the committed workbook. */

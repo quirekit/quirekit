@@ -75,6 +75,9 @@ it("uses only the accepted analysis data for native charts and requires one appr
       .rejects.toMatchObject({ code: "permission-denied" });
     await expect(propose("outside-values", { ...chart, binding: { ...chart.binding, series: [{ values: { sheetId, range: "A2:A3" } }] } }))
       .rejects.toMatchObject({ code: "permission-denied" });
+    await expect(propose("outside-x-values", { ...chart, type: "scatter",
+      binding: { series: [{ values, xValues: { sheetId, range: "A2:A3" } }] } }))
+      .rejects.toMatchObject({ code: "permission-denied" });
     await expect(propose("outside-name", { ...chart, binding: { ...chart.binding, series: [{ values, nameCell: { sheetId: "elsewhere", range: "A1" } }] } }))
       .rejects.toMatchObject({ code: "permission-denied" });
 

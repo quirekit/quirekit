@@ -33,20 +33,24 @@ export type WorkbookAiFormulaRequest = {
   readonly selection: WorkbookRange;
 };
 
-/** One scalar result, bound to exactly the inputs and output the user reviewed. */
-export interface WorkbookAiFormulaEntry {
-  /** Target cell, using a stable sheet identity. */
-  readonly address: WorkbookAddress;
-  /** Data operand in workbook coordinates. */
-  readonly source: WorkbookRange;
-  /** Optional single cell providing the model parameter. */
-  readonly parameterSource?: WorkbookRange | undefined;
+/** The data and parameter needed to evaluate one scalar AI operation. */
+export interface WorkbookAiFunctionInput {
   /** Function operation selected by the user or parsed from the formula. */
   readonly fn: WorkbookAiFunctionKind;
   /** The actual instruction, language, labels or character limit at this revision. */
   readonly parameter: string;
   /** Row-major typed values within the accepted operand range. */
   readonly values: readonly (readonly (WorkbookValue | null)[])[];
+}
+
+/** One scalar result, bound to exactly the inputs and output the user reviewed. */
+export interface WorkbookAiFormulaEntry extends WorkbookAiFunctionInput {
+  /** Target cell, using a stable sheet identity. */
+  readonly address: WorkbookAddress;
+  /** Data operand in workbook coordinates. */
+  readonly source: WorkbookRange;
+  /** Optional single cell providing the model parameter. */
+  readonly parameterSource?: WorkbookRange | undefined;
   /** Exact spreadsheet expression to write. */
   readonly formula: string;
   /** Formula expected when refreshing, or null for an empty target. */

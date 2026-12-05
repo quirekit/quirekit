@@ -4,6 +4,7 @@ export type { QuireAiWorkbookChartReviewSource, QuireAiWorkbookTask } from "./ta
 export { workbookTaskPrompts } from "./tasks/prompts";
 export { evaluateWorkbookAiFormulas } from "./function-calculation";
 export { recognizeWorkbookScan } from "./scan/recognition";
+export { extractWorkbookTextTable } from "./text-table/extract";
 export { reviewWorkbookText } from "./proofing/review";
 export { generateWorkbookDragFill } from "./tasks/fill-drag";
 export { matchWorkbookSearchValues } from "./tasks/search";
