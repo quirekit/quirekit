@@ -78,13 +78,6 @@ export function resolveMountedDrawingReanchor(
   if (sourcePage.pageIndex === targetPage.pageIndex) {
     return { kind: "same-page" };
   }
-  if (
-    options.attrs.horizontalPosition.kind !== "offset"
-    || options.attrs.verticalPosition.kind !== "offset"
-  ) {
-    return { kind: "rejected" };
-  }
-
   // Phase 1: page gaps are not source surfaces. Clamp the requested leading
   // corner into the nearest page body before querying retained caret geometry.
   const targetPoint = clampPointToRect(

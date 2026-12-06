@@ -237,6 +237,18 @@ describe("normalized table geometry", () => {
     expect(geometry.tracks.map((track) => track.width)).toEqual([80, 120]);
   });
 
+  it("moves a negatively indented table into the leading margin", () => {
+    const source = createSource();
+    const geometry = layoutQuireTableGeometry(createInput({
+      ...source,
+      tableIndent: { value: -20, unit: "px" },
+      preferredWidth: { value: 200, unit: "px" }
+    }));
+
+    expect(geometry.rect.x).toBe(-9.5);
+    expect(geometry.rect.width).toBe(200);
+  });
+
   it("expands the final covered row for spanning content", () => {
     const source = createSource();
     const spanningCell = {

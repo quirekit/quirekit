@@ -132,6 +132,7 @@ function copyOptionalQuireTextFragmentFields(
   if (source.textBackgroundColor !== undefined) {
     target.textBackgroundColor = source.textBackgroundColor;
   }
+  if (source.textBorder !== undefined) target.textBorder = source.textBorder;
   if (source.textDecoration !== undefined) {
     target.textDecoration = source.textDecoration;
   }

@@ -1,5 +1,5 @@
 import type { CommandProps } from "@quirekit/core";
-import type { QuireFormattingProvider } from "./types";
+import type { QuireFormattingLevel, QuireFormattingProvider } from "./types";
 import { resolveFormattingSelectionScope } from "./selection";
 import { getFormattingPluginState, setFormattingPluginState, type QuireFormattingPluginState } from "./plugin-state";
 
@@ -67,6 +67,46 @@ export function clearFormatting(
   for (const provider of providers) {
     changed = provider.clear(mutation) || changed;
   }
+  return dispatchFormattingChange(context, changed);
+}
+
+/**
+ * Restores one formatting plane to its styles, as Word's ResetChar and
+ * ResetPara commands do. The paragraph plane always covers whole paragraphs,
+ * even for a partial selection.
+ *
+ * @param context - Current command context and shared transaction.
+ * @param providers - Installed provider registry.
+ * @param plane - Character or paragraph plane to reset.
+ * @returns Whether document or stored formatting state changed.
+ */
+export function resetFormattingPlane(
+  context: CommandProps,
+  providers: readonly QuireFormattingProvider[],
+  plane: QuireFormattingLevel
+): boolean {
+  const scope = resolveFormattingSelectionScope(context.tr.selection);
+  const mutation = {
+    state: context.state,
+    tr: context.tr,
+    scope: plane === "paragraph" ? { ...scope, level: plane } : scope
+  };
+  let changed = false;
+  for (const provider of providers) {
+    if ((provider.plane ?? "character") !== plane) continue;
+    changed = (provider.reset ?? provider.clear)(mutation) || changed;
+  }
+  return dispatchFormattingChange(context, changed);
+}
+
+/**
+ * Dispatches the shared transaction when a provider changed it.
+ *
+ * @param context - Current command context and shared transaction.
+ * @param changed - Whether any provider mutated the transaction.
+ * @returns Whether the change was dispatched or would be.
+ */
+function dispatchFormattingChange(context: CommandProps, changed: boolean): boolean {
   if (!changed) return false;
   if (!context.state.filterTransaction(context.tr)) {
     context.tr.setMeta("preventDispatch", true);

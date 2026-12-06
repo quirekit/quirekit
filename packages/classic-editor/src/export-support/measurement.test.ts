@@ -3,14 +3,13 @@ import { tryCreateClassicEditorDetachedCanvasTextMeasurer } from "./measurement"
 
 describe("Classic detached export text measurement", () => {
   it("uses font boxes instead of content-dependent ink bounds", () => {
-    const measureText = vi.fn(() => ({
-      width: 42,
-      actualBoundingBoxAscent: 9,
-      actualBoundingBoxDescent: 3,
-      fontBoundingBoxAscent: 14,
-      fontBoundingBoxDescent: 4
-    }));
-    const context = { font: "", measureText };
+    const fonts: string[] = [];
+    const measureText = vi.fn(() => {
+      fonts.push(context.font);
+      return { width: 42, actualBoundingBoxAscent: 9, actualBoundingBoxDescent: 3, fontBoundingBoxAscent: 14, fontBoundingBoxDescent: 4 };
+    });
+    // Bold text without a loaded bold face draws a probe to size the synthesized bold.
+    const context = { font: "", measureText, fillText: vi.fn(), strokeText: vi.fn() };
     const ownerDocument = createDocumentShape(context);
     const measurer = tryCreateClassicEditorDetachedCanvasTextMeasurer(
       ownerDocument
@@ -21,8 +20,8 @@ describe("Classic detached export text measurement", () => {
       ascent: 14,
       descent: 4
     });
-    expect(context.font).toBe("600 12px Test Sans");
-    expect(measureText).toHaveBeenCalledWith("Quire");
+    expect(measureText).toHaveBeenNthCalledWith(1, "Quire");
+    expect(fonts[0]).toBe("600 12px Test Sans");
   });
 
   it("returns undefined without a browser document or Canvas 2D context", () => {

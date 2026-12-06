@@ -3,8 +3,11 @@ import type { WordParagraphCompatibility } from "./types";
 /** @param value - Untrusted attrs or typed LitAST settings. @returns Valid paragraph decisions. */
 export function normalizeWordParagraphCompatibility(value: unknown): WordParagraphCompatibility {
   if (value === null || typeof value !== "object") return {};
-  const { doNotExpandShiftReturn, wrapTrailSpaces, characterSpacingControl, splitPgBreakAndParaMark } = value as Record<string, unknown>;
+  const { doNotExpandShiftReturn, wrapTrailSpaces, characterSpacingControl, splitPgBreakAndParaMark, adjustLineHeightInTable,
+    compatibilityMode } = value as Record<string, unknown>;
   return {
+    ...(typeof compatibilityMode === "number" && Number.isInteger(compatibilityMode) && compatibilityMode > 0 ? { compatibilityMode } : {}),
+    ...(typeof adjustLineHeightInTable === "boolean" ? { adjustLineHeightInTable } : {}),
     ...(typeof doNotExpandShiftReturn === "boolean" ? { doNotExpandShiftReturn } : {}),
     ...(typeof splitPgBreakAndParaMark === "boolean" ? { splitPgBreakAndParaMark } : {}),
     ...(typeof wrapTrailSpaces === "boolean" ? { wrapTrailSpaces } : {}),

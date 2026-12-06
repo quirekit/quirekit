@@ -49,6 +49,7 @@ export function buildQuireTextFragment(
     ...(options.textBackgroundColor === undefined
       ? {}
       : { textBackgroundColor: options.textBackgroundColor }),
+    ...(options.textBorder === undefined ? {} : { textBorder: options.textBorder }),
     ...(options.textDecoration === undefined ? {} : { textDecoration: options.textDecoration }),
     ...(options.underline === undefined ? {} : { underline: options.underline }),
     ...(options.emphasisMark === undefined ? {} : { emphasisMark: options.emphasisMark }),

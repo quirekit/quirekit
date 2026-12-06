@@ -16,6 +16,16 @@ export interface WordNumberingMarkerTypography {
   readonly explicitFontSize?: number | undefined;
 }
 
+/** Picture drawn by a picture-bullet marker, sized in CSS pixels. */
+export interface WordNumberingMarkerImage {
+  /** Image URL. */
+  readonly href: string;
+  /** Drawn width. */
+  readonly width: number;
+  /** Drawn height. */
+  readonly height: number;
+}
+
 /** Paragraph-owned typography inherited before numbering-level overrides. */
 export interface WordNumberingMarkerInheritanceTypography {
   /** Direct paragraph-mark color, omitted for inherited or automatic color. */
@@ -39,6 +49,8 @@ export interface WordNumberingModelSemantics {
   /** Resolves marker typography from the paragraph font and paragraph-mark paint. */
   readonly markerTypography: (marker: unknown, bodyFont: string, theme: QuireDocumentFontTheme | undefined,
     inheritance: WordNumberingMarkerInheritanceTypography) => WordNumberingMarkerTypography;
+  /** Resolves the picture a picture-bullet marker draws in place of its text. */
+  readonly markerImage: (marker: unknown, markerFont: string) => WordNumberingMarkerImage | undefined;
   /** Resolves the menu or task-toggle interaction for a marker's paragraph range. */
   readonly markerTarget: (marker: unknown, range: { readonly from: number; readonly to: number }) => {
     readonly handler: string;

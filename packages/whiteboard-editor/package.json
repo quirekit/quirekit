@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/whiteboard-editor",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Vue whiteboard workspace and dialog built on the QuireKit whiteboard model and Excalidraw.",
   "license": "MIT",
   "author": {

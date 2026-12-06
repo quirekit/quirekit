@@ -12,6 +12,7 @@ import type {
 } from "@quirekit/renderer";
 import type { QuireHiddenTextLayoutMode, QuireTextMeasurer } from "../text";
 import type { QuireLineBreakerPolicy } from "./line-breaker";
+import type { QuireBorderBoxEdge } from "../block-flow/border-box/types";
 
 /** Line-breaking strategy used by consumer-neutral inline layout. */
 export type QuireLineBreakMode = "word" | "anywhere" | "none";
@@ -68,6 +69,8 @@ export interface QuireInlineTextRun {
   readonly color?: string;
   /** Background fill resolved from the run marks, when any mark sets one. */
   readonly backgroundColor?: string;
+  /** Character border resolved from the run marks. */
+  readonly textBorder?: QuireBorderBoxEdge;
   /** Text-decoration lines resolved from the run marks (CSS names). */
   readonly textDecoration?: readonly (
     "underline" | "line-through" | "double-line-through" | "overline"
@@ -178,4 +181,34 @@ export interface QuireInlineLayoutOptions {
    * this when re-laying out a suffix after retained prefix fragments.
    */
   readonly fragmentStartIndex?: number | undefined;
+}
+
+/** Paragraph line spacing applied on top of a document line grid. */
+export interface QuireLineGridSpacing {
+  /** `multiple` scales the grid pitch; `at-least` sets a minimum height in CSS pixels. */
+  readonly mode: "multiple" | "at-least";
+  /** Pitch multiplier or minimum line height in CSS pixels. */
+  readonly value: number;
+}
+
+/** Inputs for placing one line box on a document line grid. */
+export interface QuireLineGridBoxInput {
+  /** Grid line pitch in CSS pixels. */
+  readonly pitch: number;
+  /** Natural glyph extent of the line in CSS pixels. */
+  readonly contentExtent: number;
+  /** Natural baseline distance from the glyph-extent top. */
+  readonly contentBaseline: number;
+  /** Paragraph line spacing, or null for single spacing. */
+  readonly spacing: QuireLineGridSpacing | null;
+}
+
+/** Line box resolved on a document line grid. */
+export interface QuireLineGridBox {
+  /** Line-box height in CSS pixels. */
+  readonly lineHeight: number;
+  /** Baseline distance from the line-box top. */
+  readonly baselineOffset: number;
+  /** Growth step for taller lines, present only when the box spans whole pitches. */
+  readonly lineHeightStep?: number | undefined;
 }

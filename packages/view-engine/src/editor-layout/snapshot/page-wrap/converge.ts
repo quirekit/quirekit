@@ -1,3 +1,4 @@
+import { createQuirePageFeedbackCycle, mergeQuireTextLineSlotPasses } from "@quirekit/layout/inline";
 import type { SectionLayoutSource } from "../sections/types";
 import type { QuirePageWrapFeedback } from "./types";
 import { deriveQuirePageWrapFeedback, isQuireAnchoredExclusion } from "./derive";
@@ -12,7 +13,7 @@ export function convergeQuirePageWrap(baseline: SectionLayoutSource, compile: (f
   const sources = baseline.compilation.document.sourceCapabilities?.filter(item => item.status === "resolved" && isQuireAnchoredExclusion(item.placement)) ?? [];
   if (!sources.length || !baseline.paginationPageGeometry) return baseline;
   let current = baseline, previous = "";
-  const seen = new Set<string>();
+  const cycle = createQuirePageFeedbackCycle<QuirePageWrapFeedback>();
   // Reserve one pass for restoring the ordinary retained graph if feedback
   // cycles. Rejected candidate geometry must not become next input's cache.
   for (let pass = 0; pass < 7; pass++) {
@@ -20,9 +21,12 @@ export function convergeQuirePageWrap(baseline: SectionLayoutSource, compile: (f
     const signature = [...[...next.slots].map(([position, slots]) => `${position}:${slots.signature}`),
       ...[...next.bands].map(([id, band]) => `${id}@${band.start}:${band.end}`)].join("|");
     if (signature === previous) return current;
-    if (seen.has(signature)) break;
-    seen.add(signature); previous = signature;
-    current = compile(next);
+    // Objects swinging with their own wrap are held where the latest pass put
+    // them; text in a repeat that holding cannot break avoids every state's objects.
+    const repeat = cycle.observe(signature, next.placements ?? new Map(), next), pins = cycle.pins;
+    if (repeat) return compile({ ...repeat.at(-1)!, slots: mergeQuireTextLineSlotPasses(repeat.map(item => item.slots)), ...pins ? { pins } : {} });
+    previous = signature;
+    current = compile({ ...next, ...pins ? { pins } : {} });
   }
   const gaps = sources.map(item => ({ code: "flow-exclusion-non-convergence" as const,
     sourceAnchorId: item.sourceAnchorId, objectId: item.status === "resolved" ? item.placement.objectId : "",
@@ -32,3 +36,4 @@ export function convergeQuirePageWrap(baseline: SectionLayoutSource, compile: (f
     flowExclusionGaps: [...fallback.paginatedDocument.flowExclusionGaps ?? [], ...gaps],
     anchorPlacementGaps: [...fallback.paginatedDocument.anchorPlacementGaps, ...gaps] } };
 }
+

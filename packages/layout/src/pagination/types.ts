@@ -92,13 +92,15 @@ export interface QuirePageFragment {
   readonly noteAreaBottom?: number | undefined;
   /** Filled note separator rules, one per page or column note area. */
   readonly noteSeparators?: readonly QuireRect[] | undefined;
+  /** Continuation notice text painted below a note part that continues on a later page. */
+  readonly noteNotices?: readonly QuirePageLineNumber[] | undefined;
   /** End-note areas after the flow end, in flow order. */
   readonly endNoteAreas?: readonly QuireEndNoteArea[] | undefined;
   /** Document ranges of the note parts shown on this page, outside the body range. */
   readonly noteRanges?: readonly QuireDocumentRange[] | undefined;
 }
 
-/** One line number placed in a page margin, in document layout coordinates. */
+/** One line of page decoration text, such as a margin line number, in document layout coordinates. */
 export interface QuirePageLineNumber {
   /** Number text. */
   readonly text: string;

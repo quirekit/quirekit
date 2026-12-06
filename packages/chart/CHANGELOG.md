@@ -1,5 +1,13 @@
 # @quirekit/chart
 
+## 0.3.2
+
+### Patch Changes
+
+- Word charts in Classic now keep the look stored in the document: line colors, dashes and marker shapes, number formats such as percentages and titles on axes, slice colors with "category: percentage" labels on pies and doughnuts, scatter points without connecting lines, the chart border, and the same automatic axis ticks as Word. Editing the data of such a chart keeps that look.
+
+  Classic 中的 Word 图表按文档里保存的外观显示：折线颜色、虚线与数据标记形状，坐标轴的百分比等数字格式与标题，饼图和圆环图的扇区颜色与“类别：百分比”标签，散点图不连线，图表外框，以及与 Word 相同的自动刻度。编辑这类图表的数据后外观保持不变。
+
 ## 0.3.1
 
 ### Patch Changes

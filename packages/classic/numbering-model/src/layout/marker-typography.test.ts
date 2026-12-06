@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   resolveWordNumberingMarkerTypography
 } from "./marker-typography";
+import { resolveWordNumberingMarkerImage } from "./marker-image";
 
 const documentFontTheme: QuireDocumentFontTheme = {
   body: {
@@ -71,6 +72,61 @@ describe("Word numbering marker typography", () => {
       "16px Paragraph Font",
       { body: { latin: "Body Latin" } }
     ).font).toBe('16px "Literal Marker"');
+  });
+
+  it.each([
+    ["Symbol", "", "•"],
+    ["Symbol", "·", "•"],
+    ["Wingdings", "", "➢"],
+    ["Wingdings", "Ø", "➢"],
+    ["Wingdings", "", "▪"],
+    ["Wingdings", "§", "▪"],
+    ["Wingdings", "", "✓"],
+    ["Wingdings", "", "❖"],
+    ["Wingdings", "", "●"]
+  ])("projects %s bullet %j to portable %s", (family, text, expected) => {
+    const typography = resolveWordNumberingMarkerTypography(
+      { ...markerBase, kind: "bullet", text, markerStyle: { fonts: { ascii: family, highAnsi: family } } },
+      "14px Paragraph Font"
+    );
+
+    expect(typography).toMatchObject({ text: expected, font: "14px Paragraph Font" });
+  });
+
+  it("keeps the source glyph and symbol font when a code has no portable equivalent", () => {
+    const typography = resolveWordNumberingMarkerTypography(
+      { ...markerBase, kind: "bullet", text: "", markerStyle: { fonts: { ascii: "Wingdings" } } },
+      "14px Paragraph Font"
+    );
+
+    expect(typography).toMatchObject({ text: "", font: "14px Wingdings" });
+  });
+
+  it("sizes a picture bullet from its shape and the marker font size like Word", () => {
+    const marker: ResolvedWordNumberingMarker = {
+      ...markerBase,
+      kind: "bullet",
+      text: "\uF0B7",
+      pictureBullet: { src: "data:image/png;base64,AAAA", widthPt: 9, heightPt: 18 }
+    };
+
+    // Word draws a 9pt shape at 6.48pt beside 10.5pt text and at 14.16pt beside 21pt text.
+    expect(resolveWordNumberingMarkerImage(marker, "14px Symbol")).toEqual({
+      href: "data:image/png;base64,AAAA", width: 8.5, height: 17
+    });
+    expect(resolveWordNumberingMarkerImage(marker, "bold 28px Symbol")).toEqual({
+      href: "data:image/png;base64,AAAA", width: 19, height: 38
+    });
+    expect(resolveWordNumberingMarkerImage(markerBase, "14px Symbol")).toBeUndefined();
+  });
+
+  it("keeps the inherited size for a picture bullet without an explicit font", () => {
+    const typography = resolveWordNumberingMarkerTypography(
+      { ...markerBase, kind: "bullet", text: "•", pictureBullet: { src: "data:image/png;base64,AAAA" } },
+      "14px Paragraph Font"
+    );
+
+    expect(typography.font).toBe("14px Paragraph Font");
   });
 
   it("inherits paragraph-mark paint fields before marker-level overrides", () => {

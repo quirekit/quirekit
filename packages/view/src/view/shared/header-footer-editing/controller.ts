@@ -25,6 +25,10 @@ export function createMountedHeaderFooterEditingController(
   let chromeReferenceRect: QuireInteractionSelectionTarget["referenceRect"];
   let destroyed = false;
   const toolbar = createMountedHeaderFooterSessionToolbar(options);
+  /** @param target - Retained hit. @returns Its header/footer descriptor, including unscoped story descendants. */
+  const resolve = (target: QuireInteractionSelectionTarget | null) =>
+    resolveHeaderFooterTarget(target)
+      ?? (target === null ? null : options.resolveUnscopedTarget?.(target) ?? null);
 
   /** Removes the current transient DOM decoration. */
   const removeChrome = (): void => {
@@ -99,7 +103,7 @@ export function createMountedHeaderFooterEditingController(
         return false;
       }
 
-      const descriptor = resolveHeaderFooterTarget(target);
+      const descriptor = resolve(target);
 
       // Entering and leaving an auxiliary story are both explicit transitions.
       // While a session is active, a body single-click must not leak selection
@@ -133,7 +137,7 @@ export function createMountedHeaderFooterEditingController(
       return true;
     },
     matchesTarget(target): boolean {
-      return matchesHeaderFooterSession(session, resolveHeaderFooterTarget(target));
+      return matchesHeaderFooterSession(session, resolve(target));
     },
     refreshChrome(): boolean {
       if (session === null) {
@@ -143,7 +147,6 @@ export function createMountedHeaderFooterEditingController(
       mountChrome();
       return true;
     },
-    ownsFocusTarget: (node) => session !== null && toolbar.owns(node),
     handleEscape: exit,
     exit,
     destroy(): void {

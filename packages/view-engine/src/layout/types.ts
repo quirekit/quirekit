@@ -105,6 +105,8 @@ export interface QuireLayoutPage {
   readonly lineNumbers?: readonly import("@quirekit/layout/pagination").QuirePageLineNumber[] | undefined;
   /** Filled separator rules above this page's note areas. */
   readonly noteSeparators?: readonly QuireRect[] | undefined;
+  /** Continuation notice text below note parts that continue on a later page. */
+  readonly noteNotices?: readonly import("@quirekit/layout/pagination").QuirePageLineNumber[] | undefined;
   /** Document ranges of the note parts shown on this page, so off-window notes still map to a page. */
   readonly noteRanges?: readonly QuireDocumentRange[] | undefined;
 }

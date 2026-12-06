@@ -75,6 +75,7 @@ export const TextStyle = Mark.create<TextStyleOptions>({
       fontFamilyComplexScript: { default: null },
       color: { default: null },
       backgroundColor: { default: null },
+      textBorder: { default: null },
       fontSize: { default: null },
       fontSizeComplexScript: { default: null },
       letterSpacing: { default: null },

@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-starter-kit",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Default extension bundle for the MSFE Markdown source editor.",
   "license": "MIT",
   "author": {

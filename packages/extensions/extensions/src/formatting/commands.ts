@@ -1,7 +1,7 @@
 import type { CommandProps } from "@quirekit/core";
 import type { QuireFormattingProvider, FormattingOptions, FormattingCommands } from "./types";
 import { resolveFormattingSelectionScope } from "./selection";
-import { clearFormatting, pasteFormatting } from "./mutation";
+import { clearFormatting, pasteFormatting, resetFormattingPlane } from "./mutation";
 import {
   captureFormattingSnapshot,
   getFormattingPluginState,
@@ -38,6 +38,14 @@ export function createFormattingCommands(
     clearFormatting: () => context => (
       context.editor.isEditable
       && clearFormatting(context, resolveProviders(context))
+    ),
+    resetCharacterFormatting: () => context => (
+      context.editor.isEditable
+      && resetFormattingPlane(context, resolveProviders(context), "character")
+    ),
+    resetParagraphFormatting: () => context => (
+      context.editor.isEditable
+      && resetFormattingPlane(context, resolveProviders(context), "paragraph")
     )
   };
 }

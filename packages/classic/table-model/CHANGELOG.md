@@ -1,5 +1,13 @@
 # @quirekit/classic-table-model
 
+## 0.3.2
+
+### Patch Changes
+
+- Tables can now be autofit to their contents or to the window, or have their column widths fixed, from More table actions › AutoFit, as in Word. Each preset writes Word's table width, layout, indent, grid and cell widths together in one undoable step; the new `autoFitWordTable()` command applies them.
+
+  表格现在可以像 Word 一样从“更多表格操作 › 自动调整”根据内容调整、根据窗口调整或固定列宽。每个预设一次写入 Word 的表格宽度、布局方式、缩进、网格与单元格宽度，可一次撤销；新命令 `autoFitWordTable()` 完成这些设置。
+
 ## 0.3.1
 
 ## 0.3.0

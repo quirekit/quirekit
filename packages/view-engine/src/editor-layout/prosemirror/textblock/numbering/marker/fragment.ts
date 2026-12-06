@@ -1,9 +1,9 @@
 import type { QuireTextFragment } from "@quirekit/layout/text";
+import { resolveQuireExplicitMarkerAscent, resolveQuireFirstLineMetrics } from "@quirekit/layout/inline";
 import type { CreateWordNumberingMarkerFragmentOptions, WordNumberingMarkerFragmentPlan } from "../types";
 import { quireNeutralDocumentProfile } from "../../../../../document-profile/defaults";
 import { resolveQuireTextblockMarkerX } from "./geometry";
 import { resolveQuireNumberingSuffixAdvance } from "./suffix";
-import { resolveExplicitMarkerAscent, resolveFirstLineMetrics } from "./metrics";
 
 /**
  * Creates one generated marker fragment outside the editable source range.
@@ -24,9 +24,10 @@ export function createWordNumberingMarkerFragment(
       textDecoration: options.inheritedTextDecoration
     }
   );
+  const image = model.markerImage?.(options.marker, typography.font);
   const markerWidth = options.marker.kind === "task"
     ? Math.max(12, Math.min(16, options.lineHeight * 0.62))
-    : options.textMeasurer.measureText(typography.text, typography.font).width;
+    : image?.width ?? options.textMeasurer.measureText(typography.text, typography.font).width;
   const spaceWidth = options.textMeasurer.measureText(" ", typography.font).width;
   const markerX = resolveQuireTextblockMarkerX({
     geometry: options.geometry,
@@ -38,22 +39,20 @@ export function createWordNumberingMarkerFragment(
   });
   // Measure and align first, then resolve tabs in logical paragraph coordinates.
   // The resulting advance is consumed by both first-line layout and hit geometry.
-  const suffixAdvance = resolveQuireNumberingSuffixAdvance(
+  const suffix = resolveQuireNumberingSuffixAdvance(
     options.marker, markerX, markerWidth, options.paragraphWidth,
     options.baseDirection === "rtl", options.characterPitch, spaceWidth, model, options.collisionPolicy
   );
-  const firstLineAscent = resolveExplicitMarkerAscent(
+  const textAscent = resolveQuireExplicitMarkerAscent(
     explicitFontSize, options.font, typography.font, options.baseline, options.textMeasurer
   );
-  const markerLineMetrics = resolveFirstLineMetrics(
-    options.lineHeight,
-    options.baseline,
-    firstLineAscent
-  );
+  // A picture taller than the text grows the first line like an inline image.
+  const firstLineAscent = image === undefined || image.height <= (textAscent ?? options.baseline) ? textAscent : image.height;
+  const markerLineMetrics = resolveQuireFirstLineMetrics(options.lineHeight, options.baseline, firstLineAscent);
   const fragment: QuireTextFragment = {
     ...typography,
     id: `${options.id}:word-marker`,
-    text: options.marker.kind === "task" ? "" : typography.text,
+    text: options.marker.kind === "task" || image !== undefined ? "" : typography.text,
     range: { from: options.contentStart, to: options.contentStart },
     rect: {
       x: markerX,
@@ -67,7 +66,7 @@ export function createWordNumberingMarkerFragment(
   };
   return {
     fragment,
-    suffixAdvance,
+    suffix,
     ...(baselineShift === undefined || baselineShift === 0 ? {} : { baselineShift }),
     ...(firstLineAscent === undefined ? {} : { firstLineAscent })
   };

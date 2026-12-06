@@ -8,6 +8,8 @@ export interface QuireBrowserTextMetrics {
   readonly descent?: number;
   /** Browser normal line height for the text's script. */
   readonly lineHeight?: number;
+  /** Extra advance per glyph when the font has no bold face and bold is synthesized. */
+  readonly syntheticBoldAdvance?: number;
 }
 
 /** Explicit, bounded browser text measurement capability. */

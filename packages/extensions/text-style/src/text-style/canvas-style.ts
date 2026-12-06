@@ -4,6 +4,7 @@ import type { QuireMarkCanvasStyle } from "@quirekit/core";
 import type { Mark } from "@quirekit/pm";
 import { isTextStyleEmphasisMark } from "../style-attributes";
 import { readTextStylePreservation } from "../docx/preservation";
+import { readTextBorder, resolveTextBorderCanvasStyle } from "../text-border/value";
 
 /**
  * Projects canonical direct character fields without flattening absent effect overrides.
@@ -119,6 +120,8 @@ export function resolveTextStyleCanvasStyle(mark: Mark): QuireMarkCanvasStyle | 
   ) {
     style.backgroundColor = backgroundColor.trim();
   }
+  const textBorder = readTextBorder(mark.attrs.textBorder);
+  if (textBorder !== undefined) style.textBorder = resolveTextBorderCanvasStyle(textBorder);
   if (isTextStyleEmphasisMark(emphasisMark)) {
     style.emphasisMark = emphasisMark;
   }

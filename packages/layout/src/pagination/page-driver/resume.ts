@@ -64,9 +64,22 @@ export function prepareQuirePaginationDrive(
     reusePlan,
     startIndex: retainedResume?.nextItem.index ?? options.resume?.startIndex ?? 0,
     pageIndex: retainedResume?.pageIndex ?? options.resume?.pageIndex ?? 0,
-    isPageTop: retainedResume?.isPageTop ?? options.resume?.isPageTop ?? true,
+    isPageTop: retainedResume?.isPageTop ?? options.resume?.isPageTop ?? startsAtQuirePageTop(options),
     endInfo: retainedResume === undefined
       ? options.resume?.endInfo ?? { openMarks: [], openNodes: [] }
       : getQuirePaginationCheckpointEndInfo(retainedResume)
   };
+}
+
+/**
+ * Reports whether a fresh drive starts at the top of its first page. A first page
+ * shared with earlier content (a continuous section) starts below it, so a leading
+ * page break still moves the flow to the next page.
+ *
+ * @param options - Page-driver options carrying the first-page geometry.
+ * @returns Whether the first produced fragment starts at a page top.
+ */
+function startsAtQuirePageTop(options: QuireMeasuredContainerPageDriveOptions): boolean {
+  const top = options.pageGeometry.firstPageBodyTop;
+  return top === undefined || top <= options.pageGeometry.bodyRect.y;
 }

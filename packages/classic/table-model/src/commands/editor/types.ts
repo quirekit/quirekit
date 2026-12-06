@@ -15,6 +15,7 @@ import type {
   DeleteWordTableColumnsCommandOptions,
   DeleteWordTableCommandOptions,
   DeleteWordTableRowsCommandOptions,
+  AutoFitWordTableCommandOptions,
   DistributeWordTableColumnsCommandOptions,
   DistributeWordTableRowsCommandOptions,
   InsertWordTableCommandOptions,
@@ -110,6 +111,8 @@ export interface WordTableCommandMethods<ReturnType> {
       "from" | "to"
     >
   ): ReturnType;
+  /** Applies one of Word's AutoFit presets to the table at the selection or position. */
+  autoFitWordTable(options: AutoFitWordTableCommandOptions): ReturnType;
   /** Updates one declared Word table grid-column width. */
   setWordTableColumnWidth(
     options: SetWordTableColumnWidthCommandOptions

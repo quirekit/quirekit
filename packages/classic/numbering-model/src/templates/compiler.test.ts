@@ -85,6 +85,26 @@ describe("Word numbering template compiler", () => {
     expect(base?.scope === "multilevel" && base.levels["0"]?.text).toBe("%1.");
   });
 
+  it("replaces a level's tab stops only when the override names them", () => {
+    const registry = createRegistry(createBuiltinWordNumberingPresets());
+    const preset = compileWordNumberingTemplate({
+      id: "consumer.number-tab",
+      basePresetId: defaultWordOrderedPresetId,
+      scope: "multilevel",
+      levels: [
+        { level: 1, paragraphTabs: [{ position: { unit: "dxa", value: 1260 }, alignment: "num" }] },
+        { level: 2, text: "%1.%2.%3)" }
+      ]
+    }, registry);
+    const base = registry.get(defaultWordOrderedPresetId);
+    expect(preset.scope === "multilevel" && preset.levels["1"]?.paragraphTabs).toEqual([
+      { position: { unit: "dxa", value: 1260 }, alignment: "num" }
+    ]);
+    expect(preset.scope === "multilevel" && preset.levels["2"]?.paragraphTabs).toEqual(
+      base?.scope === "multilevel" ? base.levels["2"]?.paragraphTabs : undefined
+    );
+  });
+
   it("compiles portable single-level templates and explicit restart defaults", () => {
     const registry = createRegistry(createBuiltinWordNumberingPresets());
     const preset = compileWordNumberingTemplate({

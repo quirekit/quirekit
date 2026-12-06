@@ -28,7 +28,7 @@ export function paginateQuireLayoutPart(options: QuireLayoutSnapshotOptions, com
     paginationPageGeometry === undefined ? document : prepareQuireLayoutDocumentPagination({
       ...options, document, collectSourceFragments: false, pageGeometry: paginationPageGeometry,
       notes: footnoteSources.map(source => ({ id: source.noteId, referencePosition: source.referencePosition,
-        height: source.layout.rect.height, lines: collectQuireStoryLineBottoms(source.layout) })),
+        height: source.layout.rect.height, lines: collectQuireStoryLineBottoms(source.layout), noticeHeight: source.continuationNotice?.rect.height })),
       noteSeparatorHeight: quireDefaultLayoutBlockHeight,
       noteContinuationSeparatorHeight: quireDefaultLayoutBlockHeight
     }));

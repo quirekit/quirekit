@@ -1,6 +1,7 @@
 import type { ChartPreview, ChartPreviewLayoutValue, ChartPreviewPieSeries, ChartPreviewPlot, ChartPreviewPlotLayout } from "@quirekit/chart";
 import type { EChartsCoreOption } from "echarts/core";
 import { chartPlotInsets } from "../presentation";
+import { composeSliceLabel } from "./labels";
 
 /** @param extent - Size of the local chart frame along this axis. @param start - Automatic leading edge.
  * @param length - Automatic plot length. @param origin - Authored start, when present. @param size - Authored size, when present.
@@ -65,10 +66,13 @@ export function compileCircularPreview(preview: ChartPreview, plot: Extract<Char
         radius: rings ? [outer - ringWidth, outer] : radius,
         center: [left + cellWidth * ((rings ? 0 : index % columns) + 0.5),
           top + cellHeight * ((rings ? 0 : Math.floor(index / columns)) + 0.5)],
-        label: { show: values || plot.categoryLabels === true,
+        label: plot.dataLabels ? {
+          show: true, position: plot.dataLabels.position === "outside" ? "outside" : "inside", color: "#404040",
+          formatter: (point: { dataIndex: number; name: string; value: number }) => composeSliceLabel(plot.dataLabels!, series, point)
+        } : { show: values || plot.categoryLabels === true,
           position: plot.categoryLabels ? "outside" : "inside", formatter: labels,
           ...(plot.categoryLabels && { alignTo: "edge", edgeDistance: 8 }) },
-        ...(plot.categoryLabels && { labelLayout: { hideOverlap: true }, labelLine: { length: 8, length2: 12 } }),
+        ...(!plot.dataLabels && plot.categoryLabels && { labelLayout: { hideOverlap: true }, labelLine: { length: 8, length2: 12 } }),
         data: series.values.flatMap((value, i) => value == null || value < 0 ? [] : [{
           name: series.categories[i], value, itemStyle: slicePaint(series, i, preview.style.palette[i % preview.style.palette.length], density)
         }])

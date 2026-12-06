@@ -158,11 +158,7 @@ export function resolveQuireTextblockShapingSource(
           node: options.node, contentStart: options.contentStart, inheritedStyle: nodeStyle
         }) })
   });
-  const gridParticipation = resolveQuireLineGridParticipation(
-    paragraphFormatting,
-    options.lineGrid,
-    options.insideTableCell
-  );
+  const gridParticipation = resolveQuireLineGridParticipation(paragraphFormatting, options.lineGrid);
   const paragraphMarkMetricSample = resolveQuireParagraphMarkMetricSample(
     paragraphFormatting.markTypography?.fontFamily
   );
@@ -226,7 +222,8 @@ export function resolveQuireTextblockShapingSource(
           ? {}
           : { naturalGlyphMetrics }),
         fontLineExtents: paragraphFormatting.fontLineExtents,
-        participation: gridParticipation
+        participation: gridParticipation,
+        lineSpacing: paragraphFormatting.lineSpacing
       });
   const legacyDirection: unknown = options.node.attrs.dir;
   const direction = paragraphFormatting.direction

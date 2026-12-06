@@ -1,4 +1,5 @@
 import type { QuireTextLineSlot } from "@quirekit/renderer";
+import type { QuirePagePlacementRecords } from "@quirekit/layout/inline";
 import type { QuireBlockFlowExclusionBand } from "../../../layout/engine/block-types";
 
 /** One paragraph's page-derived physical shaping slots. */
@@ -18,4 +19,8 @@ export interface QuirePageWrapFeedback {
   readonly slots: QuirePageWrapSlotMap;
   /** Page bands of paragraph-owned exclusions reaching past their page body, by source anchor id. */
   readonly bands: ReadonlyMap<string, QuireBlockFlowExclusionBand>;
+  /** Page positions of page-wrapped objects in the measured source. */
+  readonly placements?: QuirePagePlacementRecords;
+  /** Objects held at a page position because their placement cycles with their own wrap. */
+  readonly pins?: QuirePagePlacementRecords;
 }

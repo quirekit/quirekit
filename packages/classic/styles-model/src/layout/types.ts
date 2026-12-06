@@ -11,6 +11,8 @@ export interface WordParagraphStyleContextToken {
   readonly defaultTabInterval: number;
   /** Document line-edge policies applied only to Word textblocks. */
   readonly lineFit: NonNullable<WordParagraphModelFormatting["lineFit"]>;
+  /** Whether paragraphs in table cells follow the section line grid (`w:adjustLineHeightInTable`). */
+  readonly cellLineGrid: boolean;
 }
 
 /** Document-wide named-style authority shaped for a layout engine. */

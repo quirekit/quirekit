@@ -2,7 +2,8 @@ import { resolveQuireTableOuterEdgeShift } from "../border/occupancy/lines";
 import { resolveQuireTableWidthToCssPixels } from "../grid";
 import type {
   QuireTableGridTrack,
-  QuireTableLayoutInput
+  QuireTableLayoutInput,
+  QuireTableLength
 } from "../types";
 
 /** Horizontal placement facts resolved before table tracks are built. */
@@ -101,12 +102,27 @@ function resolveQuireTableLayoutIndent(input: QuireTableLayoutInput): number {
     return 0;
   }
 
-  const indent = resolveQuireTableWidthToCssPixels(
+  const indent = resolveQuireTableIndentToCssPixels(
     input.source.tableIndent,
     input.constraints.rect.width
-  ) ?? 0;
+  );
 
-  return Math.min(Math.max(0, indent), Math.max(0, input.constraints.rect.width));
+  // A negative indent moves the table into the leading margin and widens the room it may use.
+  return Math.min(indent, Math.max(0, input.constraints.rect.width));
+}
+
+/**
+ * Resolves a signed table indent; unlike widths, an indent may be negative.
+ *
+ * @param indent - Normalized source indent.
+ * @param percentBase - Containing width for percentage indents.
+ * @returns CSS-pixel indent, zero when absent or not finite.
+ */
+function resolveQuireTableIndentToCssPixels(indent: QuireTableLength | null, percentBase: number): number {
+  if (indent?.value == null || !Number.isFinite(indent.value)) return 0;
+  if (indent.unit === "px") return indent.value;
+  if (indent.unit === "percent") return percentBase * indent.value;
+  return 0;
 }
 
 /**

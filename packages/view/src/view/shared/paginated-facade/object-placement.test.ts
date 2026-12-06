@@ -13,7 +13,7 @@ function fixture(): QuireViewRenderResult {
 }
 describe("mounted object placement", () => {
   it("returns unrotated document geometry for the exact retained occurrence", () => {
-    expect(readMountedObjectPlacement(fixture(), ["target"])).toEqual({ coordinateSpace: "document", rect: { x: 100, y: 1250, width: 200, height: 100 }, page: { x: 0, y: 1000 }, column: { x: 80, y: 1080 }, paragraph: { x: 80, y: 1200 } });
+    expect(readMountedObjectPlacement(fixture(), ["target"])).toMatchObject({ coordinateSpace: "document", rect: { x: 100, y: 1250, width: 200, height: 100 }, page: { x: 0, y: 1000 }, column: { x: 80, y: 1080 }, paragraph: { x: 80, y: 1200 } });
   });
   it("does not invent origins for a stale target or ambiguous occurrence", () => {
     expect(readMountedObjectPlacement(fixture(), ["other"])).toBeUndefined();

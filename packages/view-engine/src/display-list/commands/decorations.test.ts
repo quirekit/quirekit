@@ -60,48 +60,6 @@ describe("decoration display commands", () => {
     ]));
   });
 
-  it("projects a checked decoration as one rounded checkbox control", () => {
-    const commands: QuireDisplayCommand[] = [];
-    const visual: QuireDecorationRectVisual = {
-      id: "checkbox:line-1",
-      decorationId: "checkbox",
-      range: { from: 2, to: 3 },
-      rect: { x: 10, y: 20, width: 20, height: 22 },
-      attrs: {
-        "data-qk-decoration-control": "checkbox",
-        "data-qk-decoration-checked": "true"
-      },
-      background: "transparent"
-    };
-
-    appendDecorationBackgroundCommands(
-      commands,
-      [visual],
-      resolveDisplayListStyles(undefined)
-    );
-
-    expect(commands).toEqual([
-      expect.objectContaining({
-        id: "checkbox:line-1:checkbox-background",
-        kind: "path",
-        layer: "content",
-        fillStyle: "#3978f6"
-      }),
-      expect.objectContaining({
-        id: "checkbox:line-1:checkbox-border",
-        kind: "path",
-        layer: "content",
-        strokeStyle: "#3978f6"
-      }),
-      expect.objectContaining({
-        id: "checkbox:line-1:checkbox-check",
-        kind: "path",
-        layer: "content",
-        strokeStyle: "#ffffff"
-      })
-    ]);
-  });
-
   it("paints a restrained owner bracket without filling its interaction rect", () => {
     const commands: QuireDisplayCommand[] = [];
     const visual: QuireDecorationRectVisual = {

@@ -16,6 +16,7 @@ import { measureInlineNaturalLineMetrics } from "./line-metrics";
 import { extendInlineRunMetricsForLineExtentShift } from "./line-extent-shift";
 import { resolveQuireLineTextAlignment } from "./text-alignment";
 import { resolveQuireInlineRunPosition } from "./run-slice";
+import { applyQuireSyntheticBoldAdvance } from "./synthetic-bold";
 
 const longNativeMetricTextThreshold = 2048;
 const complexShapingPattern = /[\u0300-\u036f\u0590-\u08ff\u0900-\u0dff\u0e00-\u0e7f\u0f00-\u109f\u1100-\u11ff\u1780-\u17ff\u200d\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\ufe00-\ufefc]/u;
@@ -64,7 +65,8 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
   // phase. Keeping it out of the run stream prevents invisible source from
   // influencing BiDi, break opportunities, shaping, metrics, and pagination.
   const collapsedRuns = options.runs.filter((run) => run.hiddenText === "collapsed");
-  const visibleRuns = options.runs.filter((run) => run.hiddenText !== "collapsed");
+  const visibleRuns = options.runs.filter((run) => run.hiddenText !== "collapsed")
+    .map((run) => applyQuireSyntheticBoldAdvance(run, options.textMeasurer));
   const sourceRuns = (
     options.forceNativeMetricLayout === true ||
     options.textMeasurer.shapeRun === undefined
@@ -680,7 +682,8 @@ function extendInlineRunMetricsForEmphasis(
   const fontSize = parseQuireFontPixelSize(run.font) ?? 16;
   const ascent = metrics.ascent ?? fontSize * 0.8;
   const descent = metrics.descent ?? fontSize * 0.2;
-  const markerExtent = Math.max(3, fontSize * 0.22);
+  // A comma mark (0.24 em) also keeps a small gap above the glyph ascent.
+  const markerExtent = Math.max(3, fontSize * (run.emphasisMark === "comma" ? 0.31 : 0.22));
   return {
     ...metrics,
     ascent: run.emphasisMark === "underDot"

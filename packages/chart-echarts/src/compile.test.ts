@@ -127,3 +127,37 @@ it("renders each combination series on its own scale and formats the fractional 
     expect(lineY).toBeLessThan(columnY! - 5);
   } finally { renderer.dispose(); }
 });
+
+describe("Word series appearance", () => {
+  const spec = createChartSpec("line", "appearance");
+  const base = { ...spec, extent: { width: 440, height: 260 }, presentation: { ...spec.presentation, title: "", legend: "bottom" as const } };
+
+  it("draws authored line colors, dashes, filled markers and axis titles", () => {
+    const preview: ChartPreview = { ...base, plot: { kind: "cartesian",
+      xAxes: [{ categories: ["A", "B"], visible: true, gridlines: false }],
+      yAxes: [{ visible: true, gridlines: true, min: 0, max: 0.16, interval: 0.02, title: "Rate", numberFormat: { decimals: 0, useGrouping: false, percent: true } }],
+      series: [
+        { kind: "line", name: "Dashed", values: [1, 2], grouping: "standard", group: 0, horizontal: false, connectNulls: false, smooth: false,
+          markers: true, xAxis: 0, yAxis: 0, color: "#ED7D31", stroke: { color: "#ED7D31", width: 3, dash: "dashed" },
+          marker: { symbol: "square", size: 8, fill: "#ED7D31" } },
+        { kind: "line", name: "Plain", values: [2, 1], grouping: "standard", group: 0, horizontal: false, connectNulls: false, smooth: false,
+          markers: false, xAxis: 0, yAxis: 0, color: "#4472C4" }
+      ] } };
+    const option = compileChartPreviewOption(preview, "Arial", 1) as { series: Record<string, unknown>[]; yAxis: Record<string, unknown>[] };
+    expect(option.series[0]).toMatchObject({ symbol: "rect", symbolSize: 8, itemStyle: { color: "#ED7D31" },
+      lineStyle: { color: "#ED7D31", width: 3, type: "dashed" } });
+    expect(option.series[1]).toMatchObject({ symbol: "none", lineStyle: { color: "#4472C4" } });
+    expect(option.yAxis[0]).toMatchObject({ name: "Rate", nameLocation: "middle", nameRotate: 90 });
+    expect((option.yAxis[0]!.axisLabel as { formatter: (value: number) => string }).formatter(0.08)).toBe("8%");
+  });
+
+  it("composes slice labels from category and share with the authored separator", () => {
+    const preview: ChartPreview = { ...base, plot: { kind: "pie",
+      dataLabels: { series: false, category: true, value: false, percent: true, separator: "：", numberFormat: { decimals: 0, useGrouping: false, percent: true } },
+      series: [{ name: "Sales", values: [42, 26, 18, 14], categories: ["甲", "乙", "丙", "丁"] }] } };
+    const option = compileChartPreviewOption(preview, "Arial", 1) as { series: { label: { formatter: (point: object) => string; position: string } }[] };
+    const label = option.series[0]!.label;
+    expect(label.position).toBe("inside");
+    expect(label.formatter({ dataIndex: 2, name: "丙", value: 18 })).toBe("丙：18%");
+  });
+});

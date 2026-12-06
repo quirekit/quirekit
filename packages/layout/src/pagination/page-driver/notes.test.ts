@@ -97,6 +97,21 @@ describe("page-bottom notes", () => {
     expect(fragments.at(-1)?.range.to).toBe(10);
   });
 
+  it("keeps room for the continuation notice below a note that continues", () => {
+    const { fragments } = driveQuireMeasuredContainerPages({
+      container: container(10, { 4: { notes: [{ id: "long", height: 80, lines: [10, 20, 30, 40, 50, 60, 70, 80], noticeHeight: 10 }] } }),
+      pageGeometry,
+      noteSeparatorHeight: 5
+    });
+
+    // Line 5 ends at 50px; below the 5px separator 45px remain, of which the notice takes 10px.
+    expect(fragments[0]?.range).toEqual({ from: 0, to: 5 });
+    expect(fragments[0]?.notes).toEqual([{ id: "long", offset: 0, height: 30, continuation: false }]);
+    expect(fragments[0]?.noteAreaHeight).toBe(45);
+    expect(fragments[1]?.notes).toEqual([{ id: "long", offset: 30, height: 50, continuation: true }]);
+    expect(fragments[1]?.noteAreaHeight).toBe(55);
+  });
+
   it("moves the line when not even the first note line fits", () => {
     const { fragments } = driveQuireMeasuredContainerPages({
       container: container(10, { 9: { notes: [{ id: "x", height: 40, lines: [20, 40] }] } }),

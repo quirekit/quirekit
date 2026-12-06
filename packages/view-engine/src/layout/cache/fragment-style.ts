@@ -1,4 +1,5 @@
 import type { QuireTextFragment } from "@quirekit/layout/text";
+import { encodeQuireBorderBoxEdge } from "@quirekit/layout/block-flow";
 
 /**
  * Compares paint and shaping fields before retaining a measured fragment.
@@ -16,6 +17,7 @@ export function textFragmentStylesEqual(previous: QuireTextFragment, current: Qu
     && previous.letterSpacing === current.letterSpacing
     && previous.textColor === current.textColor
     && previous.textBackgroundColor === current.textBackgroundColor
+    && encodeQuireBorderBoxEdge(previous.textBorder) === encodeQuireBorderBoxEdge(current.textBorder)
     && previous.underline?.style === current.underline?.style
     && previous.underline?.color === current.underline?.color
     && previous.emphasisMark === current.emphasisMark

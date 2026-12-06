@@ -167,6 +167,7 @@ function presentSlidesReply(text: string, document: QuireAiSlidesDocument, ident
     if (resolved.shape === null) return language === "zh" ? `第 ${index + 1} 张幻灯片` : `slide ${index + 1}`;
     const shape = slides[index]!.shapes.find(item => item.id === resolved.shape);
     const role = shape?.placeholder === "title" || shape?.placeholder === "ctrTitle" ? ["标题", "title"]
+      : shape?.pending !== undefined || shape?.failed !== undefined ? ["配图", "picture"]
       : shape?.kind === "table" ? ["表格", "table"] : shape?.kind === "chart" ? ["图表", "chart"] : ["文本框", "text box"];
     return language === "zh" ? `第 ${index + 1} 张幻灯片的${role[0]}` : `the ${role[1]} on slide ${index + 1}`;
   });

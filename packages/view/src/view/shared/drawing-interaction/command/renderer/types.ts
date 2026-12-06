@@ -1,5 +1,15 @@
-import type { DrawingStroke } from "@quirekit/drawing-geometry";
+import type {
+  DrawingAnchor, DrawingOffsetPlacement, DrawingPlacementOrigin, DrawingPlacementReferences, DrawingStroke
+} from "@quirekit/drawing-geometry";
 import type { DrawingLayoutPreset } from "../../layout-menu";
+
+/** Laid-out object origin and the reference origins it can be placed against. */
+export interface QuireDrawingPlacement {
+  /** Accepted object origin. */
+  readonly origin: DrawingPlacementOrigin;
+  /** Accepted reference origins. */
+  readonly references: DrawingPlacementReferences;
+}
 
 /** Complete selected-object toolbar facts and command intents supplied by View. */
 export interface QuireDrawingToolbarState {
@@ -19,12 +29,20 @@ export interface QuireDrawingToolbarState {
   readonly layout: DrawingLayoutPreset;
   /** Whether positioning follows text or remains fixed on its page. */
   readonly anchorMovement: "move-with-text" | "fixed-on-page";
+  /** Current horizontal placement. */
+  readonly horizontalPosition: DrawingAnchor["horizontalPosition"];
+  /** Current vertical placement. */
+  readonly verticalPosition: DrawingAnchor["verticalPosition"];
+  /** Laid-out origins for placement editing, when layout placed the object. */
+  readonly placement?: QuireDrawingPlacement | undefined;
   /** Whether the exact selected shape has an editable text Story. */
   readonly hasTextStory: boolean;
   /** Applies an existing canonical wrapping preset. */
   readonly onLayoutChange: (layout: DrawingLayoutPreset) => boolean;
   /** Applies an existing anchored movement mode. */
   readonly onAnchorMovementChange: (movement: "move-with-text" | "fixed-on-page") => boolean;
+  /** Places the object at offsets from chosen references; movement follows the references. */
+  readonly onPlacementChange: (placement: DrawingOffsetPlacement) => boolean;
   /** Enters the exact selected shape's text Story. */
   readonly onEnterText: () => boolean;
   /** Deletes the exact selected object through its owner command. */

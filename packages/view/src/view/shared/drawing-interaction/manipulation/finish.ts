@@ -34,6 +34,7 @@ export function finishMountedDrawingManipulation(options: CreateMountedDrawingIn
       session.position,
       source,
       intent,
-      reanchor.kind === "reanchor" ? reanchor.relocation : undefined
+      reanchor.kind === "reanchor" ? reanchor.relocation : undefined,
+      session.references
     );
 }

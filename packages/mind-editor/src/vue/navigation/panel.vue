@@ -112,7 +112,7 @@ function panelKey(event: KeyboardEvent): void {
         <template #trigger>
           <div ref="tree" class="qk-mind-editor__outline-scroll" @keydown.capture="editing.treeKey" @contextmenu.capture="prepareContext">
             <QuireTreeView :label="t('outline')" :nodes="nodes" :selected-value="selected" v-model:expanded-value="expanded" :expand-on-click="false" lazy-mount unmount-on-exit
-              @selection-change="details => details.selectedValue[0] && reveal(details.selectedValue[0])">
+              @node-activate="reveal($event.id)">
               <template v-for="slot in ['branch', 'item'] as const" :key="slot" #[slot]="{ node }">
                 <input v-if="renaming === node.id" v-model="draft" data-qk-outline-rename class="qk-mind-editor__outline-rename" :aria-label="t('editText')"
                   maxlength="10000" @keydown="editing.renameKey" @blur="editing.commitRename" @click.stop @pointerdown.stop @dblclick.stop />

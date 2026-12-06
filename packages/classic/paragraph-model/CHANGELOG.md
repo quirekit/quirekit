@@ -1,5 +1,33 @@
 # @quirekit/classic-paragraph-model
 
+## 0.3.2
+
+### Patch Changes
+
+- Adjacent full-width punctuation in Word documents is now compressed as Word does: a stop or closing bracket followed by another mark, such as "。」" or "》（", keeps only one full-width blank between them, and two opening brackets in a row are tightened the same way.
+
+  Word 文档中相邻的全角标点现在按 Word 的方式挤压：句读或后括号后面紧跟另一个标点（如“。」”“》（”）时两者之间只留一个全角空白，连续的前括号也同样收紧。
+
+- Double paragraph and page borders now draw as two lines of the set width with an equal gap, as in Word, instead of two hairlines; triple and small-gap thin-thick borders also draw their lines, so a thin-thick page border shows a thick outer and thin inner line on every side.
+
+  段落与页面的双线边框按 Word 方式画成两条设定宽度的线、中间留等宽间隙，不再是两条细线；三线和小间距粗细线边框也会画出各自的线条，粗细线页面边框四边都是外粗内细。
+
+- Decimal tab stops now line up numbers on their decimal point, with whole numbers ending at the stop, and middle-dot tab leaders are drawn, as in Word. Paragraphs with these tabs previously ignored all of their tab stops.
+
+  小数点对齐制表位现在按小数点对齐数字，没有小数点的整数末尾对齐到制表位；中点前导符也会绘制，与 Word 一致。此前带这两种设置的段落会忽略全部制表位。
+
+- The custom numbering dialog can now add, move or remove a level's "Add tab stop at" position, and the tab stops dialog can set the document's default tab interval, both as Word stores them. The default numbering layout policy is unchanged.
+
+  自定义编号对话框现在可以逐级添加、移动或移除“制表位添加位置”，制表位对话框可以设置整篇文档的默认制表位，两者都按 Word 的数据写入。默认的编号排版策略不变。
+
+- Classic can now remove only direct formatting, as Word's Ctrl+Space and Ctrl+Q do: the new `resetCharacterFormatting()` and `resetParagraphFormatting()` commands keep paragraph styles such as Heading 1, while Clear formatting still matches Word's Clear All Formatting. Both are bound to Ctrl+Space and Ctrl+Q and appear in the text context menu under Clear formatting.
+
+  Classic 现在可以像 Word 的 Ctrl+Space 与 Ctrl+Q 一样只去掉直接格式：新命令 `resetCharacterFormatting()` 与 `resetParagraphFormatting()` 保留标题 1 等段落样式，“清除格式”仍对应 Word 的“清除所有格式”。两条命令绑定 Ctrl+Space 与 Ctrl+Q，并出现在文本右键菜单的“清除格式”子菜单中。
+
+- Table cells in Word 2003–2010 compatibility documents that set "adjust line height to grid height in the table" now follow the section line grid, so their rows are as tall as in Word. The paragraph model now decides whether table-cell paragraphs use the grid.
+
+  在 Word 2003–2010 兼容模式下勾选了“调整表格中的行高以适应网格高度”的文档，表格单元格现在按节的行网格排版，行高与 Word 一致。单元格段落是否参与网格改由段落模型决定。
+
 ## 0.3.1
 
 ## 0.3.0

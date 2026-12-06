@@ -70,6 +70,7 @@ export function buildVisualRunFragment(input: {
     ...(run.backgroundColor === undefined
       ? {}
       : { textBackgroundColor: run.backgroundColor }),
+    ...(run.textBorder === undefined ? {} : { textBorder: run.textBorder }),
     ...(run.textDecoration === undefined ? {} : { textDecoration: run.textDecoration }),
     ...(run.underline === undefined ? {} : { underline: run.underline }),
     ...(run.emphasisMark === undefined ? {} : { emphasisMark: run.emphasisMark }),

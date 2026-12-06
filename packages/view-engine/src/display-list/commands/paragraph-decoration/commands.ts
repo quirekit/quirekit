@@ -32,7 +32,7 @@ export function appendParagraphBorderCommands(commands: QuireDisplayCommand[], n
   const decoration = node.paragraphDecoration;
   if (!decoration) return;
   for (const { side, ring, from, to, strokeStyle, lineWidth, ...dash } of resolveQuireBorderBoxStrokes(visibleParagraphBorders(decoration), paragraphDecorationRect(node))) {
-    commands.push({ id: `${node.id}:paragraph-border:${side}${ring ? `:${ring}` : ""}`, kind: "line", range: node.range,
+    commands.push({ id: `${node.id}:paragraph-border:${side}${ring === undefined ? "" : `:${ring}`}`, kind: "line", range: node.range,
       from, to, strokeStyle: strokeStyle ?? styles.textFillStyle, lineWidth, ...dash });
   }
 }

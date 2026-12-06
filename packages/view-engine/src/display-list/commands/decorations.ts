@@ -10,7 +10,6 @@ import type {
   QuireDecorationRectVisual
 } from "../../decorations";
 import type { QuireDisplayListStyles } from "../types";
-import { appendDecorationCheckboxCommands } from "./checkbox";
 import { appendDecorationOwnerHandleCommands } from "./owner-handle";
 
 const annotationPaintSurface = resolveQuireViewLayerPaintSurface({
@@ -31,7 +30,6 @@ export function appendDecorationBackgroundCommands(
 ): void {
   for (const visual of backgrounds) {
     if (appendDecorationOwnerHandleCommands(commands, visual)) continue;
-    if (appendDecorationCheckboxCommands(commands, visual)) continue;
     appendInlineDecorationBackgroundCommand(commands, visual);
     if (visual.outline !== undefined) {
       appendDecorationOutlineCommands(commands, visual, styles, false);

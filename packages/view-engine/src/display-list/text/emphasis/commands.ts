@@ -48,7 +48,9 @@ export function appendTextEmphasisMarkCommands(
       centerY,
       radius,
       kind,
-      color
+      color,
+      fontSize,
+      fragment.baseline
     ));
   }
 }
@@ -101,7 +103,7 @@ function resolveEmphasisMarkCenterY(
     const descent = fragment.runDescent ?? fontSize * 0.42;
     return fragment.baseline + descent - radius;
   }
-  const ascent = fragment.runAscent ?? fontSize * 1.02;
+  const ascent = fragment.runAscent ?? fontSize * (kind === "comma" ? 1.16 : 1.02);
   return fragment.baseline - ascent + radius;
 }
 
@@ -114,6 +116,8 @@ function resolveEmphasisMarkCenterY(
  * @param radius - Marker radius.
  * @param kind - Visible emphasis-mark kind.
  * @param color - Fill or stroke color.
+ * @param fontSize - Run font size; the comma scales with it like Word's mark glyph.
+ * @param baselineY - Fragment baseline that bounds how high the comma may sit.
  * @returns Filled or stroked path command.
  */
 function createEmphasisMarkCommand(
@@ -122,23 +126,25 @@ function createEmphasisMarkCommand(
   centerY: number,
   radius: number,
   kind: NonNullable<QuireTextFragment["emphasisMark"]>,
-  color: string
+  color: string,
+  fontSize: number,
+  baselineY: number
 ): QuirePathCommand {
-  const height = radius * (kind === "comma" ? 2.7 : 2);
+  // Word draws the comma as an ideographic-comma glyph (about 0.22 em square)
+  // ending about 0.93 em above the baseline; fonts with a tall ascent metric
+  // must not lift it further away from the glyphs.
+  const top = kind === "comma" ? Math.max(centerY - radius, baselineY - fontSize * 1.17) : centerY - radius;
+  const width = kind === "comma" ? fontSize * 0.22 : radius * 2;
+  const height = kind === "comma" ? fontSize * 0.24 : radius * 2;
   const segments = kind === "comma"
-    ? createCommaSegments(target.centerX, centerY, radius)
+    ? createCommaSegments(target.centerX, top, width, height)
     : createCircleSegments(target.centerX, centerY, radius);
   return {
     id,
     kind: "path",
     layer: "content",
     range: target.range,
-    rect: {
-      x: target.centerX - radius,
-      y: centerY - radius,
-      width: radius * 2,
-      height
-    },
+    rect: { x: target.centerX - width / 2, y: top, width, height },
     segments,
     ...(kind === "circle"
       ? { strokeStyle: color, lineWidth: Math.max(0.75, radius * 0.5) }

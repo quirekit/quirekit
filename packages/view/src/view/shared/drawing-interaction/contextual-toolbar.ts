@@ -1,6 +1,8 @@
 import { NodeSelection } from "@quirekit/pm";
 import { intersectQuireRects } from "@quirekit/renderer";
+import { createDrawingAnchorMovementPlacement } from "@quirekit/drawing-geometry";
 import { readMountedDrawingModel } from "./model";
+import { readDrawingPlacementReferences } from "./placement-references";
 import { createDrawingCommandCard } from "./command";
 import { readDrawingToolbarRenderer, observeDrawingToolbarRenderer } from "./command/renderer";
 import type { CreateDrawingCommandCardOptions } from "./command/types";
@@ -45,7 +47,7 @@ export function createMountedDrawingContextualCommandsController(
 
   /** @param selected - Current drawing and its visible page-space bounds. */
   const mount = (selected: NonNullable<ReturnType<typeof resolveSelectedDrawing>>): void => {
-    const { attrs, rect, toolbarLeft, anchorPosition } = selected;
+    const { attrs, rect, toolbarLeft, anchorPosition, placement } = selected;
     const hasTextStory = attrs.storyId !== null;
     const nextRenderer = readDrawingToolbarRenderer(options.editor);
     const locale = resolveDrawingContextualCommandLocale(options.overlayHost);
@@ -59,8 +61,13 @@ export function createMountedDrawingContextualCommandsController(
       hasTextStory,
       attrs,
       locale,
-      onAttrsChange: (patch) =>
-        options.onAttrsChange(patch, anchorPosition),
+      placement,
+      onAttrsChange: (patch) => {
+        // A movement policy alone would contradict the references; rebase them in place.
+        const rebased = patch.anchorMovement === undefined || patch.verticalPosition !== undefined ? patch
+          : placement && createDrawingAnchorMovementPlacement(attrs, patch.anchorMovement, placement.origin, placement.references);
+        return rebased !== undefined && options.onAttrsChange(rebased, anchorPosition);
+      },
       onEnterText: options.onEnterText,
       onDelete: () => options.onDelete(anchorPosition),
       onOpenMenuChange: (command) => {
@@ -145,13 +152,10 @@ function resolveSelectedDrawing(
     : readMountedDrawingModel(options.editor).readAnchor(anchor.attrs);
   if (!attrs || attrs.drawing.kind === "picture" || attrs.drawing.kind === "embedded") return undefined;
 
-  const { source, region } = contribution.owner;
   // Use the placement page that also clips paint and pointer targets.
-  const references = snapshot.placementAnchors?.find(placement =>
-    placement.sourceAnchorId === source.sourceId && placement.occurrence.kind === "page"
-    && placement.occurrence.visualInstanceId === region.visualInstanceId
-  )?.placementReferences;
+  const references = readDrawingPlacementReferences(snapshot, contribution.owner);
   const page = references?.page;
   const rect = page === undefined ? contribution.rect : intersectQuireRects(contribution.rect, page);
-  return rect === null ? undefined : { attrs, rect, anchorPosition, toolbarLeft: Math.min(rect.x, references?.column?.x ?? rect.x) };
+  return rect === null ? undefined : { attrs, rect, anchorPosition, toolbarLeft: Math.min(rect.x, references?.column?.x ?? rect.x),
+    placement: references && { origin: contribution.rect, references } };
 }

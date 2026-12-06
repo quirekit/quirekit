@@ -78,13 +78,6 @@ export interface QuireHeaderFooterToolbarController {
    * @returns Tag text, or undefined for the generic region name.
    */
   readRegionLabel?(): string | undefined;
-  /**
-   * Claims focus targets outside `element`, such as portalled popups without an `aria-controls` link.
-   *
-   * @param node - Candidate focus target.
-   * @returns Whether focus there keeps the editing session.
-   */
-  owns?(node: Node): boolean;
   /** Releases the product UI and any portalled surfaces. */
   destroy(): void;
 }
@@ -92,8 +85,7 @@ export interface QuireHeaderFooterToolbarController {
 /**
  * Mounts a product toolbar without introducing a UI framework into View.
  *
- * Focus may move into the toolbar or popups its controls reference through
- * `aria-controls`; anywhere else ends the editing session.
+ * Focus may move into the toolbar or any host UI without ending the editing session.
  *
  * @param ownerDocument - Document owning the editing chrome.
  * @param state - Initial session facts and intents.

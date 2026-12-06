@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, shallowRef, watch } from "vue";
 import { QuireEmptyState, QuireTreeView } from "@quirekit/ui/vue";
-import type { QuireKitTreeViewExpandedChangeDetails, QuireKitTreeViewSelectionChangeDetails } from "@quirekit/ui";
+import type { QuireKitTreeViewExpandedChangeDetails } from "@quirekit/ui";
 import type { MdOutlineTree } from "../../outline";
 
 /** Outline panel inputs. */
@@ -43,12 +43,6 @@ watch(() => props.active, async id => {
 /** @param details - TreeView expansion change. */
 function changeExpanded(details: QuireKitTreeViewExpandedChangeDetails): void { expanded.value = [...details.expandedValue]; }
 
-/** @param details - TreeView selection change; reselecting the active row arrives as an empty selection. */
-function select(details: QuireKitTreeViewSelectionChangeDetails): void {
-  const id = details.selectedValue[0] ?? props.active;
-  if (id) emit("navigate", id);
-}
-
 /** @param event - Mouse press; keeps the editor's text focus until navigation commits. */
 function keepEditorFocus(event: PointerEvent): void {
   if (event.button === 0 && event.pointerType !== "touch") event.preventDefault();
@@ -59,7 +53,7 @@ function keepEditorFocus(event: PointerEvent): void {
   <div ref="scroller" class="md-outline">
     <QuireTreeView v-if="tree.nodes.length" :label="label" :nodes="tree.nodes" :expanded-value="expanded"
       :selected-value="active ? [active] : []" selection-appearance="text" class="md-outline__tree"
-      @pointerdown="keepEditorFocus" @expanded-change="changeExpanded" @selection-change="select" />
+      @pointerdown="keepEditorFocus" @expanded-change="changeExpanded" @node-activate="emit('navigate', $event.id)" />
     <QuireEmptyState v-else :title="empty" :label="label" :heading-level="3" size="sm" scene="data" />
   </div>
 </template>

@@ -2,12 +2,13 @@ import type { CommandSpec } from "@quirekit/core";
 import { distributeWordTableColumns, distributeWordTableRows } from "../formatting";
 import { distributeMeasuredColumns } from "../derive/distribution/columns";
 import { distributeMeasuredRows } from "../derive/distribution/rows";
+import { autoFitMeasuredTable } from "../derive/distribution/autofit";
 import { distributionRange } from "../derive/distribution/sizing";
 import { createWordTableMap } from "../../map";
 import { isObjectRecord, locateWordTable } from "../derive/editor/table";
 import { createTableTransformCommand } from "../derive/editor/transform";
 import { resolveWordTableSelectionOptions, withSelectedColumnRange, withSelectedRowRange } from "../derive/editor/selection/options";
-import type { DistributeWordTableColumnsCommandOptions, DistributeWordTableRowsCommandOptions } from "../types";
+import type { AutoFitWordTableCommandOptions, DistributeWordTableColumnsCommandOptions, DistributeWordTableRowsCommandOptions } from "../types";
 
 /**
  * Resolves measured sizing in the Word owner, shared by every UI command entry.
@@ -46,5 +47,29 @@ export function createWordTableDistributionCommand(axis: "row" | "column"): Comm
       (node, value) => sizing ? distributeMeasuredColumns(node, value, sizing) : distributeWordTableColumns(node, value),
       undefined, behavior
     )(commandOptions)(context);
+  };
+}
+
+/**
+ * Applies a Word AutoFit preset; fixing and fitting the window read the mounted track widths.
+ * @returns Canonical command refusing unknown presets and stale or missing layout.
+ */
+export function createWordTableAutoFitCommand(): CommandSpec {
+  return options => context => {
+    const behavior = isObjectRecord(options) ? options.behavior : undefined;
+    if (behavior !== "content" && behavior !== "window" && behavior !== "fixed") return false;
+    const located = locateWordTable(context, isObjectRecord(options) && typeof options.tablePos === "number" ? options.tablePos : undefined);
+    if (!located) return false;
+    let sizing = null;
+    if (behavior !== "content") {
+      const chrome = context.editor.view.getTableChrome?.call(context.editor.view, located.pos, context.tr.selection.head);
+      // Current widths must come from the layout of this exact document.
+      if (chrome?.sourceDocument !== context.tr.doc || !chrome.sizing) return false;
+      sizing = chrome.sizing;
+    }
+    return createTableTransformCommand<AutoFitWordTableCommandOptions>(
+      (node, value) => autoFitMeasuredTable(node, value.behavior, sizing),
+      undefined, { preserveSelectionWithinTable: true, scrollIntoView: false }
+    )({ tablePos: located.pos, behavior })(context);
   };
 }

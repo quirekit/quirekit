@@ -28,6 +28,7 @@ export function createWordParagraphFormattingProvider(
   return {
     id: "quirekit.word-paragraph-formatting",
     order: 200,
+    plane: "paragraph",
     capture: ({ state, scope }) => {
       if (scope.level !== "paragraph") return undefined;
       const target = collectSelectedWordParagraphs(state, paragraphTypes)[0];
@@ -45,6 +46,12 @@ export function createWordParagraphFormattingProvider(
       context,
       paragraphTypes,
       toSnapshot(defaultWordParagraphFormatting)
+    ),
+    // Word ResetPara: every direct paragraph field goes, the style reference stays.
+    reset: context => mutateWordParagraphFormatting(
+      context,
+      paragraphTypes,
+      current => ({ ...toSnapshot(defaultWordParagraphFormatting), styleId: current.styleId })
     )
   };
 }
@@ -67,13 +74,14 @@ function toSnapshot(
  *
  * @param context - Shared formatting transaction.
  * @param paragraphTypes - Registered paragraph-like node names.
- * @param snapshot - Editable paragraph fields to apply.
+ * @param snapshot - Editable paragraph fields to apply, or a resolver from each target's current value.
  * @returns Whether any paragraph changed.
  */
 function mutateWordParagraphFormatting(
   context: QuireFormattingMutationContext,
   paragraphTypes: readonly string[],
   snapshot: WordParagraphFormattingSnapshot
+    | ((current: WordParagraphFormatting) => WordParagraphFormattingSnapshot)
 ): boolean {
   if (context.scope.level !== "paragraph") return false;
   const targets = collectSelectedWordParagraphs(context.state, paragraphTypes);
@@ -83,14 +91,15 @@ function mutateWordParagraphFormatting(
       target.node.attrs.wordParagraph
     );
     const next: WordParagraphFormatting = {
-      ...snapshot,
+      ...(typeof snapshot === "function" ? snapshot(current) : snapshot),
       preservation: current.preservation
     };
     if (JSON.stringify(current) === JSON.stringify(next)) continue;
-    context.tr.setNodeMarkup(target.position, undefined, {
-      ...target.node.attrs,
-      wordParagraph: normalizeWordParagraphFormatting(next)
-    });
+    context.tr.setNodeAttribute(
+      target.position,
+      "wordParagraph",
+      normalizeWordParagraphFormatting(next)
+    );
     changed = true;
   }
   return changed;

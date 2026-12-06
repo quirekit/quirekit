@@ -1,5 +1,17 @@
 # @quirekit/extension-text-style
 
+## 0.3.2
+
+### Patch Changes
+
+- Character borders from Word (`w:bdr`) now display around the text: adjacent runs with the same border share one box, and double borders paint both lines in Canvas and SVG. The border is kept as a `textBorder` attribute on the textStyle mark and written back on export.
+
+  Word 的字符边框（`w:bdr`）现在会显示在文字周围：相邻且边框相同的文字共用一个框，双线边框在 Canvas 与 SVG 中都画出两条线。边框作为 textStyle 标记的 `textBorder` 属性保存，导出时写回。
+
+- Imported Word runs that name their font through the document theme (such as minorHAnsi or majorEastAsia) now display the theme fonts, including the East Asian script font, and export the theme reference unchanged unless the font is edited.
+
+  导入的 Word 文字若通过文档主题指定字体（如 minorHAnsi、majorEastAsia），现在按主题字体显示（含东亚字体），未修改字体时导出原样保留主题引用。
+
 ## 0.3.1
 
 ## 0.3.0

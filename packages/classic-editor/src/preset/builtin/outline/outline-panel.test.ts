@@ -17,9 +17,8 @@ vi.mock("@quirekit/ui/vue", async () => {
         probe.mounts += 1;
         /** @param nodes - Current tree hierarchy. @returns Buttons exposing stable occurrence keys. */
         const buttons = (nodes: readonly QuireKitTreeNode[]): ReturnType<typeof h>[] => nodes.flatMap(node => [
-          h("button", { key: node.id, "data-id": node.id, onClick: () => emit("selectionChange", {
-            selectedValue: [node.id], focusedValue: node.id
-          }) }, node.label), ...buttons(node.children ?? [])
+          h("button", { key: node.id, "data-id": node.id, onClick: () => emit("nodeActivate", node) }, node.label),
+          ...buttons(node.children ?? [])
         ]);
         return () => {
           probe.nodes.push(props.nodes);

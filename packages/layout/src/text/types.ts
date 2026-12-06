@@ -1,4 +1,5 @@
 import type { QuireTextTabPaint } from "@quirekit/renderer";
+import type { QuireBorderBoxEdge } from "../block-flow/border-box/types";
 import type { QuireDocumentPosition, QuireDocumentRange, QuireRect } from "@quirekit/renderer";
 import type { QuireGlyphRunCoverage, QuireGlyphRunGlyphPlacement } from "@quirekit/renderer";
 
@@ -51,6 +52,8 @@ export interface QuireTextMetrics {
   readonly descent?: number;
   /** Browser- or font-reported normal line height in CSS pixels, when available. */
   readonly lineHeight?: number;
+  /** Extra advance per glyph in CSS pixels when the font has no bold face and bold is synthesized. */
+  readonly syntheticBoldAdvance?: number;
 }
 
 /** One word-granularity segment of text with its position and word-likeness. */
@@ -143,6 +146,8 @@ export interface QuireTextFragment {
   readonly textColor?: string;
   /** Background fill resolved from the run marks, when any mark sets one. */
   readonly textBackgroundColor?: string;
+  /** Character border; adjacent fragments on a line with an equal border share one box. */
+  readonly textBorder?: QuireBorderBoxEdge;
   /** Text-decoration lines resolved from the run marks (CSS names). */
   readonly textDecoration?: readonly (
     "underline" | "line-through" | "double-line-through" | "overline"
@@ -227,6 +232,8 @@ export interface QuireTextFragmentOptions {
   readonly textColor?: string;
   /** Background fill resolved from the run marks, when any mark sets one. */
   readonly textBackgroundColor?: string;
+  /** Character border; adjacent fragments on a line with an equal border share one box. */
+  readonly textBorder?: QuireBorderBoxEdge;
   /** Text-decoration lines resolved from the run marks (CSS names). */
   readonly textDecoration?: readonly (
     "underline" | "line-through" | "double-line-through" | "overline"

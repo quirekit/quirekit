@@ -11,6 +11,7 @@ import { collectPunctuationCapacity } from "./wrap/punctuation";
 import { findHangingPunctuation } from "./wrap/hanging";
 import { measureRunGraphemes } from "./wrap/advances";
 import { measureCharacterGrid } from "./character-grid/meter";
+import { measureTextTabField } from "./tabs/field";
 
 export type { LineRun, LineSlotRun } from "./wrap/types";
 
@@ -134,16 +135,8 @@ export function wrapUnitsIntoLines(
     }
 
     if (unit.text === "\t" && tabs !== undefined && (tabs.stops.length > 0 || tabs.defaultInterval !== undefined)) {
-      // Tab fields are disjoint; lookahead reuses wrap's width cache and never
-      // scans a following field again for a later tab.
-      let fieldWidth = 0;
-      const field: RunGrapheme[] | undefined = characterGrid ? [] : undefined;
-      for (let next = index + 1; next < units.length; next += 1) {
-        if (units[next]!.text === "\t" || units[next]!.kind === "hardBreak") break;
-        fieldWidth += measureBreakUnitAtIndex(units, next, measureText, shapedData, unitWidths);
-        field?.push(...units[next]!.graphemes);
-      }
-      if (field) fieldWidth = measureCharacterGrid(field);
+      const field = measureTextTabField(units, index, measureText, shapedData, unitWidths, characterGrid);
+      const fieldWidth = field.width;
       state.seek(0, true);
       let slot = state.slot;
       if (allowSoftWrap && state.width > 0 && fieldWidth <= maxWidth && fieldWidth > slot.width - state.width) {
@@ -152,7 +145,7 @@ export function wrapUnitsIntoLines(
       }
       const leading = (tabs.offset ?? 0)
         + (baseDirection === "rtl" ? maxWidth - slot.x - slot.width : slot.x);
-      const resolved = resolveTextTab(tabs, leading + state.width, leading + slot.width, fieldWidth);
+      const resolved = resolveTextTab(tabs, leading + state.width, leading + slot.width, fieldWidth, field.decimal);
       if (resolved !== undefined) {
         const advance = Math.min(resolved.advance, Math.max(0, slot.width - state.width));
         const grapheme = unit.graphemes[0]!;

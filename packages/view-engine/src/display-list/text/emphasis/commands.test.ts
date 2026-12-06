@@ -61,20 +61,34 @@ describe("appendTextEmphasisMarkCommands", () => {
     }
   });
 
-  it.each([10, 16, 24, 48])("keeps the comma inside its allocated over-side space at %ipx", fontSize => {
-    const markerExtent = Math.max(3, fontSize * 0.22);
+  it.each([10, 16, 24, 48])("sizes the comma like Word's mark above the glyph ascent at %ipx", fontSize => {
+    const fontAscent = fontSize * 0.8;
     const fragment = { ...createFragment("字", [0, fontSize], "comma"),
       font: `${fontSize}px sans-serif`, baseline: 60,
-      runAscent: fontSize * 0.8 + markerExtent };
+      runAscent: fontAscent + fontSize * 0.31 };
     const commands: QuireDisplayCommand[] = [];
     appendTextEmphasisMarkCommands(commands, "comma", fragment, fragment.range, "#000000");
     const mark = commands[0]!;
     if (mark.kind !== "path") throw new Error("Expected emphasis path");
-    // A tall, continuous silhouette remains distinct from a round dot; its
-    // bottom cannot intrude into the glyph ascent reserved by Layout.
-    expect(mark.rect.height).toBeGreaterThan(mark.rect.width * 1.25);
-    expect(mark.rect.y + mark.rect.height).toBeLessThanOrEqual(60 - fontSize * 0.8);
+    // Word's ideographic comma is about 0.22 em wide and tall, centered on the
+    // cluster, and its bottom stays clear of the glyph ascent.
+    expect(mark.rect.width).toBeCloseTo(fontSize * 0.22);
+    expect(mark.rect.height).toBeCloseTo(fontSize * 0.24);
+    expect(mark.rect.x + mark.rect.width / 2).toBeCloseTo(10 + fontSize / 2);
+    expect(mark.rect.y).toBeCloseTo(60 - fragment.runAscent);
+    expect(mark.rect.y + mark.rect.height).toBeLessThan(60 - fontAscent);
     expect(mark.segments.filter(segment => segment.kind === "move-to")).toHaveLength(1);
+    expect(mark).toEqual(expect.objectContaining({ fillStyle: "#000000" }));
+  });
+
+  it("keeps the comma near the glyphs when the font ascent metric is tall", () => {
+    const fragment = { ...createFragment("字", [0, 20], "comma"),
+      font: "20px sans-serif", baseline: 60, runAscent: 20 * 1.2 + 20 * 0.31 };
+    const commands: QuireDisplayCommand[] = [];
+    appendTextEmphasisMarkCommands(commands, "tall", fragment, fragment.range, "#000000");
+    const mark = commands[0]!;
+    if (mark.kind !== "path") throw new Error("Expected emphasis path");
+    expect(mark.rect.y).toBeCloseTo(60 - 20 * 1.17);
   });
 
   it("positions underDot below the measured run descent", () => {

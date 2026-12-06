@@ -1,5 +1,17 @@
 # @quirekit/view
 
+## 0.3.2
+
+### Patch Changes
+
+- Floating pictures and shapes placed by alignment can now be dragged with any wrapping style; the drop keeps the same reference and stores the new offset. Switching between moving with text and fixing on the page rebases both axes without moving the object, DOCX export no longer fails for a page-placed object set to move with text, and a new More Layout Options dialog edits the horizontal and vertical reference and offset.
+
+  按对齐方式定位的浮动图片与形状在任何环绕方式下都能拖动，放手后保留原定位基准并写入新偏移。切换“随文字移动”与“固定在页面上”时两个方向都换算基准、位置不变；按页面定位的对象改为随文字移动后导出 DOCX 不再失败；新增“其他布局选项”对话框，可修改水平、垂直定位基准与偏移。
+
+- Editing a header or footer now stays active while you use the ribbon, context menu or dialogs, so you can insert Page and NumPages fields to build "Page X of Y" or change the header's paragraph border; a single click places the caret in a header table cell. The Page Number panel applies the number format, start value and chapter number to the edited section as soon as they change, and export writes them to `w:pgNumType`.
+
+  编辑页眉页脚时使用功能区、右键菜单或对话框不再退出编辑，可以插入“当前页码/总页数”域做出“第 X 页 共 Y 页”，也能修改页眉段落边框；单击即可把光标放进页眉表格单元格。“页码”面板改编号格式、起始页码和章节号后立即作用于正在编辑的节，导出时写入 `w:pgNumType`。
+
 ## 0.3.1
 
 ## 0.3.0

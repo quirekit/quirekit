@@ -48,6 +48,8 @@ export function renderShape(id: string, shape: QuireAiSlidesShape, options: { re
   }
   // A picture still to be generated looks empty in slide pictures until the request ends; the view says so, so it is kept.
   if (shape.pending !== undefined) return [`${head} picture placeholder, being filled with a generated picture (keep it; slide_look waits for it): ${shape.pending}`];
+  // Generation gives up after a few tries; the same description is refused again, so the view asks for another.
+  if (shape.failed !== undefined) return [`${head} picture placeholder whose picture could not be generated, possibly refused by the picture service: ${shape.failed}. Replace its text with a different description of a picture that fits the slide to generate a new one; delete it only when the slide reads well without a picture`];
   // A drawn shape without text has nothing after its frame; an empty placeholder or text box keeps its colon, ready for text.
   if (shape.text === "" && shape.placeholder === null && (shape.kind !== "text" || shape.form !== undefined)) return [head];
   const [first = "", ...rest] = shape.text.split("\n");

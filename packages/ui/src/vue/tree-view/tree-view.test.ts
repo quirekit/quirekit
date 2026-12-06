@@ -40,6 +40,54 @@ describe("TreeView hierarchy appearance", () => {
   });
 });
 
+it("activates a branch title on every click while its arrow alone toggles the children", async () => {
+  const activated: string[] = [];
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({ render: () => h(TreeView, {
+    label: "Outline",
+    selectedValue: ["chapter"],
+    nodes: [{ id: "chapter", label: "Chapter", children: [{ id: "section", label: "Section" }] }],
+    onNodeActivate: (node: { id: string }) => activated.push(node.id)
+  }) });
+  app.mount(host);
+  cleanup.push(() => { app.unmount(); host.remove(); });
+  await nextTick();
+  const branch = host.querySelector<HTMLElement>("[role=treeitem][data-value=chapter]")!;
+  const control = branch.querySelector<HTMLElement>('[data-part="branch-control"]')!;
+  const title = control.querySelector<HTMLElement>('[data-part="branch-text"]')!;
+  const arrow = control.querySelector<HTMLElement>('[data-part="branch-trigger"]')!;
+  title.click();
+  await nextTick();
+  title.click();
+  await nextTick();
+  expect(activated).toEqual(["chapter", "chapter"]);
+  expect(branch.getAttribute("aria-expanded")).toBe("false");
+
+  arrow.click();
+  await nextTick();
+  expect(branch.getAttribute("aria-expanded")).toBe("true");
+  expect(activated).toEqual(["chapter", "chapter"]);
+  title.click();
+  await nextTick();
+  expect(activated).toEqual(["chapter", "chapter", "chapter"]);
+  expect(branch.getAttribute("aria-expanded")).toBe("true");
+
+  control.focus();
+  await nextTick();
+  control.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  await nextTick();
+  expect(activated).toEqual(["chapter", "chapter", "chapter", "chapter"]);
+  control.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+  await nextTick();
+  expect(activated.at(-1)).toBe("chapter");
+  expect(activated).toHaveLength(5);
+  control.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+  await nextTick();
+  expect(branch.getAttribute("aria-expanded")).toBe("false");
+  expect(activated).toHaveLength(5);
+});
+
 it('cascades enabled leaves and uses Space for checks without selecting the row', async () => {
   const state = reactive({ checked: [] as string[] });
   const host = document.createElement('div'); document.body.append(host);

@@ -1,6 +1,6 @@
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
 import type { QuireDrawingControllerIdentity, QuireRetainedLayoutSnapshot } from "@quirekit/view-engine";
-import type { DrawingResizePolicy } from "@quirekit/drawing-geometry";
+import type { DrawingPlacementReferences, DrawingResizePolicy } from "@quirekit/drawing-geometry";
 import type {
   QuireDrawingControllerState,
   QuireDrawingManipulationEventPayload
@@ -44,6 +44,8 @@ export interface MountedDrawingInteractionSession {
   readonly pointerId: number;
   /** Owner geometry policy captured once from the accepted document revision. */
   readonly resizePolicy?: DrawingResizePolicy;
+  /** Laid-out reference origins of the captured occurrence. */
+  readonly references?: DrawingPlacementReferences | undefined;
 }
 
 /** Started state and captured authority for one valid pointer-down event. */

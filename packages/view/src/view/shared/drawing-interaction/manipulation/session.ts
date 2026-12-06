@@ -1,5 +1,6 @@
 import type { DrawingAnchor } from "@quirekit/drawing-geometry";
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
+import { readDrawingPlacementReferences } from "../placement-references";
 import type { QuireViewEvent } from "@quirekit/renderer";
 import {
   createQuireDrawingControllerState,
@@ -98,6 +99,7 @@ export function beginMountedDrawingManipulation(
       position,
       identity,
       pointerId,
+      references: readDrawingPlacementReferences(snapshot, contribution.owner),
       ...(resizePolicy === undefined ? {} : { resizePolicy })
     }
   };

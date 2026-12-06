@@ -227,10 +227,9 @@ function appendTextFragmentCommands(
     }
 
     let cachedCommands: readonly QuireDisplayCommand[] | undefined;
-    if (intersectingTextStyles.length === 0 && !intersectsImePreedit) {
-      const startedAt = traceStats === undefined
-        ? 0
-        : readQuireTextCommandTraceTime();
+    // A bordered fragment's box sides depend on its neighbours, which the fragment signature does not cover.
+    if (intersectingTextStyles.length === 0 && !intersectsImePreedit && fragment.textBorder === undefined) {
+      const startedAt = traceStats === undefined ? 0 : readQuireTextCommandTraceTime();
       cachedCommands = commandCache?.getTextFragmentCommandsByKey(
         fragment,
         node.id,

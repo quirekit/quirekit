@@ -128,7 +128,9 @@ export function buildQuireDisplayList(
     const textTraceStats = createQuireTextCommandTraceStats(trace);
     appendQuireLayerContributionCommands(
       commands, options.snapshot, "content", clipRects, options.ownerCommandCollector, options.surfaceConfig,
-      contribution => resolveQuireAuxiliaryStoryOpacity(contribution.interactionScope ?? contribution.owner, options, styles),
+      // Drawings behind text, such as watermarks, keep full strength under an inactive header or footer.
+      contribution => isQuireContributionBelowContent(contribution) ? undefined
+        : resolveQuireAuxiliaryStoryOpacity(contribution.interactionScope ?? contribution.owner, options, styles),
       contribution => !isQuireDrawingTextContentLayer(contribution) && accepts(contribution),
       (contribution, paintOrder, step) => {
         const storyRoot = resolveDrawingTextRoot(contribution);
@@ -591,30 +593,23 @@ function readQuireDrawingTextContentRoots(
   );
 }
 
-/**
- * Reports whether one contribution belongs at or behind normal text content.
- *
- * @param contribution - Retained layer contribution.
- * @returns Whether its canonical plane is no higher than content.
- */
-function isQuireContributionAtOrBelowContent(
-  contribution: NonNullable<QuireLayoutSnapshot["layerContributions"]>[number]
-): boolean {
-  return resolveQuireViewLayerPlaneDescriptor(contribution.layer.plane).displayOrder
-    <= resolveQuireViewLayerPlaneDescriptor("content").displayOrder;
+/** @param contribution - Retained layer contribution. @returns Whether its canonical plane is no higher than content. */
+function isQuireContributionAtOrBelowContent(contribution: QuireDisplayLayerContribution): boolean {
+  return !isQuireContributionAboveContent(contribution);
 }
 
-/**
- * Reports whether one contribution belongs above normal text content.
- *
- * @param contribution - Retained layer contribution.
- * @returns Whether its canonical plane is higher than content.
- */
-function isQuireContributionAboveContent(
-  contribution: NonNullable<QuireLayoutSnapshot["layerContributions"]>[number]
-): boolean {
-  return !isQuireContributionAtOrBelowContent(contribution);
+/** @param contribution - Retained layer contribution. @returns Whether its canonical plane is strictly behind content. */
+function isQuireContributionBelowContent(contribution: QuireDisplayLayerContribution): boolean {
+  return resolveQuireViewLayerPlaneDescriptor(contribution.layer.plane).displayOrder < resolveQuireViewLayerPlaneDescriptor("content").displayOrder;
 }
+
+/** @param contribution - Retained layer contribution. @returns Whether its canonical plane is higher than content. */
+function isQuireContributionAboveContent(contribution: QuireDisplayLayerContribution): boolean {
+  return resolveQuireViewLayerPlaneDescriptor(contribution.layer.plane).displayOrder > resolveQuireViewLayerPlaneDescriptor("content").displayOrder;
+}
+
+/** Retained layer contribution read by the display-list phases. */
+type QuireDisplayLayerContribution = NonNullable<QuireLayoutSnapshot["layerContributions"]>[number];
 
 /**
  * Appends table background, clipped cell content, and border commands.

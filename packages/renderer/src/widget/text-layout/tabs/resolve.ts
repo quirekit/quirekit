@@ -12,10 +12,11 @@ import type { QuireTextTabPaint, QuireTextTabs } from "./types";
  * @param position - Current logical position relative to the unindented origin.
  * @param end - Logical end of the available line slot.
  * @param fieldWidth - Measured following field up to the next tab or hard break.
+ * @param decimalWidth - Field width before its first decimal separator.
  * @returns Advance and leader, or undefined when no successor is configured.
  */
 export function resolveTextTab(
-  tabs: QuireTextTabs, position: number, end: number, fieldWidth: number
+  tabs: QuireTextTabs, position: number, end: number, fieldWidth: number, decimalWidth = fieldWidth
 ): { readonly advance: number; readonly leader?: string | undefined } | undefined {
   let low = 0;
   let high = tabs.stops.length;
@@ -33,7 +34,8 @@ export function resolveTextTab(
       : (Math.floor((position + 0.001) / tabs.defaultInterval) + 1) * tabs.defaultInterval;
     return { advance: Math.max(0, Math.min(target, end) - position) };
   }
-  const reserve = stop.alignment === "end" ? fieldWidth : stop.alignment === "center" ? fieldWidth / 2 : 0;
+  const reserve = stop.alignment === "end" ? fieldWidth : stop.alignment === "center" ? fieldWidth / 2
+    : stop.alignment === "decimal" ? decimalWidth : 0;
   return { advance: Math.max(0, Math.min(stop.position, end) - position - reserve), leader: stop.leader };
 }
 

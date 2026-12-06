@@ -1,5 +1,7 @@
 # @quirekit/ai-orchestrator-pi
 
+## 0.3.2
+
 ## 0.3.1
 
 ### Patch Changes

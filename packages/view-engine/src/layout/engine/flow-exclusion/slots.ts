@@ -1,4 +1,5 @@
 import { subtractQuireInlineExclusionGeometries } from "@quirekit/layout/inline";
+export { createQuireTextLineSlotSignature as createQuireBlockFlowSlotSignature } from "@quirekit/layout/inline";
 import type { QuireTextLineSlot } from "@quirekit/renderer";
 import type { QuireBlockFlowExclusion } from "../block-types";
 
@@ -31,19 +32,4 @@ export function resolveQuireBlockFlowRowSlots(
     x: interval.from,
     width: interval.to - interval.from
   }));
-}
-
-/**
- * Creates the exact geometry signature for a sequence of physical row slots.
- *
- * @param lineSlots - Ordered slots for every materialized visual row.
- * @returns Stable signature suitable for text-shape and retained-block caches.
- */
-export function createQuireBlockFlowSlotSignature(
-  lineSlots: readonly (readonly QuireTextLineSlot[])[]
-): string {
-  return lineSlots.map((slots) => slots
-    .map((slot) => `${slot.x}:${slot.width}`)
-    .join(","))
-    .join(";");
 }

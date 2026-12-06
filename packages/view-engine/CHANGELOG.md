@@ -1,5 +1,53 @@
 # @quirekit/view-engine
 
+## 0.3.2
+
+### Patch Changes
+
+- Character borders from Word (`w:bdr`) now display around the text: adjacent runs with the same border share one box, and double borders paint both lines in Canvas and SVG. The border is kept as a `textBorder` attribute on the textStyle mark and written back on export.
+
+  Word 的字符边框（`w:bdr`）现在会显示在文字周围：相邻且边框相同的文字共用一个框，双线边框在 Canvas 与 SVG 中都画出两条线。边框作为 textStyle 标记的 `textBorder` 属性保存，导出时写回。
+
+- Comma emphasis marks from Word documents are now drawn like Word's: a slanted ideographic-comma stroke about a fifth of the font size above each character, with a small gap above the glyphs, in both the Canvas and SVG renderers. They were previously tiny dots that touched the characters and were easy to miss.
+
+  Word 文档中的逗号式着重号现在按 Word 的样子绘制：每个字上方一个约五分之一字号大小的斜顿点，与字形之间留出小空隙，Canvas 与 SVG 渲染一致。此前它只是贴着字顶的小点，几乎看不出来。
+
+- Double paragraph and page borders now draw as two lines of the set width with an equal gap, as in Word, instead of two hairlines; triple and small-gap thin-thick borders also draw their lines, so a thin-thick page border shows a thick outer and thin inner line on every side.
+
+  段落与页面的双线边框按 Word 方式画成两条设定宽度的线、中间留等宽间隙，不再是两条细线；三线和小间距粗细线边框也会画出各自的线条，粗细线页面边框四边都是外粗内细。
+
+- Lines holding a footnote or endnote reference keep their normal height on a line grid instead of taking two grid lines. A footnote that continues on the next page now shows the document's continuation notice, such as "(continued)", below its last line on the page, and the continuation separator on the next page is as short as the normal separator, as in Word.
+
+  含脚注或尾注引用的行在行网格中保持正常行高，不再占两格。跨页续排的脚注会在本页末行下方显示文档定义的续接通知（如“（转下页）”），下一页的续接分隔线与普通分隔线等长，与 Word 一致。
+
+- Multiple and at-least line spacing now take effect in documents with a line grid, including spacing inherited from styles: 1.5 or 2.5 lines scale the grid pitch and an at-least height raises the line with the extra space above the text, as in Word.
+
+  设置了文档网格的文档中，倍数行距与最小值行距（含样式继承的行距）现在生效：1.5 倍、2.5 倍按网格行距的倍数排版，最小值行距把行抬高并把多出的空间放在文字上方，与 Word 一致。
+
+- List items whose number is followed by a space or by nothing now start their text right after the number, and a custom tab stop set for the number is honored, as in Word. Such items previously started their first line at the hanging indent.
+
+  编号后为空格或无分隔字符的列表项，正文现在紧跟编号排版；为编号单独设置的制表位也会生效，与 Word 一致。此前这类列表项的首行正文总从悬挂缩进处开始。
+
+- Text keeps wrapping around floating objects on a page when one object positioned relative to a character or a column moves with its own wrap; that object is held at a settled position instead of turning off wrapping for every object in the section.
+
+  当某个相对字符或相对栏定位的浮动对象随自身绕排来回移动时，页面上的文字仍会绕排所有浮动对象；该对象停在稳定的位置，不再让整节对象都取消绕排。
+
+- Bullets written in the Symbol or Wingdings font and picture bullets now display as in Word instead of missing-glyph boxes. Symbol dots, Wingdings arrows, squares and check marks show as their Unicode equivalents, and picture bullets show their image scaled with the marker font size. The original font, character and picture are kept on export.
+
+  用 Symbol 或 Wingdings 字体写的项目符号以及图片项目符号现在与 Word 显示一致，不再是缺字方框：Symbol 圆点、Wingdings 箭头、方块和对勾显示为对应的 Unicode 字符，图片项目符号按编号字号缩放显示图片。导出时保留原字体、原字符和图片。
+
+- Table cells in Word 2003–2010 compatibility documents that set "adjust line height to grid height in the table" now follow the section line grid, so their rows are as tall as in Word. The paragraph model now decides whether table-cell paragraphs use the grid.
+
+  在 Word 2003–2010 兼容模式下勾选了“调整表格中的行高以适应网格高度”的文档，表格单元格现在按节的行网格排版，行高与 Word 一致。单元格段落是否参与网格改由段落模型决定。
+
+- Washed-out picture watermarks now match Word and WPS: they keep full strength under an inactive header instead of turning translucent on a page background color, and the washout lightens colors as much as Word does.
+
+  冲蚀图片水印与 Word、WPS 一致：在非活动页眉下保持原强度，不再在页面背景色上变成半透明发灰；冲蚀的提亮程度也与 Word 相同。
+
+- Check-box content controls now show their ☒/☐ characters as Word does instead of an editor-style check box, and still toggle on click. Legacy check-box form fields show a font-size box, crossed when checked, and drop-down form fields show their selected entry. Lines holding these fields no longer grow taller on a document grid. The original form-field data is kept on export.
+
+  复选框内容控件现在与 Word 一样显示 ☒/☐ 字符，不再画成编辑器样式的勾选框，点击仍可切换。旧式复选框窗体域显示与字号等高的方框，选中时带叉；下拉窗体域显示当前选中的条目。含这些域的行在文档网格下不再被撑高。导出时保留原始窗体域数据。
+
 ## 0.3.1
 
 ## 0.3.0

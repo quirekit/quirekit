@@ -12,4 +12,5 @@ export * from "./line-height";
 export * from "./script-position";
 export * from "./style-attributes";
 export * from "./text-style";
+export * from "./text-border";
 export * from "./text-style-kit";

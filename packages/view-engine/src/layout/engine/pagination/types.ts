@@ -1,6 +1,6 @@
 import type { QuireRect } from "@quirekit/renderer";
 import type { QuireLayoutTraceSink } from "@quirekit/layout/inline";
-import type { QuirePageGeometry, QuirePaginationCheckpointStore } from "@quirekit/layout/pagination";
+import type { QuireMeasuredContainerNote, QuirePageGeometry, QuirePaginationCheckpointStore } from "@quirekit/layout/pagination";
 import type { QuireLayoutDirtyRange } from "../../../invalidation";
 import type { QuireLayoutDocument } from "../types";
 import type { QuireMeasuredSourceCacheAdapter } from "./measured-source";
@@ -39,15 +39,9 @@ export interface QuireLayoutDocumentPaginationOptions {
 }
 
 /** Measured note attached to the line holding its reference. */
-export interface QuireLayoutPaginationNote {
-  /** Stable note identity. */
-  readonly id: string;
+export interface QuireLayoutPaginationNote extends QuireMeasuredContainerNote {
   /** Absolute position of the reference in the body. */
   readonly referencePosition: number;
-  /** Measured note body height in CSS pixels. */
-  readonly height: number;
-  /** Ascending line bottoms where the note may continue on the next fragment. */
-  readonly lines?: readonly number[] | undefined;
 }
 
 export type { QuirePaginationGeometryKeyOptions } from "@quirekit/layout/pagination";

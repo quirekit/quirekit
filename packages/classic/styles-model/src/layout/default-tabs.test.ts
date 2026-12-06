@@ -30,7 +30,7 @@ describe('ordinary paragraph document default tabs', () => {
   });
   it('preserves unsupported explicit stops instead of silently activating the grid', () => {
     const { context } = fixture(480);
-    const unsupported = schema.node('paragraph', { wordParagraph: { tabs: [{ position: { unit: 'dxa', value: 720 }, alignment: 'decimal' }] } }, schema.text('a\tb'));
+    const unsupported = schema.node('paragraph', { wordParagraph: { tabs: [{ position: { unit: 'dxa', value: 720 }, alignment: 'bar' }] } }, schema.text('a\tb'));
     expect(model.resolveParagraph(unsupported, context, undefined).tabs).toBeUndefined();
   });
   it.each([null, 0, -1, '480', Infinity])('uses Word fallback for unusable canonical interval %s', value => {

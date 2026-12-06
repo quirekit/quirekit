@@ -50,7 +50,8 @@ import {
 `tryCreateQuireBrowserTextMeasurer({ ownerDocument, cacheSize? })` 返回可清理的测量器；
 Canvas 2D 不可用时返回 `undefined`，由宿主决定报错或采用显式 fallback。它不读取全局
 `document`，不监听字体加载，不依赖 mounted View。`measureText(text, font)` 返回 CSS px
-宽度、可用的字体盒 ascent/descent，以及脚本相关的 `normal` 行高，不使用当前字形墨迹高度。
+宽度、可用的字体盒 ascent/descent，以及脚本相关的 `normal` 行高，不使用当前字形墨迹高度；
+加粗字体没有粗体字形、需要合成粗体时，另带 `syntheticBoldAdvance`（每字额外前进量，字号的 1/51，与 Word 一致）。
 `clear()` 用于字体变化后或生命周期结束时清空缓存；默认最多缓存 32768 项。
 
 `QuireBrowserTextMetricsCache<V>` 是上述测量器使用的分代缓存，按“字体串、文本”两级取值：`get(font, text)`、

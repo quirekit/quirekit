@@ -5,6 +5,7 @@ import type {
 } from "./types";
 import { createBrowserNormalLineHeightReader } from "./normal-line-height";
 import { BrowserTextMetricsCache } from "./metrics-cache";
+import { resolveQuireSyntheticBoldAdvance } from "../../core/font/synthetic-bold";
 
 /**
  * Default number of browser text metrics retained by one reader.
@@ -44,6 +45,10 @@ export function tryCreateQuireBrowserTextMeasurer(
       context.font = font;
       const browserMetrics = context.measureText(text);
       const lineHeight = lineHeightReader.measure(font, text);
+      const syntheticBoldAdvance = resolveQuireSyntheticBoldAdvance(font, {
+        ownerDocument: options.ownerDocument,
+        pixelRatio: options.ownerDocument.defaultView?.devicePixelRatio ?? 1
+      });
       const metrics: QuireBrowserTextMetrics = {
         width: browserMetrics.width,
         ...(typeof browserMetrics.fontBoundingBoxAscent === "number"
@@ -52,7 +57,8 @@ export function tryCreateQuireBrowserTextMeasurer(
         ...(typeof browserMetrics.fontBoundingBoxDescent === "number"
           ? { descent: browserMetrics.fontBoundingBoxDescent }
           : {}),
-        ...(lineHeight === undefined ? {} : { lineHeight })
+        ...(lineHeight === undefined ? {} : { lineHeight }),
+        ...(syntheticBoldAdvance === undefined ? {} : { syntheticBoldAdvance })
       };
 
       metricsCache.set(font, text, metrics);

@@ -1,3 +1,4 @@
+import { deriveDrawingAnchorMovement } from "@quirekit/drawing-geometry";
 import type { CreateDrawingCommandCardOptions } from "../types";
 import {
   createDrawingFillColorPatch, createDrawingStrokeColorPatch,
@@ -22,10 +23,14 @@ export function createDrawingToolbarState(
     disabled: options.disabled, locale: options.locale,
     layout: resolveDrawingLayoutPreset(options.attrs),
     anchorMovement: options.attrs.anchorMovement,
+    horizontalPosition: options.attrs.horizontalPosition, verticalPosition: options.attrs.verticalPosition,
+    placement: options.placement,
     hasTextStory: options.hasTextStory,
     onLayoutChange: layout => !options.disabled && options.onAttrsChange(createDrawingLayoutPresetPatch(layout)),
     onAnchorMovementChange: anchorMovement => !options.disabled && options.attrs.layoutMode !== "inline"
       && options.onAttrsChange({ anchorMovement }),
+    onPlacementChange: placement => !options.disabled && options.attrs.layoutMode !== "inline" && options.onAttrsChange({ ...placement,
+      anchorMovement: deriveDrawingAnchorMovement(placement.horizontalPosition.relativeTo, placement.verticalPosition.relativeTo) }),
     onEnterText: () => !options.disabled && options.hasTextStory && options.onEnterText(),
     onDelete: () => !options.disabled && options.onDelete(),
     onFillChange: color => !options.disabled && options.onAttrsChange(createDrawingFillColorPatch(options.attrs, color)),

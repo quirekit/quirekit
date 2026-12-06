@@ -700,6 +700,17 @@ export interface QuireMarkCanvasStyle {
   readonly color?: string;
   /** Background fill painted behind the marked text run. */
   readonly backgroundColor?: string;
+  /** Character border in CSS pixels; adjacent runs with an equal border share one box. */
+  readonly textBorder?: {
+    /** Border style token, such as `single` or `double`. */
+    readonly style: string;
+    /** Nominal line width. */
+    readonly lineWidth: number;
+    /** Distance between the text and the border. */
+    readonly space: number;
+    /** Stroke color; omitted for the automatic text color. */
+    readonly strokeStyle?: string;
+  } | null;
   /** Underline pattern and optional independent paint color. */
   readonly underline?: {
     /** Standard underline token validated by the source extension. */
@@ -3111,6 +3122,12 @@ export interface QuireMountedReadyObjectAnchor {
     readonly column: { readonly x: number; readonly y: number };
     /** Source paragraph origin. */
     readonly paragraph: { readonly x: number; readonly y: number };
+    /** Page margin origin, when laid out. */
+    readonly margin?: { readonly x: number; readonly y: number } | undefined;
+    /** Source line origin, when laid out. */
+    readonly line?: { readonly x: number; readonly y: number } | undefined;
+    /** Anchor character origin, when laid out. */
+    readonly character?: { readonly x: number; readonly y: number } | undefined;
   } | undefined;
   /** Ready-result discriminator. */
   readonly status: "ready";

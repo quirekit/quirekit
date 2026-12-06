@@ -39,6 +39,8 @@ export interface QuireAiSlidesShape {
   readonly form?: string | undefined;
   /** Description of the picture a placeholder waits for, which the host generates and places in the background. */
   readonly pending?: string | undefined;
+  /** Description of a placeholder's picture that could not be generated, such as a subject the picture service refused. */
+  readonly failed?: string | undefined;
 }
 
 /** One slide as the editor reports it. */

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { tryCreateQuireBrowserTextMeasurer } from "./canvas";
+import { probeDocument } from "../../../test-support/synthetic-bold/probe";
 
 describe("shared browser font metrics", () => {
   it("uses font boxes, script struts, bounded caches and explicit invalidation", () => {
@@ -40,6 +41,14 @@ describe("shared browser font metrics", () => {
     for (const text of texts) reader.measureText(text, index(text) % 2 === 0 ? "16px A" : "16px B");
     for (const text of texts) reader.measureText(text, index(text) % 2 === 0 ? "16px A" : "16px B");
     expect(measureText).toHaveBeenCalledTimes(5000);
+  });
+
+  it("reports Word's extra advance for bold text the font cannot embolden", () => {
+    const reader = tryCreateQuireBrowserTextMeasurer({ ownerDocument: probeDocument({ bold: 1.04, outlined: 1.3 }) })!;
+    expect(reader.measureText("加粗", 'bold 14px "宋体_reader_a"').syntheticBoldAdvance).toBeCloseTo(14 / 51, 6);
+    expect(reader.measureText("加粗", '14px "宋体_reader_a"').syntheticBoldAdvance).toBeUndefined();
+    const designed = tryCreateQuireBrowserTextMeasurer({ ownerDocument: probeDocument({ bold: 1.17, outlined: 1.3, advance: 1.01 }) })!;
+    expect(designed.measureText("加粗", 'bold 14px "黑体_reader_b"').syntheticBoldAdvance).toBeUndefined();
   });
 
   it("does not replace unavailable host metrics with ink boxes or implicit approximations", () => {

@@ -22,3 +22,4 @@ export type {
   SetWordParagraphSpacingSideOptions
 } from "./types";
 export * from "./drop-cap";
+export * from "./default-tab";

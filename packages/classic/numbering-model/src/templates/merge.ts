@@ -82,7 +82,8 @@ export function mergeCanonicalLevel(
         override.paragraphIndentation?.firstLine
       )
     },
-    markerStyle
+    markerStyle,
+    ...(override.paragraphTabs === undefined ? {} : { paragraphTabs: override.paragraphTabs.map(tab => ({ ...tab })) })
   };
 }
 

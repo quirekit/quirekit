@@ -26,3 +26,5 @@ export type {
 export type { DrawingResizePolicy, DrawingResizeWidthSnap } from "./model/resize/types";
 export { drawingFrameRotation, projectDrawingInkBounds, rotatedDrawingBounds, transformDrawingPoint, mergeDrawingOverflow, moveDrawingFrame, outsetDrawingFrameRect, resizeDrawingFrame, resolveDrawingOutsideOutline, rotateDrawingFrame } from "./frame";
 export type { DrawingFrame, DrawingFrameMatrix, DrawingFramePoint, DrawingFrameRect, DrawingOutsideOutline, DrawingOverflow, DrawingResizeHandle } from "./frame";
+export { createDrawingAnchorMovementPlacement, deriveDrawingAnchorMovement, resolveDrawingOffsetPlacement } from "./model/placement";
+export type { DrawingOffsetPlacement, DrawingPlacementOrigin, DrawingPlacementReferenceChoice, DrawingPlacementReferences } from "./model/placement";

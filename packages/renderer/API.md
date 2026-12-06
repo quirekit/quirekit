@@ -55,7 +55,8 @@ have no leader; each Tab retains one source position. Absence keeps ordinary lay
 or `undefined` when Canvas 2D is unavailable. Hosts own explicit fallback/error policy and font-loading
 invalidation. The reader uses no global document or mounted View. `measureText(text, font)` returns
 CSS-pixel width, available font-box ascent/descent and script-aware normal line height, never current-string
-ink height. Call `clear()` after font changes or at teardown; the cache defaults to 32768 entries.
+ink height. Bold text whose font has no bold face also reports `syntheticBoldAdvance`, the extra advance per glyph
+(1/51 of the size, matching Word). Call `clear()` after font changes or at teardown; the cache defaults to 32768 entries.
 
 `QuireBrowserTextMetricsCache<V>` is the generational cache that reader uses, keyed by font shorthand and text:
 `get(font, text)`, `set(font, text, value)`, `clear()`; its constructor takes the maximum entry count. Hosts with

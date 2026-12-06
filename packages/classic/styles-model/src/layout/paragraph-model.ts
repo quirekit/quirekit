@@ -34,9 +34,11 @@ export function createWordStylesParagraphModelSemantics(): WordStylesParagraphMo
       const lineFit = { hangTrailingSpaces: compatibility.wrapTrailSpaces !== true,
         compressPunctuation: compatibility.characterSpacingControl === "compressPunctuation"
           || compatibility.characterSpacingControl === "compressPunctuationAndJapaneseKana" };
+      // Applied to legacy layouts only: current-mode documents from Chinese templates carry the flag as well.
+      const cellLineGrid = compatibility.adjustLineHeightInTable === true && (compatibility.compatibilityMode ?? 12) < 15;
       return {
-        token: wordDocument ? { registry, defaultTabInterval, lineFit } satisfies WordParagraphStyleContextToken : undefined,
-        signature: wordDocument ? `word-paragraph-styles:${digestWordStyleRegistry(registry)}|default-tab:${defaultTabInterval}|line-fit:${lineFit.hangTrailingSpaces}:${lineFit.compressPunctuation}` : null
+        token: wordDocument ? { registry, defaultTabInterval, lineFit, cellLineGrid } satisfies WordParagraphStyleContextToken : undefined,
+        signature: wordDocument ? `word-paragraph-styles:${digestWordStyleRegistry(registry)}|default-tab:${defaultTabInterval}|line-fit:${lineFit.hangTrailingSpaces}:${lineFit.compressPunctuation}|cell-grid:${cellLineGrid}` : null
       };
     },
     resolveParagraph: (node, context, tableLayer, insideTableCell) => {
@@ -58,9 +60,12 @@ export function createWordStylesParagraphModelSemantics(): WordStylesParagraphMo
       // Word paragraphs use document-owned metrics even without a direct delta.
       // Generic paragraphs inside a Word section retain their host's line boxes.
       const wordParagraph = Object.prototype.hasOwnProperty.call(node.attrs, "wordParagraph");
-      return projectWordParagraphLayoutFormatting(formatting, (wordParagraph && authority !== undefined) || node.attrs.wordParagraph != null,
+      const projected = projectWordParagraphLayoutFormatting(formatting, (wordParagraph && authority !== undefined) || node.attrs.wordParagraph != null,
         hasTab ? authority?.defaultTabInterval : undefined, wordParagraph ? authority?.lineFit : undefined,
         appearance?.namedStyle.style.id);
+      // Table-cell lines ignore the section line grid unless the document adds its pitch to them.
+      return insideTableCell === true && authority?.cellLineGrid !== true && projected.snapToGrid !== false
+        ? { ...projected, snapToGrid: false, signature: `${projected.signature}|cell-off-grid` } : projected;
     },
     styleTextSignature: (node, context, tableLayer) => {
       const registry = (context.token as WordParagraphStyleContextToken | undefined)?.registry;

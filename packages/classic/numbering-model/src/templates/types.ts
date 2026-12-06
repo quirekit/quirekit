@@ -1,5 +1,6 @@
 import type {
-  WordParagraphMeasurement
+  WordParagraphMeasurement,
+  WordParagraphTabStop
 } from "@quirekit/classic-paragraph-model";
 import type {
   WordAbstractNumbering,
@@ -105,6 +106,8 @@ export interface WordNumberingTemplateLevelOverride {
   readonly paragraphIndentation?: WordNumberingTemplateIndentationOverride | undefined;
   /** Marker-only typography, null to clear, or omission to inherit. */
   readonly markerStyle?: WordNumberingTemplateMarkerStyleOverride | null | undefined;
+  /** Complete replacement of the level's paragraph tab stops, or omission to inherit. */
+  readonly paragraphTabs?: readonly WordParagraphTabStop[] | undefined;
 }
 
 /** One indexed level override in a partial multilevel template. */

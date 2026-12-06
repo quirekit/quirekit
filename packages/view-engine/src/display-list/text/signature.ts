@@ -1,7 +1,5 @@
-import {
-  readQuireTextFragmentSource,
-  type QuireTextFragment
-} from "@quirekit/layout/text";
+import { readQuireTextFragmentSource, type QuireTextFragment } from "@quirekit/layout/text";
+import { encodeQuireBorderBoxEdge } from "@quirekit/layout/block-flow";
 
 /** Command inputs that participate in text-fragment command reuse. */
 interface TextFragmentCommandSignatureKey {
@@ -158,10 +156,8 @@ function createTextFragmentCommandShiftSignatureValue(
   signature = appendSignatureField(signature, fragment.trailingSpacing ?? null);
   signature = appendSignatureField(signature, fragment.paintOffset ?? null);
   signature = appendSignatureField(signature, fragment.textColor ?? null);
-  signature = appendSignatureField(
-    signature,
-    fragment.textBackgroundColor ?? null
-  );
+  signature = appendSignatureField(signature, fragment.textBackgroundColor ?? null);
+  signature = appendSignatureField(signature, encodeQuireBorderBoxEdge(fragment.textBorder));
   signature = appendSignatureField(
     signature,
     encodeStringArray(fragment.textDecoration ?? [])

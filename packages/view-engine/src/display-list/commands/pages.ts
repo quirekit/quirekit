@@ -45,17 +45,12 @@ export function appendPageRuleCommands(
   for (const page of pages) {
     appendPageColumnSeparatorCommands(commands, page);
     appendPageBorderCommands(commands, page, "front");
-    page.lineNumbers?.forEach((number, index) => commands.push({
-      id: `page-${page.pageIndex}:line-number-${index}`, kind: "text", range: page.range, geometryRole: "decoration",
-      rect: number.rect, origin: number.origin, text: number.text, font: number.font, fillStyle: number.color
+    for (const [name, texts] of [["line-number", page.lineNumbers], ["note-notice", page.noteNotices]] as const) texts?.forEach((item, index) => commands.push({
+      id: `page-${page.pageIndex}:${name}-${index}`, kind: "text", range: page.range, geometryRole: "decoration",
+      rect: item.rect, origin: item.origin, text: item.text, font: item.font, fillStyle: item.color
     } satisfies QuireTextCommand));
-    page.noteSeparators?.forEach((rule, index) => commands.push({
-      id: `page-${page.pageIndex}:note-separator-${index}`,
-      kind: "fill-rect",
-      range: page.range,
-      rect: rule,
-      fillStyle: columnSeparatorStyle.strokeStyle
-    } satisfies QuireFillRectCommand));
+    page.noteSeparators?.forEach((rule, index) => commands.push({ id: `page-${page.pageIndex}:note-separator-${index}`,
+      kind: "fill-rect", range: page.range, rect: rule, fillStyle: columnSeparatorStyle.strokeStyle } satisfies QuireFillRectCommand));
   }
 }
 

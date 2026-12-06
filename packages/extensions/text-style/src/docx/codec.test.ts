@@ -235,6 +235,37 @@ describe("textStyle DOCX codec", () => {
       attrs: { _rPrPreservation: source }
     });
   });
+
+  it("restores theme-backed run fonts unless the font slot was edited", () => {
+    const source = {
+      type: "textStyle",
+      attrs: {
+        fontFamily: "Georgia",
+        fontFamilyEastAsia: "黑体",
+        fontFamilyAsciiTheme: "majorHAnsi",
+        fontFamilyHighAnsiTheme: "majorHAnsi",
+        fontFamilyEastAsiaTheme: "majorEastAsia",
+        themeFontResolution: {
+          fontFamily: { resolved: "Georgia", source: null },
+          fontFamilyEastAsia: { resolved: "黑体", source: "宋体" }
+        }
+      }
+    };
+    const imported = textStyleDocxCodec.import!.convert(createImportContext(source))[0]!;
+    expect(imported.attrs).toMatchObject({ fontFamilyLatin: "Georgia", fontFamilyEastAsia: "黑体" });
+    expect(textStyleDocxCodec.export!.convert(createExportContext(imported))[0]!.attrs).toEqual({
+      fontFamilyAsciiTheme: "majorHAnsi",
+      fontFamilyHighAnsiTheme: "majorHAnsi",
+      fontFamilyEastAsiaTheme: "majorEastAsia",
+      fontFamilyEastAsia: "宋体"
+    });
+    const edited = { ...imported, attrs: { ...imported.attrs, fontFamilyLatin: "Arial" } };
+    expect(textStyleDocxCodec.export!.convert(createExportContext(edited))[0]!.attrs).toEqual({
+      fontFamilyEastAsiaTheme: "majorEastAsia",
+      fontFamily: "Arial",
+      fontFamilyEastAsia: "宋体"
+    });
+  });
 });
 
 /**

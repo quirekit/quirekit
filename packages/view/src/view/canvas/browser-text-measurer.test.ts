@@ -118,7 +118,8 @@ describe("Canvas browser text measurer", () => {
 
   it("keeps measurements on a conditional refresh until the loaded font set changes", () => {
     const measureText = vi.fn(() => ({ width: 24 }));
-    const context = { font: "", measureText } as unknown as CanvasRenderingContext2D;
+    // Bold text without a loaded bold face draws a probe to size the synthesized bold.
+    const context = { font: "", measureText, fillText: vi.fn(), strokeText: vi.fn() } as unknown as CanvasRenderingContext2D;
     const fontSet = new FakeFontFaceSet();
     fontSet.faces.push({ status: "loaded", family: "Carlito" });
     const onFontSetChange = vi.fn();

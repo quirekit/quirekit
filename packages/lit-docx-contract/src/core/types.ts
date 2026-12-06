@@ -164,8 +164,22 @@ export interface NumberingLevelDefinition {
   paragraphPropertiesRaw?: any
   /** 原始 w:rPr 子树，用于后续无损导出 */
   runPropertiesRaw?: any
+  /** 图片项目符号编号，来自 w:lvlPicBulletId */
+  pictureBulletId?: string
+  /** 由 w:numPicBullet 解析出的图片项目符号，显示时代替编号文字 */
+  pictureBullet?: NumberingPictureBullet
   /** 未建模的原始层级数据 */
   raw?: Record<string, any>
+}
+
+/** 图片项目符号的图片与形状尺寸，来自 w:numPicBullet。 */
+export interface NumberingPictureBullet {
+  /** 图片的 data URL */
+  src: string
+  /** 形状宽度，磅；源文件未声明时省略 */
+  widthPt?: number
+  /** 形状高度，磅；源文件未声明时省略 */
+  heightPt?: number
 }
 
 /** 编号层级覆盖定义，来自 w:lvlOverride */

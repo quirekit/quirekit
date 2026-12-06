@@ -1,5 +1,5 @@
 import type { QuireTextMeasurer } from "@quirekit/layout/text";
-import type { QuireFontLineExtentsResolver, QuireInlineTextRun } from "@quirekit/layout/inline";
+import { resolveQuireLineGridBox, type QuireFontLineExtentsResolver, type QuireInlineTextRun } from "@quirekit/layout/inline";
 import type { QuireLineGrid, QuireParagraphFormatting } from "../../../document-profile/types";
 import type { QuireNodeTextMetrics } from "../font";
 import {
@@ -31,28 +31,26 @@ export interface ResolveQuireLineGridMetricsOptions {
   readonly fontLineExtents?: QuireFontLineExtentsResolver | undefined;
   /** Admitted section-grid participation for this paragraph. */
   readonly participation: QuireLineGridParticipation;
+  /** Paragraph line spacing applied on top of the grid, or null for single spacing. */
+  readonly lineSpacing?: QuireParagraphFormatting["lineSpacing"] | undefined;
 }
 
 /**
  * Resolves whether one paragraph participates in its active section line grid.
  *
  * Inherited `snapToGrid` values participate. Explicit opt-out, exact line
- * spacing, table-cell content, and inactive section grids bypass the grid.
+ * spacing, and inactive section grids bypass the grid; the paragraph model
+ * decides whether table-cell content opts out.
  *
  * @param paragraph - Effective paragraph formatting for the candidate textblock.
  * @param sectionGrid - Active section line-grid authority.
- * @param insideTableCell - Whether the paragraph belongs to a table cell.
  * @returns Active participation and cache identity, or `null` when bypassed.
  */
 export function resolveQuireLineGridParticipation(
   paragraph: QuireParagraphFormatting,
-  sectionGrid: QuireLineGrid | null | undefined,
-  insideTableCell: boolean | undefined
+  sectionGrid: QuireLineGrid | null | undefined
 ): QuireLineGridParticipation | null {
-  if (sectionGrid === null || sectionGrid === undefined || insideTableCell === true) {
-    return null;
-  }
-
+  if (sectionGrid === null || sectionGrid === undefined) return null;
   if (paragraph.snapToGrid === false || paragraph.lineSpacing?.mode === "exact") return null;
 
   return {
@@ -63,12 +61,12 @@ export function resolveQuireLineGridParticipation(
 }
 
 /**
- * Resolves line metrics as the smallest whole pitch count containing glyphs.
+ * Resolves line metrics on the section line grid with the paragraph's line spacing.
  *
  * The application strut is not used as glyph extent. When a measurer cannot
  * provide ascent/descent, the CSS font size supplies a bounded fallback.
  *
- * @param options - Natural metrics, runs, measurer, and admitted grid.
+ * @param options - Natural metrics, runs, measurer, admitted grid, and line spacing.
  * @returns Grid-aligned line metrics shared by shaping and pagination.
  */
 export function resolveQuireLineGridMetrics(
@@ -82,23 +80,14 @@ export function resolveQuireLineGridMetrics(
       undefined,
       options.fontLineExtents
     );
-  const pitch = options.participation.linePitch;
-  const contentExtent = glyphMetrics.lineHeight;
-  const contentBaseline = glyphMetrics.baselineOffset;
-  const pitchCount = Math.max(1, Math.ceil(contentExtent / pitch));
-  const lineHeight = pitchCount * pitch;
-  const baselineOffset = Math.min(
-    lineHeight,
-    Math.max(0, contentBaseline + (lineHeight - contentExtent) / 2)
-  );
-
-  return {
-    font: options.naturalMetrics.font,
-    lineHeight,
-    baselineOffset,
-    lineHeightMode: "minimum",
-    lineHeightStep: pitch
-  };
+  const spacing = options.lineSpacing;
+  const box = resolveQuireLineGridBox({
+    pitch: options.participation.linePitch,
+    contentExtent: glyphMetrics.lineHeight,
+    contentBaseline: glyphMetrics.baselineOffset,
+    spacing: spacing?.mode === "multiple" || spacing?.mode === "at-least" ? { mode: spacing.mode, value: spacing.value } : null
+  });
+  return { font: options.naturalMetrics.font, ...box, lineHeightMode: "minimum" };
 }
 
 /**
@@ -106,21 +95,15 @@ export function resolveQuireLineGridMetrics(
  *
  * @param paragraph - Effective paragraph formatting for the candidate textblock.
  * @param sectionGrid - Active section line-grid authority.
- * @param insideTableCell - Whether the textblock belongs to a table cell.
  * @param includeParagraphFormatting - Whether style-derived values need cache identity.
  * @returns Exact grid variant or the default shaping identity.
  */
 export function resolveQuireTextblockMeasurementCacheVariant(
   paragraph: QuireParagraphFormatting,
   sectionGrid: QuireLineGrid | null | undefined,
-  insideTableCell: boolean | undefined,
   includeParagraphFormatting = true
 ): string {
-  const gridVariant = resolveQuireLineGridParticipation(
-    paragraph,
-    sectionGrid,
-    insideTableCell
-  )?.cacheVariant ?? "default";
+  const gridVariant = resolveQuireLineGridParticipation(paragraph, sectionGrid)?.cacheVariant ?? "default";
   if (!includeParagraphFormatting) return gridVariant;
   return `${gridVariant}|paragraph:${paragraph.signature}`;
 }

@@ -8,6 +8,11 @@ describe("Word paragraph layout projection", () => {
       const formatting = resolveWordParagraphFormatting({ eastAsianLayout: { autoSpaceLatin, autoSpaceNumber } });
       expect(projectWordParagraphLayoutFormatting(formatting, true).autoSpacing).toEqual({ ideographAlpha, ideographNumeric });
     });
+  it("compresses adjacent full-width punctuation in every Word paragraph", () => {
+    const fit = { hangTrailingSpaces: true, compressPunctuation: false };
+    expect(projectWordParagraphLayoutFormatting(defaultWordParagraphFormatting, true, undefined, fit).lineFit)
+      .toMatchObject({ compressAdjacentPunctuation: true });
+  });
   it("enables basic punctuation by default and preserves an explicit false", () => {
     const inherited = projectWordParagraphLayoutFormatting(defaultWordParagraphFormatting, false);
     const disabled = projectWordParagraphLayoutFormatting(resolveWordParagraphFormatting({ eastAsianLayout: { kinsoku: false } }), true);
@@ -26,7 +31,14 @@ describe("Word paragraph layout projection", () => {
       stops: [{ position: 8296 / 15, alignment: "end", leader: "." }]
     });
     expect(projectWordParagraphLayoutFormatting(resolveWordParagraphFormatting({ tabs: [
-      { position: { unit: "dxa", value: 8296 }, alignment: "decimal" }
+      { position: { unit: "dxa", value: 4513 }, alignment: "decimal" },
+      { position: { unit: "dxa", value: 9020 }, alignment: "end", leader: "middleDot" }
+    ] }), true).tabs).toEqual({ stops: [
+      { position: 4513 / 15, alignment: "decimal" },
+      { position: 9020 / 15, alignment: "end", leader: "\u00b7" }
+    ] });
+    expect(projectWordParagraphLayoutFormatting(resolveWordParagraphFormatting({ tabs: [
+      { position: { unit: "dxa", value: 8296 }, alignment: "bar" }
     ] }), true).tabs).toBeUndefined();
   });
 

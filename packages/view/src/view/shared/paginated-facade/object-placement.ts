@@ -21,5 +21,7 @@ export function readMountedObjectPlacement(result: QuireViewRenderResult | undef
     && item.owner.source.sourceId === anchor.sourceAnchorId
     && item.owner.region.visualInstanceId === target.viewRegion?.visualInstanceId);
   if (!references.page || !references.column || !contribution) return undefined;
-  return { coordinateSpace: "document", rect: { ...contribution.rect }, page: { ...references.page }, column: { ...references.column }, paragraph: { ...references.paragraph } };
+  const { page, column, paragraph, margin, line, anchor: character } = references;
+  return { coordinateSpace: "document", rect: { ...contribution.rect }, page: { ...page }, column: { ...column }, paragraph: { ...paragraph },
+    ...(margin ? { margin: { ...margin } } : {}), line: { ...line }, character: { ...character } };
 }

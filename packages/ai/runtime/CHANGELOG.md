@@ -1,5 +1,13 @@
 # @quirekit/ai-runtime
 
+## 0.3.2
+
+### Patch Changes
+
+- Picture placeholders whose picture could not be generated are shown to the slides assistant as failed instead of still being filled, so it can describe a different picture or remove the placeholder; review cards call these placeholders pictures.
+
+  演示文稿助手能看到生成失败的配图占位，不再当成仍在生成，可以换一个画面描述重新生成或删除占位；审阅卡片中这类占位称为“配图”。
+
 ## 0.3.1
 
 ### Patch Changes

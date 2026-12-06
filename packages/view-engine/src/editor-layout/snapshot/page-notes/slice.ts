@@ -1,3 +1,4 @@
+import type { QuirePageLineNumber } from "@quirekit/layout/pagination";
 import type { QuireLayoutBox, QuireLayoutContainer } from "../../../layout/engine/types";
 
 /** Tolerance for comparing line edges in CSS pixels. */
@@ -20,10 +21,7 @@ export function collectQuireStoryLineBottoms(layout: QuireLayoutContainer): read
       return;
     }
     const children = childBoxes(box);
-    if (box.table === undefined && children.length > 0) {
-      children.forEach(visit);
-      return;
-    }
+    if (box.table === undefined && children.length > 0) return children.forEach(visit);
     bottoms.add(round(box.rect.y + box.rect.height - layout.rect.y));
   };
   layout.children.forEach(visit);
@@ -39,21 +37,13 @@ export function collectQuireStoryLineBottoms(layout: QuireLayoutContainer): read
  * @param height - Band height.
  * @returns Story layout restricted to the band, with its rectangle set to the band.
  */
-export function sliceQuireStoryLayout(
-  layout: QuireLayoutContainer,
-  offset: number,
-  height: number
-): QuireLayoutContainer {
-  if (offset <= epsilon && height >= layout.rect.height - epsilon) {
-    return layout;
-  }
+export function sliceQuireStoryLayout(layout: QuireLayoutContainer, offset: number, height: number): QuireLayoutContainer {
+  if (offset <= epsilon && height >= layout.rect.height - epsilon) return layout;
   const top = layout.rect.y + offset;
   const bottom = top + height;
   const children = sliceBoxes(layout.children, top, bottom);
-  const range = children.length === 0 ? layout.range : {
-    from: Math.min(...children.map((child) => child.range.from)),
-    to: Math.max(...children.map((child) => child.range.to))
-  };
+  const range = children.length === 0 ? layout.range
+    : { from: Math.min(...children.map((child) => child.range.from)), to: Math.max(...children.map((child) => child.range.to)) };
   return { ...layout, range, rect: { ...layout.rect, y: top, height }, children };
 }
 
@@ -82,19 +72,13 @@ function sliceBoxes(boxes: readonly QuireLayoutBox[], top: number, bottom: numbe
       const y = Math.min(...textFragments.map((fragment) => fragment.rect.y));
       const end = Math.max(...textFragments.map((fragment) => fragment.rect.y + fragment.rect.height));
       // The part's range covers only its lines, so caret lookup finds the right page.
-      const range = {
-        from: Math.min(...textFragments.map((fragment) => fragment.range.from)),
-        to: Math.max(...textFragments.map((fragment) => fragment.range.to))
-      };
+      const range = { from: Math.min(...textFragments.map((fragment) => fragment.range.from)),
+        to: Math.max(...textFragments.map((fragment) => fragment.range.to)) };
       const sliced: QuireLayoutBox = { ...box, range, rect: { ...box.rect, y, height: end - y }, textFragments };
       // Retained products such as a paragraph's first-line marker belong to the
       // part that shows the first line; a continued part must not repeat them.
-      if (textFragments[0] !== box.textFragments[0]) {
-        const { regionProducts: _products, ...continued } = sliced;
-        result.push(continued);
-      } else {
-        result.push(sliced);
-      }
+      const { regionProducts: _products, ...continued } = sliced;
+      result.push(textFragments[0] !== box.textFragments[0] ? continued : sliced);
       continue;
     }
     const nested = childBoxes(box);
@@ -106,6 +90,23 @@ function sliceBoxes(boxes: readonly QuireLayoutBox[], top: number, bottom: numbe
     result.push(box);
   }
   return result;
+}
+
+/**
+ * Flattens a detached story's text into page decoration text.
+ *
+ * @param layout - Measured story layout.
+ * @param dx - Horizontal translation into document space.
+ * @param dy - Vertical translation into document space.
+ * @returns One painted text item per text fragment.
+ */
+export function collectQuireStoryText(layout: QuireLayoutContainer, dx: number, dy: number): QuirePageLineNumber[] {
+  const visit = (box: QuireLayoutBox): QuirePageLineNumber[] => [...(box.textFragments ?? []).map((fragment) => ({
+    text: fragment.text, font: fragment.font, color: fragment.textColor ?? "#000000",
+    rect: { ...fragment.rect, x: fragment.rect.x + dx, y: fragment.rect.y + dy },
+    origin: { x: fragment.rect.x + dx, y: fragment.baseline + dy }
+  })), ...childBoxes(box).flatMap(visit)];
+  return layout.children.flatMap(visit);
 }
 
 /**

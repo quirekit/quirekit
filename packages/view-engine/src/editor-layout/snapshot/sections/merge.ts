@@ -45,17 +45,13 @@ function mergeSharedPages(pages: readonly QuireLayoutDocument["pages"][number][]
     }
     const top = Math.min(previous.bodyRect.y, page.bodyRect.y);
     const bottom = Math.max(previous.bodyRect.y + previous.bodyRect.height, page.bodyRect.y + page.bodyRect.height);
-    const separators = [...(previous.columnSeparators ?? []), ...(page.columnSeparators ?? [])];
-    const noteSeparators = [...(previous.noteSeparators ?? []), ...(page.noteSeparators ?? [])];
-    const noteRanges = [...(previous.noteRanges ?? []), ...(page.noteRanges ?? [])];
+    const lists = Object.fromEntries((["columnSeparators", "noteSeparators", "noteRanges", "noteNotices"] as const)
+      .map((key) => [key, [...(previous[key] ?? []), ...(page[key] ?? [])]] as const).filter(([, items]) => items.length > 0));
     merged[merged.length - 1] = {
       ...previous,
       range: { from: previous.range.from, to: page.range.to },
       ...(page.terminalPlacement === undefined ? {} : { terminalPlacement: page.terminalPlacement }),
-      bodyRect: { ...previous.bodyRect, y: top, height: bottom - top },
-      ...(separators.length === 0 ? {} : { columnSeparators: separators }),
-      ...(noteSeparators.length === 0 ? {} : { noteSeparators }),
-      ...(noteRanges.length === 0 ? {} : { noteRanges })
+      bodyRect: { ...previous.bodyRect, y: top, height: bottom - top }, ...lists
     };
   }
   return merged;

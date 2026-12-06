@@ -246,6 +246,10 @@ export interface LitAstDocumentSettings {
   readonly doNotExpandShiftReturn?: boolean | undefined;
   /** Whether a paragraph mark after a page break moves to the next page (`w:splitPgBreakAndParaMark`). */
   readonly splitPgBreakAndParaMark?: boolean | undefined;
+  /** Whether paragraphs in table cells also follow the section line grid (`w:adjustLineHeightInTable`). */
+  readonly adjustLineHeightInTable?: boolean | undefined;
+  /** Word version whose layout the document asks for (`w:compatSetting` `compatibilityMode`); read-only, kept by the settings part. */
+  readonly compatibilityMode?: number | undefined;
   /** Where endnotes collect (`w:endnotePr/w:pos` of the settings part), which Word reads only there. */
   readonly endnotePosition?: "sectEnd" | "docEnd" | undefined;
   /** Whether subsequent document edits should be recorded as revisions. */
@@ -258,6 +262,8 @@ export interface LitAstDocumentSettings {
   readonly doNotTrackFormatting?: boolean | undefined;
   /** Whether facing pages use mirrored inside/outside margins. */
   readonly mirrorMargins?: boolean | undefined;
+  /** Whether every section places its binding gutter above the top margin. */
+  readonly gutterAtTop?: boolean | undefined;
   /** Whether distinct even-page header/footer variants are enabled. */
   readonly evenAndOddHeaders?: boolean | undefined;
   /** Canonical document-protection policy, or null when explicitly cleared. */

@@ -1,5 +1,25 @@
 # @quirekit/renderer
 
+## 0.3.2
+
+### Patch Changes
+
+- Adjacent full-width punctuation in Word documents is now compressed as Word does: a stop or closing bracket followed by another mark, such as "。」" or "》（", keeps only one full-width blank between them, and two opening brackets in a row are tightened the same way.
+
+  Word 文档中相邻的全角标点现在按 Word 的方式挤压：句读或后括号后面紧跟另一个标点（如“。」”“》（”）时两者之间只留一个全角空白，连续的前括号也同样收紧。
+
+- Decimal tab stops now line up numbers on their decimal point, with whole numbers ending at the stop, and middle-dot tab leaders are drawn, as in Word. Paragraphs with these tabs previously ignored all of their tab stops.
+
+  小数点对齐制表位现在按小数点对齐数字，没有小数点的整数末尾对齐到制表位；中点前导符也会绘制，与 Word 一致。此前带这两种设置的段落会忽略全部制表位。
+
+- Distributed paragraphs now spread space only at spaces and between adjacent East Asian characters, keeping Latin words and numbers whole as Word does; a line with no such place still spreads character by character.
+
+  分散对齐段落只在空格与相邻东亚字符之间分配宽度，英文单词与数字保持整体，与 Word 一致；一行没有这类位置时仍逐字分配。
+
+- Bold text in a font without a bold face, such as SimSun, now takes the extra width Word gives synthesized bold: each character advances 1/51 of the font size further, so bold runs wrap where they do in Word. Fonts with a real bold face are unchanged.
+
+  宋体等没有粗体字形的字体加粗时，按 Word 合成粗体的方式略微加宽：每个字多前进字号的 1/51，加粗文字的换行位置与 Word 一致；有粗体字形的字体不变。
+
 ## 0.3.1
 
 ## 0.3.0

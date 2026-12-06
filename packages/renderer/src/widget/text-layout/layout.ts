@@ -13,6 +13,7 @@ import {
 import { wrapUnitsIntoLines, type LineRun } from "./wrap";
 import { resolveTextSlotAlignment } from "./justification/alignment";
 import { markAutomaticSpacing } from "./auto-spacing/boundaries";
+import { markAdjacentPunctuationCompression } from "./punctuation-compression/adjacent";
 import { createLineSpacingResolver } from "./vertical/spacing";
 import { measureCharacterGridUnits } from "./character-grid/measure";
 import { resolveCharacterGridGeometry } from "./character-grid/geometry";
@@ -66,7 +67,8 @@ export function layoutQuireText(options: QuireTextLayoutOptions): QuireTextLayou
   const units = traceStage(
     "layout:collect:inline:layout-text:build-units",
     () => measureCharacterGridUnits(buildBreakUnits(
-      markAutomaticSpacing(graphemes, options.autoSpacing), options.wrapMode ?? "word", options.breaker
+      markAdjacentPunctuationCompression(markAutomaticSpacing(graphemes, options.autoSpacing),
+        options.lineFit?.compressAdjacentPunctuation, options.measureText), options.wrapMode ?? "word", options.breaker
     ), options, shapedData)
   );
   const lines = traceStage(

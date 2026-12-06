@@ -1,5 +1,13 @@
 # @quirekit/mind-editor
 
+## 0.3.2
+
+### Patch Changes
+
+- Activate outline destinations on every title click or keyboard confirmation. The disclosure arrow controls expansion, and TreeView can opt into expanding on a title click.
+
+  每次点击目录标题或用键盘确认时都跳到对应位置。左侧箭头控制子项的展开和收起，TreeView 可显式启用点击标题时同时展开。
+
 ## 0.3.1
 
 ### Patch Changes

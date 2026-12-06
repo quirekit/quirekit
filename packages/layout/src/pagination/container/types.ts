@@ -70,6 +70,8 @@ export interface QuireMeasuredContainerNote {
   readonly height: number;
   /** Ascending line bottoms inside the note body where it may continue on the next fragment. */
   readonly lines?: readonly number[] | undefined;
+  /** Height of the notice shown below the note's part on a fragment it continues from. */
+  readonly noticeHeight?: number | undefined;
 }
 
 /** Part of one note body placed on a fragment. */

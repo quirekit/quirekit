@@ -30,6 +30,14 @@ describe("explicit paragraph tabs", () => {
     expect(layout.visualRuns).toHaveLength(3);
   });
 
+  it("puts the first decimal separator, or the end of a whole number, at a decimal stop", () => {
+    const decimal = (text: string) => layoutQuireText({ ...options(text), tabs: { stops: [{ position: 100, alignment: "decimal" }] } });
+    expect(decimal("ab\t12.5").clusters.map(cluster => cluster.x)).toEqual([0, 10, 20, 80, 90, 100, 110]);
+    expect(decimal("ab\t1234.567").clusters[2]).toMatchObject({ x: 20, advance: 40 });
+    expect(decimal("ab\t42").clusters.at(-1)).toMatchObject({ x: 90, advance: 10 });
+    expect(decimal("ab\t1.2\tx").clusters[2]).toMatchObject({ x: 20, advance: 70 });
+  });
+
   it("uses replacement extents for derived page numbers across source runs", () => {
     const layout = layoutQuireText({ ...options(""), runs: [
       { text: "Title\t", font: "16px test" },

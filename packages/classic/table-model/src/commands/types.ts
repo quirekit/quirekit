@@ -259,6 +259,15 @@ export interface DistributeWordTableColumnsOptions extends WordTableCommandRepai
   readonly totalWidth?: WordTableWidth;
 }
 
+/** Word's AutoFit presets: fit the contents, fit the window, or fix the current column widths. */
+export type WordTableAutoFitBehavior = "content" | "window" | "fixed";
+
+/** Editor command options used to apply one AutoFit preset to a table. */
+export interface AutoFitWordTableCommandOptions extends WordTableEditorLocateOptions {
+  /** Requested AutoFit preset. */
+  readonly behavior: WordTableAutoFitBehavior;
+}
+
 /** Options used to distribute direct Word table row heights. */
 export interface DistributeWordTableRowsOptions {
   /** First source row index to distribute. */

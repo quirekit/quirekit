@@ -489,6 +489,8 @@ describe("layoutQuireInlineTextFragmentsFromQuireLayout", () => {
     expect(underDot.baseline).toBe(46);
     expect(underDot.runAscent).toBe(26);
     expect(underDot.runDescent).toBeCloseTo(14.16);
+    // The comma reserves its taller mark plus a gap above the glyph ascent.
+    expect(createEmphasisFragments("comma")[0]!.runAscent).toBeCloseTo(26 + 28 * 0.31);
   });
 
   it("keeps exact line boxes fixed when emphasis marks overflow the strut", () => {

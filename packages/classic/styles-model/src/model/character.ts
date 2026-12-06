@@ -2,6 +2,7 @@ import { characterStyleTextDelta } from "./text/toggles";
 import type { QuireNodeCanvasTextStyle } from "@quirekit/core";
 import type { WordNamedCharacterStyle, WordParagraphStyleDiagnostic, WordParagraphStyleRegistry } from "./types";
 import { mergeWordStyleText } from "./text/merge";
+import { overrideWordStyleChainToggles } from "./text/chain";
 
 /** Cached type-safe chains, scoped to the immutable registry identity. */
 const chains = new WeakMap<WordParagraphStyleRegistry, Map<string, { styles: readonly WordNamedCharacterStyle[]; diagnostics: readonly WordParagraphStyleDiagnostic[] }>>();
@@ -29,12 +30,9 @@ export function resolveWordNamedCharacterStyle(registry: WordParagraphStyleRegis
       if (!style) { diagnostics.push({ kind: styles.length ? "missing-base" : "missing-style", styleId: cursor, message: `Missing character style ${cursor}.` }); break; }
       styles.push(style); cursor = style.basedOn;
     }
-    let inheritedChain: QuireNodeCanvasTextStyle = {};
-    const normalized = styles.reverse().map(style => {
-      const text = characterStyleTextDelta(style.text, inheritedChain);
-      inheritedChain = mergeWordStyleText(inheritedChain, text);
-      return { ...style, text };
-    });
+    const baseToLeaf = styles.reverse();
+    const texts = overrideWordStyleChainToggles(baseToLeaf.map(style => characterStyleTextDelta(style.text)));
+    const normalized = baseToLeaf.map((style, index) => ({ ...style, text: texts[index]! }));
     chain = { styles: normalized, diagnostics }; cache.set(id, chain);
   }
   return { text: chain.styles.reduce((text, style) => mergeWordStyleText(text, style.text), inherited), diagnostics: chain.diagnostics };

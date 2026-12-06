@@ -5,6 +5,7 @@ import type {
 } from "../../types";
 import { findMountedDrawingContribution } from "../render-result/drawing-preview/ownership";
 import { createMountedWordDrawingManipulationPatch } from "./commit";
+import { readDrawingPlacementReferences } from "./placement-references";
 import type { MountedDrawingManipulationPreviewState } from "./types";
 
 /**
@@ -51,7 +52,7 @@ export function createMountedDrawingLayoutPreviewPatch(
     frame: state.track.previewFrame,
     previousFrame: state.track.startFrame,
     ...(state.kind === "resizing" ? { handle: state.handle } : {})
-  }, state.relocation);
+  }, state.relocation, readDrawingPlacementReferences(renderResult.layoutSnapshot, contribution.owner));
   if (patch === undefined) {
     return undefined;
   }

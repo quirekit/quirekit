@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/whiteboard",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Renderer-neutral whiteboard documents, validation, previews and save preparation.",
   "license": "MIT",
   "author": {

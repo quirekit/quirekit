@@ -186,7 +186,6 @@ export function createMountedViewInteractionLifecycle(
     editor: options.editor,
     root: options.root,
     overlayHost: options.overlayHost,
-    inputProxy: options.inputProxy,
     getInteractionSnapshot: options.getInteractionSnapshot,
     render: options.render,
     readInputBinding: () => inputBinding,

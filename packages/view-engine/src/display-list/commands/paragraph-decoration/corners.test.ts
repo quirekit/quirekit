@@ -43,20 +43,21 @@ it("keeps isolated sides and continuation endpoints at the content bounds", () =
   expect(continued.left).toMatchObject({ from: { x: 15, y: 30 }, to: { x: 15, y: 70 } });
 });
 
-it.each([1, 6])("connects separate inner and outer double rings inside the %s px total width", lineWidth => {
+it.each([1, 6])("connects the two lines of a %s px double border line by line", lineWidth => {
   const edge = { style: "double", lineWidth, space: 3 };
   const lines = paint({ top: edge, bottom: edge, left: edge, right: edge, firstFragment: true, lastFragment: true });
-  for (const ring of ["outer", "inner"]) {
+  for (const ring of ["0", "1"]) {
     const top = lines[`top:${ring}`]!;
     const left = lines[`left:${ring}`]!;
     const right = lines[`right:${ring}`]!;
     const bottom = lines[`bottom:${ring}`]!;
-    expect(top.lineWidth).toBeCloseTo(lineWidth / 3);
+    expect(top.lineWidth).toBeCloseTo(lineWidth);
     expect(top.from.x).toBeCloseTo(left.from.x - top.lineWidth! / 2);
     expect(top.to.x).toBeCloseTo(right.from.x + top.lineWidth! / 2);
     expect(left.from.y).toBeCloseTo(top.from.y - top.lineWidth! / 2);
     expect(left.to.y).toBeCloseTo(bottom.from.y + top.lineWidth! / 2);
   }
-  expect(lines["top:outer"]!.from.y - lineWidth / 6).toBeCloseTo(27 - lineWidth);
-  expect(lines["top:inner"]!.from.y + lineWidth / 6).toBeCloseTo(27);
+  // Each line and the gap between them take the nominal width.
+  expect(lines["top:1"]!.from.y - lineWidth / 2).toBeCloseTo(27 - lineWidth * 3);
+  expect(lines["top:0"]!.from.y + lineWidth / 2).toBeCloseTo(27);
 });

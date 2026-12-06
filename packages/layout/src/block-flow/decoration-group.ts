@@ -1,3 +1,4 @@
+import { resolveQuireBorderBoxOuterExtent } from "./border-box";
 import type { QuireGroupableBlockInput, QuireGroupableDecoration, QuireGroupBorder } from "./types";
 
 const groupSignature = /\|group:[01]{2}$/u;
@@ -64,5 +65,5 @@ export function resolveQuireDecorationGroupExtension(
  * @returns Space plus line width the border occupies on the block axis.
  */
 function borderExtent(border: QuireGroupBorder | undefined): number {
-  return border === undefined ? 0 : border.space + border.lineWidth;
+  return resolveQuireBorderBoxOuterExtent(border);
 }

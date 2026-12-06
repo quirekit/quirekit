@@ -5,11 +5,11 @@ export type QuireBorderBoxSide = "top" | "right" | "bottom" | "left";
 
 /** One border of a box, in CSS pixels. */
 export interface QuireBorderBoxEdge {
-  /** Border style token: `single`, `double`, `dotted`, `dashed`, `dashSmallGap`, `dotDash` or `dotDotDash`. */
+  /** Border style token: `single`, `double`, `triple`, a small-gap thin-thick style, or a dashed or dotted style. */
   readonly style: string;
   /** Stroke color; omitted for the automatic text color. */
   readonly strokeStyle?: string | undefined;
-  /** Border width. */
+  /** Nominal width: the width of each line of a double or triple border, and the thick line of a thin-thick one. */
   readonly lineWidth: number;
   /** Distance between the box and the border's inner edge. */
   readonly space: number;
@@ -18,12 +18,12 @@ export interface QuireBorderBoxEdge {
 /** The painted borders of one box. */
 export type QuireBorderBoxEdges = Readonly<Partial<Record<QuireBorderBoxSide, QuireBorderBoxEdge>>>;
 
-/** One stroke of a box border; a double border paints an outer and an inner ring. */
+/** One stroke of a box border; a compound border paints one stroke per line. */
 export interface QuireBorderBoxStroke extends Pick<QuireLineCommand, "lineDash" | "lineCap"> {
   /** Side the stroke belongs to. */
   readonly side: QuireBorderBoxSide;
-  /** Ring of a double border; absent for other styles. */
-  readonly ring?: "outer" | "inner" | undefined;
+  /** Line of a compound border, counted from the box outwards; absent for single-line styles. */
+  readonly ring?: number | undefined;
   /** Start of the centerline, reaching through the adjoining borders. */
   readonly from: QuirePoint;
   /** End of the centerline. */

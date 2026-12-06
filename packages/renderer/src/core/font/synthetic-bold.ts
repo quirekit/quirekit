@@ -10,6 +10,20 @@ import { parseQuireFontPixelSize } from "./size";
 export function resolveQuireSyntheticBoldLineWidth(size: number): number {
   return 0.16 + size / 50;
 }
+/**
+ * Extra advance Word gives each glyph of synthesized bold, beside the outline.
+ *
+ * Word's PDF output tracks bold SimSun 0.0194em wider than regular text at 10.5pt and 12pt,
+ * so a bold run without a bold face fits fewer characters per line.
+ *
+ * @param font - CSS font shorthand of the text.
+ * @param probe - Scratch-canvas owner and device scale.
+ * @returns Extra advance per glyph in CSS pixels, or undefined when the bold paints as is.
+ */
+export function resolveQuireSyntheticBoldAdvance(font: string, probe: QuireSyntheticBoldProbe): number | undefined {
+  const size = resolveQuireSyntheticBold(font, probe) === undefined ? null : parseQuireFontPixelSize(font);
+  return size === null ? undefined : size / 51;
+}
 /** Bold weights in a CSS font shorthand. */
 const boldWeight = /(?:^|\s)(?:bold|[6-9]00)(?=\s)/u;
 /** Probe text mixing CJK and Latin glyphs; proportional Latin letters change advance in a designed bold face. */

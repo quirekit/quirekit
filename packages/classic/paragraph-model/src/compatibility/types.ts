@@ -8,4 +8,8 @@ export interface WordParagraphCompatibility {
   readonly doNotExpandShiftReturn?: boolean | undefined;
   /** Whether a paragraph mark after a page break moves to the next page instead of staying on the break's line. */
   readonly splitPgBreakAndParaMark?: boolean | undefined;
+  /** Whether paragraphs in table cells also follow the section line grid. */
+  readonly adjustLineHeightInTable?: boolean | undefined;
+  /** Word compatibility mode read from the settings part; absent means Word's default of 12. */
+  readonly compatibilityMode?: number | undefined;
 }

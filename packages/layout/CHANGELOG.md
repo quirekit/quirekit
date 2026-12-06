@@ -1,5 +1,49 @@
 # @quirekit/layout
 
+## 0.3.2
+
+### Patch Changes
+
+- Character borders from Word (`w:bdr`) now display around the text: adjacent runs with the same border share one box, and double borders paint both lines in Canvas and SVG. The border is kept as a `textBorder` attribute on the textStyle mark and written back on export.
+
+  Word 的字符边框（`w:bdr`）现在会显示在文字周围：相邻且边框相同的文字共用一个框，双线边框在 Canvas 与 SVG 中都画出两条线。边框作为 textStyle 标记的 `textBorder` 属性保存，导出时写回。
+
+- Comma emphasis marks from Word documents are now drawn like Word's: a slanted ideographic-comma stroke about a fifth of the font size above each character, with a small gap above the glyphs, in both the Canvas and SVG renderers. They were previously tiny dots that touched the characters and were easy to miss.
+
+  Word 文档中的逗号式着重号现在按 Word 的样子绘制：每个字上方一个约五分之一字号大小的斜顿点，与字形之间留出小空隙，Canvas 与 SVG 渲染一致。此前它只是贴着字顶的小点，几乎看不出来。
+
+- Double paragraph and page borders now draw as two lines of the set width with an equal gap, as in Word, instead of two hairlines; triple and small-gap thin-thick borders also draw their lines, so a thin-thick page border shows a thick outer and thin inner line on every side.
+
+  段落与页面的双线边框按 Word 方式画成两条设定宽度的线、中间留等宽间隙，不再是两条细线；三线和小间距粗细线边框也会画出各自的线条，粗细线页面边框四边都是外粗内细。
+
+- A paragraph set to start on a new page now starts one when it opens a section that continues on the same page as the previous section, as in Word; a section that already starts on a new page still adds no blank page.
+
+  设置了“段前分页”的段落作为连续分节符后新节的第一段时，会像 Word 一样另起一页；本身已从新页开始的分节不会多出空白页。
+
+- Lines holding a footnote or endnote reference keep their normal height on a line grid instead of taking two grid lines. A footnote that continues on the next page now shows the document's continuation notice, such as "(continued)", below its last line on the page, and the continuation separator on the next page is as short as the normal separator, as in Word.
+
+  含脚注或尾注引用的行在行网格中保持正常行高，不再占两格。跨页续排的脚注会在本页末行下方显示文档定义的续接通知（如“（转下页）”），下一页的续接分隔线与普通分隔线等长，与 Word 一致。
+
+- Multiple and at-least line spacing now take effect in documents with a line grid, including spacing inherited from styles: 1.5 or 2.5 lines scale the grid pitch and an at-least height raises the line with the extra space above the text, as in Word.
+
+  设置了文档网格的文档中，倍数行距与最小值行距（含样式继承的行距）现在生效：1.5 倍、2.5 倍按网格行距的倍数排版，最小值行距把行抬高并把多出的空间放在文字上方，与 Word 一致。
+
+- Text keeps wrapping around floating objects on a page when one object positioned relative to a character or a column moves with its own wrap; that object is held at a settled position instead of turning off wrapping for every object in the section.
+
+  当某个相对字符或相对栏定位的浮动对象随自身绕排来回移动时，页面上的文字仍会绕排所有浮动对象；该对象停在稳定的位置，不再让整节对象都取消绕排。
+
+- Bullets written in the Symbol or Wingdings font and picture bullets now display as in Word instead of missing-glyph boxes. Symbol dots, Wingdings arrows, squares and check marks show as their Unicode equivalents, and picture bullets show their image scaled with the marker font size. The original font, character and picture are kept on export.
+
+  用 Symbol 或 Wingdings 字体写的项目符号以及图片项目符号现在与 Word 显示一致，不再是缺字方框：Symbol 圆点、Wingdings 箭头、方块和对勾显示为对应的 Unicode 字符，图片项目符号按编号字号缩放显示图片。导出时保留原字体、原字符和图片。
+
+- Bold text in a font without a bold face, such as SimSun, now takes the extra width Word gives synthesized bold: each character advances 1/51 of the font size further, so bold runs wrap where they do in Word. Fonts with a real bold face are unchanged.
+
+  宋体等没有粗体字形的字体加粗时，按 Word 合成粗体的方式略微加宽：每个字多前进字号的 1/51，加粗文字的换行位置与 Word 一致；有粗体字形的字体不变。
+
+- A left-aligned table with a negative indent now extends into the left page margin by that amount, as in Word, instead of stopping at the body edge.
+
+  左对齐且缩进为负的表格会像 Word 一样按缩进量伸入左页边距，不再停在正文左边界。
+
 ## 0.3.1
 
 ## 0.3.0

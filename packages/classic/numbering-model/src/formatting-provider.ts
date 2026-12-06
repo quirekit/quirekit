@@ -18,6 +18,9 @@ export function createWordNumberingFormattingProvider(
   return {
     id: "quirekit.word-numbering-formatting",
     order: 300,
+    // Direct numbering is paragraph formatting: Word ResetPara removes it and
+    // style-linked numbering, which lives on the style, stays.
+    plane: "paragraph",
     capture: ({ state, scope }) => {
       if (scope.level !== "paragraph") return undefined;
       const target = collectSelectedWordParagraphs(state, paragraphTypes)[0];
@@ -55,10 +58,9 @@ function mutateWordNumbering(
       target.node.attrs.wordNumbering
     );
     if (JSON.stringify(current) === JSON.stringify(numbering)) continue;
-    context.tr.setNodeMarkup(target.position, undefined, {
-      ...target.node.attrs,
-      wordNumbering: numbering
-    });
+    // Attribute-level step: the paragraph provider may already have changed
+    // other attrs of this node in the shared transaction.
+    context.tr.setNodeAttribute(target.position, "wordNumbering", numbering);
     changed = true;
   }
   return changed;

@@ -3,6 +3,7 @@ import { resolveWordParagraphNumbering } from "../model/validation";
 import { resolveWordNumberingMarkers } from "../resolver/markers";
 import { resolveWordNumberingTab } from "../resolver/tabs";
 import type { ResolvedWordNumberingMarker, WordNumberingMarkerEventPayload } from "../types";
+import { resolveWordNumberingMarkerImage } from "./marker-image";
 import { resolveWordNumberingMarkerTypography } from "./marker-typography";
 import type { WordNumberingModelSemantics } from "./types";
 
@@ -32,6 +33,7 @@ export function createWordNumberingModelSemantics(): WordNumberingModelSemantics
       const sizePt = word.markerStyle?.fontSizePt;
       return sizePt === undefined ? typography : { ...typography, explicitFontSize: sizePt * 96 / 72 };
     },
+    markerImage: (marker, markerFont) => resolveWordNumberingMarkerImage(marker as ResolvedWordNumberingMarker, markerFont),
     markerTarget(marker, range) {
       const word = marker as ResolvedWordNumberingMarker;
       const payload: WordNumberingMarkerEventPayload = {

@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from "vue";
 import type { QuireEditorTransactionEvent } from "@quirekit/core";
-import type { QuireKitTreeViewExpandedChangeDetails, QuireKitTreeViewSelectionChangeDetails } from "@quirekit/ui";
+import type { QuireKitTreeNode, QuireKitTreeViewExpandedChangeDetails } from "@quirekit/ui";
 import type { ClassicEditorRenderContext } from "@classic/types";
 import { sortOutlineAnchors } from "./active-heading";
 import { createClassicEditorOutlineOccurrences } from "./occurrences";
@@ -67,13 +67,11 @@ export function useClassicEditorOutline(
     expandedValue.value = [...details.expandedValue].filter(id => branches.has(id));
   }
 
-  /** @param details - Controlled selection and navigation from the public TreeView. */
-  function selectHeading(details: QuireKitTreeViewSelectionChangeDetails): void {
-    const positions = tree.value.positions;
-    selectedValue.value = [...details.selectedValue].filter(id => positions.has(id));
-    const id = selectedValue.value[0];
-    const position = id === undefined ? undefined : positions.get(id);
+  /** @param node - Heading activated in the outline. */
+  function selectHeading(node: QuireKitTreeNode): void {
+    const position = tree.value.positions.get(node.id);
     if (position === undefined) return;
+    selectedValue.value = retainValues(selectedValue.value, [node.id]);
     follow.pauseForNavigation();
     // Like a navigation pane, the heading lands near the top rather than at the nearest edge.
     editor.value.commands.focus(position + 1, { scrollIntoView: false });

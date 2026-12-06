@@ -81,6 +81,8 @@ export interface QuirePageNoteSeparator {
   readonly length: number;
   /** Stroke width. */
   readonly lineWidth: number;
+  /** Rule length above an area continuing notes from an earlier page; absent spans the area. */
+  readonly continuationLength?: number | undefined;
 }
 
 /** Line grid that snaps paragraph lines to a fixed pitch. */
@@ -127,6 +129,16 @@ export interface QuireListMarkerTypography {
   readonly explicitFontSize?: number | undefined;
   /** Upward baseline shift in CSS pixels, for superscript markers. */
   readonly baselineShift?: number | undefined;
+}
+
+/** Picture a list marker draws in place of its text, sized in CSS pixels; its bottom sits on the baseline. */
+export interface QuireListMarkerImage {
+  /** Image URL. */
+  readonly href: string;
+  /** Drawn width. */
+  readonly width: number;
+  /** Drawn height. */
+  readonly height: number;
 }
 
 /** Interaction dispatched by an interactive list marker. */
@@ -246,6 +258,8 @@ export interface QuireParagraphModelProfile {
   readonly markerTypography: (marker: QuireListMarker, bodyFont: string, theme: QuireDocumentFontTheme | undefined,
     inheritance: { readonly textColor?: string | undefined; readonly textDecoration?: QuireListMarkerTypography["textDecoration"] | undefined }) =>
     QuireListMarkerTypography;
+  /** Resolves the picture a marker draws in place of its text, from its effective marker font. */
+  readonly markerImage?: (marker: QuireListMarker, markerFont: string) => QuireListMarkerImage | undefined;
   /** Resolves the interaction an interactive marker dispatches for its paragraph range. */
   readonly markerTarget: (marker: QuireListMarker, range: QuireDocumentRange) => QuireListMarkerTarget;
   /** Reports whether a textblock is a checked task whose content paints dimmed. */
@@ -321,6 +335,8 @@ export interface QuirePageModelProfile {
   readonly listFootnotes: (doc: ProseMirrorNode) => readonly QuirePageFootnote[];
   /** Separator rule drawn above a page or column's first footnote, in CSS pixels. */
   readonly footnoteSeparator: QuirePageNoteSeparator;
+  /** @param doc - Document. @returns Detached story container shown below a footnote part that continues, or null. */
+  readonly footnoteContinuationNotice?: ((doc: ProseMirrorNode) => ProseMirrorNode | null) | undefined;
   /** Lists end notes placed after the last body content, in display order; their separator matches the footnotes'. */
   readonly listEndnotes: (doc: ProseMirrorNode) => readonly QuirePageEndnote[];
   /** Whether each section's end notes follow that section's body instead of the document's; absent means not. */

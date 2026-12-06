@@ -1,10 +1,10 @@
 import { doesQuireRectIntersectAny, type QuireDocumentRange, type QuireRect } from "@quirekit/renderer";
-import type { QuireEndNoteArea, QuirePageFragment } from "@quirekit/layout/pagination";
+import type { QuireEndNoteArea, QuirePageFragment, QuirePageLineNumber } from "@quirekit/layout/pagination";
 import type { QuireLayoutContainer, QuireLayoutDocument } from "../../../layout/engine/types";
 import { createQuirePageBandStoryInstance } from "../page-bands/occurrence";
 import { appendQuireStoryDrawingProducts } from "../page-bands/drawings";
 import type { QuireStoryDrawingProducts } from "../page-bands/types";
-import { sliceQuireStoryLayout } from "./slice";
+import { collectQuireStoryText, sliceQuireStoryLayout } from "./slice";
 import type { AttachQuirePageNoteInstancesOptions } from "./types";
 
 /**
@@ -35,15 +35,11 @@ export function attachQuirePageNoteInstances(
     changed = true;
     // Like page bands, instances exist only for windowed pages; separators and note ranges stay for every page.
     const instantiate = options.clipRects === undefined || doesQuireRectIntersectAny(page.pageRect, options.clipRects);
-    const noteSeparators: QuireRect[] = [];
-    const noteRanges: QuireDocumentRange[] = [];
+    const noteSeparators: QuireRect[] = [], noteRanges: QuireDocumentRange[] = [], noteNotices: QuirePageLineNumber[] = [];
     for (const area of areas) {
       const bandHeight = area.continuation ? options.continuationSeparatorHeight : options.separatorHeight;
-      noteSeparators.push({
-        x: area.rect.x, y: area.rect.y + (bandHeight - separator.lineWidth) / 2,
-        width: area.continuation ? area.rect.width : Math.min(separator.length, area.rect.width),
-        height: separator.lineWidth
-      });
+      noteSeparators.push({ x: area.rect.x, y: area.rect.y + (bandHeight - separator.lineWidth) / 2, height: separator.lineWidth,
+        width: Math.min(area.continuation ? separator.continuationLength ?? area.rect.width : separator.length, area.rect.width) });
       let y = area.rect.y + bandHeight;
       for (const note of area.notes) {
         const source = sources.get(note.id);
@@ -51,6 +47,9 @@ export function attachQuirePageNoteInstances(
         const layout = sliceQuireStoryLayout(source.layout, note.offset, note.height);
         noteRanges.push(layout.range);
         y += note.height;
+        // Pagination reserved the notice line below a part that continues on a later page.
+        const notice = note.offset + note.height < source.layout.rect.height - 0.5 ? source.continuationNotice : undefined;
+        if (notice !== undefined) noteNotices.push(...collectQuireStoryText(notice, area.rect.x - notice.rect.x, y - notice.rect.y));
         if (!instantiate) continue;
         const result = createQuirePageBandStoryInstance(
           { storyId: source.storyId, kind: "footer", layout, anchors: source.anchors, sourceCapabilities: source.sourceCapabilities },
@@ -62,7 +61,7 @@ export function attachQuirePageNoteInstances(
       }
     }
     return { ...page, noteSeparators: [...(page.noteSeparators ?? []), ...noteSeparators],
-      noteRanges: [...(page.noteRanges ?? []), ...noteRanges] };
+      noteRanges: [...(page.noteRanges ?? []), ...noteRanges], ...(noteNotices.length === 0 ? {} : { noteNotices }) };
   });
 
   return changed ? appendQuireStoryDrawingProducts({

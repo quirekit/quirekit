@@ -55,6 +55,46 @@ export interface ChartPreviewNumberFormat {
   readonly percent?: boolean;
 }
 
+/** Line connecting the sampled points of a series. */
+export interface ChartPreviewStroke {
+  /** Opaque CSS color, when explicitly authored. */
+  readonly color?: string;
+  /** Stroke width in layout pixels, when explicitly authored. */
+  readonly width?: number;
+  /** Dash family; omitted strokes are solid. */
+  readonly dash?: "solid" | "dashed" | "dotted";
+}
+
+/** Explicit symbol drawn at each sampled point. */
+export interface ChartPreviewMarker {
+  /** Symbol geometry. */
+  readonly symbol: "circle" | "square" | "diamond" | "triangle" | "x" | "plus" | "star" | "dash" | "dot";
+  /** Symbol diameter in layout pixels, when explicitly authored. */
+  readonly size?: number;
+  /** Opaque CSS fill, null for transparent, omitted to follow the series color. */
+  readonly fill?: string | null;
+  /** Symbol outline, null for none, omitted to follow the series color. */
+  readonly outline?: ChartPreviewOutline | null;
+}
+
+/** Text composed for each data point, in series, category, value and percentage order. */
+export interface ChartPreviewDataLabels {
+  /** Include the series name. */
+  readonly series: boolean;
+  /** Include the category label. */
+  readonly category: boolean;
+  /** Include the value. */
+  readonly value: boolean;
+  /** Include the share of the series total. */
+  readonly percent: boolean;
+  /** Text between the parts. */
+  readonly separator: string;
+  /** Authored number format for values and percentages, when supported. */
+  readonly numberFormat?: ChartPreviewNumberFormat;
+  /** Placement relative to the slice. */
+  readonly position?: "inside" | "outside" | "center";
+}
+
 /** An oriented Cartesian axis with either categories or a continuous scale. */
 export interface ChartPreviewAxis {
   /** Omitted for continuous scales. */
@@ -79,6 +119,8 @@ export interface ChartPreviewAxis {
   readonly percent?: boolean;
   /** Authored formatting of numeric labels, when supported. */
   readonly numberFormat?: ChartPreviewNumberFormat;
+  /** Axis title text. */
+  readonly title?: string;
 }
 
 /** Series binding independent of the data dimension and chart kind. */
@@ -91,6 +133,10 @@ interface ChartPreviewCartesianBinding {
   readonly yAxis: number;
   /** Explicit series color, when the source supplies one. */
   readonly color?: string;
+  /** Explicit line style for line, area and connected point series. */
+  readonly stroke?: ChartPreviewStroke;
+  /** Explicit marker style; only drawn when markers are visible. */
+  readonly marker?: ChartPreviewMarker;
 }
 
 /** Uniformly indexed values for a categorical column, bar, line or area series. */
@@ -186,6 +232,8 @@ export type ChartPreviewPlot =
   | { readonly kind: "pie" | "doughnut"; readonly series: readonly ChartPreviewPieSeries[];
       /** Show authored category labels beside numeric values. */
       readonly categoryLabels?: boolean;
+      /** Composed per-slice labels; takes precedence over categoryLabels and the presentation flag. */
+      readonly dataLabels?: ChartPreviewDataLabels;
       /** Proportion of the outer radius occupied by the hole. */
       readonly holeRatio?: number;
       /** Position of the first slice in degrees clockwise from the top of the chart. */

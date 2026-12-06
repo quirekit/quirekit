@@ -1,11 +1,14 @@
 import type { WordParagraphFormatting } from "../types";
 import type { WordParagraphModelFormatting } from "./types";
 
+/** Paint characters of the admitted Word leaders; middleDot is U+00B7. */
+const leaders: Readonly<Record<string, string>> = { dot: ".", hyphen: "-", underscore: "_", middleDot: "\u00b7" };
+
 /**
  * Projects admitted absolute stops without exposing Word units to the engine.
  *
  * Unadmitted stops remain canonical and round-trip through DOCX. No projection
- * is preferable to guessing decimal/bar semantics during pagination. Exact clear
+ * is preferable to guessing bar or heavy-leader semantics during pagination. Exact clear
  * instructions have already removed inherited positions and carry no geometry.
  *
  * @param formatting - Effective paragraph formatting after style resolution.
@@ -24,14 +27,14 @@ export function projectWordParagraphTabs(
     : [...new Map(formatting.tabs.map(stop => [stop.position.value, stop] as const)).values()]
       .filter(stop => stop.alignment !== 'clear');
   if (stops?.some((stop) =>
-    !["start", "end", "center"].includes(stop.alignment)
-    || (stop.leader != null && !["none", "dot", "hyphen", "underscore"].includes(stop.leader))
+    !["start", "end", "center", "decimal"].includes(stop.alignment)
+    || (stop.leader != null && !["none", ...Object.keys(leaders)].includes(stop.leader))
   )) return undefined;
   if (!stops?.length && defaultIntervalTwips === undefined) return undefined;
   return { ...(defaultIntervalTwips === undefined ? {} : { defaultInterval: defaultIntervalTwips / 15 }), stops: (stops ?? []).map((stop) => ({
     position: stop.position.value / 15,
-    alignment: stop.alignment as "start" | "end" | "center",
-    ...(!stop.leader || stop.leader === "none" ? {} : { leader: ({ dot: ".", hyphen: "-", underscore: "_" } as Record<string, string>)[stop.leader]! })
+    alignment: stop.alignment as "start" | "end" | "center" | "decimal",
+    ...(!stop.leader || stop.leader === "none" ? {} : { leader: leaders[stop.leader]! })
   })).sort((a, b) => a.position - b.position) };
 }
 

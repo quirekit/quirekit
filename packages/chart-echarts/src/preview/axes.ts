@@ -31,6 +31,8 @@ export function compilePreviewAxis(axis: ChartPreviewAxis, horizontal: boolean, 
     axisLine: { show: axis.visible, ...(axis.atEdge && { onZero: false }), lineStyle: { color: "#bfc4ca" } },
     axisLabel: { show: axis.visible, color: "#555555", width: 110, overflow: "truncate", hideOverlap: true,
       ...(formatter !== undefined && { formatter }) },
-    splitLine: { show: axis.gridlines, lineStyle: { color: "#e8ebee" } }
+    splitLine: { show: axis.gridlines, lineStyle: { color: "#e8ebee" } },
+    ...(axis.title && axis.visible && { name: axis.title, nameLocation: "middle", nameGap: horizontal ? 26 : 34,
+      ...(!horizontal && { nameRotate: 90 }), nameTextStyle: { color: "#555555" } })
   };
 }

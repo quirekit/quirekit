@@ -2,8 +2,8 @@
 export interface QuireTextTabStop {
   /** Distance in CSS pixels from the unindented logical text-area edge. */
   readonly position: number;
-  /** Alignment of the field following the tab. */
-  readonly alignment: "start" | "center" | "end";
+  /** Alignment of the field following the tab; decimal aligns its first full stop. */
+  readonly alignment: "start" | "center" | "end" | "decimal";
   /** Optional repeated paint character; omitted for an empty tab. */
   readonly leader?: string | undefined;
 }

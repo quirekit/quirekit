@@ -71,6 +71,8 @@ export interface WordParagraphModelFormatting {
     readonly hangTrailingSpaces?: boolean | undefined;
     /** Whether full-width punctuation can yield its side bearing. */
     readonly compressPunctuation?: boolean | undefined;
+    /** Whether adjacent full-width marks drop the blank half between them. */
+    readonly compressAdjacentPunctuation?: boolean | undefined;
     /** Whether a full-width closing mark may extend past the line end. */
     readonly hangPunctuation?: boolean | undefined;
     /** Vertical alignment of runs of different heights on a line; absent keeps the shared baseline. */
@@ -92,7 +94,7 @@ export interface WordParagraphModelFormatting {
       /** Logical distance from the unindented content edge. */
       readonly position: number;
       /** Alignment of the following tab field. */
-      readonly alignment: "start" | "center" | "end";
+      readonly alignment: "start" | "center" | "end" | "decimal";
       /** Repeated paint character; absent for no leader. */
       readonly leader?: string | undefined;
     }[];

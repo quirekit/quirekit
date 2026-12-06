@@ -17,7 +17,7 @@ const fixedMeasurer: QuireTextMeasurer = {
 };
 
 describe("speculative decoration state", () => {
-  it("keeps a paint-replaced checkbox attached after IME preedit insertion", () => {
+  it("keeps a paint-replaced glyph attached after IME preedit insertion", () => {
     const editor = createEditor({
       extensions: [StarterKit.configure({ undoRedo: false })],
       content: {
@@ -95,8 +95,6 @@ describe("speculative decoration state", () => {
       && command.range?.from === 4
       && command.range?.to === 5
     ))).toEqual([]);
-    expect(commands.filter((command) => command.id.includes("checkbox-")))
-      .toHaveLength(3);
 
     editor.destroy();
   });

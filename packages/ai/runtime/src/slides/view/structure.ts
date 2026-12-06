@@ -95,7 +95,7 @@ export function renderStructure(slide: QuireAiSlidesSlide, structure: QuireAiSli
     lines.push(...renderShape(block(id), found, options));
     // A group brings its members, indented under it; a drawing made of many parts, such as a mascot, reads as one thing.
     const parts = details ? [] : partsOf(slide, id);
-    if (parts.length >= drawingParts && parts.every(part => part.text === "" && part.table === undefined && part.chart === undefined && part.pending === undefined)) {
+    if (parts.length >= drawingParts && parts.every(part => part.text === "" && part.table === undefined && part.chart === undefined && part.pending === undefined && part.failed === undefined)) {
       for (const part of parts) named.add(part.id);
       lines.push(`${options.indent ?? "  "}    ${compactLine(parts.map(part => part.id), shapes, block)}`);
     } else for (const member of slide.shapes) if (member.parent === id) shape(member.id, { indent: `${options.indent ?? "  "}    ` });

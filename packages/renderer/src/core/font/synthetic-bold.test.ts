@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveQuireSyntheticBold, resolveQuireSyntheticBoldLineWidth } from "./synthetic-bold";
+import { resolveQuireSyntheticBold, resolveQuireSyntheticBoldAdvance, resolveQuireSyntheticBoldLineWidth } from "./synthetic-bold";
 import { probeDocument } from "../../../test-support/synthetic-bold/probe";
 
 describe("synthetic bold", () => {
@@ -36,5 +36,16 @@ describe("synthetic bold", () => {
     // 10.5pt and 36pt bold SimSun: Word strokes 0.33pt and 0.84pt.
     expect(resolveQuireSyntheticBoldLineWidth(14) * 0.75).toBeCloseTo(0.33, 2);
     expect(resolveQuireSyntheticBoldLineWidth(48) * 0.75).toBeCloseTo(0.84, 2);
+  });
+});
+
+describe("synthetic bold advance", () => {
+  it("widens glyphs by Word's 1/51 of the size only when bold is synthesized", () => {
+    // Word's PDF tracks 10.5pt bold SimSun 0.0194em wider than regular text.
+    expect(resolveQuireSyntheticBoldAdvance('bold 14px "宋体_probe_g"', { ownerDocument: probeDocument({ bold: 1.04, outlined: 1.3 }), pixelRatio: 1 }))
+      .toBeCloseTo(14 / 51, 6);
+    const designed = probeDocument({ bold: 1.17, outlined: 1.3, advance: 1.01 });
+    expect(resolveQuireSyntheticBoldAdvance('bold 14px "黑体_probe_h"', { ownerDocument: designed, pixelRatio: 1 })).toBeUndefined();
+    expect(resolveQuireSyntheticBoldAdvance('14px "宋体_probe_i"', { ownerDocument: designed, pixelRatio: 1 })).toBeUndefined();
   });
 });

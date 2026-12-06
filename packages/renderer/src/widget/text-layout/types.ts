@@ -524,6 +524,8 @@ export interface QuireTextLineFit {
   readonly hangTrailingSpaces?: boolean | undefined;
   /** Use spare space in full-width CJK punctuation to fit the next text group. */
   readonly compressPunctuation?: boolean | undefined;
+  /** Remove the blank half between adjacent full-width marks, such as a stop before a closing bracket. */
+  readonly compressAdjacentPunctuation?: boolean | undefined;
   /** Let one full-width closing mark extend past the line end instead of moving to the next line. */
   readonly hangPunctuation?: boolean | undefined;
   /**

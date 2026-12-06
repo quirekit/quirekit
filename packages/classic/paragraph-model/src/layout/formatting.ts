@@ -16,7 +16,8 @@ import { resolveWordFontLineExtents } from "./font-line-extents";
 
 const cssPixelsPerPoint = 96 / 72;
 const supportedParagraphBorderStyles = new Set([
-  "single", "thick", "double", "dotted", "dashSmallGap", "dashed", "dotDash", "dotDotDash"
+  "single", "thick", "double", "triple", "dotted", "dashSmallGap", "dashed", "dotDash", "dotDotDash",
+  "thinThickSmallGap", "thickThinSmallGap", "thinThickThinSmallGap"
 ]);
 
 /**
@@ -57,7 +58,9 @@ export function projectWordParagraphLayoutFormatting(
       + (contextual ? '|contextual' : '') + (frame === undefined ? '' : `|frame:${frame.key}`)
       + (textAlignment === undefined ? '' : `|text-alignment:${textAlignment}`),
     // overflowPunct is on unless a style or the paragraph sets it off (ECMA-376 §17.3.1.21).
+    // Word compresses adjacent full-width marks whatever characterSpacingControl says.
     ...(lineFit ? { lineFit: { ...lineFit, hangPunctuation: formatting.eastAsianLayout.overflowPunctuation !== false,
+      compressAdjacentPunctuation: true,
       ...(textAlignment === undefined ? {} : { textAlignment }) } }
       : textAlignment === undefined ? {} : { lineFit: { textAlignment } }),
     indentation: frame === undefined ? formatting.indentation : { base: formatting.indentation, frame },

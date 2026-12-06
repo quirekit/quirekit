@@ -12,7 +12,7 @@ import { selectInsertedWordTableColumn } from "../derive/editor/selection/after/
 import { selectMovedWordTableColumns } from "../derive/editor/selection/after/move";
 import { withSelectedColumnRange } from "../derive/editor/selection/options";
 import { createTableTransformCommand } from "../derive/editor/transform";
-import { createWordTableDistributionCommand } from "./distribution";
+import { createWordTableAutoFitCommand, createWordTableDistributionCommand } from "./distribution";
 import type {
   AddWordTableColumnCommandOptions,
   AddWordTableColumnsCommandOptions,
@@ -68,6 +68,7 @@ export function createWordTableColumnEditorCommands(): AnyCommands {
       )
     }),
     distributeWordTableColumns: createWordTableDistributionCommand("column"),
+    autoFitWordTable: createWordTableAutoFitCommand(),
     setWordTableColumnWidth:
       createTableTransformCommand<SetWordTableColumnWidthCommandOptions>(
         setWordTableColumnWidth,

@@ -8,17 +8,11 @@ import type {
   QuireDocumentFontTheme
 } from "@quirekit/core";
 import type { WordNumberingMarkerInheritanceTypography, WordNumberingMarkerTypography } from "./types";
+import { projectSymbolFontBulletText } from "./symbol-font-bullets";
 
 /** Optical size multiplier for the built-in literal bullet fallback. */
 const builtInBulletFontScale = 1.2;
 const cssPixelsPerPoint = 96 / 72;
-
-/** Portable display equivalents for producer-evidenced Wingdings bullet glyphs. */
-const portableWingdingsBullets = new Map([
-  ["\uF06C", "●"],
-  ["\uF06E", "■"],
-  ["\uF075", "◆"]
-]);
 
 /**
  * Resolves display text and typography for a generated Word list marker.
@@ -37,8 +31,8 @@ export function resolveWordNumberingMarkerTypography(
 ): WordNumberingMarkerTypography {
   const style = marker.markerStyle;
   const explicitFamily = resolveMarkerFontFamily(style, documentFontTheme);
-  const portableText = marker.kind === "bullet" && isWingdings(explicitFamily)
-    ? projectPortableWingdingsText(marker.text)
+  const portableText = marker.kind === "bullet"
+    ? projectSymbolFontBulletText(marker.text, explicitFamily)
     : null;
   let font = applyMarkerFontDelta(
     bodyFont,
@@ -49,6 +43,7 @@ export function resolveWordNumberingMarkerTypography(
     marker.kind === "bullet"
     && explicitFamily === undefined
     && style?.fontSizePt === undefined
+    && marker.pictureBullet === undefined
   ) {
     font = scaleMarkerFont(font, builtInBulletFontScale);
   }
@@ -185,29 +180,6 @@ function scaleMarkerFont(font: string, scale: number): string {
     /(\d+(?:\.\d+)?)px/u,
     (_, size: string) => `${Number(size) * scale}px`
   );
-}
-
-/**
- * Reports whether the selected family names Wingdings.
- *
- * @param family - Selected explicit family.
- * @returns Whether portable Wingdings projection may apply.
- */
-function isWingdings(family: string | undefined): boolean {
-  return family?.trim().replace(/^['"]|['"]$/gu, "").toLowerCase() === "wingdings";
-}
-
-/**
- * Projects only producer-evidenced Wingdings PUA bullet characters.
- *
- * @param text - Expanded canonical marker text.
- * @returns Portable Unicode marker text, or null when any glyph is unknown.
- */
-function projectPortableWingdingsText(text: string): string | null {
-  const projected = Array.from(text, (character) => portableWingdingsBullets.get(character));
-  return projected.every((character) => character !== undefined)
-    ? projected.join("")
-    : null;
 }
 
 /**

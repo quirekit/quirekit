@@ -2,6 +2,7 @@ import type { ChartPreview } from "@quirekit/chart";
 import type { EChartsCoreOption } from "echarts/core";
 import { compileChartPresentation } from "../presentation";
 import { compileCartesianPreview } from "./cartesian";
+import { compileLegendEntries } from "./series-style";
 import { compileHierarchyPreview } from "./hierarchy";
 import { compileCircularPreview, compileRadarPreview } from "./radial";
 import { compileBoxPreview, compileHeatmapPreview, compileStockPreview } from "./statistical";
@@ -19,7 +20,8 @@ export function compileChartPreviewOption(preview: ChartPreview, fontFamily: str
     ...(preview.frame?.fill && { backgroundColor: preview.frame.fill }) };
   const plot = preview.plot;
   switch (plot.kind) {
-    case "cartesian": return { ...presentation, ...compileCartesianPreview(preview, plot) };
+    case "cartesian": return { ...presentation, ...compileCartesianPreview(preview, plot),
+      legend: { ...(presentation as { legend?: object }).legend, data: compileLegendEntries(plot.series) } };
     case "pie": case "doughnut": return { ...presentation, ...compileCircularPreview(preview, plot, density) };
     case "radar": return { ...presentation, ...compileRadarPreview(preview, plot) };
     case "stock": return { ...presentation, ...compileStockPreview(preview, plot) };

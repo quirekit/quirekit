@@ -19,13 +19,17 @@ export function compileQuirePageFootnoteSources(
   }
   const stories = new Map(options.pageModel.listStories(options.state.doc).map((story) => [story.id, story]));
   const sources: QuirePageFootnoteSourceLayout[] = [];
+  // The notice is a detached container measured like a note body; it is painted, never edited.
+  const node = options.pageModel.footnoteContinuationNotice?.(options.state.doc);
+  const continuationNotice = node ? compileQuireStorySourceLayout({ id: "continuation-notice", kind: "footnote", node,
+    from: 0, to: node.content.size, path: [] }, "footnote", options).layout : undefined;
   for (const footnote of footnotes) {
     const story = stories.get(footnote.storyId);
     if (story === undefined) continue;
     sources.push({
       noteId: footnote.id,
       storyId: footnote.storyId,
-      referencePosition: footnote.referencePosition,
+      referencePosition: footnote.referencePosition, continuationNotice,
       ...compileQuireStorySourceLayout(story, "footnote", options)
     });
   }

@@ -22,6 +22,7 @@ const preservedLitAstAttributes = [
   "fontFamilyHighAnsiTheme",
   "fontFamilyEastAsiaTheme",
   "fontFamilyComplexScriptTheme",
+  "themeFontResolution",
   ...themeColorAttributes,
   ...themeFillAttributes,
   "kern",
@@ -78,6 +79,38 @@ export function readTextStylePreservation(
   return attributes === undefined || editable === undefined
     ? undefined
     : { attributes, editable };
+}
+
+/** Run font slots whose literal family a theme reference may override. */
+const themeFontSlots = {
+  fontFamily: ["fontFamilyAsciiTheme", "fontFamilyHighAnsiTheme"],
+  fontFamilyEastAsia: ["fontFamilyEastAsiaTheme"],
+  fontFamilyComplexScript: ["fontFamilyComplexScriptTheme"]
+} as const;
+
+/**
+ * Settles theme-resolved run fonts for export: an unedited slot restores its
+ * source literal so the theme reference keeps deciding the font, while an
+ * edited slot drops the theme reference that would override the new family.
+ *
+ * @param target - Mutable LitAST attribute fragment with final literal families.
+ */
+export function settleThemeResolvedFonts(target: Record<string, unknown>): void {
+  const resolutions = readRecord(target.themeFontResolution);
+  delete target.themeFontResolution;
+  if (resolutions === undefined) return;
+  for (const [literal, themes] of Object.entries(themeFontSlots)) {
+    const resolution = readRecord(resolutions[literal]);
+    const resolved = readNonEmptyString(resolution?.resolved);
+    if (resolved === undefined) continue;
+    if (target[literal] === resolved) {
+      const source = readNonEmptyString(resolution?.source);
+      if (source === undefined) delete target[literal];
+      else target[literal] = source;
+    } else {
+      for (const name of themes) delete target[name];
+    }
+  }
 }
 
 /**

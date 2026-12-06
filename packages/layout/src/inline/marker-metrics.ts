@@ -1,4 +1,4 @@
-import type { QuireTextMeasurer } from "@quirekit/layout/text";
+import type { QuireTextMeasurer } from "../text";
 
 /**
  * Resolves explicit marker ascent, with a proportional fallback for width-only hosts.
@@ -9,7 +9,7 @@ import type { QuireTextMeasurer } from "@quirekit/layout/text";
  * @param measurer - Host font metrics authority.
  * @returns Marker ascent, or undefined when paragraph size is inherited.
  */
-export function resolveExplicitMarkerAscent(
+export function resolveQuireExplicitMarkerAscent(
   explicitFontSize: number | undefined,
   bodyFont: string,
   markerFont: string,
@@ -32,7 +32,7 @@ export function resolveExplicitMarkerAscent(
  * @param externalAscent - Optional marker ascent contribution.
  * @returns First-line ascent and total height with unchanged strut descent.
  */
-export function resolveFirstLineMetrics(
+export function resolveQuireFirstLineMetrics(
   lineHeight: number,
   baseline: number,
   externalAscent: number | undefined

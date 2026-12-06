@@ -39,6 +39,7 @@ describe("text style extensions", () => {
                     fontFamilyComplexScript: null,
                     color: null,
                     backgroundColor: null,
+                    textBorder: null,
                     fontSize: null,
                     fontSizeComplexScript: null,
                     letterSpacing: null,

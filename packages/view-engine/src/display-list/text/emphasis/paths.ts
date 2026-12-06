@@ -49,29 +49,22 @@ export function createCircleSegments(
 
 
 /**
- * Draws a continuous inclined comma instead of a circle with a subpixel tail.
- * The contour stays within the existing over-side allocation from Layout.
+ * Draws the ideographic-comma emphasis mark as one filled teardrop: a thin
+ * tail at the upper left swelling into a round head at the lower right.
  *
  * @param x - Visual grapheme center in document coordinates.
- * @param y - Marker center anchor in document coordinates.
- * @param radius - Shared marker scale.
- * @returns Closed filled contour, pointing from upper left to lower right.
+ * @param top - Top edge of the mark box in document coordinates.
+ * @param width - Mark box width.
+ * @param height - Mark box height.
+ * @returns Closed filled contour inside the mark box.
  */
-export function createCommaSegments(x: number, y: number, radius: number): QuirePathSegment[] {
+export function createCommaSegments(x: number, top: number, width: number, height: number): QuirePathSegment[] {
+  const at = (u: number, v: number) => ({ x: x + u * width, y: top + v * height });
   return [
-    { kind: "move-to", point: { x: x - radius, y: y - radius } },
-    { kind: "bezier-curve-to",
-      control1: { x: x - radius * 0.2, y: y - radius * 0.9 },
-      control2: { x: x + radius, y: y + radius * 0.3 },
-      point: { x: x + radius, y: y + radius * 1.1 } },
-    { kind: "bezier-curve-to",
-      control1: { x: x + radius, y: y + radius * 1.7 },
-      control2: { x: x - radius * 0.2, y: y + radius * 1.7 },
-      point: { x: x - radius * 0.35, y: y + radius * 0.9 } },
-    { kind: "bezier-curve-to",
-      control1: { x: x - radius * 0.45, y: y + radius * 0.1 },
-      control2: { x: x - radius * 0.65, y: y - radius * 0.6 },
-      point: { x: x - radius, y: y - radius } },
+    { kind: "move-to", point: at(-0.5, 0) },
+    { kind: "bezier-curve-to", control1: at(-0.1, 0.1), control2: at(0.5, 0.42), point: at(0.5, 0.72) },
+    { kind: "bezier-curve-to", control1: at(0.5, 0.98), control2: at(0.08, 1.04), point: at(-0.02, 0.78) },
+    { kind: "bezier-curve-to", control1: at(-0.12, 0.52), control2: at(-0.3, 0.22), point: at(-0.5, 0) },
     { kind: "close-path" }
   ];
 }

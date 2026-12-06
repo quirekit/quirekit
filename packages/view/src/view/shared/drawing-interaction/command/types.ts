@@ -1,6 +1,6 @@
 import type { DrawingAnchor, DrawingAnchorPatch } from "@quirekit/drawing-geometry";
 import type { QuireRect } from "@quirekit/renderer";
-import type { QuireDrawingToolbarRenderer } from "../command/renderer";
+import type { QuireDrawingPlacement, QuireDrawingToolbarRenderer } from "../command/renderer";
 
 /** Stable semantic commands exposed by selected-drawing contextual chrome. */
 export type DrawingContextualCommandId =
@@ -113,6 +113,8 @@ export interface CreateDrawingCommandCardOptions {
   readonly attrs: DrawingAnchor;
   /** Mounted product language used by accessible command copy. */
   readonly locale: DrawingContextualCommandLocale;
+  /** Laid-out object origin and reference origins, when layout placed the object. */
+  readonly placement?: QuireDrawingPlacement | undefined;
   /** Changes the exact selected anchor attrs through a Word command. */
   readonly onAttrsChange: (patch: DrawingAnchorPatch) => boolean;
   /** Enters the exact selected text story. */

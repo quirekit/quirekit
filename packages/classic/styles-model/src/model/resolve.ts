@@ -1,4 +1,5 @@
 import { mergeWordStyleText } from "./text/merge";
+import { overrideWordStyleChainToggles } from "./text/chain";
 import type { QuireNodeCanvasTextStyle } from "@quirekit/core";
 import {
   defaultWordParagraphFormatting,
@@ -113,10 +114,13 @@ function resolveNamedParagraphStyleChain(
   );
   let text: QuireNodeCanvasTextStyle = mergeWordStyleText(mergeWordStyleText({}, registry.textDefaults ?? {}), tableLayer?.text ?? {});
   const chain = leafToRoot.reverse();
-  for (const style of chain) {
-    const yielded = style.id === registry.defaultParagraphStyleId && tableLayer !== undefined
-      ? yieldDefaultStyleToTable(style, tableLayer)
-      : style;
+  const yieldedChain = chain.map((style) => style.id === registry.defaultParagraphStyleId && tableLayer !== undefined
+    ? yieldDefaultStyleToTable(style, tableLayer)
+    : style);
+  // Toggles resolve by override within the chain and flip only against the layers below it.
+  const chainText = overrideWordStyleChainToggles(yieldedChain.map((style) => style.text));
+  for (const [index, style] of yieldedChain.entries()) {
+    const yielded = { ...style, text: chainText[index]! };
     paragraph = mergeWordParagraphFormatting(paragraph, yielded.paragraph);
     // A relative size explicitly declared by a child replaces an inherited
     // absolute size; a child with no size continues to inherit both forms.

@@ -11,9 +11,11 @@ import {
 import {
   invalidateEditedThemeAttributes,
   preserveTextStyleAttributes,
-  readTextStylePreservation
+  readTextStylePreservation,
+  settleThemeResolvedFonts
 } from "./preservation";
 import { normalizeLetterSpacing } from "../letter-spacing";
+import { exportTextBorder, importTextBorder } from "../text-border/value";
 import { normalizeRunLanguage } from "../language";
 import { isTextStyleEmphasisMark } from "../style-attributes";
 
@@ -44,6 +46,7 @@ export function importLitAstTextStyleSnapshot(
   copyNamedPointSize(source, "fontSizeComplexScript", builtIn, path);
   copyHexColor(source, "color", builtIn, path);
   copyHexColor(source, "backgroundColor", builtIn, path);
+  importTextBorder(source, builtIn, path);
   copyLetterSpacing(source, builtIn, path);
   copyTextScale(source, builtIn, path);
   copyTextPosition(source, builtIn, path);
@@ -95,10 +98,12 @@ export function exportLitAstTextStyleSnapshot(
   if (complexScript !== undefined) {
     builtIn.fontFamilyComplexScript = complexScript;
   }
+  settleThemeResolvedFonts(builtIn);
   copyPointSize(source, builtIn, path);
   copyNamedPointSize(source, "fontSizeComplexScript", builtIn, path);
   copyHexColor(source, "color", builtIn, path);
   copyHexColor(source, "backgroundColor", builtIn, path);
+  exportTextBorder(source, builtIn, path);
   copyLetterSpacing(source, builtIn, path);
   copyTextScale(source, builtIn, path);
   copyTextPosition(source, builtIn, path);

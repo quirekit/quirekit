@@ -123,7 +123,8 @@ function resolveDocumentMarkers(
         effective.sourceStyleId
       ),
       checked,
-      ...(level.markerStyle === undefined ? {} : { markerStyle: level.markerStyle })
+      ...(level.markerStyle === undefined ? {} : { markerStyle: level.markerStyle }),
+      ...(level.pictureBullet === undefined || checked !== null ? {} : { pictureBullet: level.pictureBullet })
     });
     return false;
   });

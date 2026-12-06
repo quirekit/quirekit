@@ -2,6 +2,7 @@ import type { ChartPreview, ChartPreviewCartesianSeries, ChartPreviewCategorySer
 import type { EChartsCoreOption } from "echarts/core";
 import { chartPlotInsets } from "../presentation";
 import { compilePreviewAxis } from "./axes";
+import { compileSeriesStyle } from "./series-style";
 
 /**
  * Compiles all numeric and categorical series into their authored axis pairs.
@@ -58,7 +59,7 @@ export function compileCartesianPreview(preview: ChartPreview, plot: Extract<Cha
 function compileSeries(preview: ChartPreview, series: ChartPreviewCartesianSeries, largestBubble: number,
   denominators?: readonly [number[], number[]]): EChartsCoreOption {
   const common = { name: series.name, xAxisIndex: series.xAxis, yAxisIndex: series.yAxis, silent: true,
-    emphasis: { disabled: true }, ...(series.color === undefined ? {} : { itemStyle: { color: series.color }, lineStyle: { color: series.color } }) };
+    emphasis: { disabled: true }, ...compileSeriesStyle(series) };
   if ("points" in series) {
     const maxDiameter = Math.max(8, Math.min(preview.extent.width, preview.extent.height) * 0.18);
     const labels = series.dataLabels === true;
@@ -71,7 +72,7 @@ function compileSeries(preview: ChartPreview, series: ChartPreviewCartesianSerie
       symbolSize: series.kind === "bubble" ? (point: readonly number[]) => {
         const fraction = largestBubble > 0 ? (point[2] ?? 0) / largestBubble : 0;
         return maxDiameter * series.bubbleScale * (series.bubbleArea ? Math.sqrt(fraction) : fraction);
-      } : series.markers ? 5 : labels ? 1 : 0
+      } : series.markers ? series.marker?.size ?? 5 : labels ? 1 : 0
     };
   }
   const bar = series.kind === "bar";
@@ -82,7 +83,7 @@ function compileSeries(preview: ChartPreview, series: ChartPreviewCartesianSerie
     ...(series.kind === "area" ? { areaStyle: { opacity: 0.75 } } : {}),
     // A markerless native line or area series still needs an attachment point for each authored label.
     connectNulls: series.connectNulls, smooth: series.smooth, showSymbol: series.markers || series.dataLabels === true,
-    symbolSize: series.markers || series.dataLabels === undefined ? 5 : 1,
+    symbolSize: series.markers ? series.marker?.size ?? 5 : series.dataLabels === undefined ? 5 : 1,
     clip: true, barMaxWidth: 48,
     label: { show: labels, position: bar && series.horizontal ? "right" : "top",
       formatter: (point: { dataIndex: number }) => String(series.values[point.dataIndex] ?? "") }

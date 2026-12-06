@@ -193,6 +193,18 @@ export interface WordNumberingLevel {
   readonly paragraphIndentation: WordParagraphIndentation;
   /** Optional marker-only typography merged over the paragraph marker base. */
   readonly markerStyle?: WordNumberingMarkerStyle | undefined;
+  /** Imported picture shown instead of the marker text; the source part keeps the file reference. */
+  readonly pictureBullet?: WordNumberingPictureBullet | undefined;
+}
+
+/** Picture bullet shown in place of a list marker's text. */
+export interface WordNumberingPictureBullet {
+  /** Image data URL. */
+  readonly src: string;
+  /** Declared shape width in points. */
+  readonly widthPt?: number | undefined;
+  /** Declared shape height in points. */
+  readonly heightPt?: number | undefined;
 }
 
 /** Abstract numbering definition shared by concrete list instances. */
@@ -301,6 +313,8 @@ export interface ResolvedWordNumberingMarker {
   readonly checked: boolean | null;
   /** Numbering-level marker typography delta, when explicitly declared. */
   readonly markerStyle?: WordNumberingMarkerStyle | undefined;
+  /** Picture shown instead of the marker text. */
+  readonly pictureBullet?: WordNumberingPictureBullet | undefined;
 }
 
 /** Selection summary used by product controls without reading raw attrs. */

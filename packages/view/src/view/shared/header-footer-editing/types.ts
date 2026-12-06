@@ -83,6 +83,16 @@ export interface CreateMountedHeaderFooterEditingControllerOptions {
    * @returns Product renderer, or undefined for the View default.
    */
   readonly readToolbarRenderer?: (() => QuireHeaderFooterToolbarRenderer | undefined) | undefined;
+  /**
+   * Resolves a target that carries no story scope of its own, such as a header
+   * table cell, to the header/footer occurrence containing it.
+   *
+   * @param target - Retained interaction target without a header/footer scope.
+   * @returns Session descriptor of the containing occurrence, or null.
+   */
+  readonly resolveUnscopedTarget?:
+    | ((target: QuireInteractionSelectionTarget) => MountedHeaderFooterEditingSession | null)
+    | undefined;
   /** Returns keyboard focus to the editor input after the toolbar took input. */
   readonly onReturnFocus?: (() => void) | undefined;
   /** Completes input-routing cleanup after chrome requests an explicit exit. */
@@ -148,13 +158,6 @@ export interface MountedHeaderFooterEditingController {
    * @returns Whether an active session was reprojected.
    */
   refreshChrome(): boolean;
-  /**
-   * Reports whether focus on a node keeps the session, because the toolbar owns it.
-   *
-   * @param node - Candidate focus target.
-   * @returns Whether the toolbar owns the node.
-   */
-  ownsFocusTarget(node: Node): boolean;
   /**
    * Exits header/footer editing in response to Escape.
    *

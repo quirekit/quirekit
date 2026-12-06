@@ -1,6 +1,9 @@
 import { openWorkbook, parseWorkbookRange, type WorkbookSnapshot } from "@quirekit/workbook";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { openUniverWorkbookCalculation } from "./calculation";
+
+// Each test starts a Univer calculation; the first also loads Univer, which takes over 5 s without a transform cache.
+vi.setConfig({ testTimeout: 20_000 });
 
 const seed: WorkbookSnapshot = {
   version: 1, id: "order-book", name: "Orders", revision: 0,

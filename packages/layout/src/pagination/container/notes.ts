@@ -90,7 +90,7 @@ export function addQuireItemNotes(
     return { height: whole, overflowing: false };
   }
   const first = notes[0]!;
-  const minimum = area.height + separator + firstLineHeight(first);
+  const minimum = area.height + separator + firstLineHeight(first) + (first.noticeHeight ?? 0);
   if (first.lines === undefined || bodyHeight + minimum > options.availableHeight) {
     return null;
   }
@@ -183,7 +183,9 @@ function placeQuireNotes(
       height += remaining;
       continue;
     }
-    const cut = findQuireLastNoteCut(definition, entry.consumed, space - height);
+    // A note that continues ends this fragment's area with its continuation notice.
+    const notice = definition.noticeHeight ?? 0;
+    const cut = findQuireLastNoteCut(definition, entry.consumed, space - height - notice);
     // The first note of an area always makes progress: an indivisible or
     // first-line-too-tall note overflows rather than continuing forever.
     if (cut === entry.consumed && placed.length === 0) {
@@ -193,7 +195,7 @@ function placeQuireNotes(
     }
     if (cut > entry.consumed) {
       placed.push({ id: entry.id, offset: entry.consumed, height: cut - entry.consumed, continuation: entry.continuation });
-      height += cut - entry.consumed;
+      height += cut - entry.consumed + notice;
     }
     carry.push({ id: entry.id, consumed: Math.max(entry.consumed, cut) });
   }

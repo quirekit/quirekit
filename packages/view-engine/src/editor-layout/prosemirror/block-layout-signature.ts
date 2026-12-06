@@ -1,5 +1,5 @@
 import type { QuireTextFragment } from "@quirekit/layout/text";
-import { defineQuireLazyLayoutSignature, digestQuireLayoutSignature } from "@quirekit/layout/block-flow";
+import { defineQuireLazyLayoutSignature, digestQuireLayoutSignature, encodeQuireBorderBoxEdge } from "@quirekit/layout/block-flow";
 import type { QuireBlockLayoutInput } from "../../layout/engine/block-types";
 import { createQuireInlineSourceCapabilitySignature } from "../../layout/engine/inline/source-capability";
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
@@ -135,7 +135,6 @@ function computeTextblockMeasurementCacheVariant(
   const measurementVariant = resolveQuireTextblockMeasurementCacheVariant(
     paragraphFormatting,
     options.lineGrid,
-    options.insideTableCell,
     context.signature !== null
   );
   const nodeStyleVariant = model.styleTextSignature(node, context, options.tableCellStyleLayer);
@@ -305,7 +304,7 @@ function createTextFragmentLayoutSignature(fragment: QuireTextFragment): string 
     fragment.trailingSpacing ?? "",
     fragment.paintOffset ?? "",
     fragment.textColor ?? "",
-    fragment.textBackgroundColor ?? "",
+    fragment.textBackgroundColor ?? "", encodeQuireBorderBoxEdge(fragment.textBorder),
     (fragment.textDecoration ?? []).join("\u0002"),
     fragment.underline?.style ?? "", fragment.underline?.color ?? "",
     fragment.emphasisMark ?? "",

@@ -1,8 +1,6 @@
+import { resolveQuireBorderBoxOuterExtent } from "@quirekit/layout/block-flow";
 import type { QuireParagraphFormatting } from "../../../document-profile/types";
-import type {
-  QuireParagraphDecoration,
-  QuireParagraphDecorationBorder
-} from "../../../layout/engine/block-types";
+import type { QuireParagraphDecoration } from "../../../layout/engine/block-types";
 import type { QuireTextblockIndentationGeometry } from "./indentation";
 
 /** Non-collapsing block-flow insets reserved for paragraph border geometry. */
@@ -49,8 +47,8 @@ export function resolveQuireParagraphDecoration(formatting: QuireParagraphFormat
  * @returns Sparse start/end insets in renderer pixels.
  */
 export function resolveQuireParagraphDecorationBlockInsets(decoration: QuireParagraphDecoration | undefined): QuireParagraphDecorationBlockInsets {
-  const blockStartInset = resolveBorderBlockInset(decoration?.top);
-  const blockEndInset = resolveBorderBlockInset(decoration?.bottom);
+  const blockStartInset = resolveQuireBorderBoxOuterExtent(decoration?.top);
+  const blockEndInset = resolveQuireBorderBoxOuterExtent(decoration?.bottom);
   return {
     ...(blockStartInset === 0 ? {} : { blockStartInset }),
     ...(blockEndInset === 0 ? {} : { blockEndInset })
@@ -86,16 +84,4 @@ export function applyQuireParagraphDecorationInlineGeometry(
     inlineOffset,
     inlineSize: Math.max(0, inlineEnd - inlineOffset)
   };
-}
-
-/**
- * Resolves the outer block-axis extent consumed by one horizontal border.
- *
- * @param border - Compiled physical border side.
- * @returns Non-negative border space plus line width.
- */
-function resolveBorderBlockInset(
-  border: QuireParagraphDecorationBorder | undefined
-): number {
-  return border === undefined ? 0 : border.space + border.lineWidth;
 }

@@ -4,6 +4,7 @@ import type { QuireInteractionSelectionTarget } from "@quirekit/view-engine";
 import { describe, expect, it, vi } from "vitest";
 import { createMountedHeaderFooterEditingController } from "./controller";
 import type { QuireHeaderFooterToolbarRenderer, QuireHeaderFooterToolbarState } from "./toolbar";
+import type { CreateMountedHeaderFooterEditingControllerOptions } from "./types";
 
 describe("mounted header/footer editing controller", () => {
   it("requires a double click before a header story may own selection", () => {
@@ -255,7 +256,7 @@ describe("mounted header/footer editing controller", () => {
     expect(destroy).toHaveBeenCalledOnce();
   });
 
-  it("treats the toolbar and popups it controls as session focus owners", () => {
+  it("keeps the toolbar host mounted across chrome reprojection", () => {
     const fixture = createControllerFixture({ commandDistanceTwips: 720 });
     fixture.controller.preparePointerSelection(
       createStoryTarget(
@@ -268,24 +269,11 @@ describe("mounted header/footer editing controller", () => {
     );
     const actions = requireElement(fixture.overlayHost, '[data-qk-header-footer-actions="header"]');
     const trigger = document.createElement("button");
-    const popup = document.createElement("div");
-    const option = document.createElement("div");
-    popup.id = "unit-listbox";
-    trigger.setAttribute("aria-controls", popup.id);
-    popup.append(option);
     actions.firstElementChild?.append(trigger);
-    document.body.append(popup);
-
-    expect(fixture.controller.ownsFocusTarget(trigger)).toBe(true);
-    expect(fixture.controller.ownsFocusTarget(option)).toBe(true);
-    expect(fixture.controller.ownsFocusTarget(document.body)).toBe(false);
 
     fixture.controller.refreshChrome();
     expect(fixture.overlayHost.contains(actions)).toBe(true);
     expect(actions.contains(trigger)).toBe(true);
-    fixture.controller.exit();
-    expect(fixture.controller.ownsFocusTarget(option)).toBe(false);
-    popup.remove();
   });
 
   it("reprojects active chrome after measured page geometry changes", () => {
@@ -326,6 +314,24 @@ describe("mounted header/footer editing controller", () => {
     expect(fixture.controller.handleEscape()).toBe(false);
     expect(fixture.overlayHost.children).toHaveLength(0);
     expect(fixture.onChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("admits unscoped sub-layout descendants that the host resolves into the session", () => {
+    const resolveUnscopedTarget = vi.fn((target: QuireInteractionSelectionTarget) =>
+      target.region?.visualInstanceId?.startsWith("page:1:header:") === true
+        ? { sourceId: "header:first", region: "header" as const, visualInstanceId: "page:1:header" }
+        : null);
+    const fixture = createControllerFixture({ resolveUnscopedTarget });
+    const cell = createStoryTarget("header", "header:first", "page:1:header:table:cell-0-1");
+    const unscopedCell = { ...cell, region: { ...cell.region!, kind: "table-cell" } } as QuireInteractionSelectionTarget;
+
+    expect(fixture.controller.preparePointerSelection(unscopedCell, 1)).toBe(false);
+    fixture.controller.preparePointerSelection(createStoryTarget("header", "header:first", "page:1:header"), 2);
+
+    expect(fixture.controller.preparePointerSelection(unscopedCell, 1)).toBe(true);
+    expect(fixture.controller.matchesTarget(unscopedCell)).toBe(true);
+    expect(fixture.controller.getSession()).toEqual(expect.objectContaining({ visualInstanceId: "page:1:header" }));
+    expect(fixture.controller.preparePointerSelection(createBodyTarget(), 1)).toBe(false);
   });
 
   it("rejects a single click on a different story while editing", () => {
@@ -372,6 +378,7 @@ function createControllerFixture(
     readonly commandDistanceTwips?: number | undefined;
     readonly lang?: string | undefined;
     readonly renderer?: QuireHeaderFooterToolbarRenderer | undefined;
+    readonly resolveUnscopedTarget?: CreateMountedHeaderFooterEditingControllerOptions["resolveUnscopedTarget"];
   } = {}
 ) {
   const root = document.createElement("div");
@@ -407,6 +414,7 @@ function createControllerFixture(
         bodyRect: { x: 40, y: bodyTop, width: 520, height: 700 - bodyTop }
       }],
       readToolbarRenderer: () => options.renderer,
+      ...(options.resolveUnscopedTarget === undefined ? {} : { resolveUnscopedTarget: options.resolveUnscopedTarget }),
       ...(options.commandDistanceTwips === undefined
         ? {}
         : {

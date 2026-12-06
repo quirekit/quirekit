@@ -22,14 +22,13 @@ export function readWordStyleBoolean(text: QuireNodeCanvasTextStyle, name: WordS
 
 
 /**
- * Compiles UI absolute emphasis against the character-style chain, then applies
- * the resulting OOXML toggles to each paragraph occurrence. A bold character
- * style must have the same behavior before and after exporting it to Word.
+ * Compiles UI absolute emphasis to the OOXML on/off value of the character
+ * style, which then toggles the paragraph occurrence. A bold character style
+ * must have the same behavior before and after exporting it to Word.
  * @param text - Authored or imported character delta.
- * @param inherited - Effective character ancestors, excluding paragraph text.
  * @returns Canonical toggle delta with paragraph-only hints removed.
  */
-export function characterStyleTextDelta(text: WordStyleTextProperties, inherited: QuireNodeCanvasTextStyle): WordStyleTextProperties {
+export function characterStyleTextDelta(text: WordStyleTextProperties): WordStyleTextProperties {
   const { documentFontRole: _role, documentOutlineLevel: _outline, lineHeightScale: _line, ...delta } = text;
   const toggles = { ...delta.toggles };
   const fields = { bold: "fontWeight", italic: "fontStyle", boldCs: "fontWeightComplexScript", italicCs: "fontStyleComplexScript",
@@ -38,11 +37,11 @@ export function characterStyleTextDelta(text: WordStyleTextProperties, inherited
     const key = name as keyof typeof fields;
     if (delta[fields[key]] === undefined) continue;
     const desired = key === "strike" ? delta.strike : key === "doubleStrike" ? delta.doubleStrike : readWordStyleBoolean(delta, key);
-    toggles[key] = desired !== readWordStyleBoolean(inherited, key);
+    toggles[key] = desired === true;
     delete delta[field as typeof fields[typeof key]];
   }
   if (delta.glyphEffects !== undefined) {
-    for (const name of ["outline", "shadow", "emboss", "imprint"] as const) toggles[name] = delta.glyphEffects.includes(name) !== (inherited.glyphEffects?.includes(name) ?? false);
+    for (const name of ["outline", "shadow", "emboss", "imprint"] as const) toggles[name] = delta.glyphEffects.includes(name);
     delete delta.glyphEffects;
   }
   return { ...delta, ...(Object.keys(toggles).length ? { toggles } : {}) };

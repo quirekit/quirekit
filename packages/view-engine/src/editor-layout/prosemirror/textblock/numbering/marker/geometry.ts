@@ -57,8 +57,8 @@ export interface ResolveQuireTextblockMarkerBodyGeometryOptions {
   readonly markerX: number;
   /** Measured physical marker width. */
   readonly markerWidth: number;
-  /** Visual advance required by the numbering suffix. */
-  readonly suffixAdvance: number;
+  /** Suffix advance; an exact one places the first glyph even before the hanging body edge. */
+  readonly suffix: { readonly advance: number; readonly exact: boolean };
   /** Physical numbering-level body boundary used by Word-compatible rebound. */
   readonly levelBodyStartX?: number | undefined;
   /** Collision behavior selected by the mounted View. */
@@ -98,10 +98,10 @@ export function resolveQuireTextblockMarkerX(
 /**
  * Keeps the first editable glyph clear of the generated marker and suffix.
  *
- * Following lines retain the paragraph body interval. Only the first line is
- * narrowed when a reduced hanging indent no longer contains marker + suffix.
- * Compact mode clears the measured prefix exactly; Word-compatible mode
- * rebounds a collision to the numbering level's ordinary body boundary.
+ * Following lines retain the paragraph body interval. An exact suffix target
+ * starts the first line itself; a fallback narrows it only when a reduced hanging
+ * indent no longer contains marker + suffix. Compact mode clears the prefix
+ * exactly; Word-compatible mode rebounds to the level's ordinary body boundary.
  *
  * @param options - Base geometry, measured marker box, suffix, and direction.
  * @returns Collision-adjusted first-line geometry with a stable signature.
@@ -116,11 +116,11 @@ export function resolveQuireTextblockMarkerBodyGeometry(
   const end = rtl ? -geometry.x : geometry.x + geometry.width;
   const requested = rtl ? -(geometry.firstLineX + geometry.firstLineWidth) : geometry.firstLineX;
   const markerEnd = rtl ? -options.markerX : options.markerX + options.markerWidth;
-  const required = markerEnd + options.suffixAdvance;
+  const required = markerEnd + options.suffix.advance;
   const levelStart = options.levelBodyStartX === undefined ? required
     : rtl ? -options.levelBodyStartX : options.levelBodyStartX;
   const rebound = options.collisionPolicy === "word-compatible" ? Math.max(levelStart, required) : required;
-  const start = Math.min(end - minimumTextWidth, requested >= required ? requested : rebound);
+  const start = Math.min(end - minimumTextWidth, options.suffix.exact ? required : requested >= required ? requested : rebound);
   const firstLineX = rtl ? geometry.x : start;
   const firstLineWidth = Math.max(minimumTextWidth, end - start);
 

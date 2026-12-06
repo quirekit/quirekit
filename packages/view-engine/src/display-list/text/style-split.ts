@@ -9,6 +9,7 @@ import type { QuireDecorationLine, QuireDecorationTextSpan } from "../../decorat
 import type { QuireLayoutNode } from "../../layout";
 import type { QuireTextFragment } from "@quirekit/layout/text";
 import { resolveQuireTextFragmentRunRect } from "@quirekit/layout/text";
+import { resolveQuireTextBorderStrokes } from "@quirekit/layout/block-flow";
 import {
   createFragmentCommandId,
   createTextFragmentCommand
@@ -70,6 +71,10 @@ export function appendStyledTextFragmentCommands(
   const baseDecoration = resolveMarkDecorationLines(options.fragment, baseFillStyle);
   const preeditRange = resolveFragmentImePreeditRange(options);
   appendTextBackgroundCommand(options);
+  for (const { side, ring, from, to, strokeStyle, lineWidth, ...dash } of resolveQuireTextBorderStrokes(options.node.textFragments ?? [options.fragment], options.node.textFragments === undefined ? 0 : options.fragmentIndex)) {
+    options.commands.push({ id: createFragmentCommandId(options.node, options.fragmentIndex) + ":text-border:" + side + ":" + (ring ?? 0), kind: "line",
+      range: options.fragment.range, from, to, strokeStyle: strokeStyle ?? options.defaultFillStyle, lineWidth, ...dash });
+  }
 
   if (spans.length === 0 && preeditRange === undefined) {
     const commandId = createFragmentCommandId(options.node, options.fragmentIndex);

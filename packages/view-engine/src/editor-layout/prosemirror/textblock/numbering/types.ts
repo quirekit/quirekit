@@ -46,8 +46,8 @@ export interface CreateWordNumberingMarkerFragmentOptions {
 export interface WordNumberingMarkerFragmentPlan {
   /** Generated fragment in paragraph-local coordinates. */
   readonly fragment: QuireTextFragment;
-  /** Logical suffix advance in CSS pixels. */
-  readonly suffixAdvance: number;
+  /** Logical suffix advance in CSS pixels, exact unless it is the compact grid fallback. */
+  readonly suffix: { readonly advance: number; readonly exact: boolean };
   /** Explicit marker ascent contributed to the first line. */
   readonly firstLineAscent?: number | undefined;
   /** Upward baseline shift applied when the marker aligns to the first line. */

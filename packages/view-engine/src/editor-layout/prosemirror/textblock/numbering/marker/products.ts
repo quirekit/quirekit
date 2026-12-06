@@ -1,3 +1,5 @@
+import { formatQuireMediaResourceKey } from "@quirekit/media";
+import type { QuireDisplayCommand } from "@quirekit/renderer";
 import type { QuireRetainedRegionProducts } from "../../../../../layout/region-products";
 import { compileQuireRetainedRegionProductSet } from "../../../../../layout/region-products";
 import {
@@ -32,9 +34,16 @@ export function createWordNumberingMarkerProducts(
   const sourceId = `${options.id}:word-numbering-marker`;
   const regionId = "region:word-numbering-marker";
   const target = createMarkerTarget(options, targetRect);
-  const commands = options.marker.kind === "task"
+  const image = options.paragraphModel?.markerImage?.(options.marker, options.fragment.font);
+  const commands: readonly QuireDisplayCommand[] = options.marker.kind === "task"
     ? createTaskCheckboxCommands(options, targetRect)
-    : [];
+    : image === undefined ? [] : [{
+      id: `${options.id}:word-numbering-marker-image`,
+      kind: "image",
+      range: options.range,
+      rect: { x: options.fragment.rect.x, y: options.fragment.baseline - image.height, width: image.width, height: image.height },
+      resourceKey: formatQuireMediaResourceKey({ kind: "external", href: image.href })
+    }];
 
   const products = compileQuireRetainedRegionProductSet([{
     producerId: `${options.id}:word-numbering-marker-products`,

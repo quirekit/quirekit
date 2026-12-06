@@ -1,5 +1,5 @@
 import type { QuireRect } from "@quirekit/renderer";
-import { resolveQuireBorderBoxStrokes, type QuireBorderBoxEdges } from "../../block-flow/border-box";
+import { resolveQuireBorderBoxOuterExtent, resolveQuireBorderBoxStrokes, type QuireBorderBoxEdges } from "../../block-flow/border-box";
 import type { QuirePageBorders, QuirePagePaintedBorders } from "./types";
 
 /**
@@ -27,7 +27,7 @@ export function resolveQuirePageBorders(
   if (Object.keys(edges).length === 0) return undefined;
   if (borders.offsetFrom === "text") return { zOrder: borders.zOrder, strokes: resolveQuireBorderBoxStrokes(edges, marginRect) };
   // From the page: the box is the sheet inset by each border's distance and width, and the borders touch it.
-  const inset = (side: keyof QuireBorderBoxEdges) => edges[side] === undefined ? 0 : edges[side]!.space + edges[side]!.lineWidth;
+  const inset = (side: keyof QuireBorderBoxEdges) => resolveQuireBorderBoxOuterExtent(edges[side]);
   const box = { x: pageRect.x + inset("left"), y: pageRect.y + inset("top"),
     width: pageRect.width - inset("left") - inset("right"), height: pageRect.height - inset("top") - inset("bottom") };
   const touching = Object.fromEntries(Object.entries(edges).map(([side, edge]) => [side, { ...edge, space: 0 }])) as QuireBorderBoxEdges;

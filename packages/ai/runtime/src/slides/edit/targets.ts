@@ -53,6 +53,7 @@ const kindNames: Partial<Record<QuireAiSlidesShape["kind"], string>> = { connect
 export function shapeName(shape: QuireAiSlidesShape): string {
   if (shape.placeholder === "title" || shape.placeholder === "ctrTitle") return "标题";
   if (shape.placeholder === "subTitle") return "副标题";
+  if (shape.pending !== undefined || shape.failed !== undefined) return "配图";
   return kindNames[shape.kind] ?? (shape.text === "" && shape.form !== undefined ? "形状" : "文本框");
 }
 

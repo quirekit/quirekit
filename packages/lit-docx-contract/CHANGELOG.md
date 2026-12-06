@@ -1,5 +1,21 @@
 # @quirekit/lit-docx-contract
 
+## 0.3.2
+
+### Patch Changes
+
+- Custom margins now set the binding gutter and its position, as Word's Page Setup does: the gutter width goes to `w:pgMar/@w:gutter`, and a gutter at the top is read from and written to the document's `w:gutterAtTop` setting and moves the body down by the gutter width. The new `setWordSectionGutter()` command applies both in one step.
+
+  自定义页边距现在可以像 Word 页面设置一样设置装订线和装订线位置：装订线宽度写入 `w:pgMar/@w:gutter`，装订线靠上时读写文档设置 `w:gutterAtTop`，正文按装订线宽度下移。新命令 `setWordSectionGutter()` 一次完成两项设置。
+
+- Bullets written in the Symbol or Wingdings font and picture bullets now display as in Word instead of missing-glyph boxes. Symbol dots, Wingdings arrows, squares and check marks show as their Unicode equivalents, and picture bullets show their image scaled with the marker font size. The original font, character and picture are kept on export.
+
+  用 Symbol 或 Wingdings 字体写的项目符号以及图片项目符号现在与 Word 显示一致，不再是缺字方框：Symbol 圆点、Wingdings 箭头、方块和对勾显示为对应的 Unicode 字符，图片项目符号按编号字号缩放显示图片。导出时保留原字体、原字符和图片。
+
+- Table cells in Word 2003–2010 compatibility documents that set "adjust line height to grid height in the table" now follow the section line grid, so their rows are as tall as in Word. The paragraph model now decides whether table-cell paragraphs use the grid.
+
+  在 Word 2003–2010 兼容模式下勾选了“调整表格中的行高以适应网格高度”的文档，表格单元格现在按节的行网格排版，行高与 Word 一致。单元格段落是否参与网格改由段落模型决定。
+
 ## 0.3.1
 
 ## 0.3.0

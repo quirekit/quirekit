@@ -7,7 +7,7 @@ export type {
 export type {
   QuireAuxiliaryStory, QuireDocumentLayoutProfile, QuireDrawingModelProfile, QuireDrawingObject, QuireDrawingPicture, QuireDocumentProfileFacetName,
   QuireInlineSourceProfileContext, QuireInlineSourceProfileFactory, QuireLineGrid, QuireListMarker, QuirePageLineNumbering,
-  QuireListMarkerTarget, QuireListMarkerTypography, QuirePageBand, QuirePageBandStoryInput, QuirePageEndnote, QuirePageFootnote, QuirePageNoteSeparator,
+  QuireListMarkerImage, QuireListMarkerTarget, QuireListMarkerTypography, QuirePageBand, QuirePageBandStoryInput, QuirePageEndnote, QuirePageFootnote, QuirePageNoteSeparator,
   QuirePageModelProfile, QuirePageSection, QuireParagraphAlignment, QuireParagraphBorder, QuireParagraphFormatting,
   QuireParagraphModelProfile, QuireParagraphStyleContext, QuireTableMap, QuireTableMapCell, QuireTableModelProfile,
   QuireTableCellSelection, QuireTableSelectedCell, QuireTableSourceRequest, QuireTableStyleContext,

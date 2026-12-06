@@ -1,4 +1,4 @@
-import type { QuireTextLineSlot } from "@quirekit/renderer";
+import { intersectQuireTextLineSlotRows, pinQuireSourceCapabilities } from "@quirekit/layout/inline";
 import type { QuireBlockLayoutInput, QuireBlockTextFlowReflow } from "../../../layout/engine/block-types";
 import { createQuireBlockFlowSlotSignature } from "../../../layout/engine/flow-exclusion/slots";
 import type { QuirePageWrapFeedback } from "./types";
@@ -10,17 +10,18 @@ import type { QuirePageWrapFeedback } from "./types";
  * @returns Inputs whose native shaping and local-wrap callbacks share the same slots.
  */
 export function applyQuirePageWrapSlots(inputs: readonly QuireBlockLayoutInput[], feedback?: QuirePageWrapFeedback): readonly QuireBlockLayoutInput[] {
-  if (!feedback?.slots.size && !feedback?.bands.size) return inputs;
-  const { slots, bands } = feedback;
-  return inputs.map(input => {
-    if (input.layoutProvider) return input;
-    if (input.children) return { ...input, children: applyQuirePageWrapSlots(input.children, feedback) };
+  if (!feedback?.slots.size && !feedback?.bands.size && !feedback?.pins?.size) return inputs;
+  const { slots, bands, pins } = feedback;
+  return inputs.map(pinned => {
+    if (pinned.layoutProvider) return pinned;
+    if (pinned.children) return { ...pinned, children: applyQuirePageWrapSlots(pinned.children, feedback) };
+    const input = pins?.size && pinned.sourceCapabilities ? { ...pinned, sourceCapabilities: pinQuireSourceCapabilities(pinned.sourceCapabilities, pins) } : pinned;
     const candidate = slots.get(input.range.from), original = input.textFlowReflow;
     if (!candidate || !original) return bandExclusions(input, bands);
     const textFlowReflow: QuireBlockTextFlowReflow = { ...original,
       /** @param rows - Locally derived wrap slots. @param _signature - Original local signature. @param placement - Exact source placement. @returns Shape constrained by both page and local exclusions. */
       reflow(rows, _signature, placement) {
-        const combined = intersectRows(candidate.rows, rows, input.inlineContentWidth ?? Infinity);
+        const combined = intersectQuireTextLineSlotRows(candidate.rows, rows, input.inlineContentWidth ?? Infinity);
         return original.reflow(combined, createQuireBlockFlowSlotSignature(combined), placement);
       }
     };
@@ -35,15 +36,4 @@ function bandExclusions(input: QuireBlockLayoutInput, bands: QuirePageWrapFeedba
   const exclusions = input.localFlowExclusions;
   if (!exclusions?.some(item => bands.has(item.sourceAnchorId))) return input;
   return { ...input, localFlowExclusions: exclusions.map(item => bands.has(item.sourceAnchorId) ? { ...item, pageBand: bands.get(item.sourceAnchorId) } : item) };
-}
-
-/** @param page - Page-derived slots. @param local - Earlier local wrap slots. @param width - Default physical width. @returns Intersection preserving full-width fallback after each source ends. */
-function intersectRows(page: readonly (readonly QuireTextLineSlot[])[], local: readonly (readonly QuireTextLineSlot[])[], width: number): readonly (readonly QuireTextLineSlot[])[] {
-  return Array.from({ length: Math.max(page.length, local.length) }, (_, index) => {
-    const left = page[index] ?? [{ x: 0, width }], right = local[index] ?? [{ x: 0, width }];
-    return left.flatMap(a => right.flatMap(b => {
-      const x = Math.max(a.x, b.x), end = Math.min(a.x + a.width, b.x + b.width);
-      return end > x ? [{ x, width: end - x }] : [];
-    }));
-  });
 }

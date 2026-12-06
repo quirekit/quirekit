@@ -38,13 +38,6 @@ export interface MountedHeaderFooterSessionToolbar {
     session: MountedHeaderFooterEditingSession,
     intents: MountedHeaderFooterSessionToolbarIntents
   ): { readonly host: HTMLElement; readonly regionLabel: string };
-  /**
-   * Reports whether focus on a node belongs to the toolbar.
-   *
-   * @param node - Candidate focus target.
-   * @returns Whether the node is inside the toolbar or a popup it controls.
-   */
-  owns(node: Node): boolean;
   /** Releases the toolbar and removes its host. */
   destroy(): void;
 }
@@ -133,16 +126,6 @@ export function createMountedHeaderFooterSessionToolbar(
       }
       if (!host.isConnected) options.overlayHost.appendChild(host);
       return { host, regionLabel: toolbar.readRegionLabel?.() ?? state.messages.regionLabel };
-    },
-    owns(node) {
-      if (host === null || toolbar === null) return false;
-      if (host.contains(node) || toolbar.owns?.(node) === true) return true;
-      const ownerDocument = host.ownerDocument;
-      // Portalled popups (selects, menus) are linked to their trigger by aria-controls.
-      return [...host.querySelectorAll("[aria-controls]")].some((trigger) => {
-        const popup = ownerDocument.getElementById(trigger.getAttribute("aria-controls") ?? "");
-        return popup?.contains(node) === true;
-      });
     },
     destroy
   };

@@ -1,6 +1,5 @@
 import { createMountedHeaderFooterEditingController } from "../header-footer-editing";
 import { readHeaderFooterToolbarRenderer } from "../header-footer-editing/toolbar";
-import { watchHeaderFooterFocusRetention } from "../header-footer-editing/focus-retention";
 import { createHeaderFooterBodySelectionMemory } from "../header-footer-editing/body-selection";
 import {
   readMountedHeaderFooterDistanceTwips,
@@ -13,7 +12,7 @@ import type { CreateMountedViewInteractionLifecycleOptions } from "./types";
 /** Mount facts and interaction-state callbacks a header/footer session lifecycle needs. */
 export interface MountedHeaderFooterSessionLifecycleOptions extends Pick<
   CreateMountedViewInteractionLifecycleOptions,
-  "editor" | "root" | "overlayHost" | "inputProxy" | "getInteractionSnapshot" | "render"
+  "editor" | "root" | "overlayHost" | "getInteractionSnapshot" | "render"
 > {
   /** @returns Input binding once created; undefined during setup. */
   readonly readInputBinding: () => ReturnType<typeof createMountedInputBinding> | undefined;
@@ -26,19 +25,15 @@ export interface MountedHeaderFooterSessionLifecycleOptions extends Pick<
 /**
  * Creates header/footer editing ownership with its body return and toolbar focus policy.
  *
- * Explicit exits return the selection to the body position held before the session;
- * focus moving into the session toolbar keeps the story active until it leaves.
+ * Explicit exits return the selection to the body position held before the session.
+ * Focus moving to host UI (ribbon, dialogs, context menus, the session toolbar) keeps
+ * the story active, so product commands act on the story selection.
  *
  * @param options - Mount facts and interaction-state callbacks.
  * @returns Editing controller plus the exits the input binding routes.
  */
 export function createMountedHeaderFooterSessionLifecycle(options: MountedHeaderFooterSessionLifecycleOptions) {
   const bodySelection = createHeaderFooterBodySelectionMemory(options.editor);
-  let releaseFocusRetention: (() => void) | null = null;
-  const stopFocusRetention = (): void => {
-    releaseFocusRetention?.();
-    releaseFocusRetention = null;
-  };
   /** Returns the caret to the body; keyboard input resumes once the selection left the story. */
   const returnToBody = (): void => {
     if (bodySelection.restore()) options.resumeInput();
@@ -60,21 +55,32 @@ export function createMountedHeaderFooterSessionLifecycle(options: MountedHeader
     root: options.root,
     overlayHost: options.overlayHost,
     readPages: () => options.getInteractionSnapshot()?.pages ?? [],
+    resolveUnscopedTarget: (target) => {
+      // Story descendants laid out as sub-layouts (table cells) keep the
+      // occurrence's visual id as a prefix of their own.
+      const snapshot = options.getInteractionSnapshot();
+      const from = target.source?.range?.from;
+      const visualId = target.region?.visualInstanceId;
+      if (snapshot === undefined || from === undefined || visualId === undefined) return null;
+      const instance = listMountedStoryInstances(snapshot, from).find(({ region }) =>
+        (region.kind === "header" || region.kind === "footer")
+        && region.visualInstanceId !== undefined && visualId.startsWith(`${region.visualInstanceId}:`));
+      const region = instance?.region;
+      if (region?.visualInstanceId === undefined || (region.kind !== "header" && region.kind !== "footer")) return null;
+      return { sourceId: instance!.sourceId, region: region.kind, visualInstanceId: region.visualInstanceId,
+        ...(region.commandOwner === undefined ? {} : { commandOwner: region.commandOwner }) };
+    },
     readToolbarRenderer: () => readHeaderFooterToolbarRenderer(options.editor),
     readDistanceTwips: (session) => readMountedHeaderFooterDistanceTwips(options.editor, session),
     onDistanceChange: (session, distanceTwips) =>
       setMountedHeaderFooterDistanceTwips(options.editor, session, distanceTwips),
     onChange: (session) => {
-      if (session === null) stopFocusRetention();
-      else bodySelection.remember();
+      if (session !== null) bodySelection.remember();
       // Editing ownership changes persistent story presentation, so this must
       // bypass the selection-only retained-content reuse path.
       options.render("mode-change");
     },
-    onReturnFocus: () => {
-      stopFocusRetention();
-      options.readInputBinding()?.focus();
-    },
+    onReturnFocus: () => options.readInputBinding()?.focus(),
     onChromeExit: leaveAndBlur
   });
 
@@ -106,24 +112,17 @@ export function createMountedHeaderFooterSessionLifecycle(options: MountedHeader
       options.render("selection");
       return true;
     },
-    /** @param event - Blur event that removed focus from the editor input. */
+    /**
+     * Ends the session only when another mounted view claimed input ownership.
+     *
+     * A browser blur (event present) leaves the story active: host UI such as the
+     * ribbon, dialogs and menus keeps acting on the story selection until an
+     * explicit exit.
+     *
+     * @param event - Blur event, or undefined when another view claimed ownership.
+     */
     handleOwnershipLost(event: FocusEvent | undefined): void {
-      const next = event?.relatedTarget as Node | null | undefined;
-      if (next === null || next === undefined || !controller.ownsFocusTarget(next)) {
-        exitAfterOwnershipLost();
-        return;
-      }
-      // The session toolbar took focus to accept input; keep the story active.
-      stopFocusRetention();
-      releaseFocusRetention = watchHeaderFooterFocusRetention({
-        ownerDocument: options.inputProxy.ownerDocument,
-        inputProxy: options.inputProxy,
-        owns: (node) => controller.ownsFocusTarget(node),
-        onLeave: () => {
-          releaseFocusRetention = null;
-          exitAfterOwnershipLost();
-        }
-      });
+      if (event === undefined) exitAfterOwnershipLost();
     },
     /** @returns Whether an active session was exited and focus left the editor input. */
     exit(): boolean {
@@ -136,9 +135,8 @@ export function createMountedHeaderFooterSessionLifecycle(options: MountedHeader
       if (placesCaret) bodySelection.forget();
       else returnToBody();
     },
-    /** Releases focus retention and the editing controller. */
+    /** Releases the editing controller. */
     destroy(): void {
-      stopFocusRetention();
       controller.destroy();
     }
   };

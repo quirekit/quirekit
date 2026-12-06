@@ -47,12 +47,19 @@ describe("shared distribution geometry", () => {
     expect(result.visualRuns[0]?.x).toBe(62);
   });
 
-  it("preserves leading spaces and trailing anchors, expanding internal spaces as character boundaries", () => {
+  it("preserves leading spaces and trailing anchors, spreading a single word by character", () => {
     const result = layoutQuireText(input("  AB  "));
     expect(result.clusters.map(cluster => cluster.x)).toEqual([0, 10, 20, 90, 100, 100]);
     expect(result.clusters.map(cluster => cluster.advance)).toEqual([10, 10, 70, 10, 0, 0]);
     expect(result.lines[0]?.end.offset).toBe(6);
-    expect(layoutQuireText(input("AB CD")).clusters.map(cluster => cluster.x)).toEqual([0, 22.5, 45, 67.5, 90]);
+    expect(layoutQuireText(input("AB CD")).clusters.map(cluster => cluster.x)).toEqual([0, 10, 20, 80, 90]);
+  });
+
+  it("keeps Latin words whole, widening spaces and East Asian cell boundaries only", () => {
+    // 甲乙。 + "AB CD": gaps after 甲, 乙 and the space; none inside words or between 。 and A.
+    const result = layoutQuireText(input("甲乙。AB CD", { maxWidth: 140 }));
+    expect(result.clusters.map(cluster => cluster.x)).toEqual([0, 30, 60, 70, 80, 90, 120, 130]);
+    expect(result.lines[0]?.rect.width).toBe(140);
   });
 
   it("does not split required ligatures when distributing surrounding boundaries", () => {

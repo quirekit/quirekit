@@ -138,7 +138,20 @@ export function isWordNumberingLevel(
     && isOptionalBoolean(value.isLegal)
     && isOptionalNonEmptyString(value.paragraphStyleId)
     && (value.paragraphTabs === undefined || (Array.isArray(value.paragraphTabs) && value.paragraphTabs.every(isTabStop)))
-    && (value.markerStyle === undefined || isMarkerStyle(value.markerStyle));
+    && (value.markerStyle === undefined || isMarkerStyle(value.markerStyle))
+    && (value.pictureBullet === undefined || isPictureBullet(value.pictureBullet));
+}
+
+/**
+ * Validates one picture bullet.
+ *
+ * @param value - Candidate picture bullet.
+ * @returns Whether it holds an image data URL and positive optional sizes.
+ */
+function isPictureBullet(value: unknown): boolean {
+  const isSize = (size: unknown) => size === undefined || (typeof size === "number" && size > 0);
+  return isRecord(value) && typeof value.src === "string" && value.src.startsWith("data:image/")
+    && isSize(value.widthPt) && isSize(value.heightPt);
 }
 
 /**

@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/edit-history",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Storage-neutral activity record protocol: confirmed edit events, versions, retention, conformance tests and timeline projection.",
   "license": "MIT",
   "author": {

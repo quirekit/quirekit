@@ -80,6 +80,19 @@ export interface QuireFormattingProvider {
    * @returns Whether the provider changed document or stored formatting state.
    */
   readonly clear: (context: QuireFormattingMutationContext) => boolean;
+  /**
+   * Formatting plane owned by this provider. Paragraph-plane providers act on
+   * every paragraph the selection touches; omitted means the character plane.
+   */
+  readonly plane?: QuireFormattingLevel | undefined;
+  /**
+   * Removes direct formatting while keeping style references, as Word's reset
+   * commands do. Providers without a style layer fall back to `clear`.
+   *
+   * @param context - Shared target transaction.
+   * @returns Whether the provider changed document or stored formatting state.
+   */
+  readonly reset?: ((context: QuireFormattingMutationContext) => boolean) | undefined;
 }
 
 /** Public, snapshot-safe view of the transient format-painter state. */
@@ -112,6 +125,10 @@ export type FormattingCommandMethods<ReturnType> = {
   cancelFormatPainter: () => ReturnType;
   /** Clears all direct formatting owned by installed providers. */
   clearFormatting: () => ReturnType;
+  /** Removes direct character formatting and keeps styles (Word Ctrl+Space). */
+  resetCharacterFormatting: () => ReturnType;
+  /** Removes direct paragraph formatting and keeps the paragraph style (Word Ctrl+Q). */
+  resetParagraphFormatting: () => ReturnType;
 };
 
 /** Complete command map installed by the formatting behavior extension. */
@@ -126,6 +143,10 @@ export type FormattingCommands = {
   readonly cancelFormatPainter: CommandSpec;
   /** Clears direct formatting owned by installed providers. */
   readonly clearFormatting: CommandSpec;
+  /** Removes direct character formatting and keeps styles. */
+  readonly resetCharacterFormatting: CommandSpec;
+  /** Removes direct paragraph formatting and keeps the paragraph style. */
+  readonly resetParagraphFormatting: CommandSpec;
 };
 
 /** State shapes accepted by the public format-painter query. */

@@ -1,5 +1,17 @@
 # @quirekit/classic-styles-model
 
+## 0.3.2
+
+### Patch Changes
+
+- Bold, italic and the other on/off text properties now follow Word along a style's "based on" chain: the nearest style that sets the property decides it, so a derived style can turn off its parent's bold, and setting bold again on a child keeps it bold. The property still flips when a character style and a paragraph style both set it. Styles edited in the editor are written to DOCX with the same meaning.
+
+  加粗、倾斜等开关型文字属性在样式“基于”链上的取值现在与 Word 一致：离段落最近、设置了该属性的样式说了算，派生样式可以取消父样式的加粗，父子样式都设加粗时仍为加粗；字符样式与段落样式都设加粗时仍按切换规则显示为常规。在编辑器里修改的样式导出 DOCX 时含义不变。
+
+- Table cells in Word 2003–2010 compatibility documents that set "adjust line height to grid height in the table" now follow the section line grid, so their rows are as tall as in Word. The paragraph model now decides whether table-cell paragraphs use the grid.
+
+  在 Word 2003–2010 兼容模式下勾选了“调整表格中的行高以适应网格高度”的文档，表格单元格现在按节的行网格排版，行高与 Word 一致。单元格段落是否参与网格改由段落模型决定。
+
 ## 0.3.1
 
 ## 0.3.0

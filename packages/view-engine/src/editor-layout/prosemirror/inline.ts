@@ -175,11 +175,8 @@ export function collectQuireProseMirrorInlineSources(
 
       const marks = child.marks.map((mark) => mark.type.name);
       const color = resolveQuireMarkedColor(directMarks, resolveDirect, inheritedStyle) ?? inheritedStyle?.color;
-      const backgroundColor = resolveQuireMarkedBackgroundColor(
-        directMarks,
-        resolveDirect,
-        inheritedStyle
-      );
+      const backgroundColor = resolveQuireMarkedBackgroundColor(directMarks, resolveDirect, inheritedStyle);
+      const textBorder = styleDeltas(directMarks, resolveDirect, inheritedStyle).map(delta => delta?.textBorder).filter(border => border !== undefined).at(-1) ?? undefined;
       const textDecoration = resolveQuireMarkedTextDecoration(directMarks, resolveDirect, inheritedStyle);
       const underline = directMarks.map(mark => resolveDirect(mark)?.underline).filter(value => value !== undefined).at(-1) ?? inheritedStyle?.underline;
       const glyphEffects = resolveQuireCanvasGlyphEffects(
@@ -264,7 +261,7 @@ export function collectQuireProseMirrorInlineSources(
             ? { language: languageSet[themedRun.slot] }
             : {}),
           ...(color === undefined ? {} : { color }),
-          ...(backgroundColor === undefined ? {} : { backgroundColor }),
+          ...(backgroundColor === undefined ? {} : { backgroundColor }), ...(textBorder === undefined ? {} : { textBorder }),
           ...(textDecoration === undefined ? {} : { textDecoration }),
           ...(underline === undefined ? {} : { underline }),
           ...(emphasisMark === undefined ? {} : { emphasisMark }),

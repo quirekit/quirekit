@@ -60,7 +60,7 @@ function preserveEditorFocus(event: PointerEvent): void {
     class="qk-classic-editor__outline"
     @pointerdown="preserveEditorFocus"
     @expanded-change="changeExpanded"
-    @selection-change="selectHeading"
+    @node-activate="selectHeading"
   />
   <QuireEmptyState
     v-else

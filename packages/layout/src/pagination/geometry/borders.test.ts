@@ -32,10 +32,10 @@ describe("page borders (ISO/IEC 29500-1 §17.6.10)", () => {
     expect(resolveQuirePageBorders(rest, page, margins, 2)?.zOrder).toBe("front");
   });
 
-  it("paints a double border as two rings inside its width, and dashes dashed borders", () => {
+  it("paints a double border as two lines of its width with an equal gap, and dashes dashed borders", () => {
     const strokes = resolveQuirePageBorders(box({ top: edge(3, 0, "double"), right: edge(2, 0, "dashed") }), page, margins, 0)!.strokes;
     expect(strokes.filter(stroke => stroke.side === "top").map(stroke => [stroke.ring, stroke.from.y, stroke.lineWidth]))
-      .toEqual([["outer", 0.5, 1], ["inner", 2.5, 1]]);
+      .toEqual([[0, 7.5, 3], [1, 1.5, 3]]);
     expect(strokes.find(stroke => stroke.side === "right")!.lineDash).toEqual([8, 4]);
   });
 });

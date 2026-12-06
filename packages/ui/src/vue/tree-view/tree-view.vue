@@ -67,6 +67,8 @@ interface Emits {
   expandedChange: [details: PublicExpandedChangeDetails];
   /** 选择集合变化后触发。 */
   selectionChange: [details: PublicSelectionChangeDetails];
+  /** 每次通过标题或键盘确认节点时触发，包含重复确认已选节点。 */
+  nodeActivate: [node: QuireKitTreeNode];
   /** 异步子节点加载并写入 collection 后触发。 */
   loadChildrenComplete: [nodes: readonly QuireKitTreeNode[]];
   /** 一个或多个异步分支加载失败后触发。 */
@@ -81,7 +83,7 @@ const props = withDefaults(defineProps<Props>(), {
   selectionMode: "single",
   selectionAppearance: "background",
   showIndentGuides: true,
-  expandOnClick: true,
+  expandOnClick: false,
   typeahead: true,
   lazyMount: false,
   unmountOnExit: false
@@ -146,6 +148,30 @@ function handleSelectionChange(details: TreeViewSelectionChangeDetails<QuireKitT
 }
 
 /**
+ * Publishes title activation independently of changes to the selection.
+ * @param event - A captured row click or a keyboard confirmation handled by Ark.
+ */
+function activateNode(event: MouseEvent | KeyboardEvent): void {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event instanceof KeyboardEvent) {
+    // Ark consumes confirmation keys and leaves a typeahead Space unconsumed.
+    const activates = event.key === "Enter" || (event.key === " " && !props.checkable);
+    if (!activates || !event.defaultPrevented || event.repeat || event.isComposing) return;
+  } else if (event.button !== 0 || event.defaultPrevented) return;
+
+  const target = event.target;
+  if (!(target instanceof Element) || target.closest('[data-scope="tree-view"][data-part="root"]') !== event.currentTarget) return;
+  const row = target.closest<HTMLElement>('[data-part="branch-control"], [data-part="item"]');
+  if (!row || row.matches("[data-disabled], [data-loading], [data-renaming]")) return;
+  const control = target.closest('button, a, input, select, textarea, [role="button"], [role="checkbox"], [contenteditable]:not([contenteditable="false"])');
+  if (control && control !== row) return;
+
+  const id = row.dataset.value;
+  const node = id === undefined ? undefined : collection.value.findNode(id);
+  if (node) emit("nodeActivate", node);
+}
+
+/**
  * 接管 Ark 返回的新 collection，使异步节点立即进入递归渲染。
  *
  * @param details - 包含已替换子节点的新 collection。
@@ -192,7 +218,9 @@ function checkWithKeyboard(event: KeyboardEvent): void {
     :unmount-on-exit="unmountOnExit"
     :class="['qk-tree-view', `qk-tree-view--selection-${selectionAppearance}`, !showIndentGuides && 'qk-tree-view--hide-guides']"
     @checked-change="checkedValue = $event.checkedValue"
+    @click.capture="activateNode"
     @keydown.capture="checkWithKeyboard"
+    @keydown="activateNode"
     @expanded-change="handleExpandedChange"
     @selection-change="handleSelectionChange"
     @load-children-complete="handleLoadComplete"

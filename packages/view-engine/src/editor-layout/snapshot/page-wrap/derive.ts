@@ -1,5 +1,5 @@
 import { resolveQuireInlineExclusionGeometry, translateQuireInlineExclusionGeometry } from "@quirekit/layout/inline";
-import type { QuireInlineSourcePlacementDeclaration } from "@quirekit/layout/inline";
+import type { QuireInlineSourcePlacementDeclaration, QuirePagePlacementRecord } from "@quirekit/layout/inline";
 import { containsQuireDocumentRange } from "@quirekit/renderer";
 import type { QuireLayoutBox, QuireLayoutContainer } from "../../../layout/engine/types";
 import type { QuireBlockFlowExclusion, QuireBlockFlowExclusionBand } from "../../../layout/engine/block-types";
@@ -35,7 +35,8 @@ export function deriveQuirePageWrapFeedback(source: SectionLayoutSource): QuireP
   const capabilities = new Map(document.sourceCapabilities?.filter(item => item.status === "resolved"
     && isQuireAnchoredExclusion(item.placement)).map(item => [item.sourceAnchorId, item]));
   const bands = new Map<string, QuireBlockFlowExclusionBand>(), slots = new Map<number, QuirePageWrapSlots>();
-  if (!capabilities.size || !source.paginationPageGeometry) return { slots, bands };
+  const placements = new Map<string, QuirePagePlacementRecord>();
+  if (!capabilities.size || !source.paginationPageGeometry) return { slots, bands, placements };
   const anchors = document.anchors.filter(anchor => capabilities.has(anchor.sourceAnchorId));
   // The feedback needs exact anchor occurrences, not full text, hit targets or
   // retained paint products, and only on the pages holding these anchors.
@@ -67,7 +68,9 @@ export function deriveQuirePageWrapFeedback(source: SectionLayoutSource): QuireP
       if (start > 1e-6 || end < expanded.height - 1e-6) bands.set(anchor.sourceAnchorId, { start, end });
       continue;
     }
-    const geometry = resolveQuireInlineExclusionGeometry(placed.placement.rect, intent);
+    const geometry = resolveQuireInlineExclusionGeometry(placed.placement.rect, intent), page = anchor.placementReferences.page;
+    if (page && !placements.has(anchor.sourceAnchorId)) placements.set(anchor.sourceAnchorId,
+      { pageIndex, x: placed.placement.rect.x - page.x, y: placed.placement.rect.y - page.y });
     for (const projection of projections) {
       if (projection.page.pageIndex !== pageIndex) continue;
       const body = projection.page.bodyRect;
@@ -100,5 +103,5 @@ export function deriveQuirePageWrapFeedback(source: SectionLayoutSource): QuireP
     for (const child of "children" in box ? (box as QuireLayoutContainer).children : []) visit(child);
   }
   if (exclusions.length) for (const child of document.children) visit(child);
-  return { slots, bands };
+  return { slots, bands, placements };
 }

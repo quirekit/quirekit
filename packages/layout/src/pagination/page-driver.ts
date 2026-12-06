@@ -102,8 +102,9 @@ export function driveQuireMeasuredContainerPages(
     }
 
     // Indivisible leaf items always advance (place-and-overflow at page top), so a
-    // non-advancing spill is pathological; force progress to keep the loop total.
-    const nextStartIndex = result.nextIndex > startIndex
+    // non-advancing spill there is pathological; force progress to keep the loop
+    // total. Below a page top, an empty spill legitimately defers to the next page.
+    const nextStartIndex = result.nextIndex > startIndex || !isPageTop
       ? result.nextIndex
       : startIndex + 1;
     const nextPageIndex = pageIndex + 1;

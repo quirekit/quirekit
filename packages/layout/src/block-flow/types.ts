@@ -397,9 +397,11 @@ export interface LayoutQuireBlockFlowInputOptions<
 
 /** Block-axis extent fields of one horizontal decoration border. */
 export interface QuireGroupBorder {
+  /** Border style token; a compound style takes more than its nominal width. */
+  readonly style?: string | undefined;
   /** Distance from the paragraph content in CSS pixels. */
   readonly space: number;
-  /** Border width in CSS pixels. */
+  /** Nominal border width in CSS pixels. */
   readonly lineWidth: number;
 }
 

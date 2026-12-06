@@ -1,5 +1,21 @@
 # @quirekit/classic-numbering-model
 
+## 0.3.2
+
+### Patch Changes
+
+- The custom numbering dialog can now add, move or remove a level's "Add tab stop at" position, and the tab stops dialog can set the document's default tab interval, both as Word stores them. The default numbering layout policy is unchanged.
+
+  自定义编号对话框现在可以逐级添加、移动或移除“制表位添加位置”，制表位对话框可以设置整篇文档的默认制表位，两者都按 Word 的数据写入。默认的编号排版策略不变。
+
+- Classic can now remove only direct formatting, as Word's Ctrl+Space and Ctrl+Q do: the new `resetCharacterFormatting()` and `resetParagraphFormatting()` commands keep paragraph styles such as Heading 1, while Clear formatting still matches Word's Clear All Formatting. Both are bound to Ctrl+Space and Ctrl+Q and appear in the text context menu under Clear formatting.
+
+  Classic 现在可以像 Word 的 Ctrl+Space 与 Ctrl+Q 一样只去掉直接格式：新命令 `resetCharacterFormatting()` 与 `resetParagraphFormatting()` 保留标题 1 等段落样式，“清除格式”仍对应 Word 的“清除所有格式”。两条命令绑定 Ctrl+Space 与 Ctrl+Q，并出现在文本右键菜单的“清除格式”子菜单中。
+
+- Bullets written in the Symbol or Wingdings font and picture bullets now display as in Word instead of missing-glyph boxes. Symbol dots, Wingdings arrows, squares and check marks show as their Unicode equivalents, and picture bullets show their image scaled with the marker font size. The original font, character and picture are kept on export.
+
+  用 Symbol 或 Wingdings 字体写的项目符号以及图片项目符号现在与 Word 显示一致，不再是缺字方框：Symbol 圆点、Wingdings 箭头、方块和对勾显示为对应的 Unicode 字符，图片项目符号按编号字号缩放显示图片。导出时保留原字体、原字符和图片。
+
 ## 0.3.1
 
 ## 0.3.0

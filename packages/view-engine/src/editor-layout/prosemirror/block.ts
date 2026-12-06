@@ -49,7 +49,7 @@ import {
 } from "./textblock/numbering/marker/geometry";
 import { createWordNumberingMarkerFragment } from "./textblock/numbering/marker/fragment";
 import { createWordNumberingMarkerProducts } from "./textblock/numbering/marker/products";
-import { resolveFirstLineMetrics } from "./textblock/numbering/marker/metrics";
+import { resolveQuireFirstLineMetrics } from "@quirekit/layout/inline";
 import type {
   QuireParagraphAlignment,
   QuireParagraphFormatting,
@@ -523,11 +523,7 @@ function resolveEstimatedTextblockMetrics(
   readonly spacingBefore: number;
   readonly spacingAfter: number;
 } {
-  const gridParticipation = resolveQuireLineGridParticipation(
-    paragraph,
-    options.lineGrid,
-    options.insideTableCell
-  );
+  const gridParticipation = resolveQuireLineGridParticipation(paragraph, options.lineGrid);
   const naturalMetrics = !paragraph.naturalLineMetrics && gridParticipation === null
     ? null
     : resolveQuireNaturalRunGlyphMetrics(
@@ -555,7 +551,7 @@ function resolveEstimatedTextblockMetrics(
         textMeasurer: options.textMeasurer,
         ...(naturalMetrics === null ? {} : { naturalGlyphMetrics: naturalMetrics }),
         fontLineExtents: paragraph.fontLineExtents,
-        participation: gridParticipation
+        participation: gridParticipation, lineSpacing: paragraph.lineSpacing
       });
   const blockSpacing = paragraphModel.blockSpacing(paragraph, resolvedLineMetrics.lineHeight);
 
@@ -1013,7 +1009,7 @@ function buildBlockInput(request: {
           geometry: baseIndentationGeometry,
           markerX: markerPlan.fragment.rect.x,
           markerWidth: markerPlan.fragment.rect.width,
-          suffixAdvance: markerPlan.suffixAdvance,
+          suffix: markerPlan.suffix,
           collisionPolicy: request.options.listMarkerCollision,
           levelBodyStartX: source.baseDirection === "rtl"
             ? (levelIndentationGeometry?.x ?? 0)
@@ -1048,7 +1044,7 @@ function buildBlockInput(request: {
         ? {}
         : { wordNumberingMarker })
     };
-    const emptyLineMetrics = resolveFirstLineMetrics(
+    const emptyLineMetrics = resolveQuireFirstLineMetrics(
       source.metrics.lineHeight,
       source.metrics.baselineOffset,
       source.metrics.lineHeightMode === "exact"

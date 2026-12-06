@@ -37,7 +37,8 @@ export function attachQuireMeasuredContainerNotes(
           item.range.from <= note.referencePosition && note.referencePosition < item.range.to);
     if (index < 0) continue;
     const itemNotes = byItem.get(index) ?? [];
-    itemNotes.push({ id: note.id, height: note.height, ...(note.lines === undefined ? {} : { lines: note.lines }) });
+    const { referencePosition: _position, ...measured } = note;
+    itemNotes.push(measured);
     byItem.set(index, itemNotes);
   }
   if (byItem.size === 0) {
@@ -112,5 +113,5 @@ export function createQuireNotesKey(
     return "";
   }
   return `|notes:${options.noteSeparatorHeight ?? 0}:${options.noteContinuationSeparatorHeight ?? 0}:${options.notes
-    .map((note) => `${note.id},${note.referencePosition},${note.height},${(note.lines ?? []).join("/")}`).join(";")}`;
+    .map((note) => `${note.id},${note.referencePosition},${note.height},${note.noticeHeight ?? 0},${(note.lines ?? []).join("/")}`).join(";")}`;
 }

@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/extension-data-view",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Portable multidimensional table document adapter.",
   "license": "MIT",
   "author": {
