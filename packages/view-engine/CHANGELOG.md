@@ -1,5 +1,41 @@
 # @quirekit/view-engine
 
+## 0.3.3
+
+### Patch Changes
+
+- In balanced columns, a paragraph whose wrapping object is offset from it now starts in the next column when the object would reach past the column bottom, so the paragraph and its object stay together as in Word.
+
+  在平衡分栏中，段落带着相对它偏移、让文字绕排的对象时，如果对象会超出栏底，段落改从下一栏开始，段落与对象保持在一起，与 Word 一致。
+
+- Narrow floating tables now wrap body text around both sides as Word does, keeping their distance from text, and auto-width floating tables shrink to their column widths before alignment. Table settings › Layout edits the distance from text on each side, and a newly floated table keeps Word's 0.32 cm on its left and right.
+
+  不占满版心的浮动表格按 Word 的方式让正文在两侧绕排，并保留距正文的间隔；自动宽度的浮动表格先按列宽收窄再对齐。“表格设置 → 布局”可以修改距正文上下左右的距离，新设为浮动的表格左右各留 Word 默认的 0.32 cm。
+
+- Shadow, outline, engrave and emboss text effects are now drawn as Word draws them: a light grey shadow, a hollow face with a hairline, and engraved or embossed text over a grey copy with a black edge. SVG output draws a differently colored text stroke over its fill, as Canvas does.
+
+  阴影、空心、阴文、阳文文字效果现在按 Word 的画法显示：浅灰阴影、细线勾边的空心字，以及带灰色副本和黑边的阴文、阳文。SVG 输出中与填充异色的文字描边画在填充之上，与 Canvas 一致。
+
+- Shapes draw gradient and pattern fills, double and triple outlines and outer shadows as Word does, in both Canvas and SVG, and keep them through DOCX import and export. The shape toolbar's new Shape effects menu switches between solid, gradient and pattern fills, picks a gradient direction or pattern, sets single, double or triple lines and turns the shadow on or off.
+
+  形状按 Word 的方式绘制渐变填充、图案填充、双线和三线边框以及外部阴影，Canvas 与 SVG 两种渲染方式一致，DOCX 导入导出后保持不变。形状工具栏新增“形状效果”菜单，可以切换纯色、渐变、图案填充，选择渐变方向或图案，设置单线、双线、三线，以及打开或关闭阴影。
+
+- Text boxes support Word text direction: vertical text with upright East Asian characters, and text rotated 90° or 270°. DOCX import and export keep the direction, both Canvas and SVG draw it, and the text box context menu switches it.
+
+  文本框支持 Word 的文字方向：东亚字直立的竖排，以及整体旋转 90° 或 270°。DOCX 导入导出保留方向，Canvas 与 SVG 都能绘制，文本框右键菜单可以切换。
+
+- WordArt text transforms such as arches, circles and waves are drawn in Canvas and SVG. DOCX import and export keep the transform, and the text box context menu changes it.
+
+  艺术字的文字变形（弯弧、圆、波形等）在 Canvas 与 SVG 中绘制，DOCX 导入导出保留变形，文本框右键菜单可以更换。
+
+- Unequal-width columns wrap each column at its own width as Word does, instead of laying every column out at the narrowest width. Page → Columns can now clear Equal column width and edit each column's width and spacing.
+
+  不等宽分栏的每一栏按自己的宽度折行，与 Word 一致，不再统一按最窄栏排版。“页面 → 分栏”可以取消“栏宽相等”，逐栏修改宽度和间距。
+
+- Text draws Word's text fill, text outline and text shadow effects, including gradient and hollow WordArt text, in both Canvas and SVG, and keeps them through DOCX import and export. The text panel's new WordArt effects section sets the fill, outline and shadow of the selected text.
+
+  文字按 Word 的方式绘制文本填充、文本轮廓和文字阴影效果，包括渐变艺术字和空心字，Canvas 与 SVG 两种渲染方式一致，DOCX 导入导出后保持不变。文字面板新增“艺术字效果”分组，可以设置所选文字的填充、轮廓和阴影。
+
 ## 0.3.2
 
 ### Patch Changes

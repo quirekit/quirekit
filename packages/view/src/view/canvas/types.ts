@@ -183,6 +183,8 @@ export interface CanvasPageContentCacheDiagnostics {
 
 /** Event emitted after a mounted canvas view render pass. */
 export interface CanvasMountedViewRenderEvent {
+  /** Shared mounted image resolver for companion surfaces painting the current page-stack frame. */
+  readonly resolveContentImages?: QuireViewRenderOptions["displayListTransform"];
   /** Mounted view that produced the render pass. */
   readonly view: CanvasMountedView;
   /** Render artifacts produced by the pass. */

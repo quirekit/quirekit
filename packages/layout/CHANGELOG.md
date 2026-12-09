@@ -1,5 +1,49 @@
 # @quirekit/layout
 
+## 0.3.3
+
+### Patch Changes
+
+- In balanced columns, a paragraph whose wrapping object is offset from it now starts in the next column when the object would reach past the column bottom, so the paragraph and its object stay together as in Word.
+
+  在平衡分栏中，段落带着相对它偏移、让文字绕排的对象时，如果对象会超出栏底，段落改从下一栏开始，段落与对象保持在一起，与 Word 一致。
+
+- A drop cap now also indents the body line that starts exactly at its bottom, as Word does, so a three-line drop cap on a document grid indents four lines.
+
+  首字下沉现在与 Word 一样，也让起点恰好在框底的正文行缩进，因此行网格文档中下沉 3 行会缩进 4 行正文。
+
+- Narrow floating tables now wrap body text around both sides as Word does, keeping their distance from text, and auto-width floating tables shrink to their column widths before alignment. Table settings › Layout edits the distance from text on each side, and a newly floated table keeps Word's 0.32 cm on its left and right.
+
+  不占满版心的浮动表格按 Word 的方式让正文在两侧绕排，并保留距正文的间隔；自动宽度的浮动表格先按列宽收窄再对齐。“表格设置 → 布局”可以修改距正文上下左右的距离，新设为浮动的表格左右各留 Word 默认的 0.32 cm。
+
+- Right-to-left paragraphs order mixed Arabic, English and numbers as Word does, with the closing period at the left end, in both Canvas and SVG. Right-to-left tables (w:bidiVisual) put the first column on the right, and Table settings › Layout gains a Table direction option.
+
+  从右到左段落中阿拉伯文、英文与数字的混排顺序与 Word 一致，句末标点落在行的左端，Canvas 与 SVG 相同。从右到左表格（w:bidiVisual）的第一列排在最右侧，“表格设置 › 布局”新增“表格方向”。
+
+- Where two adjacent table cells set different borders on the edge they share, the winner is now chosen by width times line style as in Word, so a thin double border can win over a wider single line.
+
+  相邻单元格在共用边上设置了不同边框时，按 Word 的规则以“线宽 × 线型”决定显示哪一条，细双线可以胜过更宽的单线。
+
+- Table cells with Word stripe or cross shading patterns now show the pattern in both Canvas and SVG rendering instead of a flat color, and the table settings cell tab lets you pick a shading pattern and its color.
+
+  表格单元格的 Word 横线、竖线、斜线与网格底纹图案现在在 Canvas 与 SVG 渲染下都按图案显示，不再平涂成单色；表格设置的单元格页可以选择底纹图案及其颜色。
+
+- Text boxes support Word text direction: vertical text with upright East Asian characters, and text rotated 90° or 270°. DOCX import and export keep the direction, both Canvas and SVG draw it, and the text box context menu switches it.
+
+  文本框支持 Word 的文字方向：东亚字直立的竖排，以及整体旋转 90° 或 270°。DOCX 导入导出保留方向，Canvas 与 SVG 都能绘制，文本框右键菜单可以切换。
+
+- WordArt text transforms such as arches, circles and waves are drawn in Canvas and SVG. DOCX import and export keep the transform, and the text box context menu changes it.
+
+  艺术字的文字变形（弯弧、圆、波形等）在 Canvas 与 SVG 中绘制，DOCX 导入导出保留变形，文本框右键菜单可以更换。
+
+- Unequal-width columns wrap each column at its own width as Word does, instead of laying every column out at the narrowest width. Page → Columns can now clear Equal column width and edit each column's width and spacing.
+
+  不等宽分栏的每一栏按自己的宽度折行，与 Word 一致，不再统一按最窄栏排版。“页面 → 分栏”可以取消“栏宽相等”，逐栏修改宽度和间距。
+
+- Text draws Word's text fill, text outline and text shadow effects, including gradient and hollow WordArt text, in both Canvas and SVG, and keeps them through DOCX import and export. The text panel's new WordArt effects section sets the fill, outline and shadow of the selected text.
+
+  文字按 Word 的方式绘制文本填充、文本轮廓和文字阴影效果，包括渐变艺术字和空心字，Canvas 与 SVG 两种渲染方式一致，DOCX 导入导出后保持不变。文字面板新增“艺术字效果”分组，可以设置所选文字的填充、轮廓和阴影。
+
 ## 0.3.2
 
 ### Patch Changes

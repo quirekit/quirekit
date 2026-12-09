@@ -33,10 +33,13 @@ export {
 export { insets } from "./insets";
 export {
   baselineQuireTextBreaker,
+  containsRtlCharacter,
   describeQuireTextSegment,
   isQuireTextHardBreak,
   layoutQuireText,
   mergeQuireTextBreakMetadata,
+  resolveBidiEmbeddingLevels,
+  resolveBidiVisualOrder,
   resolveQuireTextBreaker,
   segmentGraphemes
 } from "./text-layout";

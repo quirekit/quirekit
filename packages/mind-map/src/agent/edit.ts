@@ -1,3 +1,4 @@
+import { mindMapMarkerFields } from "../details/markers";
 import { setMindMapTopicDetails } from "../details/operations";
 import type { MindMapDetailsPatch } from "../details/types";
 import { readMindMapDocument } from "../model/document";
@@ -61,7 +62,7 @@ function putTopic(map: MindMapDocument, patch: MindMapDiagramTopicPatch): MindMa
         : { ...node, ...(patch.text === undefined ? {} : { text: patch.text }), ...(patch.collapsed === undefined ? {} : { collapsed: patch.collapsed }) });
     }
   }
-  const details: Record<string, unknown> = Object.fromEntries((["note", "link", "marker", "kind", "ref"] as const).filter(key => patch[key] !== undefined).map(key => [key, patch[key]]));
+  const details: Record<string, unknown> = Object.fromEntries((["note", "link", "kind", "ref", "labels", ...mindMapMarkerFields] as const).filter(key => patch[key] !== undefined).map(key => [key, patch[key]]));
   if (patch.props !== undefined) {
     const props: Record<string, string> = { ...findTopic(map, patch.id)?.details?.props };
     for (const [key, value] of Object.entries(patch.props)) { if (value === null) delete props[key]; else props[key] = value; }

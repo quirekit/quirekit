@@ -54,6 +54,7 @@ export function buildQuireTextFragment(
     ...(options.underline === undefined ? {} : { underline: options.underline }),
     ...(options.emphasisMark === undefined ? {} : { emphasisMark: options.emphasisMark }),
     ...(options.glyphEffects === undefined ? {} : { glyphEffects: options.glyphEffects }),
+    ...(options.textEffect === undefined ? {} : { textEffect: options.textEffect }),
     ...(options.hiddenText === undefined ? {} : { hiddenText: options.hiddenText }),
     lineHeight: options.lineHeight,
     ...(options.clipToLine === undefined ? {} : { clipToLine: options.clipToLine }),

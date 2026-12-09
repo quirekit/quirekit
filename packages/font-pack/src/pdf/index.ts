@@ -1,5 +1,5 @@
 export { quirePortablePdfFontAssets } from "./assets";
-export { createQuirePortablePdfFontSources } from "./sources";
+export { createQuirePortablePdfFontSources, quirePortablePdfFontSubstitutions } from "./sources";
 export { createQuirePortableMonoFontSources, quirePortableMonoFontAssets, quirePortableMonoSubstitutions } from "./mono";
 export type {
   QuirePortableMonoFontAsset,

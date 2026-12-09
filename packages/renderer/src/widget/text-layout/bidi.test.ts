@@ -63,6 +63,17 @@ describe("resolveBidiRunEmbeddingLevels", () => {
     expect(Array.from(levels ?? [])).toEqual([2, 2, 2]);
   });
 
+  it("keeps RTL runs at the paragraph level inside an RTL paragraph", () => {
+    const levels = resolveBidiRunEmbeddingLevels([
+      { text: "אב 1 ", direction: "rtl" },
+      { text: "Wd" },
+      { text: " .", direction: "rtl" }
+    ], "rtl");
+
+    expect(Array.from(levels ?? [])).toEqual([1, 1, 1, 2, 1, 2, 2, 1, 1]);
+    expect(resolveBidiVisualOrder(Array.from(levels ?? []))).toEqual([8, 7, 5, 6, 4, 3, 2, 1, 0]);
+  });
+
   it("keeps the pure LTR fast path allocation-free", () => {
     expect(resolveBidiRunEmbeddingLevels([{ text: "abc" }], "ltr")).toBeNull();
   });

@@ -1,4 +1,4 @@
-import { applyDrawingLineEnds, type DrawingPayload, type DrawingShapeSegment } from "@quirekit/drawing-geometry";
+import { applyDrawingLineEnds, projectDrawingFramePoint, resolveDrawingPaintEffects, type DrawingPayload, type DrawingShapeSegment } from "@quirekit/drawing-geometry";
 import type { QuirePathCommand, QuirePoint, QuireRect } from "@quirekit/renderer";
 import { createWordDrawingBoxStyle } from "../../layout/engine/inline/source-capability/drawing/appearance";
 import { resolveWordDrawingGeometry } from "./resolve";
@@ -18,31 +18,23 @@ export function createQuireWordShapePaintCommands(drawing: DrawingPayload, rect:
   return paths.flatMap((path, index): QuirePathCommand[] => {
     const style = createWordDrawingBoxStyle({ ...drawing.appearance, fill: { ...drawing.appearance.fill,
       color: resolveDrawingPathFill(drawing.appearance.fill.color, path.fillMode) } }), stroke = style.stroke, points: QuirePoint[] = [];
+    const { shadowOverflow, ...effects } = resolveDrawingPaintEffects(drawing.appearance, drawing.transform, rect);
     // Path coordinates belong to the producer; frame coordinates belong to layout.
-    // Reflection precedes center rotation, matching the persisted DrawingML transform.
     /** @param point - Path-local point. @returns Final paint coordinate. */
-    const project = (point: QuirePoint): QuirePoint => {
-      let x = point.x * rect.width / path.width - rect.width / 2;
-      let y = point.y * rect.height / path.height - rect.height / 2;
-      if (drawing.transform.flipHorizontal) x = -x;
-      if (drawing.transform.flipVertical) y = -y;
-      const angle = drawing.transform.rotation * Math.PI / 180;
-      const result = { x: rect.x + rect.width / 2 + x * Math.cos(angle) - y * Math.sin(angle),
-        y: rect.y + rect.height / 2 + x * Math.sin(angle) + y * Math.cos(angle) };
-      points.push(result);
-      return result;
-    };
+    const project = (point: QuirePoint): QuirePoint => (points.push(projectDrawingFramePoint(rect, drawing.transform,
+      { x: point.x * rect.width / path.width, y: point.y * rect.height / path.height })), points.at(-1)!);
     const { segments, markers } = applyDrawingLineEnds(path.segments.map(segment => transformSegment(segment, project)), { headEnd: index === stroked[0]
       ? source.headEnd : undefined, tailEnd: index === stroked.at(-1) ? source.tailEnd : undefined }, stroke?.width ?? 1);
-    const expansion = path.stroke ? (stroke?.width ?? 0) / 2 : 0, paint = stroke?.color ?? "transparent";
+    const expansion = (path.stroke ? (stroke?.width ?? 0) / 2 : 0) + shadowOverflow, paint = stroke?.color ?? "transparent";
     const xs = points.map(point => point.x), ys = points.map(point => point.y), left = Math.min(...xs) - expansion, top = Math.min(...ys) - expansion;
     return [{ id: `${id}:path:${index}`, kind: "path", segments,
       rect: { x: left, y: top, width: Math.max(...xs) + expansion - left, height: Math.max(...ys) + expansion - top },
-      ...(path.fill && drawing.appearance.fill.kind !== "none" && style.fill !== undefined ? { fillStyle: style.fill } : {}),
+      ...(path.fill && drawing.appearance.fill.kind !== "none" && style.fill !== undefined ? { fillStyle: style.fill,
+        ...(effects.fillGradient ? { fillGradient: effects.fillGradient } : {}), ...(effects.fillPattern ? { fillPattern: effects.fillPattern } : {}) } : {}),
       ...(path.stroke && drawing.appearance.stroke.kind !== "none" && stroke ? {
-        strokeStyle: stroke.color, lineWidth: stroke.width ?? 1,
+        strokeStyle: stroke.color, lineWidth: stroke.width ?? 1, ...(effects.strokeCompound ? { strokeCompound: effects.strokeCompound } : {}),
         ...(stroke.lineDash === undefined ? {} : { lineDash: stroke.lineDash })
-      } : {})
+      } : {}), ...(effects.shadow ? { shadow: effects.shadow } : {})
     }, ...markers.map((marker): QuirePathCommand => ({ id: `${id}:path:${index}:${marker.end}`, kind: "path", segments: marker.segments, rect: marker.bounds,
       ...(marker.paint === "fill" ? { fillStyle: paint } : { strokeStyle: paint, lineWidth: stroke?.width ?? 1, lineJoin: "round", lineCap: "round" }) }))];
   });

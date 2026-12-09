@@ -68,6 +68,7 @@ export const generalIconGroups = [
     ["heart", "heart"], ["bookmark", "bookmark"],
     ["thumbsUp", "thumbs-up"], ["thumbsDown", "thumbs-down"],
     ["bookmarkCheck", "bookmark-check"], ["flag", "flag"],
+    ["tag", "tag"],
   ] },
   { id: "people", category: "security", scope: "general", entries: [
     ["user", "user"], ["users", "users"],

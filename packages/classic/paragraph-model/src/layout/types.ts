@@ -60,6 +60,8 @@ export interface WordParagraphModelFrame {
   readonly wrap: "around" | "band";
   /** Distance kept between the frame and wrapping text. */
   readonly clearance: { readonly inline: number; readonly block: number };
+  /** Whether a line starting exactly at the frame's end still wraps beside it. */
+  readonly holdsTouchingLine?: boolean | undefined;
 }
 
 export interface WordParagraphModelFormatting {

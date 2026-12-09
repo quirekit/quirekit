@@ -10,6 +10,8 @@ import { installSimpleForest } from "../vendor/forest";
 import type { SimpleInstance, SimpleNode } from "../vendor/types";
 import { MIND_MAP_TYPING_ATTRIBUTE } from "./input/target";
 import { prepareMindMapImages } from "./images";
+import { simpleMarkerIconGroup } from "../codec/markers/vendor";
+import { simpleKindLabel } from "../codec/details";
 
 /**
  * Lazily creates an isolated plain-text mind map after validating source and ownership.
@@ -46,12 +48,13 @@ export async function createSimpleMindMapEditor(options: SimpleMindMapOptions): 
   try {
     const mountRect = mount.getBoundingClientRect();
     if (mountRect.width <= 0 || mountRect.height <= 0) throw new Error("Mind map content area must have positive dimensions");
-    instance = new MindMap({ el: mount, data: toSimpleTree(source), layout: simpleLayouts[source.layout],
+    instance = new MindMap({ el: mount, data: toSimpleTree(source, simpleKindLabel(options.topicKinds)), layout: simpleLayouts[source.layout],
       ...(options.appearance ? { themeConfig: projectMindMapAppearance(options.appearance), hoverRectColor: options.appearance.primary } : {}),
       ...projectMindMapFoldControl(options.appearance),
       readonly: options.readOnly ?? false, fit: true, customInnerElsAppendTo: mount,
       /** Keeps external navigation behind the host's explicit link action. */
       customHyperlinkJump: () => {},
+      iconList: [simpleMarkerIconGroup],
       customNoteContentShow: {
         /** Notes are read and edited by the shared property panel. */ show() {},
         /** No vendor tooltip is mounted. */ hide() {},

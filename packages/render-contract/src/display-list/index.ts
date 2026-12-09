@@ -1,6 +1,12 @@
 export type {
   QuireDisplayCommandLayer,
   QuireDisplayCommandBase,
+  QuireFillPattern,
+  QuireGradientStop,
+  QuireLinearGradientPaint,
+  QuireRadialGradientPaint,
+  QuireGradientPaint,
+  QuireShadowPaint,
   QuireFillRectCommand,
   QuireTextPaintMode,
   QuireTextCommand,

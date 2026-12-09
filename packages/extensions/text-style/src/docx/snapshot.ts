@@ -16,6 +16,7 @@ import {
 } from "./preservation";
 import { normalizeLetterSpacing } from "../letter-spacing";
 import { exportTextBorder, importTextBorder } from "../text-border/value";
+import { exportTextEffect, importTextEffect } from "../text-effect/value";
 import { normalizeRunLanguage } from "../language";
 import { isTextStyleEmphasisMark } from "../style-attributes";
 
@@ -47,6 +48,7 @@ export function importLitAstTextStyleSnapshot(
   copyHexColor(source, "color", builtIn, path);
   copyHexColor(source, "backgroundColor", builtIn, path);
   importTextBorder(source, builtIn, path);
+  importTextEffect(source, builtIn, path);
   copyLetterSpacing(source, builtIn, path);
   copyTextScale(source, builtIn, path);
   copyTextPosition(source, builtIn, path);
@@ -104,6 +106,7 @@ export function exportLitAstTextStyleSnapshot(
   copyHexColor(source, "color", builtIn, path);
   copyHexColor(source, "backgroundColor", builtIn, path);
   exportTextBorder(source, builtIn, path);
+  exportTextEffect(source, builtIn, path);
   copyLetterSpacing(source, builtIn, path);
   copyTextScale(source, builtIn, path);
   copyTextPosition(source, builtIn, path);

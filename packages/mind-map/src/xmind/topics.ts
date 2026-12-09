@@ -28,7 +28,7 @@ export function readXmindTopic(input: unknown, path: string, depth: number, cont
     canvas.ids.set(sourceId, id);
   }
   const text = xmindText(topic.title, `${path}.title`, context);
-  reportXmindFields(topic, ["id", "class", "title", "children", "branch", "notes", "href", "markers", "image", "style", "boundaries", "summaries",
+  reportXmindFields(topic, ["id", "class", "title", "children", "branch", "notes", "href", "markers", "labels", "image", "style", "boundaries", "summaries",
     ...(root || free ? ["position", "structureClass"] : [])], path, context);
   if (topic.branch !== undefined && topic.branch !== null && topic.branch !== "folded" && topic.branch !== "") {
     reportXmind(context, "fallback", `${path}.branch`, "Unknown fold state; the topic is expanded.");

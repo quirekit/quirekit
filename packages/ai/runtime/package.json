@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/ai-runtime",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -43,6 +43,14 @@
       "types": "./dist/slides/index.d.mts",
       "import": "./dist/slides/index.mjs"
     },
+    "./reading": {
+      "types": "./dist/reading/index.d.mts",
+      "import": "./dist/reading/index.mjs"
+    },
+    "./outline": {
+      "types": "./dist/outline/index.d.mts",
+      "import": "./dist/outline/index.mjs"
+    },
     "./blocks": {
       "types": "./dist/blocks/index.d.mts",
       "import": "./dist/blocks/index.mjs"
@@ -50,13 +58,14 @@
   },
   "types": "./dist/index.d.mts",
   "scripts": {
-    "build": "tsdown src/index.ts src/source/index.ts src/workbook/index.ts src/slides/index.ts src/blocks/index.ts --format esm --dts --clean --out-dir dist",
+    "build": "tsdown src/index.ts src/source/index.ts src/workbook/index.ts src/slides/index.ts src/blocks/index.ts src/outline/index.ts src/reading/index.ts --format esm --dts --clean --out-dir dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run src"
   },
   "dependencies": {
     "@quirekit/ai-contract": "workspace:*",
     "@quirekit/core": "workspace:*",
+    "@quirekit/extension-authoring": "workspace:*",
     "@quirekit/pm": "workspace:*",
     "fflate": "0.8.3",
     "typebox": "1.1.38",

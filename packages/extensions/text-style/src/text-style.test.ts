@@ -44,6 +44,7 @@ describe("text style extensions", () => {
                     fontSizeComplexScript: null,
                     letterSpacing: null,
                     characterGrid: null,
+                    textEffect: null,
                     textScale: null,
                     position: null,
                     bold: null,

@@ -28,7 +28,7 @@ export function createQuirePortablePdfFontSources(
   return Object.freeze(quirePortablePdfFontAssets.map((asset) => Object.freeze({
     id: `quire-font-pack-${asset.id}`,
     family: asset.family,
-    acceptedSubstitutions: acceptedSubstitutionsFor(asset.family),
+    acceptedSubstitutions: quirePortablePdfFontSubstitutions(asset.family),
     data: () => options.loadAsset(asset),
     ...(asset.family === "Carlito"
       ? { features: carlitoPdfFeatures }
@@ -50,7 +50,7 @@ export function createQuirePortablePdfFontSources(
  * @param family - Portable physical family.
  * @returns Frozen accepted-substitution names.
  */
-function acceptedSubstitutionsFor(family: string): readonly string[] {
+export function quirePortablePdfFontSubstitutions(family: string): readonly string[] {
   if (family === "Carlito") return Object.freeze(["Calibri"]);
   if (family === "Noto Serif SC") {
     return Object.freeze([
@@ -69,7 +69,7 @@ function acceptedSubstitutionsFor(family: string): readonly string[] {
       "Arial Unicode MS"
     ]);
   }
-  return Object.freeze([
+  return family === "Noto Sans Hans" ? Object.freeze([
     "微软雅黑",
     "Microsoft YaHei",
     "Noto Sans SC",
@@ -78,5 +78,5 @@ function acceptedSubstitutionsFor(family: string): readonly string[] {
     "DengXian",
     "黑体",
     "SimHei"
-  ]);
+  ]) : Object.freeze([]);
 }

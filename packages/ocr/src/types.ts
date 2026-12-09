@@ -54,4 +54,15 @@ export interface OcrProvider {
    * @returns Text in the versioned OCR result format.
    */
   recognize(image: OcrImage, signal: AbortSignal): Promise<OcrResult>;
+  /**
+   * @param signal - Lifetime of a sequence of pages.
+   * @returns An optional single-engine session for serial recognition.
+   */
+  openSession?(signal: AbortSignal): Promise<OcrSession>;
+}
+
+/** One recognition engine leased by a multipage workflow. */
+export interface OcrSession extends Pick<OcrProvider, "recognize"> {
+  /** Releases the engine and cancels any unfinished recognition. */
+  close(): Promise<void>;
 }

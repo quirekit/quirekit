@@ -8,6 +8,8 @@ export interface ChatMessageOffers {
   readonly compact?: boolean | undefined;
   /** A stored conversation can be branched from an answer. */
   readonly branch?: boolean | undefined;
+  /** The host supplies an answer detail renderer. */
+  readonly detailRenderer?: boolean | undefined;
 }
 
 /** Failures another model or a shorter conversation can get past. */

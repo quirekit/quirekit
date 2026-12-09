@@ -74,9 +74,9 @@ function compareAdjacentCandidates(
     return leftConcrete ? -1 : 1;
   }
 
-  const widthDelta = resolveCandidateWidth(right) - resolveCandidateWidth(left);
-  if (widthDelta !== 0) {
-    return widthDelta;
+  const weightDelta = resolveCandidateWeight(right) - resolveCandidateWeight(left);
+  if (weightDelta !== 0) {
+    return weightDelta;
   }
 
   const styleDelta = resolveCandidateStylePriority(right) -
@@ -95,15 +95,18 @@ function compareAdjacentCandidates(
 }
 
 /**
- * Resolves a candidate width for ordering.
+ * Resolves a candidate's conflict weight: line width times its style number, as Word weighs
+ * adjacent cell borders, so a thin double can outweigh a wider single line.
  *
- * @param candidate - Candidate whose width should be resolved.
- * @returns Candidate width in CSS pixels.
+ * @param candidate - Candidate whose weight should be resolved.
+ * @returns Weight in CSS pixels times the style number.
  */
-function resolveCandidateWidth(candidate: QuireTableBorderCandidate): number {
-  return isConcreteQuireTableBorder(candidate.border)
-    ? resolveQuireTableBorderWidth(candidate.border)
-    : 0;
+function resolveCandidateWeight(candidate: QuireTableBorderCandidate): number {
+  if (!isConcreteQuireTableBorder(candidate.border)) return 0;
+  const style = resolveQuireTableBorderStylePriority(candidate.border);
+  // Weights compare in whole eighths of a point so rounding in CSS pixels cannot break a tie.
+  const eighths = Math.round(resolveQuireTableBorderWidth(candidate.border) * 6);
+  return eighths * (style > 25 ? 1 : style);
 }
 
 /**

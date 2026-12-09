@@ -13,10 +13,10 @@ export function createDocumentApproval(emit: (event: QuireDocumentEvent) => void
     /**
      * @param candidate - Exact proposed change.
      * @param signal - Operation cancellation.
-     * @param apply - Synchronous validation, commit and receipt after approval.
+     * @param apply - Native validation, commit and receipt after approval.
      * @returns The committed result, or undefined if the user declined.
      */
-    async request<Result>(candidate: QuireDocumentPreview, signal: AbortSignal, apply: () => Result): Promise<Result | undefined> {
+    async request<Result>(candidate: QuireDocumentPreview, signal: AbortSignal, apply: () => Result | Promise<Result>): Promise<Result | undefined> {
       signal.throwIfAborted();
       const preview = copyDocumentJson(candidate);
       const decision = await new Promise<QuireAiEditPreviewDecision>((resolve, reject) => {
@@ -40,7 +40,7 @@ export function createDocumentApproval(emit: (event: QuireDocumentEvent) => void
       let applied = false;
       try {
         signal.throwIfAborted();
-        const result = apply();
+        const result = await apply();
         applied = true;
         return result;
       } finally {

@@ -13,4 +13,5 @@ export * from "./script-position";
 export * from "./style-attributes";
 export * from "./text-style";
 export * from "./text-border";
+export * from "./text-effect";
 export * from "./text-style-kit";

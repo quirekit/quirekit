@@ -152,6 +152,13 @@ describe("normalized table geometry", () => {
     });
   });
 
+  it("places the first column at the right edge of a right-to-left table", () => {
+    const geometry = layoutQuireTableGeometry(createInput({ ...createSource(), direction: "rtl" }));
+
+    expect(geometry.tracks.map((track) => track.x)).toEqual([160.5, 10.5]);
+    expect(geometry.cells.map((cell) => [cell.rect.x, cell.rect.width]).slice(0, 2)).toEqual([[160.5, 150], [10.5, 150]]);
+  });
+
   it("applies normalized row heights and cell margins", () => {
     const source = createSource();
     const geometry = layoutQuireTableGeometry(createInput({

@@ -5,7 +5,7 @@ import type {
   QuireHitArea,
   QuireRect
 } from "@quirekit/renderer";
-import type { QuireBlockFlowBox } from "@quirekit/layout/block-flow";
+import type { QuireBlockFlowBox, QuireStoryGlyphPaint } from "@quirekit/layout/block-flow";
 import type {
   QuireLayoutCapabilitySet,
   QuireLayoutExportFallback,
@@ -122,6 +122,8 @@ export interface QuireLayoutBox extends QuireBlockFlowBox {
   readonly paintOpacity?: number;
   /** Optional affine applied only while painting this box's direct content. */
   readonly paintTransform?: QuireAffineTransform | undefined;
+  /** Per-glyph paint of drawing-story text inside `paintTransform`: upright clusters or a text warp. */
+  readonly paintGlyphs?: QuireStoryGlyphPaint | undefined;
   /** Optional axis-aligned bounds after applying `paintTransform`. */
   readonly paintBounds?: QuireRect | undefined;
   /** Outer hard paint boundary in final document coordinates, outside the node transform. */

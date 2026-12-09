@@ -230,6 +230,10 @@ export interface AiChatMessage {
   readonly attachments?: readonly AiChatAttachment[] | undefined;
   /** Ordered raw provider reasoning, text, and audited execution parts. */
   readonly parts?: readonly AiChatMessagePart[] | undefined;
+  /** Host-supplied detail shown with this answer, such as verified citations. */
+  readonly detail?: unknown;
+  /** The completed answer is displayed by the host's detail slot. */
+  readonly contentInDetail?: true;
   /** ISO timestamp retained for product persistence adapters. */
   readonly createdAt: string;
   /** Settled presentation state; independent of committed document effects. */
@@ -347,8 +351,8 @@ export interface AiChatResponderRequest {
   readonly requestId: string;
   /** Cancellation authority for this turn. */
   readonly signal: AbortSignal;
-  /** Streamed assistant content. */
-  readonly onContentDelta: (content: string) => void;
+  /** Appends assistant content and optionally replaces the current answer detail in the same update. */
+  readonly onContentDelta: (content: string, detail?: unknown) => void;
   /** Provider-supplied visible reasoning. */
   readonly onReasoningDelta: (content: string) => void;
   /** Sanitized harness progress. */
@@ -358,6 +362,10 @@ export interface AiChatResponderRequest {
 export interface AiChatResponderResult {
   /** Final assistant response. */
   readonly content: string;
+  /** Serializable presentation data for the host's answer detail slot. */
+  readonly detail?: unknown;
+  /** Replaces streamed text with the final answer, which the detail slot can render. */
+  readonly contentInDetail?: true;
   /** Durable harness session identity when available. */
   readonly sessionId?: string;
   /** Context the run used against the model's window, when the provider reported usage. */
@@ -386,6 +394,8 @@ export interface AiChatWorkspaceOptions {
   readonly authorizationPresentation?: Partial<Record<AiChatAuthorizationMode, AiChatAuthorizationPresentation>>;
   /** Optional authorization preference storage. */
   readonly authorizationModeStore?: AiChatAuthorizationModeStore;
+  /** Whether the composer offers multiple authorization modes. Defaults to true. */
+  readonly authorizationModeSelection?: boolean;
   /** Safe connection presentation. */
   readonly providerStatus?: AiChatProviderStatus;
   /** Application connection settings entry. */

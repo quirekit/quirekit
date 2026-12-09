@@ -1,5 +1,13 @@
 # @quirekit/chart-echarts
 
+## 0.3.3
+
+### Patch Changes
+
+- A chart with a single pie series now centers the pie in a plot wider than it is tall instead of squeezing it into the left half, so its slice labels no longer overlap.
+
+  只有一个系列的饼图在宽大于高的绘图区里居中显示，不再被挤到左半边，扇区标签不再重叠。
+
 ## 0.3.2
 
 ### Patch Changes

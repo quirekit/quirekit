@@ -9,12 +9,12 @@ const imageGalleryGraph = readModuleGraph("dist/image-gallery.mjs");
 const standalone = standaloneGraph.source;
 const hostVue = hostVueGraph.source;
 const imageGallery = imageGalleryGraph.source;
-const standaloneTypes = read("dist/index.d.mts");
-const hostVueTypes = read("dist/vue.d.mts");
-const imageGalleryTypes = read("dist/image-gallery.d.mts");
+const standaloneTypes = readTypeGraph("dist/index.d.mts");
+const hostVueTypes = readTypeGraph("dist/vue.d.mts");
+const imageGalleryTypes = readTypeGraph("dist/image-gallery.d.mts");
 const styleEntry = read("dist/styles.css");
 const componentStyles = [
-  "standalone-components.css", "vue-components.css", "shell/document-service-feedback/styles.css"
+  "components.css", "shell/document-service-feedback/styles.css"
 ];
 if (existsSync(resolve(packageRoot, "dist/image-gallery-components.css"))) componentStyles.push("image-gallery-components.css");
 for (const file of componentStyles) {
@@ -43,7 +43,7 @@ console.log(JSON.stringify({
   stylesBytes: size("dist/styles.css")
 }, null, 2));
 
-assert(!/from["']vue["']/.test(standalone), "Standalone entry must not import host Vue.");
+assert(/from["']vue["']/.test(standalone), "Standalone entry must import host Vue.");
 assert(/from["']vue["']/.test(hostVue), "Host-Vue entry must preserve a Vue import.");
 assert(
   /from["']vue["']/.test(imageGallery),
@@ -69,7 +69,10 @@ assert(
   !imageGallery.includes("naive-ui/es/"),
   "Image-gallery artifact must not retain Naive UI modules."
 );
-assert(standalone.includes("createApp"), "Standalone entry must contain the Vue runtime.");
+assert(
+  [standalone, hostVue, imageGallery].every((source) => !/@vue\/runtime-(?:core|dom) v3/u.test(source)),
+  "Runtime entries must not bundle Vue; host and sibling packages have to share one Vue instance."
+);
 assert(
   standalone.includes("Tabler Icons 3.45.0 - MIT")
     && hostVue.includes("Tabler Icons 3.45.0 - MIT"),
@@ -147,6 +150,26 @@ function readModuleGraph(entryPath) {
 
   visit(entryPath);
   return { bytes, source: sources.join("\n") };
+}
+
+/**
+ * Reads a declaration entry together with the shared declaration chunks it imports.
+ *
+ * @param {string} entryPath - Package-relative declaration entry.
+ * @returns {string} Concatenated declaration source.
+ */
+function readTypeGraph(entryPath) {
+  const visited = new Set();
+  const sources = [];
+  const visit = (path) => {
+    if (visited.has(path)) return;
+    visited.add(path);
+    const source = read(path);
+    sources.push(source);
+    for (const match of source.matchAll(/from\s*["']\.\/([^"']+)\.mjs["']/gu)) visit(`dist/${match[1]}.d.mts`);
+  };
+  visit(entryPath);
+  return sources.join("\n");
 }
 
 function read(path) {

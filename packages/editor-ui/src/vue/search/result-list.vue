@@ -35,14 +35,14 @@ const visibleRows = computed(() => {
 /** @param event - Scroll event of the list viewport. */
 function handleScroll(event: Event): void { scrollTop.value = (event.target as HTMLElement).scrollTop; }
 
-watch(() => props.results.activeIndex, index => {
-  const element = viewport.value;
-  if (index < 0 || element === undefined) return;
+watch([viewport, () => props.results.activeIndex], ([element, index]) => {
+  if (!element) { scrollTop.value = 0; return; }
+  if (index < 0) return;
   const top = index * rowHeight;
   if (top < element.scrollTop) element.scrollTop = top;
   else if (top + rowHeight > element.scrollTop + element.clientHeight) element.scrollTop = top + rowHeight - element.clientHeight;
   scrollTop.value = element.scrollTop;
-});
+}, { flush: "post" });
 </script>
 
 <template>
@@ -53,7 +53,10 @@ watch(() => props.results.activeIndex, index => {
       <button v-for="row in visibleRows" :id="rowId(row.index)" :key="row.index" type="button" role="option"
         :class="part('__row')" :aria-selected="row.index === results.activeIndex"
         :style="{ top: `${row.index * rowHeight}px`, height: `${rowHeight}px` }" @click="emit('select', row.index)">
-        <template v-if="row.snippet"><span v-if="row.snippet.truncatedBefore">…</span>{{ row.snippet.before }}<mark>{{ row.snippet.text }}</mark>{{ row.snippet.after }}<span v-if="row.snippet.truncatedAfter">…</span></template>
+        <template v-if="row.snippet">
+          <span v-if="row.snippet.location" :class="part('__location')">{{ row.snippet.location }}</span>
+          <span v-if="row.snippet.truncatedBefore">…</span>{{ row.snippet.before }}<mark>{{ row.snippet.text }}</mark>{{ row.snippet.after }}<span v-if="row.snippet.truncatedAfter">…</span>
+        </template>
       </button>
     </div>
   </div>
@@ -69,5 +72,6 @@ watch(() => props.results.activeIndex, index => {
 }
 .qk-editor-search-results__row:hover { background: var(--qk-color-surface-hover); }
 .qk-editor-search-results__row[aria-selected="true"] { background: var(--qk-color-surface-selected); }
+.qk-editor-search-results__location { margin-inline-end: var(--qk-space-inline); color: var(--qk-color-text-secondary); }
 .qk-editor-search-results__row mark { background: rgba(255, 196, 0, 0.35); color: inherit; }
 </style>

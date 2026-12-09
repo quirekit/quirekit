@@ -310,6 +310,12 @@
       "@quirekit/ai-runtime/slides": [
         "packages/ai/runtime/src/slides/index.ts"
       ],
+      "@quirekit/ai-runtime/reading": [
+        "packages/ai/runtime/src/reading/index.ts"
+      ],
+      "@quirekit/ai-runtime/outline": [
+        "packages/ai/runtime/src/outline/index.ts"
+      ],
       "@quirekit/ai-contract": [
         "packages/ai/contract/src/index.ts"
       ],

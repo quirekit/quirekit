@@ -132,7 +132,8 @@ const optionalRootBindings = computed(() => ({
   ...(props.name === undefined ? {} : { name: props.name }),
   ...(props.form === undefined ? {} : { form: props.form })
 }));
-const triggerStyle = computed(() => ({ width: props.width }));
+// The root contains the absolutely positioned native select, so it never extends a scrolling ancestor.
+const triggerStyle = computed(() => ({ width: props.width, position: "relative" as const }));
 const contentStyle = computed(() => ({ width: props.contentWidth ?? props.width }));
 // Portal DOM order can put the parent's layer after the child; preserve the modal owner's base.
 const positionerStyle = computed(() => props.layerOffset === 0 ? undefined : ({

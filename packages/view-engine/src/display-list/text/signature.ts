@@ -169,6 +169,7 @@ function createTextFragmentCommandShiftSignatureValue(
     signature,
     encodeStringArray(fragment.glyphEffects ?? [])
   );
+  signature = appendSignatureField(signature, JSON.stringify(fragment.textEffect) ?? null);
   signature = appendSignatureField(signature, fragment.hiddenText ?? null);
   signature = appendSignatureField(
     signature,

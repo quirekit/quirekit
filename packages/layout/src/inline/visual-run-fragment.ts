@@ -75,6 +75,7 @@ export function buildVisualRunFragment(input: {
     ...(run.underline === undefined ? {} : { underline: run.underline }),
     ...(run.emphasisMark === undefined ? {} : { emphasisMark: run.emphasisMark }),
     ...(run.glyphEffects === undefined ? {} : { glyphEffects: run.glyphEffects }),
+    ...(run.textEffect === undefined ? {} : { textEffect: run.textEffect }),
     ...(run.hiddenText === undefined ? {} : { hiddenText: run.hiddenText }),
     ...(run.marks.length === 0 ? {} : { marks: run.marks }),
     lineHeight: input.lineHeight,

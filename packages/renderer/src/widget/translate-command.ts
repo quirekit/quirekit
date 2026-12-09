@@ -1,5 +1,6 @@
 import type {
   QuireDisplayCommand,
+  QuireGradientPaint,
   QuirePathCommand
 } from "../core/display-list";
 import type { QuireViewTarget } from "./events";
@@ -89,7 +90,8 @@ export function translateQuireDisplayCommand(
       return {
         ...command,
         rect: translateRect(command.rect, dx, dy),
-        origin: translatePoint(command.origin, dx, dy)
+        origin: translatePoint(command.origin, dx, dy),
+        ...(command.fillGradient === undefined ? {} : { fillGradient: translateGradient(command.fillGradient, dx, dy) })
       };
     case "line":
       return {
@@ -101,7 +103,8 @@ export function translateQuireDisplayCommand(
       return {
         ...command,
         rect: translateRect(command.rect, dx, dy),
-        segments: command.segments.map((segment) => translatePathSegment(segment, dx, dy))
+        segments: command.segments.map((segment) => translatePathSegment(segment, dx, dy)),
+        ...(command.fillGradient === undefined ? {} : { fillGradient: translateGradient(command.fillGradient, dx, dy) })
       };
     case "clip":
       return {
@@ -159,4 +162,16 @@ function translatePathSegment(
     case "close-path":
       return segment;
   }
+}
+
+/**
+ * @param gradient - Gradient paint.
+ * @param dx - Horizontal translation.
+ * @param dy - Vertical translation.
+ * @returns Translated gradient.
+ */
+function translateGradient(gradient: QuireGradientPaint, dx: number, dy: number): QuireGradientPaint {
+  return gradient.kind === "linear"
+    ? { ...gradient, from: translatePoint(gradient.from, dx, dy), to: translatePoint(gradient.to, dx, dy) }
+    : { ...gradient, center: translatePoint(gradient.center, dx, dy) };
 }

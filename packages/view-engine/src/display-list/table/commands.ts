@@ -46,13 +46,7 @@ export function compileQuireTablePaintCommands(
 function compileTableBackgroundCommand(
   background: QuireTableBackgroundPaint
 ): QuireFillRectCommand {
-  return {
-    id: background.id,
-    kind: "fill-rect",
-    range: background.range,
-    rect: background.rect,
-    fillStyle: background.fillStyle
-  };
+  return { ...background, kind: "fill-rect" };
 }
 
 /**

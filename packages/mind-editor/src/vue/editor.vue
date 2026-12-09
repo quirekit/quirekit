@@ -18,6 +18,7 @@ import OverviewPanel from "./overview/panel.vue";
 import SelectionToolbar from "./selection/floating.vue";
 import FormattingPanel from "./formatting/panel.vue";
 import DetailsPanel from "./details/panel.vue";
+import MarkersPanel from "./markers/panel.vue";
 import AnnotationPanel from "./annotations/panel.vue";
 import FilesPanel from "./files/panel.vue";
 import ImportReport from "./files/report.vue";
@@ -29,7 +30,7 @@ import type { MindEditorImportReport } from "../ui/files/types";
 import "./styles.css";
 
 const { t, locale } = useMindEditorMessages();
-const props = withDefaults(defineProps<MindEditorProps>(), { header: true });
+const props = withDefaults(defineProps<MindEditorProps>(), { header: true, allowCustomKinds: true });
 const emit = defineEmits<MindEditorEmits>();
 const fallbackTheme = createTheme();
 const theme = computed(() => props.theme ?? fallbackTheme);
@@ -248,7 +249,8 @@ defineExpose(handle);
           <SelectionToolbar v-if="editor && !loading && !state.readOnly" :editor="editor" :state="state" :ready="!busy" :panel="activePanel" :canvas="container" :version="sourceVersion" :appearance="appearance" @execute="execute" @error="report" />
         </div>
           <FormattingPanel v-if="activePanel === 'format' && editor && !loading" :editor="editor" :state="state" :version="sourceVersion" @close="panels.close" @error="report" />
-          <DetailsPanel v-if="activePanel === 'details' && editor && drafts && !loading" :editor="editor" :state="state" :version="sourceVersion" :request="detailRequest" :drafts="drafts!" :draft-version="draftVersion" @close="closeProperties" @error="report" />
+          <DetailsPanel v-if="activePanel === 'details' && editor && drafts && !loading" :editor="editor" :state="state" :version="sourceVersion" :request="detailRequest" :drafts="drafts!" :draft-version="draftVersion" :topic-kinds="props.topicKinds" :allow-custom-kinds="props.allowCustomKinds" :label-suggestions="props.labelSuggestions" @close="closeProperties" @error="report" />
+          <MarkersPanel v-if="activePanel === 'markers' && editor && !loading" :editor="editor" :state="state" :version="sourceVersion" @close="panels.close" />
           <AnnotationPanel v-if="activePanel === 'annotations' && editor && drafts && !loading" :editor="editor" :state="state" :version="sourceVersion" :selected-id="annotationId" :drafts="drafts!" :draft-version="draftVersion" @close="closeProperties" @error="report" />
           <FilesPanel v-if="activePanel === 'files' && editor && !loading" :key="importFile ? `import-${importTicket}` : 'templates'" :editor="editor" :state="state" :theme="theme" :import-file="importFile" @imported="importReport = $event" @close="panels.close" />
         </div>

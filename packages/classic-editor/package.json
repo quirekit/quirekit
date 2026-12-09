@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/classic-editor",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -34,8 +34,7 @@
   "sideEffects": [
     "./dist/styles.css",
     "./src/styles.css",
-    "./dist/standalone-components.css",
-    "./dist/vue-components.css",
+    "./dist/components.css",
     "./dist/image-gallery-components.css"
   ],
   "files": [
@@ -65,7 +64,7 @@
   },
   "types": "./dist/index.d.mts",
   "scripts": {
-    "build": "pnpm icons:generate && tsdown --config tsdown.standalone.config.ts && tsdown --config tsdown.vue.config.ts && tsdown --config tsdown.image-gallery.config.ts && mkdir -p dist/shell/components/insert dist/shell/components/object-workspace dist/shell/mobile dist/shell/document-service-feedback dist/extensions/typography && node scripts/build-styles.mjs && cp src/shell/mobile/styles.css dist/shell/mobile/styles.css && cp src/shell/document-service-feedback/styles.css dist/shell/document-service-feedback/styles.css && cp src/shell/components/insert/styles.css dist/shell/components/insert/styles.css && cp src/shell/components/object-workspace/styles.css dist/shell/components/object-workspace/styles.css && cp src/extensions/typography/highlighter-cursor.css dist/extensions/typography/highlighter-cursor.css",
+    "build": "pnpm icons:generate && tsdown --config tsdown.config.ts && tsdown --config tsdown.image-gallery.config.ts && mkdir -p dist/shell/components/insert dist/shell/components/object-workspace dist/shell/mobile dist/shell/document-service-feedback dist/extensions/typography && node scripts/build-styles.mjs && cp src/shell/mobile/styles.css dist/shell/mobile/styles.css && cp src/shell/document-service-feedback/styles.css dist/shell/document-service-feedback/styles.css && cp src/shell/components/insert/styles.css dist/shell/components/insert/styles.css && cp src/shell/components/object-workspace/styles.css dist/shell/components/object-workspace/styles.css && cp src/extensions/typography/highlighter-cursor.css dist/extensions/typography/highlighter-cursor.css",
     "icons:generate": "node scripts/generate-icons.mjs",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run src && vitest run --config vitest.mount.config.ts",
@@ -101,11 +100,6 @@
   },
   "peerDependencies": {
     "vue": "^3.5.0"
-  },
-  "peerDependenciesMeta": {
-    "vue": {
-      "optional": true
-    }
   },
   "devDependencies": {
     "@iconify-json/tabler": "^1.2.37",

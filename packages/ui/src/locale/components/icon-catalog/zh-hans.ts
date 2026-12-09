@@ -182,6 +182,7 @@ export const zhCN: Messages = {
     thumbsDown: "踩",
     bookmarkCheck: "已加书签",
     flag: "标记",
+    tag: "标签",
     user: "用户",
     users: "多人",
     userPlus: "添加用户",

@@ -78,6 +78,7 @@ export type {
   QuireInlineSourceOffsetPlacement,
   QuireInlineSourcePlacementDeclaration
 } from "./source-placement";
+export { resolveQuireAnchoredObjectReach } from "./source-placement";
 export * from "./source-capability";
 
 export * from "./placement-reference";

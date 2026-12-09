@@ -36,7 +36,36 @@ export function prepareQuireUprightPaintNodes<Node extends QuireUprightPaintNode
   nodes: readonly Node[],
   mode: QuireVerticalWritingMode
 ): readonly Node[] {
-  return mode === "vertical-rl" ? nodes.map(prepareNode) : nodes;
+  return mode === "vertical-rl" ? prepareQuireClusterPaintNodes(nodes, uprightCluster) : nodes;
+}
+
+/**
+ * Splits the text of content nodes so chosen clusters paint as their own fragments.
+ *
+ * @param nodes - Content nodes.
+ * @param mapCluster - Text a cluster paints alone, or null to keep it in its run.
+ * @returns Nodes ready for paint, sharing unchanged subtrees.
+ */
+export function prepareQuireClusterPaintNodes<Node extends QuireUprightPaintNode>(
+  nodes: readonly Node[],
+  mapCluster: (cluster: string) => string | null
+): readonly Node[] {
+  const prepare = (node: Node): Node => {
+    const fragments = node.textFragments?.flatMap((fragment) => splitFragment(fragment, mapCluster));
+    const children = node.children?.map((child) => prepare(child as Node));
+    return {
+      ...node,
+      ...(fragments === undefined ? {} : { textFragments: fragments }),
+      ...(children === undefined ? {} : { children })
+    };
+  };
+  return nodes.map(prepare);
+}
+
+/** @param cluster - Grapheme cluster. @returns Its upright paint text, or null when it turns with the line. */
+function uprightCluster(cluster: string): string | null {
+  const upright = resolveQuireUprightCluster(cluster);
+  return upright.upright ? upright.text : null;
 }
 
 /**
@@ -70,29 +99,14 @@ export function wrapQuireWritingModeCommands(
 }
 
 /**
- * Prepares one node and its descendants.
- *
- * @param node - Layout node.
- * @returns Node whose fragments are split at upright clusters.
- */
-function prepareNode<Node extends QuireUprightPaintNode>(node: Node): Node {
-  const fragments = node.textFragments?.flatMap(splitFragment);
-  const children = node.children?.map(prepareNode);
-  return {
-    ...node,
-    ...(fragments === undefined ? {} : { textFragments: fragments }),
-    ...(children === undefined ? {} : { children })
-  };
-}
-
-/**
- * Splits one fragment into rotated runs and single upright clusters.
+ * Splits one fragment into runs and single clusters.
  *
  * @param fragment - Logical text fragment.
+ * @param mapCluster - Text a cluster paints alone, or null to keep it in its run.
  * @returns Pieces covering the same range, or the fragment itself when its
  * caret stops cannot place every cluster.
  */
-function splitFragment(fragment: QuireTextFragment): readonly QuireTextFragment[] {
+function splitFragment(fragment: QuireTextFragment, mapCluster: (cluster: string) => string | null): readonly QuireTextFragment[] {
   const { text, range } = fragment;
   if (range.to - range.from !== text.length) return [fragment];
   const stopX = new Map(fragment.caretStops.map((stop) => [stop.position.pos - range.from, stop.localX]));
@@ -104,11 +118,11 @@ function splitFragment(fragment: QuireTextFragment): readonly QuireTextFragment[
     runStart = -1;
   };
   for (const cluster of text) {
-    const upright = resolveQuireUprightCluster(cluster);
+    const alone = mapCluster(cluster);
     if (!stopX.has(offset) || !stopX.has(offset + cluster.length)) return [fragment];
-    if (upright.upright) {
+    if (alone !== null) {
       flush(offset);
-      pieces.push(createPiece(fragment, offset, offset + cluster.length, upright.text, stopX, pieces.length));
+      pieces.push(createPiece(fragment, offset, offset + cluster.length, alone, stopX, pieces.length));
     } else if (runStart < 0) {
       runStart = offset;
     }
@@ -152,6 +166,16 @@ function createPiece(
       .map((stop) => ({ ...stop, localX: stop.localX - left })),
     ...(index === 0 && paintOffset !== undefined ? { paintOffset } : {})
   };
+}
+
+/**
+ * Stands upright clusters back up inside content a writing-mode transform turns.
+ *
+ * @param commands - Commands painted in logical coordinates of `vertical-rl` content.
+ * @returns Commands whose upright clusters paint upright.
+ */
+export function standQuireUprightCommands(commands: readonly QuireDisplayCommand[]): readonly QuireDisplayCommand[] {
+  return commands.map(standUpright);
 }
 
 /**

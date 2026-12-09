@@ -2,7 +2,7 @@ import { deriveDrawingAnchorMovement } from "@quirekit/drawing-geometry";
 import type { CreateDrawingCommandCardOptions } from "../types";
 import {
   createDrawingFillColorPatch, createDrawingStrokeColorPatch,
-  createDrawingStrokeWidthPatch, createDrawingStrokeDashPatch
+  createDrawingStrokeWidthPatch, createDrawingStrokeDashPatch, createAppearancePatch
 } from "../../appearance/patches";
 import type { QuireDrawingToolbarState } from "./types";
 import { createDrawingLayoutPresetPatch, resolveDrawingLayoutPreset } from "../../layout-menu";
@@ -19,7 +19,7 @@ export function createDrawingToolbarState(
   return {
     fill: fill.kind === "solid" ? fill.color : null,
     stroke: stroke.kind === "solid" ? stroke.color : null,
-    strokeWidth: stroke.width, strokeDash: stroke.dash,
+    strokeWidth: stroke.width, strokeDash: stroke.dash, appearance: options.attrs.drawing.appearance,
     disabled: options.disabled, locale: options.locale,
     layout: resolveDrawingLayoutPreset(options.attrs),
     anchorMovement: options.attrs.anchorMovement,
@@ -36,6 +36,7 @@ export function createDrawingToolbarState(
     onFillChange: color => !options.disabled && options.onAttrsChange(createDrawingFillColorPatch(options.attrs, color)),
     onStrokeChange: color => !options.disabled && options.onAttrsChange(createDrawingStrokeColorPatch(options.attrs, color)),
     onStrokeWidthChange: width => !options.disabled && options.onAttrsChange(createDrawingStrokeWidthPatch(options.attrs, width)),
-    onStrokeDashChange: dash => !options.disabled && options.onAttrsChange(createDrawingStrokeDashPatch(options.attrs, dash))
+    onStrokeDashChange: dash => !options.disabled && options.onAttrsChange(createDrawingStrokeDashPatch(options.attrs, dash)),
+    onAppearanceChange: appearance => !options.disabled && options.onAttrsChange(createAppearancePatch(options.attrs, appearance))
   };
 }

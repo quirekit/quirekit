@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/ocr-tesseract",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "license": "MIT",
   "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/ocr-tesseract#readme",
   "bugs": "https://github.com/quirekit/quirekit/issues",

@@ -308,7 +308,7 @@ function createTextFragmentLayoutSignature(fragment: QuireTextFragment): string 
     (fragment.textDecoration ?? []).join("\u0002"),
     fragment.underline?.style ?? "", fragment.underline?.color ?? "",
     fragment.emphasisMark ?? "",
-    (fragment.glyphEffects ?? []).join("\u0002"),
+    (fragment.glyphEffects ?? []).join("\u0002"), JSON.stringify(fragment.textEffect) ?? "",
     fragment.hiddenText ?? "",
     (fragment.marks ?? []).join("\u0002"),
     fragment.lineHeight,

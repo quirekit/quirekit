@@ -46,7 +46,7 @@ test("templates preview before replacing, save across reopening, and download co
 test("XMind archives ask only for a canvas and import the keyboard choice immediately", async ({ page }, info) => {
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
   const modern = zipSync({ "content.json": strToU8(JSON.stringify([
-    { title: "方案甲", rootTopic: { title: "主方案", labels: ["需要提示"] } },
+    { title: "方案甲", rootTopic: { title: "主方案", markers: [{ markerId: "smiley-laugh" }] } },
     { title: "方案乙", rootTopic: { title: "备选方案", children: { attached: [{ title: "验证步骤" }] } } },
   ])) });
   await importMindFile(page, { name: "多画布.xmind", mimeType: "application/octet-stream", buffer: Buffer.from(modern) });
@@ -120,7 +120,7 @@ test("single-canvas imports report differences in a dialog without changing canv
     }
     const surface = page.locator(".qk-mind-editor__surface");
     const bounds = await surface.boundingBox();
-    const data = JSON.stringify([{ title: "产品规划", rootTopic: { title: "产品规划", labels: ["转换提示"],
+    const data = JSON.stringify([{ title: "产品规划", rootTopic: { title: "产品规划", markers: [{ markerId: "smiley-laugh" }],
       children: { attached: [{ title: "需求调研" }, { title: "迭代开发" }, { title: "验收发布" }] } } }]);
     await importMindFile(page, {
       name: archive ? "产品规划.xmind" : "content.json", mimeType: archive ? "application/octet-stream" : "application/json",
@@ -132,7 +132,7 @@ test("single-canvas imports report differences in a dialog without changing canv
     const warning = page.getByRole("alertdialog", { name: "导入完成，部分内容未保留", exact: true });
     await expect(warning).toBeVisible();
     await warning.getByText("查看转换详情", { exact: true }).click();
-    await expect(warning.getByText(/labels/)).toBeVisible();
+    await expect(warning.getByText(/markers/)).toBeVisible();
     expect(await surface.boundingBox()).toEqual(bounds);
     const root = page.locator(".smm-node").filter({ hasText: /^产品规划$/ });
     const position = await root.boundingBox();

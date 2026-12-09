@@ -37,7 +37,9 @@ export function projectWordParagraphFrame(frame: WordParagraphFrame): WordParagr
     offsetY: textAnchored && frame.yAlign === undefined ? (frame.y ?? 0) * cssPixelsPerTwip : 0,
     ...(rule === "auto" || frame.h === undefined || frame.h <= 0 ? {} : { height: { value: frame.h * cssPixelsPerTwip, rule } }),
     wrap: frame.wrap === "notBeside" || frame.wrap === "none" ? "band" : "around",
-    clearance: { inline: (frame.hSpace ?? 0) * cssPixelsPerTwip, block: (frame.vSpace ?? 0) * cssPixelsPerTwip }
+    clearance: { inline: (frame.hSpace ?? 0) * cssPixelsPerTwip, block: (frame.vSpace ?? 0) * cssPixelsPerTwip },
+    // Word indents a line that starts exactly at a drop cap's end too: a 3-line drop on a 3-line-high frame indents 4.
+    ...(frame.dropCap === "drop" || frame.dropCap === "margin" ? { holdsTouchingLine: true } : {})
   };
 }
 

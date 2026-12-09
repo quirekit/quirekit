@@ -143,6 +143,7 @@ function copyOptionalQuireTextFragmentFields(
   if (source.glyphEffects !== undefined) {
     target.glyphEffects = source.glyphEffects;
   }
+  if (source.textEffect !== undefined) target.textEffect = source.textEffect;
   if (source.hiddenText !== undefined) {
     target.hiddenText = source.hiddenText;
   }

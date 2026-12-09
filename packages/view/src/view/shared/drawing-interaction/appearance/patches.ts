@@ -93,15 +93,8 @@ export function createDrawingStrokeDashPatch(
  * @param current - Current canonical outline.
  * @returns Solid outline using a black 1px default only for absent paint geometry.
  */
-function materializeSolidStroke(
-  current: DrawingStroke
-): DrawingStroke {
-  return {
-    ...current,
-    kind: "solid",
-    color: current.color ?? "#000000",
-    width: current.width > 0 ? current.width : 1
-  };
+function materializeSolidStroke(current: DrawingStroke): DrawingStroke {
+  return { ...current, kind: "solid", color: current.color ?? "#000000", width: current.width > 0 ? current.width : 1 };
 }
 
 /**
@@ -111,14 +104,6 @@ function materializeSolidStroke(
  * @param appearance - Replacement canonical appearance.
  * @returns Mutable anchor patch accepted by the exact Word command.
  */
-function createAppearancePatch(
-  current: DrawingAnchor,
-  appearance: DrawingAnchor["drawing"]["appearance"]
-): DrawingAnchorPatch {
-  return {
-    drawing: {
-      ...current.drawing,
-      appearance
-    }
-  };
+export function createAppearancePatch(current: DrawingAnchor, appearance: DrawingAnchor["drawing"]["appearance"]): DrawingAnchorPatch {
+  return { drawing: { ...current.drawing, appearance } };
 }

@@ -1,11 +1,14 @@
 import { withCanvasTextScale } from "./text-scale";
 import type {
   QuireClipCommand,
-  QuirePathSegment,
   QuireTextPaintCommand
 } from "../core/display-list";
 import type { QuireDrawSurface } from "../core";
 import { paintCanvasImageCommand } from "./image";
+import { snapCanvasFillRect } from "./pixel-snap";
+import { paintCanvasFillPattern } from "./fill-pattern";
+import { paintCanvasPathCommand } from "./path-paint";
+import { paintCanvasTextEffects, resolveCanvasTextPaint } from "./text-paint";
 import { resolveQuireSyntheticBold } from "../core/font/synthetic-bold";
 import type {
   Canvas2DDrawSurfaceOptions,
@@ -26,8 +29,10 @@ export function createCanvas2DDrawSurface(
   return {
     fillRect(command): void {
       withCommandOpacity(target, command.opacity, () => {
+        const rect = snapCanvasFillRect(target, command.rect);
+        if ("pattern" in command && command.pattern && paintCanvasFillPattern(target, rect, command.pattern)) return;
         target.fillStyle = command.fillStyle;
-        target.fillRect(command.rect.x, command.rect.y, command.rect.width, command.rect.height);
+        target.fillRect(rect.x, rect.y, rect.width, rect.height);
       });
     },
     fillText(source): void {
@@ -36,7 +41,7 @@ export function createCanvas2DDrawSurface(
           const painted = emboldenTextCommand(target, command);
           target.font = painted.font;
           target.letterSpacing = `${command.letterSpacing ?? 0}px`;
-          paintNativeTextCommand(target, painted);
+          paintCanvasTextEffects(target, painted, receiver => paintNativeTextCommand(receiver, painted));
         });
       });
     },
@@ -45,20 +50,14 @@ export function createCanvas2DDrawSurface(
         const command = emboldenTextCommand(target, scaled);
         withCommandOpacity(target, command.opacity, () => {
           target.letterSpacing = `${command.letterSpacing ?? 0}px`;
-          if (options.glyphRunPainter?.paintGlyphRun(
-            command,
-            {
-              target,
-              ...(options.onGlyphRunFallback === undefined
-                ? {}
-                : { reportGlyphRunFallback: options.onGlyphRunFallback })
-            }
-          )) {
-            return;
-          }
-
-          target.font = command.font;
-          paintNativeTextCommand(target, command);
+          paintCanvasTextEffects(target, command, receiver => {
+            if (options.glyphRunPainter?.paintGlyphRun(command, {
+              target: receiver,
+              ...(options.onGlyphRunFallback === undefined ? {} : { reportGlyphRunFallback: options.onGlyphRunFallback })
+            })) return;
+            receiver.font = command.font;
+            paintNativeTextCommand(receiver, command);
+          });
         });
       });
     },
@@ -78,31 +77,7 @@ export function createCanvas2DDrawSurface(
       });
     },
     drawPath(command): void {
-      withCommandOpacity(target, command.opacity, () => {
-        target.beginPath?.();
-
-        for (const segment of command.segments) {
-          applyPathSegment(target, segment);
-        }
-
-        if (command.fillStyle !== undefined) {
-          target.fillStyle = command.fillStyle;
-          target.fill?.();
-        }
-
-        if (command.strokeStyle !== undefined) {
-          setStrokeState(
-            target,
-            command.strokeStyle,
-            command.lineWidth ?? 1,
-            command.lineDash,
-            command.lineCap
-          );
-          target.lineJoin = command.lineJoin ?? "miter";
-          target.miterLimit = command.miterLimit ?? 10;
-          target.stroke?.();
-        }
-      });
+      withCommandOpacity(target, command.opacity, () => paintCanvasPathCommand(target, command));
     },
     drawImage(command): void {
       withCommandOpacity(target, command.opacity, () => {
@@ -147,7 +122,7 @@ export function createCanvas2DDrawSurface(
  */
 function emboldenTextCommand<T extends QuireTextPaintCommand>(target: Canvas2DRenderTarget, command: T): T {
   if ((command.paintMode ?? "fill") !== "fill") return command;
-  const transform = (target as { getTransform?: () => DOMMatrix }).getTransform?.();
+  const transform = target.getTransform?.();
   const bold = resolveQuireSyntheticBold(command.font, {
     ownerDocument: (target as { canvas?: { ownerDocument?: Document } }).canvas?.ownerDocument,
     pixelRatio: transform === undefined ? 1 : Math.hypot(transform.c, transform.d)
@@ -171,10 +146,16 @@ function paintNativeTextCommand(
   command: QuireTextPaintCommand
 ): void {
   const mode = command.paintMode ?? "fill";
+  // RTL text anchors at its right edge so the browser orders its neutrals
+  // right to left, as the SVG backend does.
+  const rtl = command.direction === "rtl" && target.direction !== undefined;
+  const previousDirection = target.direction;
+  if (rtl) target.direction = "rtl";
+  const x = rtl ? command.rect.x + command.rect.width : command.origin.x;
 
   if (mode === "fill" || mode === "fill-stroke") {
-    target.fillStyle = command.fillStyle;
-    target.fillText(command.text, command.origin.x, command.origin.y);
+    target.fillStyle = resolveCanvasTextPaint(target, command, command.fillStyle);
+    target.fillText(command.text, x, command.origin.y);
   }
 
   if (mode === "stroke" || mode === "fill-stroke") {
@@ -186,8 +167,10 @@ function paintNativeTextCommand(
       command.strokeStyle ?? command.fillStyle,
       command.lineWidth ?? 1
     );
-    target.strokeText(command.text, command.origin.x, command.origin.y);
+    target.strokeStyle = resolveCanvasTextPaint(target, command, command.strokeStyle ?? command.fillStyle);
+    target.strokeText(command.text, x, command.origin.y);
   }
+  if (rtl) target.direction = previousDirection!;
 }
 
 /**
@@ -266,45 +249,4 @@ function setStrokeState(
   target.lineWidth = lineWidth;
   target.setLineDash?.(lineDash ?? []);
   target.lineCap = lineCap ?? "butt";
-}
-
-/**
- * Applies one path segment to a Canvas 2D-like target.
- *
- * @param target - Canvas 2D-like target to mutate.
- * @param segment - Path segment to apply.
- */
-function applyPathSegment(
-  target: Canvas2DRenderTarget,
-  segment: QuirePathSegment
-): void {
-  switch (segment.kind) {
-    case "move-to":
-      target.moveTo?.(segment.point.x, segment.point.y);
-      break;
-    case "line-to":
-      target.lineTo?.(segment.point.x, segment.point.y);
-      break;
-    case "quadratic-curve-to":
-      target.quadraticCurveTo?.(
-        segment.control.x,
-        segment.control.y,
-        segment.point.x,
-        segment.point.y
-      );
-      break;
-    case "bezier-curve-to":
-      target.bezierCurveTo?.(
-        segment.control1.x,
-        segment.control1.y,
-        segment.control2.x,
-        segment.control2.y,
-        segment.point.x,
-        segment.point.y
-      );
-      break;
-    case "close-path":
-      target.closePath?.();
-      break;
-  }
 }

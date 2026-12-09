@@ -13,6 +13,7 @@ import { hasTextEffectCommand } from "./effects/commands";
 import FontField from "./font.vue";
 import { EditorUIUnderlineGallery as UnderlineGallery } from "@quirekit/editor-ui/vue";
 import CharacterGridPanel from "./grid/panel.vue";
+import WordArtEffects from "./effects/word-art.vue";
 const props = defineProps<{
   /** Retained product context. */
   context: ClassicEditorRenderContext;
@@ -90,6 +91,9 @@ function setSpacing(input: string): void { if (input.trim() && Number.isFinite(N
     <QuireInspectorSection v-if="typeof editor.commands.setEmphasisMark === 'function'" :title="message('emphasis')">
       <QuireSelect :label="message('emphasis')" size="sm" width="100%" :disabled="disabled" :model-value="value('textStyle', 'emphasisMark', 'none') as string ?? ''"
         :placeholder="message('mixed')" :items="emphasisItems" @update:model-value="setEmphasis" />
+    </QuireInspectorSection>
+    <QuireInspectorSection v-if="editor.schema.marks.textStyle?.spec.attrs?.textEffect" :title="message('wordArt')">
+      <div class="qk-classic-text__fields"><WordArtEffects :editor="editor" :disabled="disabled" :effect="value('textStyle', 'textEffect')" :message="message" /></div>
     </QuireInspectorSection>
     <QuireInspectorSection :title="message('effects')">
       <div class="qk-classic-text__fields">

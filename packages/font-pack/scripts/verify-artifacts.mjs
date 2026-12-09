@@ -174,7 +174,9 @@ for (const [file, minimumSize] of [
   ["NotoSerifSC-Bold.ttf", 10_000_000],
   ["NotoSansHans-Regular.otf", 5_000_000],
   ["NotoSansHans-Bold.otf", 5_000_000],
-  ["NotoSansSymbols2-Regular.ttf", 1_000_000]
+  ["NotoSansSymbols2-Regular.ttf", 1_000_000],
+  ["DejaVuSans.ttf", 650_000],
+  ["DejaVuSans-Bold.ttf", 650_000]
 ]) {
   const path = resolve(packageRoot, "dist/pdf/fonts", file);
   assert(
@@ -188,7 +190,9 @@ for (const file of [
   "Carlito-Italic.ttf",
   "Carlito-Bold.ttf",
   "Carlito-BoldItalic.ttf",
-  "NotoSansSymbols2-Regular.ttf"
+  "NotoSansSymbols2-Regular.ttf",
+  "DejaVuSans.ttf",
+  "DejaVuSans-Bold.ttf"
 ]) {
   const bytes = readFileSync(resolve(packageRoot, "dist/pdf/fonts", file));
   assert(
@@ -205,6 +209,15 @@ for (const codePoint of [0x25a1, 0x2610, 0x2611, 0x2612, 0x2713, 0x2714]) {
   assert(
     symbolFont.glyphForCodePoint(codePoint).id > 0,
     `Noto Sans Symbols 2 must cover U+${codePoint.toString(16).toUpperCase()}.`
+  );
+}
+
+for (const file of ["DejaVuSans.ttf", "DejaVuSans-Bold.ttf"]) {
+  const face = create(readFileSync(resolve(packageRoot, "dist/pdf/fonts", file)));
+  const { glyphs } = face.layout("لا", undefined, "arab", undefined, "rtl");
+  assert(
+    glyphs.length === 1 && glyphs[0].id > 0 && String.fromCodePoint(...glyphs[0].codePoints) === "لا",
+    `Portable PDF font "${file}" must retain contextual Arabic shaping and the lam-alef ligature.`
   );
 }
 

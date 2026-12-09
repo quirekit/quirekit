@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-html",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Inline and block HTML rendering for the MSFE Markdown source editor.",
   "license": "MIT",
   "author": {

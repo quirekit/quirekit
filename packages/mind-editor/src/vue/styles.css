@@ -31,6 +31,18 @@
 .qk-mind-editor__annotation-create { display: flex; flex-wrap: wrap; gap: 6px; }
 .qk-mind-editor__topic-image { display: block; max-width: 100%; max-height: 180px; object-fit: contain; }
 .qk-mind-editor__property, .qk-mind-editor__property-color { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.qk-mind-editor__detail-choice { display: grid; gap: 6px; }
+.qk-mind-editor__detail-advanced-fields { display: flex; flex-direction: column; gap: 14px; }
+.qk-mind-editor__label-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+.qk-mind-editor__field-error { color: var(--qk-color-danger-text); }
+.qk-mind-editor__markers { display: grid; gap: 14px; }
+.qk-mind-editor__marker-group { display: grid; gap: 4px; }
+.qk-mind-editor__marker-title { color: var(--qk-color-text-primary); font-size: 13px; font-weight: 500; }
+.qk-mind-editor__marker-icon { display: block; flex: none; width: 20px; height: 20px; }
+.qk-mind-editor__marker-icon > svg { display: block; width: 100%; height: 100%; }
+/* The ring keeps the chosen marker distinct from the soft pressed background alone. */
+.qk-mind-editor__marker-icon--selected { border-radius: 50%; outline: 2px solid var(--qk-color-action-primary); outline-offset: 2px; }
+.qk-mind-editor__detail-choice > span { color: var(--qk-color-text-primary); font-size: 13px; font-weight: 500; }
 .qk-mind-editor__property-color small { color: var(--qk-color-text-secondary); }
 .qk-mind-editor__outline-scroll { overflow: auto; min-height: 0; flex: 1; }
 .qk-mind-editor__results { list-style: none; margin: 0; padding: 0; }

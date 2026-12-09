@@ -1,5 +1,5 @@
 import type { MindMapDocument, MindMapSnapshot } from "@quirekit/mind-map";
-import type { MindMapEditor } from "@quirekit/mind-map-simple";
+import type { MindMapEditor, MindMapTopicKindOption } from "@quirekit/mind-map-simple";
 import type { QuireKitTheme } from "@quirekit/ui";
 import type { MindEditorRecoveryOptions } from "../../recovery/types";
 
@@ -20,6 +20,9 @@ export interface MindEditorProps {
   /** Whether authoring commands are unavailable. */ readonly readOnly?: boolean | undefined;
   /** Theme shared by controls, nodes and the viewport. */ readonly theme?: QuireKitTheme | undefined;
   /** Host commands appended to the topic context menu; offered in read-only maps too. */ readonly topicActions?: readonly MindEditorTopicAction[] | undefined;
+  /** Kinds offered in the topic content panel; their names replace identifiers on topics. Read when a document opens. */ readonly topicKinds?: readonly MindMapTopicKindOption[] | undefined;
+  /** Whether a kind outside `topicKinds` and the map's own kinds may be entered. Defaults to true. */ readonly allowCustomKinds?: boolean | undefined;
+  /** Labels offered for one-click adding; any other label can still be typed. */ readonly labelSuggestions?: readonly string[] | undefined;
 }
 
 /** Public ref API; no third-party runtime object is exposed. */

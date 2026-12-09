@@ -151,6 +151,15 @@ describe("Word series appearance", () => {
     expect((option.yAxis[0]!.axisLabel as { formatter: (value: number) => string }).formatter(0.08)).toBe("8%");
   });
 
+  it("centers a single pie in a plot wider than it is tall", () => {
+    const preview: ChartPreview = { ...base, presentation: { ...base.presentation, legend: "none" as const }, plot: { kind: "pie",
+      series: [{ name: "Sales", values: [42, 26, 18, 14], categories: ["甲", "乙", "丙", "丁"] }] } };
+    const option = compileChartPreviewOption(preview, "Arial", 1) as { series: { center: number[]; radius: number }[] };
+    const [x] = option.series[0]!.center;
+    expect(x).toBeGreaterThan(440 * 0.4);
+    expect(x).toBeLessThan(440 * 0.6);
+  });
+
   it("composes slice labels from category and share with the authored separator", () => {
     const preview: ChartPreview = { ...base, plot: { kind: "pie",
       dataLabels: { series: false, category: true, value: false, percent: true, separator: "：", numberFormat: { decimals: 0, useGrouping: false, percent: true } },

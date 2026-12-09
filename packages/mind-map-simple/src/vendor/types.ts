@@ -188,10 +188,12 @@ export interface SimpleTree {
     dir?: "left" | "right";
     /** Adapter-only transport metadata, excluded from the canonical node. */
     _quirekitFree?: { /** Root-relative x. */ x: number; /** Root-relative y. */ y: number; /** Growth direction. */ side: "left" | "right" };
-    /** Adapter transport schema, present only on the main carrier. */ _quirekitVersion?: 2 | 3 | 4 | 5 | 6 | 7;
+    /** Adapter transport schema, present only on the main carrier. */ _quirekitVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
     /** Canonical annotations carried by the same atomic history. */ _quirekitAnnotations?: readonly MindMapAnnotation[];
     /** Layout carried through the same history as the source tree. */ _quirekitLayout?: MindMapLayout;
-    /** Display-only tags for the topic kind and reference; never read back into the source. */ tag?: { /** Shown text. */ text: string; /** Tag colour. */ style: { /** Background colour. */ fill: string } }[];
+    /** Marker icon names. */ icon?: string[];
+    /** Canonical topic kind identifier. */ _quirekitKind?: string;
+    /** Display-only tags for the topic kind, labels and reference; never read back into the source. */ tag?: { /** Shown text. */ text: string; /** Tag colour. */ style: { /** Background colour. */ fill: string } }[];
   };
   /** Ordered subtrees. */
   children: SimpleTree[];

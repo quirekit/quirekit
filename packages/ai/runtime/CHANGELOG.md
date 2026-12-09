@@ -1,5 +1,89 @@
 # @quirekit/ai-runtime
 
+## 0.3.3
+
+### Patch Changes
+
+- Add a model-backed outline task for paginated documents, with bounded page excerpts and checked physical destinations.
+
+  为分页文档添加模型目录任务，使用有界的页面摘录并校验物理页定位。
+
+- Expose the shared chat workspace with an answer detail slot and support captured fixed-page reading requests with bounded conversation context.
+
+  开放通用 AI 会话面板的回复详情插槽，并支持固定版式阅读请求捕获原文修订及有限的对话上下文。
+
+- Summarize long fixed-page documents using bounded batches sized by original text. Publish the first section early, verify subsequent batches concurrently in physical page order, and report pages without available text alongside unverified ranges.
+
+  长固定版式文档按原文字量组织摘要批次。首段优先显示，后续批次并发核验并依物理页顺序发布。摘要分别提示未取得文字的页和无法核验的范围。
+
+- Describe quoted insertion on fixed pages with room on the original line, including editable PDF Form text. Layout errors explain when the proposed insertion exceeds the space available at its original location.
+
+  固定版式的引文插入支持原行有足够空间的文字，包括 PDF 中可写回的嵌入文字。新增内容超出原位可用范围时，编辑错误会说明空间限制。
+
+- Support reviewed native text replacements in fixed-page document sessions. The shared document tools read bounded page excerpts, describe the exact replacement command, and record a receipt after the host accepts the change.
+
+  定版文档会话支持经确认的原生文字替换。通用文档工具按需读取页内片段并说明精确替换命令，宿主接受修改后记录回执。
+
+- Report fixed-page write validation separately from quotation lookup. An edit that cannot be verified in the native layout stops before approval.
+
+  固定版式的 AI 编辑分别报告原文定位与写入校验的结果。无法在原版式中核验的修改会在审阅前结束。
+
+- Discover native PDF text edits through shared command descriptions. In addition to exact replacement, the AI editor can propose inserting text after a verified quotation in a paragraph that can reflow. The same operation definition drives validation and editing help, and each approved change is a native PDF revision.
+
+  PDF 通过共用的命令自描述机制公开原文编辑。除了精确替换，AI 还可以提议在可续排段落的指定原句后插入文字。参数校验和编辑帮助来自同一操作定义，批准后写入一个原生 PDF 修订。
+
+- Recover from an invalid fixed-page summary once using the same source excerpts. Verify Chinese quotations across layout spacing differences and return the original spelling for navigation.
+
+  固定版式全文摘要遇到无效回复时，复用同一批原文重试一次。核验中文引文时兼容汉字间排版空格，并用原页字串定位。
+
+- Answer fixed-page questions from explicitly requested pages or locally retrieved excerpts, with verifiable quotations and the physical pages used.
+
+  固定版式问答可直接读取指定页，或从本地检索相关原文，并返回可核验的引文及本次使用的物理页范围。
+
+- Expose whether a Host profile accepts an explicit request to disable reasoning and export the matching request header name. Preserve layout line breaks, numbers and explicitly marked spelling examples when verifying proofreading suggestions.
+
+  公布 Host 模型是否支持按请求关闭思考，并导出对应的请求头名称。核对校对建议时保留版面换行、数值和明确标出的错词示例。
+
+- Add an opt-in overview for multi-section page summaries. Each theme links to verified source excerpts, and chat hosts can render structured final answers while keeping their full copyable text.
+
+  支持从多个已核验的页段摘要归纳全文主题，每个主题保留可定位的原文出处。通用对话支持由宿主呈现结构化答复，并保留可复制的完整内容。
+
+- Translate selected passages or full fixed-page documents in bounded requests and publish bilingual results with exact source offsets and page coverage.
+
+  为固定页面文档提供选文与全文翻译，按有界批次处理，逐页返回可核对原文位置的双语结果及覆盖状态。
+
+- Add page-based questions, summaries, explanations and draft rewrites with quotations checked against the supplied source text.
+
+  支持分页文档问答、摘要、选文解释与改写草稿，并对照原文校验引文和页码。
+
+- Allow readers to request revisions to the style, structure, or length of selected fixed-page text while checking source quotations against the selected passage.
+
+  支持按用户要求调整固定页面选文的风格、结构或篇幅，并对照本次选文核验原文引文。
+
+- Translate native fixed-page paragraphs in bounded batches while retaining the host's source offsets for a layout-preserving copy.
+
+  固定页面翻译可按原生段落批处理，并保留宿主提供的原文位置，用于生成沿用原版式的副本。
+
+- Add proofreading for fixed-page documents with exact source excerpts, proposed replacements and page coverage.
+
+  为固定版式文档增加校对能力，逐条核对原文、替换建议与页码，并报告校对覆盖范围。
+
+- Offer fixed-page selected-text continuation with verified source citations and a separate draft to append after the selection.
+
+  支持对固定页面的选文生成续写，核验原页引文并单独返回可追加的建议。
+
+- Keep every verified section of a multi-batch fixed-page summary. Report which physical pages could not be verified after retrying a batch.
+
+  保留多批次固定版式文档摘要中已核验的各段，并报告重试后仍未通过核验的物理页。
+
+- Retry empty or invalid fixed-page summaries in smaller physical page groups after a repeated failure. Reuse the captured text and report any pages that still lack a verified summary.
+
+  固定版式文档摘要连续返回空回复或无效回复时，复用已读取的文字按物理页拆分重试，并指出摘要仍未通过核验的页。
+
+- Show each verified PDF summary section and its page citations in the shared AI panel as it becomes available. Keep those sections usable when generation stops or the model request fails, and display the same provider failure categories as other AI requests.
+
+  PDF 摘要的每一段通过核验后，即可在通用 AI 面板阅读并定位原页。停止生成或模型请求失败时，已核验的内容和出处仍可使用。模型失败原因沿用通用 AI 的分类。
+
 ## 0.3.2
 
 ### Patch Changes

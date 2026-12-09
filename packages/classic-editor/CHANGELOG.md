@@ -1,5 +1,25 @@
 # @quirekit/classic-editor
 
+## 0.3.3
+
+### Patch Changes
+
+- Stop bundling Vue in the default Classic entries, so Vue apps that use `/vue` together with Classic DOCX or Pro no longer render a blank editor with `Cannot read properties of null (reading 'ce')`. The default and `/vue` entries now share one build and import Vue from the host; `vue` is a required peer dependency. The DOCX README example now passes the default Word document.
+
+  Classic 默认入口不再内置 Vue，Vue 应用同时使用 `/vue` 与 Classic DOCX 或 Pro 时，不会再出现编辑器空白并报 `Cannot read properties of null (reading 'ce')`。默认入口与 `/vue` 入口改为同一次构建、从宿主导入 Vue，`vue` 改为必需的 peer 依赖。DOCX README 示例补上默认 Word 文档。
+
+- The font list always offers SimHei (黑体) and Arial. A listed font missing on this computer is marked Substitute with the font actually used to display it. The runtime gains `resolveFontFamily` for host font resolution.
+
+  字体列表始终列出黑体和 Arial；本机缺少的字体标“替代”并写明实际显示用的字体。运行时新增 `resolveFontFamily`，用于查询本机实际使用的字体。
+
+- Activate outline destinations on every title click or keyboard confirmation. The disclosure arrow controls expansion, and TreeView can opt into expanding on a title click.
+
+  每次点击目录标题或用键盘确认时都跳到对应位置。左侧箭头控制子项的展开和收起，TreeView 可显式启用点击标题时同时展开。
+
+- Text draws Word's text fill, text outline and text shadow effects, including gradient and hollow WordArt text, in both Canvas and SVG, and keeps them through DOCX import and export. The text panel's new WordArt effects section sets the fill, outline and shadow of the selected text.
+
+  文字按 Word 的方式绘制文本填充、文本轮廓和文字阴影效果，包括渐变艺术字和空心字，Canvas 与 SVG 两种渲染方式一致，DOCX 导入导出后保持不变。文字面板新增“艺术字效果”分组，可以设置所选文字的填充、轮廓和阴影。
+
 ## 0.3.2
 
 ### Patch Changes

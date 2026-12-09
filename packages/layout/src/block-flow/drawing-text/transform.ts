@@ -1,5 +1,7 @@
 import { createQuireCenterRotationTransform, resolveQuirePointBounds, resolveQuireRectCorners,
   transformQuirePoint, type QuireAffineTransform, type QuireRect } from "@quirekit/renderer";
+import { resolveQuireWritingModeFrame } from "../../writing-mode/frame";
+import type { QuireVerticalWritingMode } from "../../writing-mode/types";
 import type { QuireDrawingTextFrameGeometry, QuireDrawingTextLayoutBox } from "./types";
 
 /**
@@ -60,17 +62,52 @@ export function resolveQuireDrawingTextAnchorOffset(
 export function projectQuireDrawingTextGeometry(
   frame: QuireRect, story: QuireDrawingTextLayoutBox, geometry: QuireDrawingTextFrameGeometry
 ) {
-  const { insets, verticalAlignment, rotation } = geometry;
+  const { insets, verticalAlignment, rotation, writingMode } = geometry;
   const x = frame.x + insets.left;
   const y = frame.y + insets.top;
-  const offset = resolveQuireDrawingTextAnchorOffset(frame.height - insets.top - insets.bottom, story, verticalAlignment);
+  // A vertical story is laid out horizontally in a logical frame sharing the
+  // inner top-left; its block extent is the physical inner width.
+  const blockExtent = writingMode === undefined ? frame.height - insets.top - insets.bottom : frame.width - insets.left - insets.right;
+  const offset = resolveQuireDrawingTextAnchorOffset(blockExtent, story, verticalAlignment);
   const translation = { dx: x - story.rect.x, dy: y - story.rect.y + offset };
   const rect = { ...story.rect, x: story.rect.x + translation.dx, y: story.rect.y + translation.dy };
+  const rotate = rotation % 360 === 0 ? undefined : createQuireCenterRotationTransform(frame, rotation);
+  const turn = writingMode === undefined ? undefined
+    : resolveQuireWritingModeFrame({ x, y, width: geometry.height, height: geometry.width }, writingMode).toPhysical;
   const paintTransform = geometry.fitFrame === true
     ? createQuireDrawingTextFitTransform(rect, { x, y, width: geometry.width, height: geometry.height },
         rotation, geometry.flipHorizontal, geometry.flipVertical)
-    : rotation % 360 === 0 ? undefined : createQuireCenterRotationTransform(frame, rotation);
+    : turn === undefined ? rotate : rotate === undefined ? turn : composeAffine(rotate, turn);
   const paintBounds = paintTransform === undefined ? undefined
     : resolveQuirePointBounds(resolveQuireRectCorners(rect).map(point => transformQuirePoint(point, paintTransform)));
   return { translation, paintTransform, paintBounds };
+}
+
+/**
+ * @param outer - Transform applied second.
+ * @param inner - Transform applied first.
+ * @returns `outer ∘ inner`.
+ */
+function composeAffine(outer: QuireAffineTransform, inner: QuireAffineTransform): QuireAffineTransform {
+  return { a: outer.a * inner.a + outer.c * inner.b, b: outer.b * inner.a + outer.d * inner.b,
+    c: outer.a * inner.c + outer.c * inner.d, d: outer.b * inner.c + outer.d * inner.d,
+    e: outer.a * inner.e + outer.c * inner.f + outer.e, f: outer.b * inner.e + outer.d * inner.f + outer.f };
+}
+
+/**
+ * Resolves the inner text frame a drawing story is measured in.
+ *
+ * @param extent - Outer drawing size.
+ * @param insets - Frame-to-text distances.
+ * @param writingMode - Vertical text flow, if any.
+ * @returns Inner size, swapped into the logical frame for vertical text.
+ */
+export function resolveQuireDrawingTextInnerFrame(
+  extent: { readonly width: number; readonly height: number },
+  insets: QuireDrawingTextFrameGeometry["insets"],
+  writingMode: QuireVerticalWritingMode | undefined
+): { readonly width: number; readonly height: number; readonly writingMode?: QuireVerticalWritingMode } {
+  const width = Math.max(1, extent.width - insets.left - insets.right);
+  const height = Math.max(1, extent.height - insets.top - insets.bottom);
+  return writingMode === undefined ? { width, height } : { width: height, height: width, writingMode };
 }

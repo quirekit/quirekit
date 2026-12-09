@@ -267,6 +267,8 @@ const messageDefinitions = {
     "使用 {rendered} 替代显示",
     "Displaying with {rendered}"
   ],
+  fontOptionSubstituted: ["替代：{rendered}", "Substitute: {rendered}"],
+  fontOptionUnresolved: ["替代：备用字体", "Substitute: fallback font"],
   fontUnresolved: [
     "使用备用字体显示",
     "Displaying with a fallback font"

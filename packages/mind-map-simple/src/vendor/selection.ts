@@ -26,8 +26,9 @@ export function bindSimpleSelectionProjection(instance: SimpleInstance): () => v
  * Applies selection differences without executing persistent commands or serializing history.
  * @param instance - Current renderer.
  * @param next - Desired visible selection.
+ * @param notify - Whether listeners hear of it; false for an intermediate state that is restored before anything is shown.
  */
-export function setMindMapSelection(instance: SimpleInstance, next: readonly SimpleNode[]): void {
+export function setMindMapSelection(instance: SimpleInstance, next: readonly SimpleNode[], notify = true): void {
   const list = instance.renderer.activeNodeList, previous = new Set(list), wanted = new Set(next);
   if (previous.size === wanted.size && next.every(node => previous.has(node))) return;
   // Vendor node.setData wraps a persistent command and snapshots the whole tree.
@@ -37,6 +38,7 @@ export function setMindMapSelection(instance: SimpleInstance, next: readonly Sim
   list.splice(0, list.length, ...next);
   if (instance.renderer.emitNodeActiveEventTimer !== null) clearTimeout(instance.renderer.emitNodeActiveEventTimer);
   instance.renderer.emitNodeActiveEventTimer = null;
+  if (!notify) return;
   instance.renderer.lastActiveNodeList = [...next];
   instance.emit("node_active", next[0] ?? null, [...next]);
 }

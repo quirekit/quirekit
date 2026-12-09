@@ -164,13 +164,13 @@ function createCellRect(
     cell.gridRect.startColumn,
     cell.gridRect.startColumn + cell.gridRect.columnSpan
   );
-  const lastTrack = coveredTracks.at(-1);
-  const width = firstTrack && lastTrack
-    ? (lastTrack.x + lastTrack.width) - firstTrack.x
-    : 0;
+  // Right-to-left tables mirror tracks, so the span's edges come from geometry, not column order.
+  const left = coveredTracks.length === 0 ? undefined : Math.min(...coveredTracks.map(track => track.x));
+  const right = Math.max(...coveredTracks.map(track => track.x + track.width));
+  const width = firstTrack && left !== undefined ? right - left : 0;
 
   return {
-    x: firstTrack?.x ?? input.constraints.rect.x,
+    x: left ?? input.constraints.rect.x,
     y,
     width,
     height

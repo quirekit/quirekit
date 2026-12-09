@@ -1,4 +1,6 @@
 import { createQuirePageFeedbackCycle, mergeQuireTextLineSlotPasses } from "@quirekit/layout/inline";
+import { hasQuireUnequalColumns } from "@quirekit/layout/pagination";
+import { containsQuireFloatingTable } from "../../../layout/engine/pagination/projection/translate/floating-table";
 import type { SectionLayoutSource } from "../sections/types";
 import type { QuirePageWrapFeedback } from "./types";
 import { deriveQuirePageWrapFeedback, isQuireAnchoredExclusion } from "./derive";
@@ -11,7 +13,8 @@ import { deriveQuirePageWrapFeedback, isQuireAnchoredExclusion } from "./derive"
  */
 export function convergeQuirePageWrap(baseline: SectionLayoutSource, compile: (feedback: QuirePageWrapFeedback) => SectionLayoutSource): SectionLayoutSource {
   const sources = baseline.compilation.document.sourceCapabilities?.filter(item => item.status === "resolved" && isQuireAnchoredExclusion(item.placement)) ?? [];
-  if (!sources.length || !baseline.paginationPageGeometry) return baseline;
+  if (!sources.length && !hasQuireUnequalColumns(baseline.paginationPageGeometry?.columns)
+    && !baseline.compilation.document.children.some(containsQuireFloatingTable) || !baseline.paginationPageGeometry) return baseline;
   let current = baseline, previous = "";
   const cycle = createQuirePageFeedbackCycle<QuirePageWrapFeedback>();
   // Reserve one pass for restoring the ordinary retained graph if feedback
@@ -28,6 +31,7 @@ export function convergeQuirePageWrap(baseline: SectionLayoutSource, compile: (f
     previous = signature;
     current = compile({ ...next, ...pins ? { pins } : {} });
   }
+  if (!sources.length) return current;
   const gaps = sources.map(item => ({ code: "flow-exclusion-non-convergence" as const,
     sourceAnchorId: item.sourceAnchorId, objectId: item.status === "resolved" ? item.placement.objectId : "",
     message: "Page-relative flow exclusions did not converge; original measured geometry is retained." }));

@@ -66,7 +66,7 @@ describe("XMind admitted content and file roundtrip", () => {
 
   it("reports rich notes, unsupported style/markers, bad links, missing images and invalid references", () => {
     const result = parseXmindContent([{ rootTopic: { title: "不完整", href: "javascript:alert(1)", notes: { html: { content: { paragraphs: [{ spans: [{ text: "纯文字" }] }] } } },
-      style: { properties: { "fo:font-family": "Unknown", "fo:font-size": "11pt" } }, image: { src: "https://example.com/remote.png" }, markers: [{ markerId: "priority-7" }],
+      style: { properties: { "fo:font-family": "Unknown", "fo:font-size": "11pt" } }, image: { src: "https://example.com/remote.png" }, markers: [{ markerId: "smiley-laugh" }],
       summaries: [{ range: "(0,9)", topicId: "missing" }] }, relationships: [{ end1Id: "a", end2Id: "b" }] }]);
     expect(result.sheets[0]!.document.root.details).toEqual({ note: "纯文字" });
     expect(result.sheets[0]!.document.root.style?.fontSize).toBe(15);

@@ -724,6 +724,8 @@ export interface QuireMarkCanvasStyle {
   readonly glyphEffects?: readonly ("outline" | "shadow" | "emboss" | "imprint")[];
   /** Per-effect overrides applied after the inherited/full set; absent keys keep their inherited state. */
   readonly glyphEffectOverrides?: Readonly<Partial<Record<"outline" | "shadow" | "emboss" | "imprint", boolean>>>;
+  /** Paint-only text effect; each present part overrides the inherited part. */
+  readonly textEffect?: QuireCanvasTextEffect;
   /** Text decoration lines applied to the marked text. */
   readonly textDecoration?: readonly (
     "underline" | "line-through" | "double-line-through" | "overline"
@@ -4197,4 +4199,61 @@ export interface QuireScrollIntoViewOptions {
   readonly block?: QuireScrollBlock | undefined;
   /** Space kept between the target and the edge of the visible area, in CSS pixels. */
   readonly margin?: number | undefined;
+}
+
+/** Paint-only text effect in CSS pixels; colors carry their opacity. */
+export interface QuireCanvasTextEffect {
+  /** Glyph fill; `solid` restores the plain glyph color over an inherited effect fill. */
+  readonly fill?:
+    | {
+      /** Plain glyph color. */
+      readonly kind: "solid";
+    }
+    | {
+      /** No fill; only an outline paints. */
+      readonly kind: "none";
+    }
+    | {
+      /** Gradient spanning each run's line box. */
+      readonly kind: "gradient";
+      /** Linear axis or radial spread from the box center. */
+      readonly shape: "linear" | "radial";
+      /** Linear direction in degrees clockwise from left-to-right. */
+      readonly angle: number;
+      /** Color stops by position from zero through one. */
+      readonly stops: readonly {
+        /** Stop position from zero through one. */
+        readonly position: number;
+        /** CSS color. */
+        readonly color: string;
+      }[];
+    };
+  /** Glyph outline, or null to remove an inherited one. */
+  readonly outline?: {
+    /** CSS color. */
+    readonly color: string;
+    /** Stroke width in CSS pixels. */
+    readonly width: number;
+  } | null;
+  /** Outer shadow, or null to remove an inherited one. */
+  readonly shadow?: {
+    /** CSS color. */
+    readonly color: string;
+    /** Blur radius in CSS pixels. */
+    readonly blur: number;
+    /** Offset distance in CSS pixels. */
+    readonly distance: number;
+    /** Offset direction in degrees clockwise from the right. */
+    readonly direction: number;
+  } | null;
+}
+
+/** Effective text effect handed to layout: plain parts are absent. */
+export interface QuireResolvedTextEffect {
+  /** Fill other than the plain glyph color. */
+  readonly fill?: Exclude<QuireCanvasTextEffect["fill"], { kind: "solid" } | undefined>;
+  /** Glyph outline. */
+  readonly outline?: NonNullable<QuireCanvasTextEffect["outline"]>;
+  /** Outer shadow. */
+  readonly shadow?: NonNullable<QuireCanvasTextEffect["shadow"]>;
 }

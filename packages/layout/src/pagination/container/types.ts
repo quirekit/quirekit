@@ -149,6 +149,8 @@ export interface QuireMeasuredContainerItem {
   readonly endInfo?: QuirePageEndInfo | undefined;
   /** Optional capability-owned band reserved before this item on a continuation page. */
   readonly pageLeadingBand?: QuireMeasuredContainerPageLeadingBand | undefined;
+  /** Height below the item's top that text-wrapping objects moving with it occupy. */
+  readonly anchoredObjectReach?: number | undefined;
   /** Space the item needs below it when a page breaks right after it, such as the border a broken table draws there. */
   readonly pageBreakTrailing?: number | undefined;
   /** Notes referenced by this item, which must share its page or column. */
@@ -182,6 +184,11 @@ export interface QuireMeasuredContainerPaginationOptions {
   readonly noteContinuationSeparatorHeight?: number | undefined;
   /** Whether notes are placed below the flow by the caller instead of consuming fragment height. */
   readonly notesBelowFlow?: boolean | undefined;
+  /**
+   * Whether an item moves to the next fragment when objects moving with it would reach past this one's bottom.
+   * Columns that pass content to a later column on the same page set it; pages keep such objects inside instead.
+   */
+  readonly holdsAnchoredObjects?: boolean | undefined;
   /** Minimum group lines to keep together at a page top (widows). Defaults to 1. */
   readonly widows?: number | undefined;
   /** Minimum group lines to keep together at a page bottom (orphans). Defaults to 1. */

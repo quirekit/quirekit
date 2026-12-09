@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/office-kit-pptx-preview",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Maintained source of Office Kit's PPTX preview renderer: render a slide to SVG in the browser.",
   "license": "MIT",
   "repository": {

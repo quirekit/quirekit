@@ -1,7 +1,7 @@
 import type { Node as PMNode } from "@quirekit/pm";
 import { createWordTableMap } from "../../map";
 import { setGridColumnWidth } from "../derive/formatting/grid";
-import { cloneTableWithRows } from "../derive/node/clone";
+import { cloneRowWithAttrs, cloneTableWithRows } from "../derive/node/clone";
 import type {
   SetWordTableAttrsOptions,
   SetWordTableColumnWidthOptions,
@@ -14,6 +14,8 @@ import {
 
 /**
  * Updates attrs on a Word table node without changing table topology.
+ * Aligning the whole table also drops row alignment overrides, which Word
+ * would otherwise keep applying to those rows.
  *
  * @param tableNode - Source table node.
  * @param options - Table attr update options.
@@ -23,8 +25,13 @@ export function setWordTableAttrs(
   tableNode: PMNode,
   options: SetWordTableAttrsOptions
 ): WordTableCommandResult<PMNode> {
+  const rows = options.attrs.alignment === undefined
+    ? tableNode.children
+    : tableNode.children.map(row => (
+      row.attrs.alignment == null ? row : cloneRowWithAttrs(row, { alignment: null })
+    ));
   return wordTableCommandSuccess(
-    cloneTableWithRows(tableNode, options.attrs, tableNode.children)
+    cloneTableWithRows(tableNode, options.attrs, rows)
   );
 }
 

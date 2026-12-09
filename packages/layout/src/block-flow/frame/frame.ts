@@ -2,6 +2,9 @@ import type { QuireTextFragment } from "../../text";
 import { translateBlockFlowTextFragments } from "../text-placement";
 import type { QuireBlockFrameExclusion, QuireBlockFrameSpec, QuireFramedBlockInput } from "./types";
 
+/** Reach below a frame that holds a touching line; far below one twip, so only an exactly touching line is caught. */
+const touchingLineReach = 0.01;
+
 /**
  * Resolves a frame's interval in a flow of the given width.
  *
@@ -48,12 +51,13 @@ export function applyQuireBlockFrame<Input extends QuireFramedBlockInput>(
   const interval = resolveQuireFrameInterval(spec, width) ?? contentInterval(fragments, width, spec.horizontal);
   const bounds = { x: interval.start, y: 0, width: interval.width, height };
   const { inline, block } = spec.clearance;
-  const clearance = { blockStart: block, inlineEnd: inline, blockEnd: block, inlineStart: inline };
+  const reach = spec.holdsTouchingLine === true ? touchingLineReach : 0;
+  const clearance = { blockStart: block, inlineEnd: inline, blockEnd: block + reach, inlineStart: inline };
   const sourceAnchorId = `${input.id}:frame`;
   const exclusion: QuireBlockFrameExclusion = {
     sourceAnchorId,
     objectId: `frame:${spec.key}`,
-    rect: { x: bounds.x - inline, y: -block, width: bounds.width + inline * 2, height: height + block * 2 },
+    rect: { x: bounds.x - inline, y: -block, width: bounds.width + inline * 2, height: height + block * 2 + reach },
     geometry: spec.wrap === "band" ? { kind: "block-band", bounds, clearance } : { kind: "rectangle", bounds, clearance, side: "both" }
   };
   const { textFlowReflow: _reflow, ...rest } = input;

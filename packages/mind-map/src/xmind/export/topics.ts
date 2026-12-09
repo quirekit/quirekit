@@ -1,3 +1,4 @@
+import { mindMapTopicMarkers } from "../../details/markers";
 import type { MindMapNode } from "../../model/types";
 import { reportXmind } from "../reading";
 import type { XmindExportContext, XmindExportTopic } from "./types";
@@ -23,9 +24,11 @@ export function exportXmindTopic(root: MindMapNode, context: XmindExportContext,
   const details = root.details;
   if (details?.note !== undefined) output.notes = { plain: { content: details.note } };
   if (details?.link !== undefined) output.href = details.link;
-  if (details?.marker !== undefined) output.markers = [{ markerId: details.marker }];
+  const markers = mindMapTopicMarkers(details);
+  if (markers.length) output.markers = markers.map(markerId => ({ markerId }));
   // XMind has no typed properties or topic references: the type becomes a label, the rest is reported.
-  if (details?.kind !== undefined) output.labels = [details.kind];
+  const labels = [...new Set([...(details?.labels ?? []), ...(details?.kind === undefined ? [] : [details.kind])])];
+  if (labels.length) output.labels = labels;
   if (details?.props !== undefined) reportXmind(context.report, "unsupported-field", `${path}.details.props`, "XMind topics do not carry typed properties.");
   if (details?.ref !== undefined) reportXmind(context.report, "unsupported-field", `${path}.details.ref`, "XMind topics do not carry references to other topics.");
   if (details?.image) {

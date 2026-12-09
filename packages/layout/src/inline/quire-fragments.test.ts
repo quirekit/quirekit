@@ -848,7 +848,7 @@ describe("layoutQuireInlineTextFragmentsFromQuireLayout", () => {
     expect(guide.caretStops?.map((stop) => stop.position.pos)).toEqual([2, 5]);
   });
 
-  it("forwards a minimum-line step after an inline replacement grows the line", () => {
+  it("forwards a minimum-line step and centres the grown line's content", () => {
     const fragments = layoutQuireInlineTextFragmentsFromQuireLayout({
       id: "paragraph-grid-image",
       rect: { x: 10, y: 20, width: 200, height: 21.2 },
@@ -873,7 +873,7 @@ describe("layoutQuireInlineTextFragmentsFromQuireLayout", () => {
 
     expect(fragments[0]).toMatchObject({
       rect: { y: 20, height: 106 },
-      baseline: 108.45,
+      baseline: 20 + 88.45 + (106 - 88.45 - (21.2 - 15.55)) / 2,
       runAscent: 88.45,
       runDescent: 0
     });

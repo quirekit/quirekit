@@ -52,4 +52,34 @@ describe("browser OCR provider", () => {
     await vi.waitFor(() => expect(terminate).toHaveBeenCalledOnce());
     expect(recognize).not.toHaveBeenCalled();
   });
+
+  it("reuses exactly one worker until a multipage session closes", async () => {
+    const recognize = vi.fn(async () => ({ data: { text: "page", blocks: [] } }));
+    const terminate = vi.fn();
+    createWorker.mockResolvedValue({ recognize, terminate });
+    const signal = new AbortController().signal;
+    const session = await engine.openSession!(signal);
+    await session.recognize(raster, signal);
+    await session.recognize(raster, signal);
+    expect(createWorker).toHaveBeenCalledOnce();
+    expect(recognize).toHaveBeenCalledTimes(2);
+    expect(terminate).not.toHaveBeenCalled();
+    await session.close();
+    await session.close();
+    expect(terminate).toHaveBeenCalledOnce();
+    await expect(session.recognize(raster, signal)).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("aborts a reused engine during an image and releases it once", async () => {
+    const recognize = vi.fn(() => new Promise(() => {})), terminate = vi.fn();
+    createWorker.mockResolvedValue({ recognize, terminate });
+    const abort = new AbortController();
+    const session = await engine.openSession!(abort.signal);
+    const result = session.recognize(raster, abort.signal);
+    await vi.waitFor(() => expect(recognize).toHaveBeenCalledOnce());
+    abort.abort();
+    await expect(result).rejects.toMatchObject({ name: "AbortError" });
+    await session.close();
+    expect(terminate).toHaveBeenCalledOnce();
+  });
 });

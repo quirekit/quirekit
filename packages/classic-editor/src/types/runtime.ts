@@ -64,6 +64,12 @@ export interface ClassicEditorInstance {
   /** Logical and rendered body-font facts for the mounted host. */
   readonly documentFontStatus: ClassicEditorDocumentFontStatus;
   /**
+   * Resolves which family renders a logical family on this host.
+   * @param family - Logical family, such as one listed in the font picker.
+   * @returns Requested and rendered family facts.
+   */
+  resolveFontFamily?(family: string): Promise<ClassicEditorDocumentFontStatus>;
+  /**
    * Reads where each page of the latest rendered layout starts and how much of its body is used.
    * @param document - Document the layout must belong to; a layout of an older document is not returned.
    * @returns Pages in order, or null before the current document is laid out.

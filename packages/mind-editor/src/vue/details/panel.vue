@@ -1,21 +1,37 @@
 <script setup lang="ts">
 import { useMindEditorMessages } from "../messages";
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
-import { QuireButton, QuireIcon, QuireIconButton, QuireInput, QuireSelect, QuireTextarea } from "@quirekit/ui/vue";
+import { QuireButton, QuireCollapsible, QuireCombobox, QuireField, QuireIcon, QuireIconButton, QuireInput, QuireSelect, QuireTagsInput, QuireTextarea } from "@quirekit/ui/vue";
 import { readMindMapLink, type MindMapDetailsPatch, type MindMapTopicDetails } from "@quirekit/mind-map";
 import { readMindEditorImage } from "../../ui/image";
 import type { MindEditorDetailsProps, MindEditorDetailRequest } from "./types";
 import FeedbackDialog from "../feedback/dialog.vue";
 const { t, failure } = useMindEditorMessages();
-const props = defineProps<MindEditorDetailsProps>();
+const props = withDefaults(defineProps<MindEditorDetailsProps>(), { allowCustomKinds: true });
 const emit = defineEmits<{ /** Closes this content consumer. */ close: []; /** Workspace draft failure. */ error: [reason: unknown] }>();
 const panel = ref<HTMLElement>();
 let feedbackTarget: HTMLElement | null = null;
 const details = shallowRef<MindMapTopicDetails | null>(null), fileInput = ref<HTMLInputElement>();
-const link = ref(""), note = ref(""), marker = ref("none"), kind = ref(""), reference = ref("none"), props_ = ref(""), message = ref(""), uploading = ref(false);
-const disabled = computed(() => props.state.readOnly || props.state.busy || props.state.composing);
+const link = ref(""), note = ref(""), labels = ref<string[]>([]), kind = ref(""), reference = ref("none"), props_ = ref(""), message = ref(""), uploading = ref(false);
+// Queued writes are serialized by the editor, so fields stay usable while one is applied.
+const disabled = computed(() => props.state.readOnly || props.state.composing);
 const single = computed(() => props.state.selectedCount === 1);
-const markers = computed(() => [{ value: "none", label: t("noMarker") }, ...[1, 2, 3].map(value => ({ value: `priority-${value}`, label: t("priority", { value }) }))]);
+const KIND_PATTERN = /^[a-z][a-z0-9-]{0,31}$/u;
+const kindError = ref("");
+// Host-offered kinds first, then kinds this map already uses, so a typo does not silently start a new kind.
+const kinds = computed(() => {
+  void props.version;
+  const offered = (props.topicKinds ?? []).filter(item => KIND_PATTERN.test(item.value)).map(item => ({ value: item.value, label: item.label ?? item.value,
+    ...(item.label ? { description: item.description ? `${item.value} · ${item.description}` : item.value } : item.description ? { description: item.description } : {}),
+    keywords: [item.value] }));
+  const known = new Set(offered.map(item => item.value));
+  const used = [...new Set([...props.editor.getOutline().flatMap(entry => entry.kind ? [entry.kind] : []), ...(kind.value ? [kind.value] : [])])]
+    .filter(value => !known.has(value)).map(value => ({ value, label: value, ...(offered.length ? { group: t("kindsInMap") } : {}) }));
+  return [...offered, ...used];
+});
+const labelChoices = computed(() => [...new Set(props.labelSuggestions ?? [])].filter(label => label.trim() && !labels.value.includes(label)));
+// Advanced fields start open when the topic already uses one of them.
+const advancedOpen = ref(false);
 const imageSizes = computed(() => [...new Set([128, 192, 256, 384, 512, details.value?.image?.width ?? 256])]
   .filter(width => !details.value?.image || width * details.value.image.height / details.value.image.width <= 512)
   .sort((a, b) => a - b).map(width => ({ value: String(width), label: `${width} px` })));
@@ -37,10 +53,11 @@ watch([() => props.editor, () => props.version, () => props.draftVersion, () => 
   const patch = currentId ? props.drafts.readDetails(currentId) : {};
   link.value = ("link" in patch ? patch.link : details.value?.link) ?? "";
   note.value = ("note" in patch ? patch.note : details.value?.note) ?? "";
-  marker.value = ("marker" in patch ? patch.marker : details.value?.marker) ?? "none";
+  labels.value = [...(("labels" in patch ? patch.labels : details.value?.labels) ?? [])];
   kind.value = ("kind" in patch ? patch.kind : details.value?.kind) ?? "";
   reference.value = ("ref" in patch ? patch.ref : details.value?.ref) ?? "none";
   props_.value = formatProps(("props" in patch ? patch.props : details.value?.props) ?? undefined);
+  if (changed) { kindError.value = ""; advancedOpen.value = !!(kind.value || reference.value !== "none" || props_.value); }
 }, { immediate: true });
 
 /** @param value - Topic properties. @returns One `key=value` line per property. */
@@ -65,6 +82,7 @@ watch([() => props.request, disabled], async ([request]) => {
   await nextTick();
   if (request !== props.request || request === handledRequest || !panel.value?.isConnected || disabled.value) return;
   handledRequest = request;
+  if (["kind", "ref", "props"].includes(request.field) && !advancedOpen.value) { advancedOpen.value = true; await nextTick(); }
   if (request.field === "image") fileInput.value?.click();
   else {
     const field = panel.value.querySelector<HTMLElement>(`[data-mind-field="${request.field}"]`);
@@ -82,6 +100,25 @@ async function apply(patch: MindMapDetailsPatch, control?: EventTarget | null): 
 /** @param patch - Only the field the user changed, bound to the current selection. */
 function stage(patch: MindMapDetailsPatch): void {
   if (!disabled.value) props.drafts.details(props.editor.getSelectedTopicIds(), patch);
+}
+/** @param value - Chosen or typed kind; empty clears it. */
+function chooseKind(value: string | undefined): void {
+  const next = value?.trim().toLowerCase() ?? "";
+  if (next && !KIND_PATTERN.test(next)) { kindError.value = t("kindInvalid"); return; }
+  if (next && props.allowCustomKinds === false && !kinds.value.some(item => item.value === next)) { kindError.value = t("kindNotOffered"); return; }
+  kindError.value = ""; kind.value = next; void choose({ kind: next || null });
+}
+/** @param label - Suggested label to add. */
+function addLabel(label: string): void {
+  if (labels.value.length >= 20) return;
+  const next = [...labels.value, label];
+  labels.value = next; void choose({ labels: next });
+}
+/** @param patch - A complete choice, such as a picked flag; it is committed at once with any other pending fields. */
+async function choose(patch: MindMapDetailsPatch): Promise<void> {
+  if (disabled.value) return;
+  stage(patch); captureFocus();
+  try { await props.drafts.settled(); message.value = ""; } catch (reason) { message.value = failure(reason); }
 }
 /** @param event - Actual button intent, even when pointer focus stays on an input. @returns Completion of every captured property form. */
 async function save(event: Event): Promise<void> {
@@ -133,21 +170,35 @@ function keydown(event: KeyboardEvent): void {
 <template>
   <aside ref="panel" class="qk-mind-editor__formatting" :aria-label="t('details')" @keydown="keydown">
     <header class="qk-mind-editor__outline-header"><strong>{{ t('details') }}</strong><QuireIconButton :label="t('closeDetails')" variant="ghost" size="sm" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
-    <p class="qk-mind-editor__outline-note">{{ !state.selectedCount ? t('selectTopics') : single ? t('detailsHint') : t('batchMarkers', { count: state.selectedCount }) }}</p>
+    <p class="qk-mind-editor__outline-note">{{ single ? t('detailsHint') : t('selectOne') }}</p>
     <div class="qk-mind-editor__formatting-fields">
       <template v-if="single">
-        <QuireInput data-mind-field="link" v-model="link" :aria-label="t('topicLink')" :placeholder="t('linkPlaceholder')" :read-only="state.readOnly" :disabled="state.busy || state.composing" width="100%" @update:model-value="stage({ link: $event || null })" />
+        <QuireField v-slot="{ controlProps }" :label="t('topicLink')"><QuireInput v-bind="controlProps" data-mind-field="link" v-model="link" :placeholder="t('linkPlaceholder')" :read-only="state.readOnly" :disabled="state.composing" width="100%" @update:model-value="stage({ link: $event || null })" /></QuireField>
         <QuireButton size="sm" variant="ghost" :disabled="!link || state.composing" @click="openLink">{{ t('openLink') }}</QuireButton>
-        <QuireTextarea data-mind-field="note" v-model="note" :aria-label="t('topicNote')" :placeholder="t('addNote')" :rows="5" :maxlength="10000" :read-only="state.readOnly" :disabled="state.busy || state.composing" width="100%" @update:model-value="stage({ note: $event || null })" />
-        <QuireInput data-mind-field="kind" v-model="kind" :aria-label="t('topicKind')" :placeholder="t('kindPlaceholder')" :read-only="state.readOnly" :disabled="state.busy || state.composing" width="100%" @update:model-value="stage({ kind: $event.trim().toLowerCase() || null })" />
-        <QuireSelect data-mind-field="ref" :label="t('topicRef')" :items="references" :model-value="reference" :disabled="disabled" width="100%" @value-change="stage({ ref: !$event || $event === 'none' ? null : $event })" />
-        <QuireTextarea data-mind-field="props" v-model="props_" :aria-label="t('topicProps')" :placeholder="t('propsPlaceholder')" :rows="4" :read-only="state.readOnly" :disabled="state.busy || state.composing" width="100%" @update:model-value="stage({ props: parseProps($event) })" />
+        <QuireField v-slot="{ controlProps }" :label="t('topicNote')"><QuireTextarea v-bind="controlProps" data-mind-field="note" v-model="note" :placeholder="t('addNote')" :rows="5" :maxlength="10000" :read-only="state.readOnly" :disabled="state.composing" width="100%" @update:model-value="stage({ note: $event || null })" /></QuireField>
+        <QuireTagsInput data-mind-field="labels" v-model="labels" :label="t('topicLabels')" :description="t('labelsHelp')" :max="20" :max-length="64" :delimiter="/[,，、]/" blur-behavior="add" :read-only="state.readOnly" :disabled="state.composing" @update:model-value="stage({ labels: $event?.length ? $event : null })" />
+        <div v-if="labelChoices.length && !state.readOnly" class="qk-mind-editor__label-suggestions" :aria-label="t('labelSuggestions')" role="group">
+          <QuireButton v-for="label in labelChoices" :key="label" size="xs" variant="soft" :disabled="state.composing || labels.length >= 20" @click="addLabel(label)">{{ label }}</QuireButton>
+        </div>
       </template>
-      <QuireSelect data-mind-field="marker" :label="t('priorityMarker')" :items="markers" :model-value="marker" :disabled="disabled || !state.selectedCount" width="100%" @value-change="stage({ marker: !$event || $event === 'none' ? null : $event as NonNullable<MindMapTopicDetails['marker']> })" />
-      <QuireButton :disabled="disabled || !state.selectedCount" size="sm" @click="save">{{ single ? t('applyDetails') : t('applySelection') }}</QuireButton>
+      <QuireCollapsible v-if="single" v-model:open="advancedOpen" class="qk-mind-editor__detail-advanced" :title="t('advancedDetails')" :description="t('advancedHelp')" variant="plain" size="sm">
+        <div class="qk-mind-editor__detail-advanced-fields">
+          <div class="qk-mind-editor__detail-choice" data-mind-field="kind">
+            <span aria-hidden="true">{{ t('topicKind') }}</span>
+            <QuireCombobox :label="t('topicKind')" :items="kinds" :model-value="kind || null" :placeholder="t('kindPlaceholder')" :allow-custom-value="allowCustomKinds !== false" :show-search-icon="false" :invalid="!!kindError" :read-only="state.readOnly" :disabled="state.composing" width="100%" @value-change="chooseKind" />
+            <p :class="['qk-mind-editor__outline-note', kindError && 'qk-mind-editor__field-error']" :role="kindError ? 'alert' : undefined">{{ kindError || (allowCustomKinds === false ? t('kindHelpFixed') : t('kindHelp')) }}</p>
+          </div>
+          <div class="qk-mind-editor__detail-choice">
+            <span aria-hidden="true">{{ t('topicRef') }}</span><QuireSelect data-mind-field="ref" :label="t('topicRef')" :items="references" :model-value="reference" :disabled="disabled" width="100%" @value-change="choose({ ref: !$event || $event === 'none' ? null : $event })" />
+            <p class="qk-mind-editor__outline-note">{{ t('refHelp') }}</p>
+          </div>
+          <QuireField v-slot="{ controlProps }" :label="t('topicProps')" :description="t('propsHelp')"><QuireTextarea v-bind="controlProps" data-mind-field="props" v-model="props_" :placeholder="t('propsPlaceholder')" :rows="4" :read-only="state.readOnly" :disabled="state.composing" width="100%" @update:model-value="stage({ props: parseProps($event) })" /></QuireField>
+        </div>
+      </QuireCollapsible>
+      <QuireButton v-if="single" :disabled="disabled" size="sm" @click="save">{{ t('applyDetails') }}</QuireButton>
       <template v-if="single">
         <img v-if="details?.image" :src="details.image.dataUrl" :alt="details.image.alt" class="qk-mind-editor__topic-image" />
-        <QuireSelect v-if="details?.image" :label="t('imageWidth')" :items="imageSizes" :model-value="String(details.image.width)" :disabled="disabled" width="100%" @value-change="resizeImage" />
+        <div v-if="details?.image" class="qk-mind-editor__detail-choice"><span aria-hidden="true">{{ t('imageWidth') }}</span><QuireSelect :label="t('imageWidth')" :items="imageSizes" :model-value="String(details.image.width)" :disabled="disabled" width="100%" @value-change="resizeImage" /></div>
         <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden @change="upload" />
         <QuireButton size="sm" variant="outline" :disabled="disabled || uploading" @click="fileInput?.click()">{{ uploading ? t('readingImage') : details?.image ? t('replaceImage') : t('addImage') }}</QuireButton>
         <QuireButton v-if="details?.image" size="sm" variant="ghost" :disabled="disabled" @click="apply({ image: null }, $event.currentTarget)">{{ t('removeImage') }}</QuireButton>

@@ -182,6 +182,7 @@ export const en: Messages = {
     thumbsDown: "Thumbs down",
     bookmarkCheck: "Bookmarked",
     flag: "Flag",
+    tag: "Tag",
     user: "User",
     users: "Users",
     userPlus: "Add user",

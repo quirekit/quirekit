@@ -108,6 +108,15 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
     };
   }
 
+  /**
+   * @param family - Logical family to resolve on this host.
+   * @returns Requested and rendered family facts; unresolved while unmounted.
+   */
+  resolveFontFamily(family: string): Promise<ClassicEditorDocumentFontStatus> {
+    return this.documentFontsValue?.resolveFamily(family)
+      ?? Promise.resolve({ requestedFamily: family, renderedFamily: null, status: "unresolved", source: null });
+  }
+
   /** @returns Mounted explicit external font library, or undefined while unmounted. */
   get fontLibrary(): ClassicEditorFontLibrary | undefined {
     return this.isMounted ? this.documentFontsValue?.fontLibrary : undefined;

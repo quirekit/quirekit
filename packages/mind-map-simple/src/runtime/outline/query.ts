@@ -16,7 +16,8 @@ export function readSimpleOutline(tree: SimpleTree, renderedSide: (id: string) =
    * @param hidden - Whether an ancestor is folded. @param free - Independent-tree ownership. */
   function visit(node: SimpleTree, parentId: string | null, depth: number, hidden: boolean, free: boolean, side?: "left" | "right"): void {
     const { data } = node;
-    entries.push(Object.freeze({ id: data.uid, text: data.text, parentId, depth, hidden, free, collapsed: !data.expand, ...(side ? { side } : {}) }));
+    entries.push(Object.freeze({ id: data.uid, text: data.text, parentId, depth, hidden, free, collapsed: !data.expand, ...(side ? { side } : {}),
+      ...(typeof data._quirekitKind === "string" ? { kind: data._quirekitKind } : {}) }));
     if (node === tree && balanced) {
       const branches = node.children.filter(child => !child.data._quirekitFree)
         .map(child => ({ child, side: renderedSide(child.data.uid) ?? (child.data.dir as "left" | "right" | undefined) ?? "right" }));

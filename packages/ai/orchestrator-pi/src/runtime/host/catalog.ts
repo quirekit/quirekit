@@ -91,7 +91,7 @@ function parseProfile(value: unknown): QuireAiPiHostProfile {
 function parseCapabilities(
   value: Readonly<Record<string, unknown>>
 ): QuireAiPiHostProfileCapabilities {
-  for (const key of ["vision", "files", "reasoning"] as const) {
+  for (const key of ["vision", "files", "reasoning", "reasoningOff"] as const) {
     if (value[key] !== undefined && typeof value[key] !== "boolean") {
       throw invalidCatalog();
     }
@@ -99,7 +99,8 @@ function parseCapabilities(
   return Object.freeze({
     ...(value.vision === undefined ? {} : { vision: value.vision as boolean }),
     ...(value.files === undefined ? {} : { files: value.files as boolean }),
-    ...(value.reasoning === undefined ? {} : { reasoning: value.reasoning as boolean })
+    ...(value.reasoning === undefined ? {} : { reasoning: value.reasoning as boolean }),
+    ...(value.reasoningOff === undefined ? {} : { reasoningOff: value.reasoningOff as boolean })
   });
 }
 

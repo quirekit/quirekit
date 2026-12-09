@@ -29,7 +29,7 @@ import { createInlineReplacementRun, createInlineSourceProduct } from "./inline/
 import type { QuireProseMirrorInlineSourceOptions, QuireProseMirrorInlineSources, QuireProseMirrorInlineSourceProducts, QuireProseMirrorInlineSourceAnchorOptions } from "./inline/types";
 export type { QuireProseMirrorInlineSourceOptions, QuireProseMirrorInlineSources, QuireProseMirrorInlineSourceProducts, QuireProseMirrorInlineSourceAnchorOptions } from "./inline/types";
 import type { QuireDocumentFontSet } from "@quirekit/core";
-import { resolveQuireCanvasGlyphEffects } from "@quirekit/core";
+import { resolveQuireCanvasGlyphEffects, resolveQuireCanvasTextEffect } from "@quirekit/core";
 import { splitQuireDocumentFontRuns } from "./document-font-theme";
 import { styleDeltas } from "./typography/shared";
 import { resolveInlineCharacterGrid } from "./inline/character-grid";
@@ -179,9 +179,8 @@ export function collectQuireProseMirrorInlineSources(
       const textBorder = styleDeltas(directMarks, resolveDirect, inheritedStyle).map(delta => delta?.textBorder).filter(border => border !== undefined).at(-1) ?? undefined;
       const textDecoration = resolveQuireMarkedTextDecoration(directMarks, resolveDirect, inheritedStyle);
       const underline = directMarks.map(mark => resolveDirect(mark)?.underline).filter(value => value !== undefined).at(-1) ?? inheritedStyle?.underline;
-      const glyphEffects = resolveQuireCanvasGlyphEffects(
-        styleDeltas(directMarks, resolveDirect, inheritedStyle)
-      );
+      const glyphEffects = resolveQuireCanvasGlyphEffects(styleDeltas(directMarks, resolveDirect, inheritedStyle));
+      const textEffect = resolveQuireCanvasTextEffect(styleDeltas(directMarks, resolveDirect, inheritedStyle));
       const hidden = resolveQuireMarkedHiddenText(directMarks, resolveDirect, inheritedStyle);
       const hiddenText = hidden === true
         ? hiddenTextViewMode === "formatting-inspection"
@@ -265,7 +264,7 @@ export function collectQuireProseMirrorInlineSources(
           ...(textDecoration === undefined ? {} : { textDecoration }),
           ...(underline === undefined ? {} : { underline }),
           ...(emphasisMark === undefined ? {} : { emphasisMark }),
-          ...(glyphEffects === undefined ? {} : { glyphEffects }),
+          ...(glyphEffects === undefined ? {} : { glyphEffects }), ...(textEffect === undefined ? {} : { textEffect }),
           ...(hiddenText === undefined ? {} : { hiddenText }),
           ...(baselineShift === undefined ? {} : { baselineShift }), ...(baselineOffset ? { lineExtentShift: baselineOffset } : {}),
           ...(letterSpacing === undefined ? {} : { letterSpacing }),

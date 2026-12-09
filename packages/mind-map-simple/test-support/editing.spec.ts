@@ -90,3 +90,15 @@ test("collapsed descendants survive and readonly commands cannot edit", async ({
   })).toBe(true);
   expect(await page.evaluate(() => window.mindMapHarness.editors[1]!.getDocument())).toEqual(source);
 });
+
+test("pictures export topics containing no-break and trailing spaces", async ({ page }) => {
+  await page.goto("/"); await page.evaluate(() => window.mindMapHarness.mount(3));
+  const svg = await page.evaluate(async () => {
+    const document = JSON.parse(JSON.stringify(await window.mindMapHarness.editors[0]!.getDocument()));
+    const [first, second] = document.root.children;
+    first.text = "阅读并同意\u{a0}下一步"; second.text = "测试环境提示 我知道了\u{a0}";
+    await window.mindMapHarness.mount(1, "second", { document });
+    return (await window.mindMapHarness.editors[1]!.exportSvg()).svg;
+  });
+  expect(svg).toContain("阅读并同意\u{a0}下一步");
+});

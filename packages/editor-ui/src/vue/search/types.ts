@@ -30,6 +30,8 @@ export type EditorUISearchCommand =
 
 /** Context around one match for the results list. */
 export interface EditorUISearchSnippet {
+  /** Optional page or section label, shown before the matched excerpt. */
+  readonly location?: string;
   /** Text before the match. */
   readonly before: string;
   /** Matched text. */
@@ -90,8 +92,20 @@ export interface EditorUISearchPanelProps {
   readonly committed: boolean;
   /** Whether whole-word matching applies to the current query. */
   readonly wholeWordAvailable: boolean;
+  /** Whether the search provider supports comparing full-width and half-width characters. */
+  readonly ignoreWidthAvailable?: boolean;
   /** Whether a captured range allows limiting the search. */
   readonly inSelectionAvailable?: boolean;
+  /** Native input variant for the query, when the host uses a search field. */
+  readonly findInputType?: "search";
+  /** Maximum query length accepted by the host. */
+  readonly findMaxLength?: number;
+  /** Whether previous and next are unavailable for the current result set. */
+  readonly navigationDisabled?: boolean;
+  /** Whether the currently addressed result can be replaced. */
+  readonly replaceDisabled?: boolean;
+  /** Whether replacing all is currently unavailable, for example during a scan. */
+  readonly replaceAllDisabled?: boolean;
   /** Committed results. */
   readonly results: EditorUISearchResults;
   /** Product class prefix added beside the shared classes, such as `qk-classic-search`; also prefixes result row ids. */

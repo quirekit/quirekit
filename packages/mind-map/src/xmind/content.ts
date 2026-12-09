@@ -1,6 +1,7 @@
 import { readMindMapDocument } from "../model/document";
 import type { MindMapNode } from "../model/types";
 import { readText } from "../model/validation";
+import { mindMapDetailsVersion } from "../details/validation";
 import { reportXmindFields, xmindArray, xmindLayout, xmindPosition, xmindRecord } from "./reading";
 import { readXmindTopic } from "./topics";
 import type { XmindCanvas, XmindContext, XmindImportResult, XmindImportOptions } from "./types";
@@ -35,7 +36,7 @@ export function parseXmindContent(input: unknown, options: XmindImportOptions = 
     let version = layout === "organization" || layout === "timeline" ? 6 : annotations.length ? 4 : 2;
     /** @param node - Converted topic. */
     function features(node: MindMapNode): void {
-      if (node.style) version = Math.max(version, 3); if (node.details) version = Math.max(version, 5); node.children.forEach(features);
+      if (node.style) version = Math.max(version, 3); if (node.details) version = Math.max(version, mindMapDetailsVersion(node.details)); node.children.forEach(features);
     }
     [node, ...canvas.floatingTopics.map(topic => topic.root)].forEach(features);
     return Object.freeze({ id: sheet.id === undefined ? `sheet-${index + 1}` : readText(sheet.id, `${path}.id`),

@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-comments",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Stand-off comments for MSFE: editor integration, exchange format and source re-anchoring.",
   "license": "MIT",
   "author": {

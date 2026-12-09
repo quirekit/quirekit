@@ -163,6 +163,8 @@ export interface QuireTextFragment {
   readonly emphasisMark?: "dot" | "comma" | "circle" | "underDot";
   /** Paint-only legacy Word glyph effects resolved for this fragment. */
   readonly glyphEffects?: readonly ("outline" | "shadow" | "emboss" | "imprint")[];
+  /** Paint-only fill, outline and shadow replacing the plain glyph color. */
+  readonly textEffect?: QuireTextPaintEffect | undefined;
   /** Hidden-text layout participation retained for paint and interaction policy. */
   readonly hiddenText?: QuireHiddenTextLayoutMode | undefined;
   /** Mark names that contributed to this text fragment's style. */
@@ -249,6 +251,8 @@ export interface QuireTextFragmentOptions {
   readonly emphasisMark?: "dot" | "comma" | "circle" | "underDot";
   /** Paint-only legacy Word glyph effects resolved for this fragment. */
   readonly glyphEffects?: readonly ("outline" | "shadow" | "emboss" | "imprint")[];
+  /** Paint-only fill, outline and shadow replacing the plain glyph color. */
+  readonly textEffect?: QuireTextPaintEffect | undefined;
   /** Hidden-text layout participation retained for paint and interaction policy. */
   readonly hiddenText?: QuireHiddenTextLayoutMode | undefined;
   /** Mark names that contributed to this text fragment's style. */
@@ -304,4 +308,50 @@ export interface QuireComplexScriptEmphasis {
   readonly fontStyle?: "normal" | "italic" | undefined;
   /** Absolute complex-script font size applied after slot itemization. */
   readonly fontSize?: string | undefined;
+}
+
+/** Fill replacing the plain glyph color. */
+export type QuireTextEffectFill =
+  | {
+    /** Glyphs have no fill; only their outline paints. */
+    readonly kind: "none";
+  }
+  | {
+    /** Gradient spanning each run's line box. */
+    readonly kind: "gradient";
+    /** Linear axis in degrees clockwise from left-to-right, or a radial spread from the box center. */
+    readonly shape: "linear" | "radial";
+    /** Linear direction in degrees. */
+    readonly angle: number;
+    /** Color stops by position from zero through one; colors carry their opacity. */
+    readonly stops: readonly {
+      /** Stop position from zero through one. */
+      readonly position: number;
+      /** CSS color. */
+      readonly color: string;
+    }[];
+  };
+
+/** Paint-only text effect in CSS pixels. */
+export interface QuireTextPaintEffect {
+  /** Fill replacing the glyph color, when not plain. */
+  readonly fill?: QuireTextEffectFill | undefined;
+  /** Glyph outline centered on the glyph edge. */
+  readonly outline?: {
+    /** CSS color. */
+    readonly color: string;
+    /** Stroke width in CSS pixels. */
+    readonly width: number;
+  } | undefined;
+  /** Outer shadow cast by the whole run. */
+  readonly shadow?: {
+    /** CSS color. */
+    readonly color: string;
+    /** Blur radius in CSS pixels. */
+    readonly blur: number;
+    /** Offset distance in CSS pixels. */
+    readonly distance: number;
+    /** Offset direction in degrees clockwise from the right. */
+    readonly direction: number;
+  } | undefined;
 }

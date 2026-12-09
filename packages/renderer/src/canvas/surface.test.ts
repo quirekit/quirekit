@@ -23,6 +23,15 @@ describe("createCanvas2DDrawSurface", () => {
     expect(restore).toHaveBeenCalledTimes(2);
   });
 
+  it("draws RTL text right to left from its right edge", () => {
+    const calls: unknown[] = [];
+    const target = { direction: "inherit", fillText: vi.fn((text: string, x: number) => calls.push([text, x, target.direction])) } as unknown as Canvas2DRenderTarget;
+    createCanvas2DDrawSurface(target).fillText({ id: "rtl", kind: "text", text: "אב.", font: "16px Fixture",
+      rect: { x: 20, y: 30, width: 30, height: 20 }, origin: { x: 20, y: 46 }, fillStyle: "#000", direction: "rtl" });
+    expect(calls).toEqual([["אב.", 50, "rtl"]]);
+    expect(target.direction).toBe("inherit");
+  });
+
   it("passes unscaled glyph positions to outline painters inside the width transform", () => {
     const paintGlyphRun = vi.fn((_command: unknown) => true);
     const target = { save: vi.fn(), restore: vi.fn(), transform: vi.fn() } as unknown as Canvas2DRenderTarget;

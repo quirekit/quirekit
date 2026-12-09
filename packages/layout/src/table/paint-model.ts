@@ -97,7 +97,8 @@ function createCellBackgrounds(
           id: `${cell.id}:background`,
           range: cell.range,
           rect: cell.rect,
-          fillStyle
+          fillStyle,
+          ...(cell.shading?.paintPattern ? { pattern: cell.shading.paintPattern } : {})
         }];
   });
 }

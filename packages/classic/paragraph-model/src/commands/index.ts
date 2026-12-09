@@ -23,3 +23,4 @@ export type {
 } from "./types";
 export * from "./drop-cap";
 export * from "./default-tab";
+export * from "./character-spacing";

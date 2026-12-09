@@ -46,8 +46,8 @@ export function resolveQuireTablePlacement(
  * Track resolution initially receives the complete containing width because
  * unresolved columns still need a finite constraint. Once every concrete
  * source/grid decision has produced physical tracks, their covered extent is
- * the authoritative used width for alignment. Explicit preferred widths and
- * floating placement stay on the first-pass contract.
+ * the authoritative used width for alignment and floating placement. Explicit
+ * preferred widths stay on the first-pass contract.
  *
  * @param input - Table source and containing layout constraints.
  * @param placement - Provisional placement used to resolve tracks.
@@ -62,8 +62,7 @@ export function resolveQuireTablePlacementFromTracks(
   cellSpacing: number
 ): QuireTablePlacement {
   if (
-    input.source.floating != null
-    || resolveQuireTableWidthToCssPixels(
+    resolveQuireTableWidthToCssPixels(
       input.source.preferredWidth,
       placement.availableWidth
     ) !== null

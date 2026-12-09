@@ -1,4 +1,4 @@
-import type { QuireMarkCanvasStyle } from "../types";
+import type { QuireCanvasTextEffect, QuireMarkCanvasStyle, QuireResolvedTextEffect } from "../types";
 
 const glyphEffects = ["outline", "shadow", "emboss", "imprint"] as const;
 
@@ -22,4 +22,23 @@ export function resolveQuireCanvasGlyphEffects(
     }
   }
   return effects;
+}
+
+/**
+ * Folds text effect parts in inheritance order; each present part replaces the inherited one.
+ * @param deltas - Canvas style deltas, from inherited to direct formatting.
+ * @returns Effective effect, or undefined when every part is plain.
+ */
+export function resolveQuireCanvasTextEffect(
+  deltas: readonly (QuireMarkCanvasStyle | null | undefined)[]
+): QuireResolvedTextEffect | undefined {
+  let fill: QuireCanvasTextEffect["fill"], outline: QuireCanvasTextEffect["outline"], shadow: QuireCanvasTextEffect["shadow"];
+  for (const delta of deltas) {
+    const effect = delta?.textEffect;
+    if (effect?.fill !== undefined) fill = effect.fill;
+    if (effect?.outline !== undefined) outline = effect.outline;
+    if (effect?.shadow !== undefined) shadow = effect.shadow;
+  }
+  const result = { ...(fill === undefined || fill.kind === "solid" ? {} : { fill }), ...(outline ? { outline } : {}), ...(shadow ? { shadow } : {}) };
+  return Object.keys(result).length === 0 ? undefined : result;
 }

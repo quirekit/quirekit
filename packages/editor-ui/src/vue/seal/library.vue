@@ -16,7 +16,10 @@ const emit = defineEmits<{
   /** A create button was pressed. */ create: [kind: "signature" | "seal"];
   /** An item's edit button was pressed. */ edit: [item: SealLibraryItem];
 }>();
-defineSlots<{ /** Extra status or actions below an item, such as a binding. */ status?(props: { item: SealLibraryItem }): unknown }>();
+defineSlots<{
+  /** Optional controls that apply to the entire library, such as a certificate source. */ controls?(): unknown;
+  /** Extra status or actions below an item, such as a binding. */ status?(props: { item: SealLibraryItem }): unknown;
+}>();
 const zh = computed(() => props.locale === "zh-CN");
 let urls = new Map<string, { readonly png: Uint8Array; readonly url: string }>();
 
@@ -40,11 +43,18 @@ function drag(event: DragEvent, item: SealLibraryItem): void {
 </script>
 
 <template>
-  <div class="qk-editor-seal-library">
+  <section class="qk-editor-seal-library">
+    <h3>{{ zh ? "我的签名与印章" : "My signatures and seals" }}</h3>
+    <div class="qk-editor-seal-library__actions">
+      <QuireButton variant="outline" size="sm" @click="emit('create', 'signature')">{{ zh ? "创建签名" : "Create signature" }}</QuireButton>
+      <QuireButton variant="outline" size="sm" @click="emit('create', 'seal')">{{ zh ? "制作印章" : "Make seal" }}</QuireButton>
+    </div>
+    <slot name="controls" />
     <p v-if="!items.length" class="qk-editor-seal-library__empty">{{ zh ? "还没有签名或印章，先创建一个。" : "No signatures or seals yet." }}</p>
     <ul v-else class="qk-editor-seal-library__items" :aria-label="zh ? '我的签名与印章' : 'My signatures and seals'">
       <li v-for="item in items" :key="item.id" :data-selected="selected === item.id ? '' : undefined">
-        <button type="button" class="qk-editor-seal-library__item" draggable="true" :title="zh ? `${item.name}，可点击或拖入` : `${item.name}: click or drag`"
+        <button type="button" class="qk-editor-seal-library__item" draggable="true" :aria-pressed="selected === item.id"
+          :title="zh ? `${item.name}，可点击或拖入` : `${item.name}: click or drag`"
           @click="emit('pick', item)" @dragstart="drag($event, item)">
           <img :src="previews.get(item.id)?.url" alt="" />
           <span class="qk-editor-seal-library__name">{{ item.name }}</span>
@@ -57,15 +67,12 @@ function drag(event: DragEvent, item: SealLibraryItem): void {
         <slot name="status" :item="item" />
       </li>
     </ul>
-    <div class="qk-editor-seal-library__actions">
-      <QuireButton variant="outline" size="sm" @click="emit('create', 'signature')">{{ zh ? "创建签名" : "Create signature" }}</QuireButton>
-      <QuireButton variant="outline" size="sm" @click="emit('create', 'seal')">{{ zh ? "制作印章" : "Make seal" }}</QuireButton>
-    </div>
-  </div>
+  </section>
 </template>
 
 <style>
 .qk-editor-seal-library { display: grid; gap: 8px; font: 12px/1.45 var(--qk-type-compact-font-family); color: var(--qk-color-text-primary); }
+.qk-editor-seal-library h3 { margin: 0; font-size: 13px; font-weight: 600; }
 .qk-editor-seal-library__empty { margin: 0; color: var(--qk-color-text-secondary); }
 .qk-editor-seal-library__items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .qk-editor-seal-library__items > li { position: relative; display: grid; gap: 4px; padding: 4px; border: 1px solid var(--qk-color-border-subtle); border-radius: var(--qk-radius-control); }

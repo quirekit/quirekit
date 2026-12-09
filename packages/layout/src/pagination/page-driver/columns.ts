@@ -83,6 +83,7 @@ export function paginateQuireColumnPage(
       noteSeparatorHeight: options.noteSeparatorHeight,
       noteContinuationSeparatorHeight: options.noteContinuationSeparatorHeight,
       notesBelowFlow: options.notesBelowFlow,
+      holdsAnchoredObjects: columnIndex < geometry.columnRects.length - 1,
       ...(options.widows === undefined ? {} : { widows: options.widows }),
       ...(options.orphans === undefined ? {} : { orphans: options.orphans })
     });

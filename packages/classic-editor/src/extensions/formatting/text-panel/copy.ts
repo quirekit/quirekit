@@ -17,7 +17,12 @@ const textPanelCopy = {
   scaleDescription: ["100% 为正常宽度，只改变字宽。", "100% is normal width; only glyph width changes."],
   position: ["位置", "Position"], restorePosition: ["恢复继承", "Restore inherited position"],
   positionDescription: ["正值提升、负值降低文字，字号不变。", "Positive values raise and negative values lower the text without resizing it."],
-  spacing: ["字符间距", "Character spacing"], unit: ["单位", "Unit"]
+  spacing: ["字符间距", "Character spacing"], unit: ["单位", "Unit"],
+  wordArt: ["艺术字效果", "WordArt effects"], wordArtFill: ["文本填充", "Text fill"], wordArtOutline: ["文本轮廓", "Text outline"],
+  wordArtShadow: ["文本阴影", "Text shadow"], wordArtPlain: ["无", "None"], wordArtCustom: ["自定义", "Custom"],
+  fillSunset: ["橙红渐变", "Orange to red gradient"], fillOcean: ["蓝色渐变", "Blue gradient"], fillNone: ["无填充", "No fill"],
+  outlineThin: ["深灰细线", "Thin dark gray"], outlineBold: ["深蓝粗线", "Bold dark blue"],
+  shadowOffset: ["右下偏移", "Offset bottom right"], shadowSoft: ["柔和阴影", "Soft"]
 } as const satisfies Record<TextPanelMessage, readonly [string, string]>;
 /** @param locale - Product locale. @param key - Message identity. @returns Localized text. */
 export function textPanelMessage(locale: string, key: TextPanelMessage): string { return textPanelCopy[key][locale === "zh-CN" ? 0 : 1]; }

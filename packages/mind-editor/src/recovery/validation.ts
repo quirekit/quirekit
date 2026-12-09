@@ -23,7 +23,7 @@ export function readRecoveryContent(source: MindMapDocument, value: unknown): Mi
     ...(input.details === undefined ? {} : { details: (input.details as unknown[]).map(raw => {
       const entry = recoveryObject(raw, ["ids", "patch"]);
       if (!Array.isArray(entry.ids) || !entry.ids.length || entry.ids.length > 10000 || entry.ids.some(id => typeof id !== "string")) throw new MindMapRecoveryError("draftFormat");
-      const patch = entry.patch === null ? null : { ...recoveryObject(entry.patch, ["link", "note", "marker", "image", "kind", "props", "ref"]) };
+      const patch = entry.patch === null ? null : { ...recoveryObject(entry.patch, ["link", "note", "marker", "image", "kind", "props", "ref", "flag", "labels", "tag", "task", "star", "person", "symbol"]) };
       if (patch?.link !== undefined && patch.link !== null) { text(patch.link); patch.link = "https://example.com/"; }
       return { ids: entry.ids as string[], patch };
     }) }),

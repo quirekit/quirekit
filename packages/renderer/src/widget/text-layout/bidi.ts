@@ -13,6 +13,8 @@ const RTL_CHAR_PATTERN = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
 /** UAX #9 right-to-left embedding and pop-directional-format controls. */
 const RIGHT_TO_LEFT_EMBEDDING = "\u202b";
 const POP_DIRECTIONAL_FORMAT = "\u202c";
+/** UAX #9 right-to-left mark: a zero-width strong R character. */
+const RIGHT_TO_LEFT_MARK = "\u200f";
 
 /** Minimal run contract consumed by run-aware BiDi resolution. */
 export interface QuireBidiSourceRun {
@@ -79,12 +81,19 @@ export function resolveBidiRunEmbeddingLevels(
   }
   if (sourceText.length === 0) return null;
 
+  // An RTL run already matches an RTL paragraph, so it only needs strong R
+  // edges for its neutrals; an embedding there would raise it above the LTR
+  // text between it and cancel the paragraph's right-to-left run order.
+  const rightToLeftBase = baseDirection === "rtl"
+    || (baseDirection === "auto" && bidiEngine.getEmbeddingLevels(sourceText, null).paragraphs[0]?.level === 1);
+  const open = rightToLeftBase ? RIGHT_TO_LEFT_MARK : RIGHT_TO_LEFT_EMBEDDING;
+  const close = rightToLeftBase ? RIGHT_TO_LEFT_MARK : POP_DIRECTIONAL_FORMAT;
   let virtualText = "";
   const virtualToSource: number[] = [];
   let sourceBase = 0;
   for (const run of runs) {
     if (run.direction === "rtl") {
-      virtualText += RIGHT_TO_LEFT_EMBEDDING;
+      virtualText += open;
       virtualToSource.push(-1);
     }
     for (let offset = 0; offset < run.text.length; offset += 1) {
@@ -92,13 +101,13 @@ export function resolveBidiRunEmbeddingLevels(
       virtualToSource.push(sourceBase + offset);
     }
     if (run.direction === "rtl") {
-      virtualText += POP_DIRECTIONAL_FORMAT;
+      virtualText += close;
       virtualToSource.push(-1);
     }
     sourceBase += run.text.length;
   }
 
-  const virtualLevels = resolveBidiEmbeddingLevels(virtualText, baseDirection);
+  const virtualLevels = resolveBidiEmbeddingLevels(virtualText, rightToLeftBase ? "rtl" : baseDirection);
   if (virtualLevels === null) return null;
   const levels = new Uint8Array(sourceText.length);
   for (let index = 0; index < virtualToSource.length; index += 1) {

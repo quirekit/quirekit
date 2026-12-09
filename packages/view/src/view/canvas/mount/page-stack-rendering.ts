@@ -171,7 +171,6 @@ export function renderCanvasMountedPageStack(
     { reason: reason ?? "manual", imePreedit, layoutDirtyRange, updatePatch, fillWindow },
     pageBuffer
   )!;
-  const displayListClipRects = buildOptions.displayListClipRects;
   const renderResult = realizeMountedPaginatedDocument(
     context.view.buildRenderResult(
       {
@@ -184,27 +183,25 @@ export function renderCanvasMountedPageStack(
       }
     )
   );
-  const pages = renderResult.layoutSnapshot?.pages ?? [];
+  const pages = renderResult.layoutSnapshot.pages ?? [];
   const surfaceState = createCanvasPageStackSurfaceState(
     metrics,
-    renderResult.layoutSnapshot?.documentRect
+    renderResult.layoutSnapshot.documentRect
   );
 
   context.writeSurfaceState(surfaceState);
   context.commitRenderResult(renderResult);
-  pageStackPresentation.setDisplayListClipRects(displayListClipRects);
+  pageStackPresentation.setDisplayListClipRects(buildOptions.displayListClipRects);
 
-  if (renderResult.layoutSnapshot) {
-    applyDocumentHeightSizing({
-      bottomPadding: context.runtime.viewportPadding?.bottom,
-      targets: {
-        scrollSurface: context.elements.root,
-        pageStackHost: host,
-        coordinateSurface: context.elements.coordinateSurface
-      },
-      documentRect: renderResult.layoutSnapshot.documentRect
-    });
-  }
+  applyDocumentHeightSizing({
+    bottomPadding: context.runtime.viewportPadding?.bottom,
+    targets: {
+      scrollSurface: context.elements.root,
+      pageStackHost: host,
+      coordinateSurface: context.elements.coordinateSurface
+    },
+    documentRect: renderResult.layoutSnapshot.documentRect
+  });
   // Before frames resolve against the scroll position, so they realize where the reader stays.
   const scrolled = restoreMountedViewScrollAnchor(scrollAnchor, renderResult, deltaY =>
     pageStackPresentation.scrollByDocument(deltaY));
@@ -217,11 +214,8 @@ export function renderCanvasMountedPageStack(
   }
 
   pageStackPresentation.updateDevicePixelRatio(metrics.devicePixelRatio);
-  const { frames } = traceQuireViewPhase(trace, "page-stack-frame-sync", () =>
-    ({
-      frames: pageStackPresentation.replacePages(pages, mountedPageBuffer)
-    })
-  );
+  const frames = traceQuireViewPhase(trace, "page-stack-frame-sync",
+    () => pageStackPresentation.replacePages(pages, mountedPageBuffer));
   // A full render rebuilds the document-space result, so every mounted frame is
   // repainted (not just the freshly mounted ones the scroll path paints).
   traceQuireViewPhase(trace, "page-stack-paint", () =>
@@ -236,6 +230,7 @@ export function renderCanvasMountedPageStack(
     view: context.mountedView,
     renderResult,
     strategy: "full",
+    resolveContentImages: context.imageResources.transformDisplayList,
     ...(reason === undefined ? {} : { reason }),
     viewportRect: metrics.viewportRect,
     displaySize: metrics.displaySize,

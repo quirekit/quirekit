@@ -11,4 +11,6 @@ export {
   hasQuirePageMeasuredSourceFlowBand,
   intersectQuireSourceFlowClips
 } from "./clip";
+export { createQuireColumnWidthExclusions, hasQuireUnequalColumns, resolveQuireColumnWidthDeficits } from "./column-deficits";
+export type { QuireColumnWidthDeficit, QuireColumnWidthExclusion } from "./column-deficits";
 export type { QuireSourceFlowClip, QuireSourceFlowPageBand, QuireSourceFlowProjection } from "./types";

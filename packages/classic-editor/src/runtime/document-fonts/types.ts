@@ -31,6 +31,13 @@ export interface ClassicEditorDocumentFontReadiness {
    * @param document - Latest document-owned font attributes.
    */
   update(document: ClassicEditorDocumentFontSource): void;
+  /**
+   * Resolves which family renders a logical family on this host, with the document's alternate names.
+   *
+   * @param family - Logical family, such as one listed in the font picker.
+   * @returns Requested and rendered family facts.
+   */
+  resolveFamily(family: string): Promise<ClassicEditorDocumentFontStatus>;
   /** Prevents deferred callbacks from touching a released editor. */
   destroy(): void;
 }

@@ -1,4 +1,4 @@
-import { projectQuireDrawingTextGeometry } from "@quirekit/layout/block-flow";
+import { prepareQuireStoryGlyphNodes, projectQuireDrawingTextGeometry, resolveQuireStoryGlyphPaint } from "@quirekit/layout/block-flow";
 import { collectAcceptedObjectRegions, readAnchoredObjectId } from "./regions";
 import type { QuireLayoutRegion } from "@quirekit/layout/identity";
 import { intersectQuireRects } from "@quirekit/renderer";
@@ -22,9 +22,7 @@ import type { AttachQuireWordDrawingTextInstancesOptions, QuireWordDrawingTextSt
 export function attachQuireWordDrawingTextInstances(
   options: AttachQuireWordDrawingTextInstancesOptions
 ): QuireLayoutDocument {
-  if (options.sources.length === 0) {
-    return options.layoutDocument;
-  }
+  if (options.sources.length === 0) return options.layoutDocument;
 
   const sourceByObjectId = new Map(
     options.sources.map((source) => [source.objectId, source])
@@ -35,9 +33,7 @@ export function attachQuireWordDrawingTextInstances(
 
   for (const region of collectAcceptedObjectRegions(options.layoutDocument)) {
     const objectId = readAnchoredObjectId(region);
-    const source = objectId === null
-      ? undefined
-      : sourceByObjectId.get(objectId);
+    const source = objectId === null ? undefined : sourceByObjectId.get(objectId);
     if (source === undefined || region.rect === undefined) {
       continue;
     }
@@ -77,7 +73,9 @@ function createDrawingTextInstance(
 ) {
   const frame = region.rect!;
   const { translation, paintTransform, paintBounds } = projectQuireDrawingTextGeometry(frame, source.layout, source);
-  const translated = translateQuireLayoutBox(source.layout, translation) as QuireLayoutContainer;
+  const moved = translateQuireLayoutBox(source.layout, translation) as QuireLayoutContainer;
+  const glyphs = resolveQuireStoryGlyphPaint(source);
+  const translated = glyphs === undefined ? moved : { ...moved, children: prepareQuireStoryGlyphNodes(moved.children, glyphs) };
   const pageIndex = resolveRegionPageIndex(region, document);
   const paintClipRect = pageIndex === null ? undefined : pagesByIndex.get(pageIndex)?.pageRect;
   const occurrenceId = region.ref.visualInstanceId === undefined
@@ -90,9 +88,8 @@ function createDrawingTextInstance(
     ...viewProducts,
     ...(paintClipRect === undefined ? {} : { paintClipRect }),
     ...(source.opacity === undefined || source.opacity === 1 ? {} : { paintOpacity: source.opacity }),
-    ...(paintTransform === undefined
-      ? {}
-      : { paintTransform, paintBounds })
+    ...(paintTransform === undefined ? {} : { paintTransform, paintBounds }),
+    ...(glyphs === undefined ? {} : { paintGlyphs: glyphs })
   }, occurrenceId, pageIndex ?? 0);
   // The outer object accepted the frame. Nested placements reuse that origin
   // and the inner-frame clip so painting and hits cannot spill into the body.

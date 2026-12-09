@@ -30,8 +30,9 @@ function normalize(node: OmmlNode, textContent = false): unknown {
   if (tag === undefined || routine.has(tag)) return undefined;
   const source = node[tag] as readonly OmmlNode[];
   const container = tag.startsWith("m:") && tag.endsWith("Pr");
-  const children = mergeRuns((container ? normalizeProperties(tag, source) : source.map(child => normalize(child, tag === 'm:t' || tag === 'w:t')))
+  const rawChildren = mergeRuns((container ? normalizeProperties(tag, source) : source.map(child => normalize(child, tag === 'm:t' || tag === 'w:t')))
     .filter(item => item !== undefined) as Record<string, unknown>[]);
+  const children = tag === "m:eqArr" ? stripSingleAlignmentMaxDist(rawChildren) : rawChildren;
   if (container && children.length === 0) return undefined;
   if (tag === "m:r" && !isNormalText(children)) unifyMinus(children);
   const attributes = Object.entries((node[":@"] ?? {}) as Record<string, string>)
@@ -59,6 +60,41 @@ function unifyMinus(children: Record<string, unknown>[]): void {
     if (!("m:t" in item)) continue;
     item["m:t"] = (item["m:t"] as { "#text"?: unknown }[]).map(text => ({ "#text": String(text["#text"] ?? "").replaceAll("\u2212", "-") }));
   }
+}
+
+/**
+ * Counts top-level math-mode `&` alignment markers in one normalized `m:e` row of an `m:eqArr`.
+ * @param row - Normalized `m:e` element.
+ * @returns Alignment marker count.
+ */
+function eqArrRowAlignments(row: Record<string, unknown>): number {
+  let count = 0;
+  for (const item of row["m:e"] as Record<string, unknown>[]) {
+    if (!("m:r" in item) || isNormalText(item["m:r"] as Record<string, unknown>[])) continue;
+    for (const ch of runText(item)) if (ch === "&") count++;
+  }
+  return count;
+}
+
+/**
+ * Drops `m:maxDist="1"` on equation arrays with a single alignment column (at most one `&` per row).
+ * In Word, `maxDist` only distributes space across multiple alignment column pairs; single-column aligned
+ * arrays written by Equation Tools (omitting `maxDist`) and LaTeX input (`maxDist="1"`) lay out identically.
+ * @param children - Normalized `m:eqArr` children.
+ * @returns Normalized children with redundant `m:maxDist` removed when applicable.
+ */
+function stripSingleAlignmentMaxDist(children: Record<string, unknown>[]): Record<string, unknown>[] {
+  const maxAlignments = children
+    .filter(item => "m:e" in item)
+    .reduce((max, row) => Math.max(max, eqArrRowAlignments(row)), 0);
+  if (maxAlignments !== 1) return children;
+  const result: Record<string, unknown>[] = [];
+  for (const item of children) {
+    if (!("m:eqArrPr" in item)) { result.push(item); continue; }
+    const kept = (item["m:eqArrPr"] as Record<string, unknown>[]).filter(prop => !("m:maxDist" in prop));
+    if (kept.length > 0) result.push({ "m:eqArrPr": kept });
+  }
+  return result;
 }
 
 /**

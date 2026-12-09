@@ -15,7 +15,7 @@ export interface MindMapCommandOptions {
 }
 
 /** Topic content shown as a small mark after its text. */
-export type MindMapDetailField = "link" | "note" | "kind" | "ref";
+export type MindMapDetailField = "link" | "note" | "kind" | "labels" | "ref";
 
 /** What dragging empty canvas does: move the canvas, or draw a marquee that selects topics. */
 export type MindMapPointerMode = "pan" | "select";
@@ -54,6 +54,13 @@ export interface MindMapAppearance {
   /** Product font family. */ readonly fontFamily: string;
 }
 
+/** A topic kind the host offers; `label` is shown on topics instead of the stored identifier. */
+export interface MindMapTopicKindOption {
+  /** Stored kind identifier, such as `case`. */ readonly value: string;
+  /** Display name, such as 用例; defaults to the identifier. */ readonly label?: string;
+  /** Short explanation shown beside the choice. */ readonly description?: string;
+}
+
 /** Browser mount options. The surrounding host keeps its own document and history. */
 export interface SimpleMindMapOptions {
   /** Connected, nonzero-sized container in the current document. Its existing children are preserved. */
@@ -84,6 +91,8 @@ export interface SimpleMindMapOptions {
   readonly pendingContent?: () => MindMapContentUpdate;
   /** Theme projection independent of source data. */
   readonly appearance?: MindMapAppearance;
+  /** Host-defined kinds whose display names replace identifiers in topic tags; read when the map is created. */
+  readonly topicKinds?: readonly MindMapTopicKindOption[];
   /** Constant-sized selection/history/viewport state updates. */
   readonly onStateChange?: (state: MindMapEditorState) => void;
 }

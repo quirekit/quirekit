@@ -8,5 +8,6 @@ export * from "./signature";
 export * from "./types";
 export { layoutQuireDrawingText } from "./drawing-text/fit";
 export { fitQuireDrawingTextFlow, resolveQuireDrawingTextFlows } from "./drawing-text/flow";
-export { createQuireDrawingTextFitTransform, projectQuireDrawingTextGeometry, resolveQuireDrawingTextAnchorOffset } from "./drawing-text/transform";
+export { createQuireDrawingTextFitTransform, projectQuireDrawingTextGeometry, resolveQuireDrawingTextAnchorOffset, resolveQuireDrawingTextInnerFrame } from "./drawing-text/transform";
 export type { QuireDrawingTextFlowFrame, QuireDrawingTextFrameGeometry, QuireDrawingTextLayoutBox, QuireDrawingTextLayoutOptions, QuireDrawingTextLink, QuireDrawingTextSizing } from "./drawing-text/types";
+export * from "./drawing-text/warp";

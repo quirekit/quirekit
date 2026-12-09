@@ -1,5 +1,21 @@
 # @quirekit/ai-chat
 
+## 0.3.3
+
+### Patch Changes
+
+- Expose the shared chat workspace with an answer detail slot and support captured fixed-page reading requests with bounded conversation context.
+
+  开放通用 AI 会话面板的回复详情插槽，并支持固定版式阅读请求捕获原文修订及有限的对话上下文。
+
+- Add an opt-in overview for multi-section page summaries. Each theme links to verified source excerpts, and chat hosts can render structured final answers while keeping their full copyable text.
+
+  支持从多个已核验的页段摘要归纳全文主题，每个主题保留可定位的原文出处。通用对话支持由宿主呈现结构化答复，并保留可复制的完整内容。
+
+- Show each verified PDF summary section and its page citations in the shared AI panel as it becomes available. Keep those sections usable when generation stops or the model request fails, and display the same provider failure categories as other AI requests.
+
+  PDF 摘要的每一段通过核验后，即可在通用 AI 面板阅读并定位原页。停止生成或模型请求失败时，已核验的内容和出处仍可使用。模型失败原因沿用通用 AI 的分类。
+
 ## 0.3.2
 
 ## 0.3.1

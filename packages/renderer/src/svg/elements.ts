@@ -1,4 +1,7 @@
 import { createImageColors } from "./image-color";
+import { describeSvgPathPaint, hasSvgPathPaintEffects } from "./path-paint";
+import { createSvgNode } from "./node";
+import { describeSvgTextEffects, resolveSvgTextPaint } from "./text-paint";
 import { unscaleQuireTextCommand, formatQuireTextScaleTransform } from "../core/display-list/text-scale";
 import type {
   QuireCaretCommand,
@@ -17,8 +20,10 @@ import {
   formatSvgPathData,
   formatSvgGlyphPlacements,
   formatSvgRect,
-  formatSvgTextStyle
+  formatSvgTextStyle,
+  sanitizeSvgId
 } from "./format";
+import { createSvgFillPatternDefs } from "./fill-pattern";
 import { formatSvgImageTransform } from "./image-transform";
 import { emboldenSvgTextCommand } from "./synthetic-bold";
 
@@ -69,10 +74,19 @@ export function createSvgRect(
   element.setAttribute("width", formatSvgNumber(command.rect.width));
   element.setAttribute("height", formatSvgNumber(command.rect.height));
   element.setAttribute("fill", command.fillStyle);
+  // Adjacent fills such as table cell shading meet without an antialiased seam.
+  if (command.kind === "fill-rect" && command.rect.width >= 1 && command.rect.height >= 1) {
+    element.setAttribute("shape-rendering", "crispEdges");
+  }
   element.setAttribute("data-quirekit-command-id", command.id);
   applySvgCommandOpacity(element, command.opacity);
-
-  return element;
+  if (command.kind !== "fill-rect" || !command.pattern) return element;
+  // Each patterned rectangle carries its own definition so the fill resolves wherever the node is placed.
+  const id = `${sanitizeSvgId(command.id)}-pattern`;
+  element.setAttribute("fill", `url(#${id})`);
+  const group = createSvgElement(document, "g");
+  group.append(createSvgFillPatternDefs(document, id, command.pattern), element);
+  return group;
 }
 
 /**
@@ -87,7 +101,23 @@ export function createSvgText(document: Document, command: QuireTextCommand): SV
 
   applySvgTextAttributes(element, command);
 
-  return element;
+  return wrapSvgTextEffects(document, command, element);
+}
+
+/**
+ * Wraps a text element in the group carrying its gradient and shadow, when any.
+ *
+ * @param document - Owner document.
+ * @param command - Text-like command in final coordinates.
+ * @param element - Painted text element.
+ * @returns The group, or the element itself without effects.
+ */
+function wrapSvgTextEffects(document: Document, command: QuireTextPaintCommand, element: SVGElement): SVGElement {
+  const group = describeSvgTextEffects(unscaleQuireTextCommand(command), command.rect);
+  if (group === undefined) return element;
+  const node = createSvgNode(document, group);
+  node.append(element);
+  return node;
 }
 
 /**
@@ -109,7 +139,7 @@ export function createSvgGlyphRun(
   element.setAttribute("data-quirekit-glyph-coverage", command.glyphCoverage);
   element.setAttribute("data-quirekit-glyphs", formatSvgGlyphPlacements(command.glyphs));
 
-  return element;
+  return wrapSvgTextEffects(document, command, element);
 }
 
 /**
@@ -150,6 +180,7 @@ export function createSvgLine(document: Document, command: QuireLineCommand): SV
  * @returns SVG path element.
  */
 export function createSvgPath(document: Document, command: QuirePathCommand): SVGElement {
+  if (hasSvgPathPaintEffects(command)) return createSvgNode(document, describeSvgPathPaint(command));
   const element = createSvgElement(document, "path");
 
   element.setAttribute("d", formatSvgPathData(command.segments));
@@ -293,11 +324,12 @@ function applySvgTextAttributes(
   element.setAttribute("x", formatSvgNumber(resolveSvgTextAnchorX(command)));
   element.setAttribute("y", formatSvgNumber(command.origin.y));
   const mode = command.paintMode ?? "fill";
-  element.setAttribute("fill", mode === "stroke" ? "none" : command.fillStyle);
+  element.setAttribute("fill", mode === "stroke" ? "none" : resolveSvgTextPaint(command, command.fillStyle));
   if (mode === "stroke" || mode === "fill-stroke") {
-    element.setAttribute("stroke", command.strokeStyle ?? command.fillStyle);
+    element.setAttribute("stroke", resolveSvgTextPaint(command, command.strokeStyle ?? command.fillStyle));
     element.setAttribute("stroke-width", formatSvgNumber(command.lineWidth ?? 1));
-    element.setAttribute("paint-order", "stroke fill");
+    // A differently colored stroke draws over the fill, as Canvas paints it.
+    if ((command.strokeStyle ?? command.fillStyle) === command.fillStyle) element.setAttribute("paint-order", "stroke fill");
   }
   element.setAttribute("style", formatSvgTextStyle(command));
   if (command.direction !== undefined) {

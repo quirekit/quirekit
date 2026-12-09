@@ -19,7 +19,7 @@ it("keeps all admitted tasks reachable from the toolbar or the context menu with
   expect(items.filter(item => item.icon && !quireIconRegistry.has(item.icon))).toEqual([]);
   for (const value of ["add-child", "add-sibling", "add-free", "add-parent", "edit-text", "remove", "indent", "outdent",
     "move-up", "move-down", "expand-selected", "collapse-selected", "expand-all", "collapse-all", "find", "format",
-    "detail:image", "detail:link", "detail:note", "detail:marker", "annotation:relation", "annotation:summary", "annotation:boundary",
+    "detail:image", "detail:link", "detail:note", "detail:marker", "detail:labels", "details", "annotation:relation", "annotation:summary", "annotation:boundary",
     "annotations", "templates", "import", "pointer:marquee", "export-png", "export-svg", "export-json", "export-xmind", "export-markdown", "export-outline", "export-pdf", "print"])
     expect(items.some(item => item.value === value), value).toBe(true);
 });
@@ -70,7 +70,7 @@ it("blocks composition and readonly mutations while allowing navigation and expo
 it("keeps task order stable through empty and multiple selections", () => {
   const order = mindEditorToolbar(state, true).filter(item => item.kind !== "separator").map(item => item.value);
   expect(order).toEqual(["file-menu", "history", "add-sibling", "add-child", "annotation:relation", "annotation:summary",
-    "annotation:boundary", "detail:image", "detail:link", "detail:note", "detail:marker", "format", "layout", "pointer:marquee", "find", "view"]);
+    "annotation:boundary", "detail:image", "detail:link", "detail:note", "detail:marker", "detail:labels", "details", "format", "layout", "pointer:marquee", "find", "view"]);
   expect(mindEditorToolbar({ ...state, selectedCount: 0 }, true).filter(item => item.kind !== "separator").map(item => item.value)).toEqual(order);
 });
 it("labels mind map actions, keeps shared file and history controls icon-only, and drops text when narrow", () => {

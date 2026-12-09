@@ -10,7 +10,7 @@ import type {
   QuireTextLineSpacing,
   QuireTextLineSlot
 } from "@quirekit/renderer";
-import type { QuireHiddenTextLayoutMode, QuireTextMeasurer } from "../text";
+import type { QuireHiddenTextLayoutMode, QuireTextMeasurer, QuireTextPaintEffect } from "../text";
 import type { QuireLineBreakerPolicy } from "./line-breaker";
 import type { QuireBorderBoxEdge } from "../block-flow/border-box/types";
 
@@ -86,6 +86,8 @@ export interface QuireInlineTextRun {
   readonly emphasisMark?: "dot" | "comma" | "circle" | "underDot";
   /** Paint-only legacy Word glyph effects in canonical pass order. */
   readonly glyphEffects?: readonly ("outline" | "shadow" | "emboss" | "imprint")[];
+  /** Paint-only fill, outline and shadow replacing the plain glyph color. */
+  readonly textEffect?: QuireTextPaintEffect | undefined;
   /** Hidden-text layout participation selected by the owning editor view. */
   readonly hiddenText?: QuireHiddenTextLayoutMode | undefined;
   /** Baseline shift in CSS pixels; positive values move the run upward. */

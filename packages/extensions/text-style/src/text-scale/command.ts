@@ -28,7 +28,7 @@ export function createTextPositionCommand(unset = false): CommandSpec {
  * @param unset - Whether to clear the direct value.
  * @returns Atomic command preserving every unrelated run property.
  */
-function createTextStyleValueCommand(
+export function createTextStyleValueCommand(
   isValue: (value: unknown) => boolean,
   write: (attributes: Record<string, unknown>, value: never) => void,
   unset: boolean

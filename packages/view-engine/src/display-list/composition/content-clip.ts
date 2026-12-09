@@ -1,3 +1,4 @@
+import { paintQuireStoryGlyphCommands } from "@quirekit/layout/block-flow";
 import type { QuireDisplayCommand } from "@quirekit/renderer";
 import type { QuireLayoutNode } from "../../layout";
 import type { QuireContentClip } from "./types";
@@ -15,6 +16,7 @@ export function createDrawingTextContentClip(root: QuireLayoutNode): QuireConten
     rect: root.rect,
     ...(root.paintOpacity === undefined ? {} : { opacity: root.paintOpacity }),
     ...(root.paintClipRect === undefined ? {} : { pageRect: root.paintClipRect }),
+    ...(root.paintGlyphs === undefined ? {} : { glyphs: root.paintGlyphs }),
     ...(root.paintTransform === undefined ? {} : {
       transform: root.paintTransform,
       visualBounds: root.paintBounds ?? root.rect
@@ -52,7 +54,7 @@ export function appendContentCommandBatch(
       transform: contentClip.transform,
       visualBounds: contentClip.visualBounds ?? contentClip.rect
     }),
-    commands: clippedCommands,
+    commands: paintQuireStoryGlyphCommands(clippedCommands, contentClip.glyphs, contentClip.rect),
     ...(layer === undefined ? {} : { layer })
   };
   // The page is an untransformed outer boundary. Applying it inside the text

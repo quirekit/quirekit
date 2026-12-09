@@ -501,6 +501,10 @@ export const quireKitEditorIconGroups = [
       {
         "name": "flag",
         "upstream": "flag"
+      },
+      {
+        "name": "tag",
+        "upstream": "tag"
       }
     ]
   },

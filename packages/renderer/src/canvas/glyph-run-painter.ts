@@ -2,6 +2,7 @@ import type {
   QuireGlyphRunCommand,
   QuireGlyphRunGlyphPlacement
 } from "../core/display-list";
+import { resolveCanvasTextPaint } from "./text-paint";
 import type {
   CanvasGlyphRunPaintContext,
   CanvasGlyphRunPainter
@@ -78,9 +79,9 @@ export class CanvasClusterGlyphRunPainter implements CanvasGlyphRunPainter {
     ) {
       return false;
     }
-    context.target.fillStyle = command.fillStyle;
+    context.target.fillStyle = resolveCanvasTextPaint(context.target, command, command.fillStyle);
     if (mode === "stroke" || mode === "fill-stroke") {
-      context.target.strokeStyle = command.strokeStyle ?? command.fillStyle;
+      context.target.strokeStyle = resolveCanvasTextPaint(context.target, command, command.strokeStyle ?? command.fillStyle);
       context.target.lineWidth = command.lineWidth ?? 1;
     }
 

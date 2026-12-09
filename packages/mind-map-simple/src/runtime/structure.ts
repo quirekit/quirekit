@@ -16,9 +16,10 @@ import { v4 as uuidv4 } from "uuid";
  * @param assertActive - Lifecycle and composition guard.
  * @param assertWritable - Permission guard immediately before publishing asynchronous work.
  * @param locale - Instance UI language read only for newly created text.
+ * @param kindLabel - Display name of a kind identifier in its tag.
  * @returns Atomic authoring operations.
  */
-export function createMindMapStructure(instance: SimpleInstance, base: MindMapDocument, assertActive: () => void, assertWritable = assertActive, locale = () => "zh-CN") {
+export function createMindMapStructure(instance: SimpleInstance, base: MindMapDocument, assertActive: () => void, assertWritable = assertActive, locale = () => "zh-CN", kindLabel?: (kind: string) => string) {
   /** @returns Source after committing the previous native text session. */
   function current(): MindMapDocument {
     assertActive(); instance.renderer.textEdit.hideEditTextBox(); instance.command.originAddHistory();
@@ -27,10 +28,14 @@ export function createMindMapStructure(instance: SimpleInstance, base: MindMapDo
   /** @param document - Validated new forest. @param ids - Selection to restore after layout. @returns Render completion. */
   async function commit(document: MindMapDocument, ids: readonly string[] = []): Promise<void> {
     await prepareMindMapImages(document); assertWritable();
-    setMindMapSelection(instance, []);
-    instance.updateData(toSimpleTree(document));
+    // The selection is cleared silently and restored after layout, so selection consumers see one change, not an empty flash.
+    const selected = instance.renderer.activeNodeList.length > 0;
+    setMindMapSelection(instance, [], false);
+    instance.updateData(toSimpleTree(document, kindLabel));
     await settleMindMapLayout(instance); assertActive(); instance.command.originAddHistory();
-    setMindMapSelection(instance, ids.flatMap(id => { const node = instance.renderer.findNodeByUid(id); return node ? [node] : []; }));
+    const after = ids.flatMap(id => { const node = instance.renderer.findNodeByUid(id); return node ? [node] : []; });
+    if (after.length) setMindMapSelection(instance, after);
+    else if (selected) instance.emit("node_active", null, []);
   }
   return {
     /** @param update - Captured property mutations. @returns One validated source and history change. */
@@ -102,8 +107,11 @@ export function createMindMapStructure(instance: SimpleInstance, base: MindMapDo
     async drop(drop: MindMapDrop): Promise<void> {
       const source = current(), ids = drop.moves.map(move => move.id);
       const next = drop.kind === "reorder" ? reorderMindMapTopics(source, ids, drop.anchorId, drop.placement)
-        : drop.moves.reduce((tree, move) => moveMindMapTopic(tree, move.id, drop.kind === "attach" ? drop.parentId : move.position, move.side), source);
-      if (next !== source) await commit(next, ids);
+        : drop.moves.reduce((tree, move) => drop.kind === "attach" ? moveMindMapTopic(tree, move.id, drop.parentId, drop.side)
+          : moveMindMapTopic(tree, move.id, move.position, move.side), source);
+      // Attached topics land last; a chosen slot then places them beside that child in the same change.
+      const placed = drop.kind === "attach" && drop.anchorId && drop.placement ? reorderMindMapTopics(next, ids, drop.anchorId, drop.placement) : next;
+      if (placed !== source) await commit(placed, ids);
     },
   };
 }

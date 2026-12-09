@@ -1,4 +1,5 @@
 import type { groupQuireTextFragmentsIntoLines } from "@quirekit/layout/pagination";
+import { resolveQuireAnchoredObjectReach } from "@quirekit/layout/inline";
 import type { QuireLayoutBox } from "../../../types";
 import { paragraphBorderLineEnvelope } from "../paragraph-borders";
 import { createQuireTextLineSourceFragment } from "../provenance";
@@ -32,9 +33,9 @@ export function pushQuireTextLineMeasuredItems(request: QuireTextLineMeasuredIte
     || pagination?.keepWithNext === true
     || pagination?.widows !== undefined
     || pagination?.orphans !== undefined;
-  const group = prefixLineCount + lines.length > 1 || hasGroupPolicy
-    ? box.id
-    : undefined;
+  const group = prefixLineCount + lines.length > 1 || hasGroupPolicy ? box.id : undefined;
+  // Objects offset from this paragraph go where its first line goes; columns hold that line back when they cannot hold them.
+  const reach = prefixLineCount === 0 ? resolveQuireAnchoredObjectReach(box.sourceCapabilities) : 0;
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index]!;
     const [top, bottom] = paragraphBorderLineEnvelope(
@@ -51,26 +52,13 @@ export function pushQuireTextLineMeasuredItems(request: QuireTextLineMeasuredIte
       {
         group,
         ...(line.breakAfter === undefined ? {} : { breakAfter: line.breakAfter }),
-        ...(prefixLineCount === 0
-          && index === 0
-          && pagination?.breakBefore !== undefined
-          ? { breakBefore: pagination.breakBefore }
-          : {}),
-        ...(pagination?.keepTogether === undefined
-          ? {}
-          : { keepTogether: pagination.keepTogether }),
-        ...(pagination?.keepWithNext === undefined
-          ? {}
-          : { keepWithNext: pagination.keepWithNext }),
-        ...(pagination?.widows === undefined
-          ? {}
-          : { groupWidows: pagination.widows }),
-        ...(pagination?.orphans === undefined
-          ? {}
-          : { groupOrphans: pagination.orphans }),
-        sourceFragments: [
-          createQuireTextLineSourceFragment(box.id, line)
-        ]
+        ...(prefixLineCount === 0 && index === 0 ? { ...pagination?.breakBefore === undefined ? {} : { breakBefore: pagination.breakBefore },
+          ...reach > 0 ? { anchoredObjectReach: reach } : {} } : {}),
+        ...(pagination?.keepTogether === undefined ? {} : { keepTogether: pagination.keepTogether }),
+        ...(pagination?.keepWithNext === undefined ? {} : { keepWithNext: pagination.keepWithNext }),
+        ...(pagination?.widows === undefined ? {} : { groupWidows: pagination.widows }),
+        ...(pagination?.orphans === undefined ? {} : { groupOrphans: pagination.orphans }),
+        sourceFragments: [createQuireTextLineSourceFragment(box.id, line)]
       }
     );
   }

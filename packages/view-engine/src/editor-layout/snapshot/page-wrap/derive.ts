@@ -1,9 +1,11 @@
-import { resolveQuireInlineExclusionGeometry, translateQuireInlineExclusionGeometry } from "@quirekit/layout/inline";
-import type { QuireInlineSourcePlacementDeclaration, QuirePagePlacementRecord } from "@quirekit/layout/inline";
+import { compileQuireInlineVisualPlacement, resolveQuireInlineExclusionGeometry, translateQuireInlineExclusionGeometry,
+  type QuireInlineSourcePlacementDeclaration, type QuirePagePlacementRecord } from "@quirekit/layout/inline";
 import { containsQuireDocumentRange } from "@quirekit/renderer";
+import { createQuireColumnWidthExclusions, resolveQuireColumnWidthDeficits } from "@quirekit/layout/pagination";
+import { resolveQuireTableFloatingExclusion } from "@quirekit/layout/table";
+import { createQuireFloatingTableFrame } from "../../../layout/engine/pagination/projection/translate/floating-table";
 import type { QuireLayoutBox, QuireLayoutContainer } from "../../../layout/engine/types";
 import type { QuireBlockFlowExclusion, QuireBlockFlowExclusionBand } from "../../../layout/engine/block-types";
-import { compileQuireInlineVisualPlacement } from "@quirekit/layout/inline";
 import { compileQuireInlineSourceVisualOccurrences } from "../../../layout/engine/pagination/projection/anchor-occurrence";
 import { resolveQuireProjectionOccurrence } from "../../../layout/engine/pagination/projection/occurrence";
 import { createQuirePageBodyProjections } from "../../../layout/engine/pagination/projection/page";
@@ -24,6 +26,11 @@ export function requiresQuirePageWrap(placement: QuireInlineSourcePlacementDecla
       || placement.blockPlacement.kind !== "offset" || placement.blockPlacement.reference !== "paragraph");
 }
 
+/** @param box - Source-flow box. @returns Floating tables with zero flow height, which wrap text through this feedback. */
+function collectQuireSideFlowTables(box: QuireLayoutBox): QuireLayoutBox[] {
+  return box.table ? box.table.floating && !box.rect.height ? [box] : [] : "children" in box ? (box as QuireLayoutContainer).children.flatMap(collectQuireSideFlowTables) : [];
+}
+
 /**
  * Projects exact page-owned exclusions back into the source flow for shaping,
  * and bounds paragraph-owned sibling exclusions to the page holding their object.
@@ -34,22 +41,22 @@ export function deriveQuirePageWrapFeedback(source: SectionLayoutSource): QuireP
   const document = source.compilation.document;
   const capabilities = new Map(document.sourceCapabilities?.filter(item => item.status === "resolved"
     && isQuireAnchoredExclusion(item.placement)).map(item => [item.sourceAnchorId, item]));
-  const bands = new Map<string, QuireBlockFlowExclusionBand>(), slots = new Map<number, QuirePageWrapSlots>();
-  const placements = new Map<string, QuirePagePlacementRecord>();
-  if (!capabilities.size || !source.paginationPageGeometry) return { slots, bands, placements };
+  const bands = new Map<string, QuireBlockFlowExclusionBand>(), slots = new Map<number, QuirePageWrapSlots>(), placements = new Map<string, QuirePagePlacementRecord>();
+  const deficits = resolveQuireColumnWidthDeficits(source.paginatedDocument.pages, source.paginationPageGeometry?.columns);
+  const tables = document.children.flatMap(collectQuireSideFlowTables);
+  if (!capabilities.size && !deficits.length && !tables.length || !source.paginationPageGeometry) return { slots, bands, placements };
   const anchors = document.anchors.filter(anchor => capabilities.has(anchor.sourceAnchorId));
-  // The feedback needs exact anchor occurrences, not full text, hit targets or
-  // retained paint products, and only on the pages holding these anchors.
-  const pages = source.paginatedDocument.pages.filter(page => anchors.some(anchor => containsQuireDocumentRange(page.range, anchor.range)));
+  // Only the pages holding these anchors and tables need exact occurrences.
+  const pages = source.paginatedDocument.pages.filter(page => [...anchors, ...tables].some(item => containsQuireDocumentRange(page.range, item.range)));
   const projections = createQuirePageBodyProjections(document.children, pages, document.rect.x);
-  const projected = compileQuireInlineSourceVisualOccurrences({
-    anchors,
+  const projected = compileQuireInlineSourceVisualOccurrences({ anchors,
     projections: projections.map(projection => ({ pageIndex: projection.page.pageIndex,
       sourceRange: projection.page.range, visualInstanceId: `page:${resolveQuireProjectionOccurrence(projection)}`,
       columnRect: projection.page.bodyRect, marginRect: projection.marginRect ?? projection.page.bodyRect,
       pageRect: projection.page.pageRect, dx: projection.dx, dy: projection.dy })), mode: "complete"
   });
-  const exclusions: QuireBlockFlowExclusion[] = [], banded = new Set<string>();
+  const exclusions: QuireBlockFlowExclusion[] = tables.flatMap(box => projections.filter(item => containsQuireDocumentRange(item.page.range, box.range)).map(item =>
+    ({ sourceAnchorId: "", objectId: "", ...resolveQuireTableFloatingExclusion(box.table!.floating!, box.rect, box.table!.rect, createQuireFloatingTableFrame(item)) }))), banded = new Set<string>();
   for (const anchor of projected.anchors) {
     const capability = capabilities.get(anchor.sourceAnchorId);
     if (capability?.status !== "resolved" || anchor.occurrence.kind !== "page" || anchor.owner.region.kind !== "body") continue;
@@ -91,17 +98,16 @@ export function deriveQuirePageWrapFeedback(source: SectionLayoutSource): QuireP
       const local = exclusions.filter(item => item.rect.y < box.rect.y + box.rect.height
         && item.rect.y + item.rect.height > box.rect.y).map(item => ({ ...item,
         rect: { ...item.rect, x: item.rect.x - box.rect.x, y: item.rect.y - box.rect.y },
-        geometry: translateQuireInlineExclusionGeometry(item.geometry, -box.rect.x, -box.rect.y) }));
+        geometry: translateQuireInlineExclusionGeometry(item.geometry, -box.rect.x, -box.rect.y) }))
+        .concat(createQuireColumnWidthExclusions(deficits, box.rect).map(item => ({ ...item, sourceAnchorId: "", objectId: "" })));
       if (local.length) {
         const count = Math.max(...local.map(item => Math.ceil((item.rect.y + item.rect.height) / service.lineHeight)));
         const rows = Array.from({ length: Math.max(0, count) }, (_, row) => resolveQuireBlockFlowRowSlots(box.rect.width, service.lineHeight, row, local));
-        if (rows.some(row => row.length !== 1 || row[0]?.x !== 0 || row[0]?.width !== box.rect.width)) {
-          slots.set(box.range.from, { rows, signature: createQuireBlockFlowSlotSignature(rows) });
-        }
+        if (rows.some(row => row.length !== 1 || row[0]?.x !== 0 || row[0]?.width !== box.rect.width)) slots.set(box.range.from, { rows, signature: createQuireBlockFlowSlotSignature(rows) });
       }
     }
     for (const child of "children" in box ? (box as QuireLayoutContainer).children : []) visit(child);
   }
-  if (exclusions.length) for (const child of document.children) visit(child);
+  if (exclusions.length || deficits.length) for (const child of document.children) visit(child);
   return { slots, bands, placements };
 }

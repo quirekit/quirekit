@@ -1,4 +1,4 @@
-import { resolveQuireTableFloatingPosition } from "@quirekit/layout/table";
+import { resolveQuireTableFloatingFramePosition, type QuireTableFloatingFrame } from "@quirekit/layout/table";
 import type { QuireLayoutBox } from "../../../types";
 import type {
   QuireLayoutTranslation,
@@ -45,38 +45,17 @@ export function containsQuireFloatingTable(
  * @param projection - Logical page-body projection.
  * @returns Visual projection for the table and its retained descendants.
  */
-export function resolveQuireFloatingTableVisualProjection(
-  box: QuireLayoutBox,
-  projection: QuireLayoutTranslation
-): QuireLayoutTranslation {
+export function resolveQuireFloatingTableVisualProjection(box: QuireLayoutBox, projection: QuireLayoutTranslation): QuireLayoutTranslation {
   const table = box.table;
-  if (
-    table?.floating == null ||
-    !isQuirePageBodyProjection(projection)
-  ) {
-    return projection;
-  }
+  if (table?.floating == null || !isQuirePageBodyProjection(projection)) return projection;
+  const position = resolveQuireTableFloatingFramePosition(table.floating, box.rect, table.rect, createQuireFloatingTableFrame(projection));
+  return { dx: position.x - table.rect.x, dy: position.y - table.rect.y };
+}
 
-  const logicalAnchorRect = {
-    x: box.rect.x + projection.dx,
-    y: box.rect.y + projection.dy,
-    width: projection.page.bodyRect.width,
-    height: 0
-  };
-  const position = resolveQuireTableFloatingPosition({
-    placement: table.floating,
-    pageRect: projection.page.pageRect,
-    marginRect: projection.marginRect ?? projection.page.bodyRect,
-    textRect: logicalAnchorRect,
-    tableRect: table.rect,
-    indent: Math.max(0, table.rect.x - box.rect.x),
-    pageIndex: projection.page.pageIndex
-  });
-
-  return {
-    dx: position.x - table.rect.x,
-    dy: position.y - table.rect.y
-  };
+/** @param projection - Page-body projection holding a floating table's anchor. @returns Neutral page frame for floating placement. */
+export function createQuireFloatingTableFrame(projection: QuirePageBodyProjection): QuireTableFloatingFrame {
+  const page = projection.page;
+  return { dx: projection.dx, dy: projection.dy, pageRect: page.pageRect, marginRect: projection.marginRect ?? page.bodyRect, bodyRect: page.bodyRect, pageIndex: page.pageIndex };
 }
 
 /**

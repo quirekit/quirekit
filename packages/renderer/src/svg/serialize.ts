@@ -1,4 +1,7 @@
 import { serializeImageColors } from "./image-color";
+import { describeSvgPathPaint, hasSvgPathPaintEffects } from "./path-paint";
+import { serializeSvgNode } from "./node";
+import { describeSvgTextEffects, resolveSvgTextPaint } from "./text-paint";
 import { unscaleQuireTextCommand, formatQuireTextScaleTransform } from "../core/display-list/text-scale";
 import type {
   QuireCaretCommand,
@@ -30,6 +33,7 @@ import {
 import { formatSvgImageTransform } from "./image-transform";
 import { formatSvgAffineTransform } from "./affine-transform";
 import { emboldenSvgDisplayList } from "./synthetic-bold";
+import { serializeSvgFillPattern } from "./fill-pattern";
 
 /**
  * Serializes a renderer-agnostic display list into deterministic SVG markup.
@@ -90,7 +94,11 @@ function serializeDisplayCommand(
  * @returns SVG rect element markup.
  */
 function serializeRectCommand(command: QuireFillRectCommand | QuireCaretCommand): string {
-  return `<rect x="${formatSvgNumber(command.rect.x)}" y="${formatSvgNumber(command.rect.y)}" width="${formatSvgNumber(command.rect.width)}" height="${formatSvgNumber(command.rect.height)}" fill="${escapeSvgAttribute(command.fillStyle)}"${formatSvgOpacityAttribute(command)} />`;
+  const pattern = command.kind === "fill-rect" ? command.pattern : undefined;
+  const id = `${sanitizeSvgId(command.id)}-pattern`;
+  const fill = pattern ? `url(#${id})` : command.fillStyle;
+  const rect = `<rect x="${formatSvgNumber(command.rect.x)}" y="${formatSvgNumber(command.rect.y)}" width="${formatSvgNumber(command.rect.width)}" height="${formatSvgNumber(command.rect.height)}" fill="${escapeSvgAttribute(fill)}"${formatSvgOpacityAttribute(command)} />`;
+  return pattern ? `<g><defs>${serializeSvgFillPattern(id, pattern)}</defs>${rect}</g>` : rect;
 }
 
 /**
@@ -99,8 +107,20 @@ function serializeRectCommand(command: QuireFillRectCommand | QuireCaretCommand)
  * @param command - Text command to serialize.
  * @returns SVG text element markup.
  */
+/**
+ * Wraps text markup in the group carrying its gradient and shadow, when any.
+ *
+ * @param command - Text-like command in final coordinates.
+ * @param markup - Text element markup.
+ * @returns Wrapped markup, or the markup itself without effects.
+ */
+function wrapSvgTextMarkup(command: QuireTextCommand | QuireGlyphRunCommand, markup: string): string {
+  const group = describeSvgTextEffects(unscaleQuireTextCommand(command), command.rect);
+  return group === undefined ? markup : serializeSvgNode(group).replace(/<\/g>$/u, `${markup}</g>`);
+}
+
 function serializeTextCommand(command: QuireTextCommand): string {
-  return `<text ${formatSvgTextAttributes(command)}>${escapeSvgText(command.text)}</text>`;
+  return wrapSvgTextMarkup(command, `<text ${formatSvgTextAttributes(command)}>${escapeSvgText(command.text)}</text>`);
 }
 
 /**
@@ -112,7 +132,7 @@ function serializeTextCommand(command: QuireTextCommand): string {
 function serializeGlyphRunCommand(command: QuireGlyphRunCommand): string {
   const glyphs = escapeSvgAttribute(formatSvgGlyphPlacements(command.glyphs));
 
-  return `<text ${formatSvgTextAttributes(command)} data-quirekit-glyph-run="true" data-quirekit-glyph-count="${command.glyphs.length}" data-quirekit-glyph-coverage="${command.glyphCoverage}" data-quirekit-glyphs="${glyphs}">${escapeSvgText(command.text)}</text>`;
+  return wrapSvgTextMarkup(command, `<text ${formatSvgTextAttributes(command)} data-quirekit-glyph-run="true" data-quirekit-glyph-count="${command.glyphs.length}" data-quirekit-glyph-coverage="${command.glyphCoverage}" data-quirekit-glyphs="${glyphs}">${escapeSvgText(command.text)}</text>`);
 }
 
 /**
@@ -129,15 +149,16 @@ function formatSvgTextAttributes(command: QuireTextCommand | QuireGlyphRunComman
     ...(transform === undefined ? [] : [`transform="${escapeSvgAttribute(transform)}"`]),
     `x="${formatSvgNumber(resolveSvgTextAnchorX(command))}"`,
     `y="${formatSvgNumber(command.origin.y)}"`,
-    `fill="${escapeSvgAttribute(mode === "stroke" ? "none" : command.fillStyle)}"`,
+    `fill="${escapeSvgAttribute(mode === "stroke" ? "none" : resolveSvgTextPaint(command, command.fillStyle))}"`,
     `style="${escapeSvgAttribute(formatSvgTextStyle(command))}"`
   ];
 
   if (mode === "stroke" || mode === "fill-stroke") {
     attributes.push(
-      `stroke="${escapeSvgAttribute(command.strokeStyle ?? command.fillStyle)}"`,
+      `stroke="${escapeSvgAttribute(resolveSvgTextPaint(command, command.strokeStyle ?? command.fillStyle))}"`,
       `stroke-width="${formatSvgNumber(command.lineWidth ?? 1)}"`,
-      "paint-order=\"stroke fill\""
+      // A differently colored stroke draws over the fill, as Canvas paints it.
+      ...((command.strokeStyle ?? command.fillStyle) === command.fillStyle ? ["paint-order=\"stroke fill\""] : [])
     );
   }
 
@@ -198,6 +219,7 @@ function serializeLineCommand(command: QuireLineCommand): string {
  * @returns SVG path element markup.
  */
 function serializePathCommand(command: QuirePathCommand): string {
+  if (hasSvgPathPaintEffects(command)) return serializeSvgNode(describeSvgPathPaint(command));
   const attributes = [
     `d="${escapeSvgAttribute(formatSvgPathData(command.segments))}"`,
     `fill="${escapeSvgAttribute(command.fillStyle ?? "none")}"`

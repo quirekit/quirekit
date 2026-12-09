@@ -1,5 +1,17 @@
 # @quirekit/classic-paragraph-model
 
+## 0.3.3
+
+### Patch Changes
+
+- The Chinese typography section of the paragraph settings now sets punctuation compression for the whole document (don't compress, compress punctuation only, or compress punctuation and Japanese kana), saved as Word's character spacing control.
+
+  段落设置的“中文排版”区新增“全文标点压缩”，可选不压缩、只压缩标点符号、压缩标点符号和日文假名，保存为 Word 的字符间距控制。
+
+- A drop cap now also indents the body line that starts exactly at its bottom, as Word does, so a three-line drop cap on a document grid indents four lines.
+
+  首字下沉现在与 Word 一样，也让起点恰好在框底的正文行缩进，因此行网格文档中下沉 3 行会缩进 4 行正文。
+
 ## 0.3.2
 
 ### Patch Changes

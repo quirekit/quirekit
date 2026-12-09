@@ -1,4 +1,4 @@
-import type { QuireTextPaintCommand } from "@quirekit/render-contract";
+import type { QuireGradientPaint, QuirePoint, QuireTextPaintCommand } from "@quirekit/render-contract";
 
 /**
  * Converts final layout coordinates into the local space of a width-only paint transform.
@@ -17,6 +17,7 @@ export function unscaleQuireTextCommand<Command extends QuireTextPaintCommand>(c
       width: command.rect.width / scale },
     ...(command.letterSpacing === undefined ? {} : { letterSpacing: command.letterSpacing / scale }),
     ...(command.trailingSpacing === undefined ? {} : { trailingSpacing: command.trailingSpacing / scale }),
+    ...(command.fillGradient === undefined ? {} : { fillGradient: unscaleGradient(command.fillGradient, command.origin.x, scale) }),
     ...(command.kind === "glyph-run" ? { glyphs: command.glyphs.map(glyph => ({ ...glyph,
       x: glyph.x / scale, xAdvance: glyph.xAdvance / scale, xOffset: glyph.xOffset / scale })) } : {})
   };
@@ -30,4 +31,16 @@ export function unscaleQuireTextCommand<Command extends QuireTextPaintCommand>(c
 export function formatQuireTextScaleTransform(command: QuireTextPaintCommand): string | undefined {
   const scale = command.horizontalScale ?? 1;
   return scale === 1 ? undefined : `matrix(${scale} 0 0 1 ${(1 - scale) * command.origin.x} 0)`;
+}
+
+/**
+ * @param gradient - Gradient in final coordinates.
+ * @param originX - Fixed x of the width transform.
+ * @param scale - Horizontal scale.
+ * @returns Gradient in paint-local coordinates.
+ */
+function unscaleGradient(gradient: QuireGradientPaint, originX: number, scale: number): QuireGradientPaint {
+  const point = (value: QuirePoint) => ({ x: originX + (value.x - originX) / scale, y: value.y });
+  return gradient.kind === "linear" ? { ...gradient, from: point(gradient.from), to: point(gradient.to) }
+    : { ...gradient, center: point(gradient.center) };
 }

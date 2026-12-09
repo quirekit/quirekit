@@ -25,7 +25,7 @@ export interface QuirePageColumnTemplate {
   readonly columns: readonly QuirePageColumn[];
   /** Whether a separator line is drawn before every non-empty column after the first. */
   readonly separator: boolean;
-  /** Width at which body content is measured, never wider than any column. */
+  /** Width at which body content is measured: the widest column; narrower columns narrow their lines through page feedback. */
   readonly measureWidth: number;
 }
 

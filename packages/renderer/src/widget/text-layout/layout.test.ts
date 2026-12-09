@@ -160,7 +160,7 @@ describe("layoutQuireText", () => {
     expect(layout.clusters.map((cluster) => cluster.advance)).toEqual([10, 42, 10]);
   });
 
-  it("quantizes a minimum line after oversized inline content grows it", () => {
+  it("quantizes a grown minimum line and centres its content", () => {
     const run = {
       text: "\ufffc",
       font: "16px test",
@@ -190,10 +190,8 @@ describe("layoutQuireText", () => {
       rect: { height: 94.1 },
       baselineOffset: 88.45
     });
-    expect(quantized.lines[0]).toMatchObject({
-      rect: { height: 106 },
-      baselineOffset: 88.45
-    });
+    expect(quantized.lines[0]).toMatchObject({ rect: { height: 106 } });
+    expect(quantized.lines[0]!.baselineOffset).toBeCloseTo(88.45 + (106 - 94.1) / 2, 6);
     expect(quantized.size.height).toBe(106);
   });
 

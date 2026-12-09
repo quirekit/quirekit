@@ -3,9 +3,10 @@ import type { Node as ProseMirrorNode } from "@quirekit/pm";
 import { resolveQuireWordShapeTextInsets } from "../../../drawing/geometry";
 import type { QuireDrawingModelProfile } from "../../../document-profile/types";
 import type { QuireWordDrawingTextCandidate } from "./types";
+import { resolveQuireDrawingTextInnerFrame } from "@quirekit/layout/block-flow";
 
 /**
- * Collects valid horizontal text-box references in document order.
+ * Collects valid text-box references in document order.
  *
  * @param state - Editor state containing live anchor attrs.
  * @param drawingModel - Drawing model reading anchor attrs.
@@ -55,16 +56,11 @@ export function collectDrawingTextCandidates(
       insets: textInsets,
       rotation: attrs.drawing.transform.rotation,
       fitFrame: textBody.autofit === "fit-frame", verticalAlignment: textBody.verticalAlignment,
-      opacity: textBody.opacity ?? 1,
+      opacity: textBody.opacity ?? 1, ...(textBody.warp === undefined ? {} : { warp: textBody.warp }),
       ...(textBody.defaultColor === undefined ? {} : { defaultColor: textBody.defaultColor }),
       flipHorizontal: attrs.drawing.transform.flipHorizontal,
       flipVertical: attrs.drawing.transform.flipVertical,
-      width: Math.max(1, attrs.drawing.extent.width
-        - textInsets.left
-        - textInsets.right),
-      height: Math.max(1, attrs.drawing.extent.height
-        - textInsets.top
-        - textInsets.bottom)
+      ...resolveQuireDrawingTextInnerFrame(attrs.drawing.extent, textInsets, textBody.writingMode)
     });
     return false;
   });

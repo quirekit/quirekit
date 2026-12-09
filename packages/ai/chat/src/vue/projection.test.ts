@@ -45,6 +45,31 @@ it("shows unconfirmed tools after interruption and updates the same row on a lat
   await controller.destroy();
 });
 
+it("uses the detail renderer for a completed structured answer while keeping the final text available", async () => {
+  const detail = { sections: ["First", "Last"] };
+  const fixture = createChatFixture({ respond: async request => {
+    request.onReasoningDelta("Checking the sections.");
+    request.onContentDelta("Interim answer", detail);
+    return { content: "Complete answer", contentInDetail: true, detail };
+  } });
+  const controller = createAiChatController(fixture.options);
+  controller.setDraft("Summarize");
+  await controller.submit();
+  const snapshot = controller.getSnapshot();
+  const reply = snapshot.messages.at(-1)!;
+  expect(reply).toMatchObject({ content: "Complete answer", detail, contentInDetail: true, status: "complete" });
+  expect(reply.parts?.filter(part => part.kind === "content")).toMatchObject([{ content: "Complete answer" }]);
+  const host = projectChatMessages(snapshot, "en", { detailRenderer: true }).at(-1)!;
+  expect(host.copyText).toBe("Complete answer");
+  expect(facts(host.parts)).toMatchObject([
+    { kind: "reasoning", text: "Checking the sections." },
+    { kind: "custom", name: "assistant-detail", data: detail }
+  ]);
+  const fallback = projectChatMessages(snapshot, "en").at(-1)!;
+  expect(facts(fallback.parts).filter(part => part.kind === "text")).toMatchObject([{ text: "Complete answer" }]);
+  await controller.destroy();
+});
+
 it("retains each historical failure category without exposing arbitrary exception bodies", async () => {
   const fixture = createChatFixture({ respond: vi.fn()
     .mockRejectedValueOnce({ code: "timeout", message: "private provider response" })

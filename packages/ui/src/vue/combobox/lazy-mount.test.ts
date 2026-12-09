@@ -86,3 +86,16 @@ it("renders only nonempty filtered groups with native group semantics", async ()
   await settle();
   expect(host.querySelectorAll('[role="group"]')).toHaveLength(2);
 });
+
+it("shows each option's description beside its label", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({
+    render: () => h(Combobox, { open: true, items: [{ value: "case", label: "用例", description: "case" }, { value: "plain", label: "Plain" }], label: "Type", portalled: false })
+  });
+  app.mount(host);
+  cleanups.push(() => { app.unmount(); host.remove(); });
+  await settle();
+  const descriptions = [...host.querySelectorAll(".qk-combobox__item-description")].map(item => item.textContent);
+  expect(descriptions).toEqual(["case"]);
+});

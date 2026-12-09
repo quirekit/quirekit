@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  classicCommonWordFontFamilies,
   matchesClassicFontOption,
   projectClassicFontOptionSources,
   resolveClassicFontAvailabilityDiagnostic,
@@ -248,5 +249,17 @@ describe("Classic compact font picker model", () => {
         source: "document-alternate"
       }
     )).toBe("substituted");
+  });
+
+  it("lists Word staples after mounted families without duplicating them", () => {
+    expect(projectClassicFontOptionSources(
+      "Arial",
+      [],
+      [],
+      [{ family: "Noto Serif SC" }],
+      classicCommonWordFontFamilies
+    ).map((item) => [item.family, item.current])).toEqual([
+      ["Arial", true], ["Noto Serif SC", false], ["黑体", false]
+    ]);
   });
 });

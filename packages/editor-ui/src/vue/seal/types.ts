@@ -1,5 +1,53 @@
 import type { SealDesign, SealLibraryItem } from "@quirekit/seal";
 
+/** One placement awaiting a signature in a fixed-layout document. */
+export interface EditorSealPlacementListItem {
+  /** Native identity used for selection and removal. */ readonly id: string;
+  /** Name of the assigned signature or seal. */ readonly name: string;
+  /** Current location or placement scope. */ readonly detail?: string | undefined;
+}
+import type { QuireKitDescriptionItem } from "@quirekit/ui/vue";
+
+/** Result label supplied by the document's verifier. */
+export interface EditorSignatureReviewStatus {
+  /** Localized result. */
+  readonly label: string;
+  /** Visual severity. */
+  readonly color: "neutral" | "success" | "warning" | "danger";
+}
+
+/** Summary of verification for the visible document revision. */
+export interface EditorSignatureReviewOverview extends EditorSignatureReviewStatus {
+  /** Counts and any consequences for the document. */
+  readonly summary: string;
+}
+
+/** Related findings presented under a signature's section heading. */
+export interface EditorSignatureReviewGroup {
+  /** Unique heading within this signature. */
+  readonly title: string;
+  /** Labelled facts made available by the verifier. */
+  readonly items: readonly QuireKitDescriptionItem[];
+  /** Context about the evidence in this section. */
+  readonly note?: string;
+}
+
+/** One selectable result in signed document order. */
+export interface EditorSignatureReviewEntry {
+  /** Stable key within the report. */
+  readonly key: string;
+  /** Identity shown on the card. */
+  readonly title: string;
+  /** Short secondary identity or physical page. */
+  readonly subtitle: string;
+  /** Verification outcome for this entry. */
+  readonly status: EditorSignatureReviewStatus;
+  /** Plain-language consequence of the result. */
+  readonly conclusion: string;
+  /** Verification details in display order. */
+  readonly groups: readonly EditorSignatureReviewGroup[];
+}
+
 /** A seal being designed: the preset it started from and the current design. */
 export interface EditorSealDraft {
   /** Identity of the preset, from `sealPresets`. */

@@ -22,7 +22,7 @@ import {
 } from "./style-resolver";
 import { appendTextDecorationCommands } from "./text-decoration";
 import { appendTextEmphasisMarkCommands } from "./emphasis";
-import { appendLegacyGlyphEffectCommands } from "./glyph-effect";
+import { appendLegacyGlyphEffectCommands } from "@quirekit/layout/text";
 
 const emptyDecorationLines: readonly QuireDecorationLine[] = [];
 

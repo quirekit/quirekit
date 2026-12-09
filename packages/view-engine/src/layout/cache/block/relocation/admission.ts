@@ -13,7 +13,7 @@ const inputFields = new Set<PropertyKey>([
 const boxFields = new Set<PropertyKey>([
   "id", "range", "rect", "inlineLayoutRect", "layoutSignature", "pagination",
   "textFragments", "textRuns", "sourceAnchors", "sourceCapabilities", "textFlowReflow",
-  "flowExclusionGaps", "paintTransform", "paintBounds", "paintOpacity", "nodeHandle", "viewRoot",
+  "flowExclusionGaps", "paintTransform", "paintGlyphs", "paintBounds", "paintOpacity", "nodeHandle", "viewRoot",
   "viewRegion", "viewCapabilities", "layoutOwner", "exportFallbacks", "regionProducts",
   "subLayoutFragments", "table", "paragraphDecoration", "inlineContentWidth", quireLazyShiftedTextFragmentsKey
 ]);

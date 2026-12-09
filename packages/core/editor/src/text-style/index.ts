@@ -1,1 +1,1 @@
-export { resolveQuireCanvasGlyphEffects } from "./glyph-effects";
+export { resolveQuireCanvasGlyphEffects, resolveQuireCanvasTextEffect } from "./glyph-effects";

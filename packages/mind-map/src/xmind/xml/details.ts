@@ -15,6 +15,10 @@ export function legacyDetails(node: Record<string, unknown>): Record<string, unk
       const marker = xmlRecord(value, "marker-ref"); return { ...extras(marker, ["@marker-id", "#text"]), markerId: marker["@marker-id"] };
     });
   }
+  if (node.labels !== undefined) {
+    const labels = xmlRecord(node.labels, "labels");
+    result.labels = (labels.label === undefined ? [] : xmindArray(labels.label, "label")).map(value => titleFields(value, "label").title);
+  }
   const image = node.img ?? node.image;
   if (image !== undefined) {
     const value = xmlRecord(image, "image"); result.image = { ...extras(value, ["@src", "@width", "@height", "#text"]), src: value["@src"],

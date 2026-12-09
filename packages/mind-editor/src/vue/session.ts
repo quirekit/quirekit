@@ -61,6 +61,7 @@ export function useMindEditorSession(props: MindEditorProps, container: Ref<HTML
       appliedTheme = theme.value;
       const instance = await createMindEditor({ container: container.value, document: props.document,
         readOnly: props.readOnly === true || !!props.recovery, theme: appliedTheme, locale: locale.value,
+        ...(props.topicKinds ? { topicKinds: props.topicKinds } : {}),
         signal: controller.signal,
         beforeMutation: () => pending?.settled() ?? Promise.resolve(),
         pendingContent: () => pending?.snapshot() ?? {},

@@ -1,5 +1,17 @@
 # @quirekit/view
 
+## 0.3.3
+
+### Patch Changes
+
+- Companion canvases such as page thumbnails can reuse the mounted editor’s image resolver when painting the current page-stack frame.
+
+  缩略图等关联画布绘制当前页栈时，可以复用编辑器已经挂载的图片解析器。
+
+- Shapes draw gradient and pattern fills, double and triple outlines and outer shadows as Word does, in both Canvas and SVG, and keep them through DOCX import and export. The shape toolbar's new Shape effects menu switches between solid, gradient and pattern fills, picks a gradient direction or pattern, sets single, double or triple lines and turns the shadow on or off.
+
+  形状按 Word 的方式绘制渐变填充、图案填充、双线和三线边框以及外部阴影，Canvas 与 SVG 两种渲染方式一致，DOCX 导入导出后保持不变。形状工具栏新增“形状效果”菜单，可以切换纯色、渐变、图案填充，选择渐变方向或图案，设置单线、双线、三线，以及打开或关闭阴影。
+
 ## 0.3.2
 
 ### Patch Changes

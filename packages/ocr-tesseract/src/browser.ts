@@ -1,4 +1,4 @@
-import type { OcrProvider } from "@quirekit/ocr";
+import type { OcrImage, OcrProvider, OcrResult, OcrSession } from "@quirekit/ocr";
 import type { Worker } from "tesseract.js";
 import { describeTesseractResult } from "./result";
 import type { TesseractOcrOptions } from "./types";
@@ -14,34 +14,77 @@ export function createTesseractOcrProvider(options: TesseractOcrOptions): OcrPro
   if (!languages.length || !workerPath || !corePath || !langPath) {
     throw new TypeError("Tesseract OCR requires worker, core, and language assets.");
   }
-  return {
-    async recognize(image, signal) {
-      signal.throwIfAborted();
-      const { createWorker, OEM } = await import("tesseract.js");
-      signal.throwIfAborted();
+  /** @param signal Lifetime of this recognition sequence. @returns A reusable Tesseract worker lease. */
+  async function openSession(signal: AbortSignal): Promise<OcrSession> {
+    signal.throwIfAborted();
+    const { createWorker, OEM } = await import("tesseract.js");
+    signal.throwIfAborted();
 
-      // Keep cancellation independent of the engine's pending jobs. A worker still initializing is released when it resolves.
-      let fail!: (reason: unknown) => void;
-      const stopped = new Promise<never>((_, reject) => { fail = reject; });
-      /** Releases the caller immediately even when the worker's promise will only settle later. */
-      const cancel = () => fail(signal.reason);
-      signal.addEventListener("abort", cancel, { once: true });
-      const loading = createWorker(languages, OEM.LSTM_ONLY, {
-        workerPath, corePath, langPath, workerBlobURL: false,
-        errorHandler: (reason: unknown) => fail(reason instanceof Error ? reason : new Error(String(reason)))
-      });
-      let worker: Worker | undefined;
+    let fail!: (reason: unknown) => void;
+    const stopped = new Promise<never>((_, reject) => { fail = reject; });
+    const loading = createWorker(languages, OEM.LSTM_ONLY, {
+      workerPath, corePath, langPath, workerBlobURL: false,
+      errorHandler: (reason: unknown) => fail(reason instanceof Error ? reason : new Error(String(reason)))
+    });
+    let worker: Worker | undefined, released: Promise<void> | undefined, busy = false;
+
+    /** @returns Completion of releasing an initialized worker, or accepted cleanup for a worker still starting. */
+    function close(): Promise<void> {
+      if (released) return released;
+      const reason = signal.aborted ? signal.reason : new DOMException("OCR session closed.", "AbortError");
+      fail(reason);
+      signal.removeEventListener("abort", cancel);
+      // Do not make abort wait for Wasm or language data downloads that have yet to finish.
+      if (!worker) {
+        void loading.then(value => value.terminate()).catch(() => undefined);
+        return released = Promise.resolve();
+      }
+      return released = Promise.resolve(worker.terminate()).then(() => undefined, () => undefined);
+    }
+
+    /** Ends native work even when the recognition call is waiting for an engine response. */
+    function cancel(): void { void close(); }
+
+    signal.addEventListener("abort", cancel, { once: true });
+    try {
+      worker = await Promise.race([loading, stopped]);
+      signal.throwIfAborted();
+    } catch (error) {
+      await close();
+      throw error;
+    }
+    const ready = worker;
+    return { recognize, close };
+
+    /** @param image Raster for one page. @param request Optional page-specific cancellation within the lease.
+     * @returns The checked page in provider reading order.
+     */
+    async function recognize(image: OcrImage, request: AbortSignal): Promise<OcrResult> {
+      request.throwIfAborted();
+      if (released) throw new DOMException("OCR session closed.", "AbortError");
+      if (busy) throw new Error("An OCR session recognizes one page at a time.");
+      busy = true;
+      /** Closes the engine when an individual page is canceled. */
+      const cancelPage = () => { fail(request.reason); void close(); };
+      if (request !== signal) request.addEventListener("abort", cancelPage, { once: true });
       try {
-        worker = await Promise.race([loading, stopped]);
-        signal.throwIfAborted();
         const raster = new Blob([new Uint8Array(image.bytes)], { type: image.mediaType });
-        const { data } = await Promise.race([worker.recognize(raster, {}, { text: true, blocks: true }), stopped]);
+        const { data } = await Promise.race([ready.recognize(raster, {}, { text: true, blocks: true }), stopped]);
+        request.throwIfAborted();
         return describeTesseractResult(data, image);
       } finally {
-        signal.removeEventListener("abort", cancel);
-        if (worker) await worker.terminate();
-        else void loading.then(ready => ready.terminate()).catch(() => undefined);
+        request.removeEventListener("abort", cancelPage);
+        busy = false;
       }
+    }
+  }
+
+  return {
+    openSession,
+    async recognize(image, signal) {
+      const session = await openSession(signal);
+      try { return await session.recognize(image, signal); }
+      finally { await session.close(); }
     }
   };
 }

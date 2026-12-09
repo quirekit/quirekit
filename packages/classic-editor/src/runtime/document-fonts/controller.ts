@@ -172,6 +172,9 @@ export function createClassicEditorDocumentFontReadiness(
     },
     fontLibrary: webFontLibrary.library,
     update,
+    resolveFamily(family: string): Promise<ClassicEditorDocumentFontStatus> {
+      return resolveDocumentFont({ requestedFamily: family, fontTable: currentRequest?.fontTable ?? null });
+    },
     destroy(): void {
       destroyed = true;
       requestVersion += 1;

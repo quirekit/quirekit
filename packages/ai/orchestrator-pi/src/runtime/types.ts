@@ -64,6 +64,8 @@ export interface QuireAiPiHostProfileCapabilities {
   readonly files?: boolean | undefined;
   /** Whether the profile exposes reasoning. */
   readonly reasoning?: boolean | undefined;
+  /** Whether the Host honors an explicit request to disable reasoning for this profile. */
+  readonly reasoningOff?: boolean | undefined;
 }
 
 /** Sanitized Host profile used to construct a Pi `pi-messages` model. */

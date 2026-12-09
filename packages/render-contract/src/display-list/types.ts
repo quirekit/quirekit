@@ -27,8 +27,22 @@ export interface QuireFillRectCommand extends QuireDisplayCommandBase {
   readonly kind: "fill-rect";
   /** Rectangle to fill in canvas coordinate space. */
   readonly rect: QuireRect;
-  /** CSS color or renderer-defined fill token. */
+  /** CSS color or renderer-defined fill token; the average color when a pattern is present. */
   readonly fillStyle: string;
+  /** Optional two-color bitmap tiled over the rectangle; backends without pattern paint use fillStyle. */
+  readonly pattern?: QuireFillPattern | undefined;
+}
+
+/** Two-color bitmap tile repeated from the canvas coordinate origin, so adjacent fills continue seamlessly. */
+export interface QuireFillPattern {
+  /** Tile rows from top to bottom; bit 7 of each row is its leftmost cell and the tile is eight cells wide. */
+  readonly rows: readonly number[];
+  /** Edge length of one tile cell in canvas units. */
+  readonly cellSize: number;
+  /** CSS color of set bits. */
+  readonly foreground: string;
+  /** CSS color of clear bits. */
+  readonly background: string;
 }
 
 /** Fill/stroke combinations supported by renderer-neutral text paint. */
@@ -62,6 +76,10 @@ export interface QuireTextCommand extends QuireDisplayCommandBase {
   readonly strokeStyle?: string;
   /** Optional glyph-outline width in renderer coordinates. */
   readonly lineWidth?: number;
+  /** Gradient replacing the fill color; stroke passes matching the fill color share it. */
+  readonly fillGradient?: QuireGradientPaint;
+  /** Shadow cast once by the whole painted run. */
+  readonly shadow?: QuireShadowPaint;
   /** Optional visual direction for native text layout. */
   readonly direction?: "ltr" | "rtl";
 }
@@ -121,6 +139,10 @@ export interface QuireGlyphRunCommand extends QuireDisplayCommandBase {
   readonly strokeStyle?: string;
   /** Optional glyph-outline width in renderer coordinates. */
   readonly lineWidth?: number;
+  /** Gradient replacing the fill color; stroke passes matching the fill color share it. */
+  readonly fillGradient?: QuireGradientPaint;
+  /** Shadow cast once by the whole painted run. */
+  readonly shadow?: QuireShadowPaint;
   /** Whether exact glyph painters may safely handle every visible glyph. */
   readonly glyphCoverage: QuireGlyphRunCoverage;
   /** Shaped glyph placements in visual order. */
@@ -234,6 +256,64 @@ export interface QuirePathCommand extends QuireDisplayCommandBase {
   /** Maximum miter length as a ratio of the stroke width. */ readonly miterLimit?: number;
   /** Optional alternating dash and gap lengths in canvas coordinate space. */
   readonly lineDash?: readonly number[];
+  /** Gradient painted instead of fillStyle; fillStyle stays the fallback color. */
+  readonly fillGradient?: QuireGradientPaint | undefined;
+  /** Bitmap pattern painted instead of fillStyle; fillStyle stays the fallback color. */
+  readonly fillPattern?: QuireFillPattern | undefined;
+  /**
+   * Nested stroke widths from widest to narrowest, painted and cleared alternately
+   * about the path center line; `[w, w / 3]` draws a double line of total width `w`.
+   */
+  readonly strokeCompound?: readonly number[] | undefined;
+  /** Drop shadow cast once by the filled and stroked path together. */
+  readonly shadow?: QuireShadowPaint | undefined;
+}
+
+/** One gradient color stop. */
+export interface QuireGradientStop {
+  /** Position along the gradient from zero through one. */
+  readonly offset: number;
+  /** CSS color, including any alpha. */
+  readonly color: string;
+}
+
+/** Linear gradient between two points in canvas coordinate space. */
+export interface QuireLinearGradientPaint {
+  /** Discriminator for linear gradients. */
+  readonly kind: "linear";
+  /** Point painted with offset zero. */
+  readonly from: QuirePoint;
+  /** Point painted with offset one. */
+  readonly to: QuirePoint;
+  /** Color stops in ascending offset order. */
+  readonly stops: readonly QuireGradientStop[];
+}
+
+/** Circular gradient spreading from a center point in canvas coordinate space. */
+export interface QuireRadialGradientPaint {
+  /** Discriminator for radial gradients. */
+  readonly kind: "radial";
+  /** Center painted with offset zero. */
+  readonly center: QuirePoint;
+  /** Radius painted with offset one. */
+  readonly radius: number;
+  /** Color stops in ascending offset order. */
+  readonly stops: readonly QuireGradientStop[];
+}
+
+/** Gradient fill supported by path commands. */
+export type QuireGradientPaint = QuireLinearGradientPaint | QuireRadialGradientPaint;
+
+/** Blurred, offset silhouette painted beneath a command. */
+export interface QuireShadowPaint {
+  /** CSS shadow color, including any alpha. */
+  readonly color: string;
+  /** Blur radius in canvas coordinate space. */
+  readonly blur: number;
+  /** Horizontal offset in canvas coordinate space. */
+  readonly offsetX: number;
+  /** Vertical offset in canvas coordinate space. */
+  readonly offsetY: number;
 }
 
 /**

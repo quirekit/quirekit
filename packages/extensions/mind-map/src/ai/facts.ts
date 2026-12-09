@@ -1,5 +1,6 @@
 import type { QuireAiBlockItem, QuireAiCapability } from "@quirekit/ai-contract";
 import type { MindMapEmbed, MindMapNode } from "@quirekit/mind-map";
+import { mindMapMarkerFields } from "@quirekit/mind-map";
 import { readMindMapNode } from "../source";
 
 const cache = new WeakMap<MindMapEmbed, readonly QuireAiBlockItem[]>();
@@ -42,7 +43,8 @@ export function mindMapAiItems(mind: MindMapEmbed): readonly QuireAiBlockItem[] 
     const details = topic.details;
     items.push({ id: topic.id, label: topic.text, properties: {
       kind, parent, depth, ...(topic.collapsed ? { collapsed: true } : {}),
-      ...(details?.marker ? { marker: details.marker } : {}), ...(details?.link ? { link: details.link } : {}), ...(details?.note ? { note: details.note } : {})
+      ...Object.fromEntries(mindMapMarkerFields.flatMap(field => details?.[field] ? [[field, details[field]]] : [])),
+      ...(details?.labels ? { labels: details.labels.join(", ") } : {}), ...(details?.link ? { link: details.link } : {}), ...(details?.note ? { note: details.note } : {})
     } });
     for (const child of topic.children) visit(child, topic.id, depth + 1, "topic");
   };

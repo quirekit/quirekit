@@ -1,3 +1,4 @@
+import { mindMapMarkerGroups } from "../details/markers";
 const identity = { type: "string", minLength: 1, maxLength: 160 };
 
 /** JSON Schema of an Agent mind map edit, shared by insertion and incremental update. */
@@ -9,11 +10,12 @@ export const mindMapDiagramSchema = Object.freeze({
       id: identity, text: { type: "string", maxLength: 2000 }, parent: identity, index: { type: "integer", minimum: 0 },
       note: { anyOf: [{ type: "string", maxLength: 10000 }, { type: "null" }] },
       link: { anyOf: [{ type: "string", maxLength: 2000 }, { type: "null" }] },
-      marker: { anyOf: [{ type: "string", enum: ["priority-1", "priority-2", "priority-3"] }, { type: "null" }] },
       collapsed: { type: "boolean" },
       kind: { anyOf: [{ type: "string", pattern: "^[a-z][a-z0-9-]{0,31}$" }, { type: "null" }] },
       props: { type: "object", maxProperties: 50, additionalProperties: { anyOf: [{ type: "string", maxLength: 4000 }, { type: "null" }] } },
-      ref: { anyOf: [identity, { type: "null" }] }
+      ref: { anyOf: [identity, { type: "null" }] },
+      ...Object.fromEntries(mindMapMarkerGroups.map(({ field, admitted }) => [field, { anyOf: [{ type: "string", enum: [...admitted] }, { type: "null" }] }])),
+      labels: { anyOf: [{ type: "array", minItems: 1, maxItems: 20, uniqueItems: true, items: { type: "string", minLength: 1, maxLength: 64 } }, { type: "null" }] }
     } } },
     remove: { type: "array", maxItems: 400, items: identity },
     layout: { type: "string", enum: ["mind-map", "logical-right", "logical-left", "organization", "timeline"] }

@@ -120,7 +120,7 @@ for (const [source, target] of [
     "@embedpdf/fonts-sc/fonts/NotoSansHans-Bold.otf",
     "NotoSansHans-Bold.otf"
   ],
-  ...["DejaVuSansMono.ttf", "DejaVuSansMono-Oblique.ttf", "DejaVuSansMono-Bold.ttf", "DejaVuSansMono-BoldOblique.ttf"]
+  ...["DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "DejaVuSansMono.ttf", "DejaVuSansMono-Oblique.ttf", "DejaVuSansMono-Bold.ttf", "DejaVuSansMono-BoldOblique.ttf"]
     .map((file) => [`dejavu-fonts-ttf/ttf/${file}`, file])
 ]) {
   copyFileSync(

@@ -45,11 +45,11 @@ export function removeMindMapTopics(document: MindMapDocument, ids: readonly str
  * @param document - Validated source.
  * @param id - Subtree identity; the main root cannot move structurally.
  * @param destination - Parent identity, or free position relative to the main root.
- * @param side - Growth direction when detaching.
+ * @param side - Growth direction when detaching, or the main-root side when attaching to the main root of the balanced layout.
  * @returns Atomic validated change retaining all descendant identities and text.
  */
 export function moveMindMapTopic(document: MindMapDocument, id: string, destination: string | MindMapPoint,
-  side: "left" | "right" = "right"): MindMapDocument {
+  side?: "left" | "right"): MindMapDocument {
   const roots = [document.root, ...(document.floatingTopics ?? []).map(topic => topic.root)];
   const node = roots.map(root => find(root, id)).find(Boolean);
   if (!node || id === document.root.id) throw new TypeError("Cannot move missing topic or main root");
@@ -63,10 +63,15 @@ export function moveMindMapTopic(document: MindMapDocument, id: string, destinat
   const moved = clearSides(node);
   if (typeof destination !== "string") {
     return readMindMapDocument({ ...remaining, ...annotations, version: Math.max(2, remaining.version),
-      floatingTopics: [...(remaining.floatingTopics ?? []), { root: moved, position: destination, side }] });
+      floatingTopics: [...(remaining.floatingTopics ?? []), { root: moved, position: destination, side: side ?? "right" }] });
   }
   /** @param root - Candidate parent tree. @returns Tree with the moved child appended once. */
   function attach(root: MindMapNode): MindMapNode {
+    // An explicit side on the balanced main root pins the existing branches where they are drawn, then places the moved one.
+    if (root.id === destination && side && root === remaining.root && document.layout === "mind-map") {
+      const pinned = root.children.map((child, index) => ({ ...child, side: child.side ?? (index % 2 === 0 ? "right" as const : "left" as const) }));
+      return { ...root, collapsed: false, children: [...pinned, { ...moved, side }] };
+    }
     return root.id === destination ? { ...root, collapsed: false, children: [...root.children, moved] }
       : { ...root, children: root.children.map(attach) };
   }

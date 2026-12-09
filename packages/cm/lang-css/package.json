@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/cm-lang-css",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "CSS language support for the CodeMirror code editor",
   "license": "MIT",
   "repository": {

@@ -4,8 +4,13 @@ import { mindMapDetailsVersion, readMindMapDetails } from "../details/validation
 import { mindMapImagePixels } from "../details/image";
 import { readMindMapStyle } from "../formatting/validation";
 
-/** @param styled - Whether the enclosing schema admits explicit formatting. @param detailed - Whether node content is admitted. @returns A strict node reader sharing tree budgets. */
-export function createMindMapNodeReader(styled = false, detailed = false, semantic = false) {
+/**
+ * @param styled - Whether the enclosing schema admits explicit formatting.
+ * @param detailed - Whether node content is admitted.
+ * @param detailsVersion - Highest content version admitted: 7 adds kinds, properties and references, 8 flags and labels, 9 the remaining marker groups.
+ * @returns A strict node reader sharing tree budgets.
+ */
+export function createMindMapNodeReader(styled = false, detailed = false, detailsVersion: 5 | 7 | 8 | 9 = 5) {
   const ids = new Set<string>();
   const seen = new WeakSet<object>();
   let totalText = 0, detailsSize = 0, pixels = 0;
@@ -38,9 +43,11 @@ export function createMindMapNodeReader(styled = false, detailed = false, semant
       throw new TypeError("node.children: expected bounded ordered array");
     }
     const details = node.details === undefined ? undefined : readMindMapDetails(node.details);
-    if (details && !semantic && mindMapDetailsVersion(details) === 7) throw new TypeError("details: kind, props and ref require document version 7");
+    const required = mindMapDetailsVersion(details);
+    if (required > detailsVersion) throw new TypeError(required === 9 ? "details: these markers require document version 9" : required === 8 ? "details: flag and labels require document version 8" : "details: kind, props and ref require document version 7");
     if (details?.ref === node.id) throw new TypeError("details.ref: a topic cannot refer to itself");
-    detailsSize += (details?.note?.length ?? 0) + (details?.image?.dataUrl.length ?? 0) + Object.entries(details?.props ?? {}).reduce((size, [key, value]) => size + key.length + value.length, 0);
+    detailsSize += (details?.note?.length ?? 0) + (details?.image?.dataUrl.length ?? 0) + Object.entries(details?.props ?? {}).reduce((size, [key, value]) => size + key.length + value.length, 0)
+      + (details?.labels ?? []).reduce((size, label) => size + label.length, 0);
     if (details?.image) pixels += mindMapImagePixels(details.image.dataUrl);
     if (detailsSize > 2e6 || pixels > 16e6) throw new RangeError("details: document content budget exceeded");
     // Reconstruct only after checking keys: new schema fields can never disappear

@@ -19,4 +19,3 @@ export {
 } from "./style-resolver";
 export { appendTextDecorationCommands } from "./text-decoration";
 export { appendTextEmphasisMarkCommands } from "./emphasis";
-export { appendLegacyGlyphEffectCommands } from "./glyph-effect";

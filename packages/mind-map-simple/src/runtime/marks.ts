@@ -19,16 +19,17 @@ export function bindMindMapMarks(mount: HTMLElement, instance: SimpleInstance, o
     if (!(target instanceof Element)) return undefined;
     const group = target.closest(".smm-node"); if (!group) return undefined;
     const node = Object.values(instance.renderer.nodeCache).find(item => item.group?.node === group); if (!node) return undefined;
-    // Tags list the kind first, then the reference.
-    const tags = node._tagData ?? [], kind = node.getData("_quirekitKind") !== undefined;
+    // Tags list the kind first, then the labels, then the reference.
+    const tags = node._tagData ?? [], kinds = node.getData("_quirekitKind") === undefined ? 0 : 1;
+    const labels = (node.getData("_quirekitLabels") as readonly string[] | undefined)?.length ?? 0;
     const marks: [MindMapDetailField, SVGElement | undefined][] = [["link", node._hyperlinkData?.node.node], ["note", node._noteData?.node.node],
-      ...tags.map((tag, index): [MindMapDetailField, SVGElement] => [kind && index === 0 ? "kind" : "ref", tag.node.node])];
+      ...tags.map((tag, index): [MindMapDetailField, SVGElement] => [index < kinds ? "kind" : index < kinds + labels ? "labels" : "ref", tag.node.node])];
     const mark = marks.find(([, element]) => element?.contains(target));
     return mark ? { field: mark[0], node, element: mark[1]! } : undefined;
   }
   mount.addEventListener("pointerover", event => {
     const mark = find(event.target); if (!mark) return;
-    const text = mindMapRuntimeMessages(mount.lang), value = { link: "hyperlink", note: "note", kind: "_quirekitKind", ref: "" }[mark.field];
+    const text = mindMapRuntimeMessages(mount.lang), value = { link: "hyperlink", note: "note", kind: "_quirekitKind", labels: "", ref: "" }[mark.field];
     const content = value ? String(mark.node.getData(value) ?? "") : mark.element.querySelector("text")?.textContent ?? "";
     let title = mark.element.querySelector(":scope > title");
     if (!title) { title = mount.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "title"); mark.element.prepend(title); }

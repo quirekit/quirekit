@@ -1,4 +1,5 @@
 export { layoutQuireText } from "./layout";
+export { containsRtlCharacter, resolveBidiEmbeddingLevels, resolveBidiVisualOrder } from "./bidi";
 export type { QuireTextBaseDirection } from "./bidi";
 export { segmentGraphemes } from "./segments";
 export type { TextGrapheme } from "./segments";

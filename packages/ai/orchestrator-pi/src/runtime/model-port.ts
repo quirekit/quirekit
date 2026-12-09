@@ -1,9 +1,10 @@
 import type { ThinkingLevel } from "@earendil-works/pi-ai";
+import type { QuireAiModelPort } from "@quirekit/ai-runtime";
+import { classifyProviderFailure, QuireAiPiError } from "../errors";
+import type { QuireAiPiModelRuntime } from "../types";
 
 /** Reasoning effort of transform calls; `off` sends no reasoning request. */
 export type QuireAiPiModelPortThinking = ThinkingLevel | "off";
-import type { QuireAiModelPort } from "@quirekit/ai-runtime";
-import type { QuireAiPiModelRuntime } from "../types";
 
 /** Options of the transform model port. */
 export interface QuireAiPiModelPortOptions {
@@ -40,7 +41,7 @@ export function createQuireAiPiModelPort(
       }, { signal, ...(reasoning === undefined ? {} : { reasoning }) });
       if (message.stopReason === "error" || message.stopReason === "aborted") {
         signal.throwIfAborted();
-        throw new Error(message.errorMessage ?? "The model request failed.");
+        throw new QuireAiPiError(classifyProviderFailure(message.errorMessage ?? ""), "The model could not complete this request.");
       }
       const text = message.content.flatMap(part => part.type === "text" ? [part.text] : []).join("");
       return { text, usage: { input: message.usage.input, output: message.usage.output, cacheRead: message.usage.cacheRead } };

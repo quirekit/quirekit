@@ -39,6 +39,12 @@ async function inspect(entry) {
       if (actual !== required) errors.push(`${entry.manifest.name}: stale license inside ${file}`);
     }
   }
+  // A bundled Vue copy cannot share render state with the host's Vue, so slots crash at runtime.
+  for (const file of files) {
+    if (!/\.(?:mjs|js|cjs)$/u.test(file)) continue;
+    const source = readFileSync(join(root, entry.directory, file), "utf8");
+    if (/@vue\/runtime-(?:core|dom) v3/u.test(source)) errors.push(`${entry.manifest.name}: ${file} bundles the Vue runtime`);
+  }
   if (entry.manifest.name === "@quirekit/font-pack") {
     for (const exported of Object.values(entry.manifest.exports)) {
       if (typeof exported === "string" && exported.startsWith("./dist/licenses/")) {

@@ -265,6 +265,9 @@ importers:
       '@quirekit/core':
         specifier: workspace:*
         version: link:../../core/editor
+      '@quirekit/extension-authoring':
+        specifier: workspace:*
+        version: link:../../extension-authoring
       '@quirekit/pm':
         specifier: workspace:*
         version: link:../../pm/pm

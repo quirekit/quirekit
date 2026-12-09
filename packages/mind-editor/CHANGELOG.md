@@ -1,5 +1,37 @@
 # @quirekit/mind-editor
 
+## 0.3.3
+
+### Patch Changes
+
+- The topic content panel now labels every field and explains what topic type, referenced topic and properties do, so they can be found and set by hand.
+
+  主题内容面板的每个字段都有了可见标题，并说明主题类型、引用主题和属性的作用，方便手动查找和设置。
+
+- Mind map topics can carry an XMind flag and free-text labels, drawn on the map and kept through XMind import and export, the clipboard and Agent edits. The toolbar gains Markers, Labels and Content buttons that open the topic content panel directly; the UI library adds a tag icon, and its Select no longer lengthens a scrolling container.
+
+  思维导图主题可以设置 XMind 旗帜和文本标签，画在导图上，并在 XMind 导入导出、剪贴板与 Agent 编辑中保留。工具栏新增“标记”“标签”“内容”按钮，直接打开主题内容面板；组件库新增标签图标，下拉选择不再撑长外层滚动区域。
+
+- Mind map topics support all seven groups of XMind's marker panel: color tags, priorities 1–7, task progress, flags, stars, people and symbols, one per group. They are drawn on the map, kept through XMind import and export, the clipboard and Agent edits, and chosen from a grouped marker picker in the topic content panel that applies each pick at once.
+
+  思维导图主题支持 XMind 标记面板的全部七组：色标、优先级 1–7、任务进度、旗帜、星星、人像与符号，每组一个。标记画在导图上，在 XMind 导入导出、剪贴板与 Agent 编辑中保留；主题内容面板改为按组排列的标记选择区，点选即生效。
+
+- Hosts can offer topic types with display names and suggested labels to the mind map editor. The type field becomes a searchable list that also accepts new types, topics show a type's display name, and type, reference and properties move into a folded Advanced section. Combobox options now show their descriptions.
+
+  接入方可以为思维导图编辑器配置带显示名的主题类型和常用标签。类型改为可搜索、也可输入新值的下拉框，节点上显示类型的显示名；类型、引用与属性收进默认折叠的“高级”区域。下拉搜索框的选项现在会显示说明文字。
+
+- Markers now have their own side panel, opened from the toolbar's Markers button or by clicking a marker on a topic; the topic content panel keeps only the link, note, labels, image and advanced fields. The chosen marker in each group is ringed so it stands out.
+
+  标记改为独立的侧边面板，从工具栏“标记”按钮或点击主题上的标记打开；主题内容面板只保留链接、备注、标签、图片和高级项。每组中已选的标记加了外圈，更容易辨认。
+
+- Applying a topic change no longer makes the content panel flash disabled or the selection toolbar disappear for a moment; the panel keeps focus while the change is applied.
+
+  应用主题修改时，主题内容面板不再闪烁成禁用状态，选中主题上方的工具栏也不再短暂消失；修改生效期间面板保持焦点。
+
+- Activate outline destinations on every title click or keyboard confirmation. The disclosure arrow controls expansion, and TreeView can opt into expanding on a title click.
+
+  每次点击目录标题或用键盘确认时都跳到对应位置。左侧箭头控制子项的展开和收起，TreeView 可显式启用点击标题时同时展开。
+
 ## 0.3.2
 
 ### Patch Changes

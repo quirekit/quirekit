@@ -15,8 +15,8 @@ const noFloatingFlowFootprint: QuireTableFloatingFlowFootprint = {
  * Derives the sequential block footprint of one floating table.
  *
  * Only text-anchored tables whose clearance-expanded width obstructs the
- * complete containing inline extent are admitted. Narrower tables retain their
- * out-of-flow behavior until the page-local line-slot wrapping phase exists.
+ * complete containing inline extent are admitted. Narrower tables stay out of
+ * flow; page wrap feedback narrows the lines beside them.
  *
  * @param input - Placement, measured visual extent, and containing inline size.
  * @returns Zero footprint or a block footprint ending at the visual clearance bottom.

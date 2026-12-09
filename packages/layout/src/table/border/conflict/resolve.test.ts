@@ -95,6 +95,17 @@ describe("Quire table border resolver", () => {
     ]);
   });
 
+  it("weighs adjacent borders by width times their line style number", () => {
+    const resolve = (left: QuireTableBorderCandidate["border"], right: QuireTableBorderCandidate["border"]) =>
+      resolveQuireTableBorderSegments({ snapshot, candidates: [createCandidate("left", left, 0), createCandidate("right", right, 0)] })[0]?.id;
+
+    // A 0.75pt double weighs as much as a 2.25pt single and wins the tie by style.
+    expect(resolve({ style: "double", width: 1, color: "c00000", spacing: null },
+      { style: "single", width: 3, color: "2e74b5", spacing: null })).toBe("left");
+    expect(resolve({ style: "double", width: 1, color: "c00000", spacing: null },
+      { style: "single", width: 3.5, color: "2e74b5", spacing: null })).toBe("right");
+  });
+
   it("uses style and color for equal-priority equal-width candidates", () => {
     const styleCandidates: readonly QuireTableBorderCandidate[] = [
       createCandidate("cell-single", {

@@ -11,6 +11,9 @@ import { resolveQuireAiPiHostEndpoint } from "./endpoint";
 import { bindPiRequestPolicy } from "../request-policy";
 import { streamsThroughWorker } from "../worker/provider";
 
+/** Host-only request header for selecting non-reasoning mode on an advertised profile. */
+export const quireAiPiHostReasoningHeader = "x-quirekit-ai-reasoning";
+
 /**
  * Creates one native Pi messages client runtime.
  *

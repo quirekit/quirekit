@@ -5,7 +5,10 @@ import type { SimpleNode } from "../../vendor/types";
 export type MindMapDropLocation =
   | { /** Inserts by a sibling. */ readonly kind: "reorder"; /** Stationary sibling. */ readonly anchorId: string;
     /** Position in sibling order. */ readonly placement: "before" | "after" }
-  | { /** Attaches to a new parent. */ readonly kind: "attach"; /** New parent. */ readonly parentId: string }
+  | { /** Attaches to a new parent. */ readonly kind: "attach"; /** New parent. */ readonly parentId: string;
+    /** Side of the balanced main root to place the moved topics on. */ readonly side?: "left" | "right";
+    /** Child of the new parent to place the moved topics beside; last when absent. */ readonly anchorId?: string;
+    /** Position beside that child. */ readonly placement?: "before" | "after" }
   | { /** Detaches attached topics or moves floating ones. */ readonly kind: "float" };
 
 /** A completed gesture, committed atomically after preview cleanup. */
@@ -31,7 +34,10 @@ export interface MindMapHit {
 export type MindMapDropTarget =
   | { /** Inserts by a sibling. */ readonly kind: "reorder"; /** Stationary sibling. */ readonly hit: MindMapHit;
     /** Position in sibling order. */ readonly placement: "before" | "after"; /** Direction in which siblings are arranged. */ readonly axis: "x" | "y" }
-  | { /** Attaches to a new parent. */ readonly kind: "attach"; /** Visible destination parent. */ readonly hit: MindMapHit }
+  | { /** Attaches to a new parent. */ readonly kind: "attach"; /** Visible destination parent. */ readonly hit: MindMapHit;
+    /** Connector start when chosen by distance rather than by hovering the parent. */ readonly anchor?: { readonly x: number; readonly y: number };
+    /** Side of the balanced main root to place the moved topics on. */ readonly side?: "left" | "right";
+    /** Child to insert beside, shown as an insertion line. */ readonly slot?: { readonly hit: MindMapHit; readonly placement: "before" | "after"; readonly axis: "x" | "y" } }
   | { /** Indicates a free placement, an inactive slot, or a would-be cycle. */ readonly kind: "float" | "cancel" | "invalid" };
 
 /** Instance-owned gesture callbacks. */

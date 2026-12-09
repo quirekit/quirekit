@@ -84,6 +84,8 @@ export interface Canvas2DRenderTarget {
    * @param height - Rectangle height.
    */
   fillRect(x: number, y: number, width: number, height: number): void;
+  /** Inline base direction for native text; absent on minimal targets. */
+  direction?: "ltr" | "rtl" | "inherit";
   /**
    * Fills text on the target.
    *
@@ -100,6 +102,12 @@ export interface Canvas2DRenderTarget {
    * @param y - Text baseline y coordinate.
    */
   strokeText?(text: string, x: number, y: number): void;
+  /**
+   * Reads the current drawing transform.
+   *
+   * @returns Affine matrix from target coordinates to device pixels.
+   */
+  getTransform?(): { readonly a: number; readonly b: number; readonly c: number; readonly d: number; readonly e: number; readonly f: number };
   /** Saves the current drawing state. */
   save?(): void;
   /** Restores the current drawing state. */
@@ -190,6 +198,30 @@ export interface Canvas2DRenderTarget {
   fill?(): void;
   /** Optional Canvas-compatible image draw operation. */
   drawImage?: Canvas2DDrawImage;
+  /**
+   * Creates a repeating paint from an image source.
+   *
+   * @param image - Tile image.
+   * @param repetition - Repetition mode.
+   * @returns Pattern usable as a fill style, or null when the source is not ready.
+   */
+  createPattern?(image: CanvasImageSource, repetition: string): CanvasPattern | null;
+  /** Optional linear gradient factory. */
+  createLinearGradient?: CanvasRenderingContext2D["createLinearGradient"];
+  /** Optional radial gradient factory. */
+  createRadialGradient?: CanvasRenderingContext2D["createRadialGradient"];
+  /** Optional transform replacement. */
+  setTransform?(a: number, b: number, c: number, d: number, e: number, f: number): void;
+  /** Shadow color used by subsequent paint operations. */
+  shadowColor?: string;
+  /** Shadow blur in device pixels. */
+  shadowBlur?: number;
+  /** Shadow horizontal offset in device pixels. */
+  shadowOffsetX?: number;
+  /** Shadow vertical offset in device pixels. */
+  shadowOffsetY?: number;
+  /** Compositing operation used by subsequent paint operations. */
+  globalCompositeOperation?: GlobalCompositeOperation;
 }
 
 /** Canvas-compatible image draw overloads required by the renderer. */

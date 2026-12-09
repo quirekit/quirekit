@@ -1,5 +1,7 @@
 # @quirekit/md-editor-ai
 
+## 0.3.3
+
 ## 0.3.2
 
 ## 0.3.1

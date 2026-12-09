@@ -1,5 +1,17 @@
 # @quirekit/ai-orchestrator-pi
 
+## 0.3.3
+
+### Patch Changes
+
+- Expose whether a Host profile accepts an explicit request to disable reasoning and export the matching request header name. Preserve layout line breaks, numbers and explicitly marked spelling examples when verifying proofreading suggestions.
+
+  公布 Host 模型是否支持按请求关闭思考，并导出对应的请求头名称。核对校对建议时保留版面换行、数值和明确标出的错词示例。
+
+- Show each verified PDF summary section and its page citations in the shared AI panel as it becomes available. Keep those sections usable when generation stops or the model request fails, and display the same provider failure categories as other AI requests.
+
+  PDF 摘要的每一段通过核验后，即可在通用 AI 面板阅读并定位原页。停止生成或模型请求失败时，已核验的内容和出处仍可使用。模型失败原因沿用通用 AI 的分类。
+
 ## 0.3.2
 
 ## 0.3.1

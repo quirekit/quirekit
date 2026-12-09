@@ -32,6 +32,10 @@ const emit = defineEmits<{
   /** Hide this surface while preserving its session. */ close: [];
   /** Ask the host for another layout. */ layout: [layout: AiChatLayout];
 }>();
+const slots = defineSlots<{
+  /** Host-owned details of one assistant answer. @param context Serialized data returned with that answer. */
+  detail?: (context: { readonly data: unknown }) => unknown;
+}>();
 const snapshot = shallowRef(props.controller.getSnapshot());
 const unsubscribe = props.controller.subscribe(value => { snapshot.value = value; });
 onBeforeUnmount(unsubscribe);
@@ -44,7 +48,7 @@ const canSwitchModel = computed(() => snapshot.value.models.length > 1);
 const canBranch = computed(() => snapshot.value.conversations !== undefined);
 const canCompact = props.controller.options.responder.compact !== undefined;
 const messages = computed(() => projectChatMessages({ messages: history.value, reviews: reviews.value, documentEvents: documentEvents.value }, props.locale,
-  { switchModel: canSwitchModel.value, compact: canCompact, branch: canBranch.value }));
+  { switchModel: canSwitchModel.value, compact: canCompact, branch: canBranch.value, detailRenderer: !!slots.detail }));
 const composer = ref<InstanceType<typeof ComposerRegion>>();
 // The wide layouts list conversations beside the transcript instead of in the title's popover.
 const listed = computed(() => props.layout !== "side" && snapshot.value.conversations !== undefined);
@@ -81,6 +85,9 @@ function onMessageAction(action: QuireKitChatActionDetails): void {
 function asReview(value: unknown): AiChatReview { return value as AiChatReview; }
 /** @param value - First-party sequence carried by the custom Part. @returns Ordered process steps. */
 function asProcess(value: unknown): ProcessSequence { return value as ProcessSequence; }
+/** Puts the keyboard focus in the shared composer. */
+function focusComposer(): void { void composer.value?.focus(); }
+defineExpose({ focusComposer });
 </script>
 
 <template>
@@ -121,7 +128,10 @@ function asProcess(value: unknown): ProcessSequence { return value as ProcessSeq
         :label="locale === 'zh-CN' ? '对话内容' : 'Conversation'" @action="onMessageAction">
         <template #text="{ part }"><QuireMarkdown v-if="part.format === 'markdown'" :content="part.text" :components="expandedCodeComponents" :identity="`${snapshot.conversationId}:${part.id}`" :locale="locale" :status="part.state === 'streaming' ? 'receiving' : part.state === 'stopped' ? 'stopped' : part.state === 'error' ? 'error' : 'complete'" /><QuireTypography v-else class="qk-ai-chat__user-text" variant="body">{{ part.text }}</QuireTypography></template>
         <template #custom="{ part }"><SelectionQuote v-if="part.name === 'selection-quote'" :excerpt="part.fallback" :locale="locale" /><SteerNote v-else-if="part.name === 'steer'" :text="String(part.data)" :locale="locale" /><SteerNote v-else-if="part.name === 'compaction'" compaction :text="locale === 'zh-CN' ? '较早的对话已压缩成摘要，模型带着摘要继续' : 'Earlier messages were summarized; the model continues from the summary'" :locale="locale" /><ProcessSteps v-else-if="part.name === 'process-steps'" :sequence="asProcess(part.data)" :locale="locale" /><DocumentReview v-else-if="part.name === 'document-review'" :review="asReview(part.data)" :locale="locale" :diagnostics="controller.options.diagnostics === true"
-          :locatable="controller.options.locateChange !== undefined" :resolve-image="controller.options.resolveImage" @decide="controller.decidePreview" @locate="controller.options.locateChange?.(asReview(part.data), $event)" /><QuireTypography v-else variant="body">{{ part.fallback }}</QuireTypography></template>
+          :locatable="controller.options.locateChange !== undefined" :resolve-image="controller.options.resolveImage" @decide="controller.decidePreview" @locate="controller.options.locateChange?.(asReview(part.data), $event)" />
+          <slot v-else-if="part.name === 'assistant-detail'" name="detail" :data="part.data" />
+          <QuireTypography v-else variant="body">{{ part.fallback }}</QuireTypography>
+        </template>
       </QuireChatMessageList>
       <ComposerRegion v-if="layout === 'side' || messages.length" ref="composer" :controller="controller" :snapshot="snapshot" :locale="locale" />
     </div>

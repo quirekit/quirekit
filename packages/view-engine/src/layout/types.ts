@@ -1,5 +1,5 @@
-import type { QuireDocumentRange } from "@quirekit/renderer";
-import type { QuireAffineTransform, QuireRect } from "@quirekit/renderer";
+import type { QuireStoryGlyphPaint } from "@quirekit/layout/block-flow";
+import type { QuireAffineTransform, QuireDocumentRange, QuireRect } from "@quirekit/renderer";
 import type { QuireViewTarget } from "@quirekit/renderer";
 import type { QuireTextFragment } from "@quirekit/layout/text";
 import type { QuireInlineTextRun } from "@quirekit/layout/inline";
@@ -152,6 +152,8 @@ export interface QuireLayoutNode {
   readonly paintOpacity?: number;
   /** Optional affine applied only while painting this node's direct content. */
   readonly paintTransform?: QuireAffineTransform | undefined;
+  /** Per-glyph paint of drawing-story text inside `paintTransform`: upright clusters or a text warp. */
+  readonly paintGlyphs?: QuireStoryGlyphPaint | undefined;
   /** Optional axis-aligned bounds after applying `paintTransform`. */
   readonly paintBounds?: QuireRect | undefined;
   /** Outer hard paint boundary in final document coordinates, outside the node transform. */

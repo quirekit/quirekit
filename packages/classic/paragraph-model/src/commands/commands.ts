@@ -13,6 +13,7 @@ import { createSetWordParagraphPropertiesCommand } from "./properties";
 import { createInsertWordColumnBreakCommand, createInsertWordPageBreakCommand, describeWordBreakCommand } from "./page-break";
 import { createInsertWordBlankPageCommand } from "./blank-page";
 import { createSetWordDefaultTabStopCommand, type SetWordDefaultTabStopOptions } from "./default-tab";
+import { createSetWordCharacterSpacingControlCommand, type SetWordCharacterSpacingControlOptions } from "./character-spacing";
 import { createSetWordParagraphDropCapCommand, type SetWordParagraphDropCapOptions } from "./drop-cap";
 import { defaultWordParagraphDropCapSettings } from "../model/drop-cap";
 import type { WordHeadingAttributes } from "../word-heading";
@@ -38,6 +39,7 @@ type WordParagraphCommandMethods<ReturnType> = {
   setWordParagraphContextualSpacing: (options: SetWordParagraphContextualSpacingOptions) => ReturnType;
   setWordParagraphDropCap: (options: SetWordParagraphDropCapOptions) => ReturnType;
   setWordDefaultTabStop: (options: SetWordDefaultTabStopOptions) => ReturnType;
+  setWordCharacterSpacingControl: (options: SetWordCharacterSpacingControlOptions) => ReturnType;
   increaseWordParagraphIndentation: () => ReturnType;
   decreaseWordParagraphIndentation: () => ReturnType;
   setWordHeading: (attributes: WordHeadingAttributes) => ReturnType;
@@ -106,6 +108,7 @@ export function createWordParagraphCommands(
       run: createSetWordParagraphDropCapCommand(paragraphNodeNames)
     }),
     setWordDefaultTabStop: createSetWordDefaultTabStopCommand(),
+    setWordCharacterSpacingControl: createSetWordCharacterSpacingControlCommand(),
     increaseWordParagraphIndentation:
       createAdjustWordParagraphIndentationCommand(paragraphNodeNames, "increase"),
     decreaseWordParagraphIndentation:

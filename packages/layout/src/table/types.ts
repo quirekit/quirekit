@@ -1,5 +1,6 @@
 import type {
   QuireDocumentRange,
+  QuireFillPattern,
   QuireLineCap,
   QuirePoint,
   QuireRect
@@ -160,6 +161,8 @@ export interface QuireTableCellMargins {
 export interface QuireTableShading {
   /** Resolved visible color supplied by the document profile for a patterned fill. */
   readonly paintFill?: string | undefined;
+  /** Bitmap supplied by the document profile for a hatched fill; paintFill stays its average color. */
+  readonly paintPattern?: QuireFillPattern | undefined;
   /** Fill color token, or null when absent. */
   readonly fill: string | null;
   /** Foreground color token, or null when absent. */
@@ -362,6 +365,8 @@ export interface QuireTableSource {
   readonly borders: QuireTableBorders | null;
   /** Optional out-of-flow anchor placement for a floating table. */
   readonly floating?: QuireTableFloatingPlacement | null | undefined;
+  /** Visual column order; `"rtl"` places the first grid column at the right edge. */
+  readonly direction?: "ltr" | "rtl" | undefined;
   /** Optional value formatters available to scalar table sources. */
   readonly formatters?: readonly QuireTableValueFormatter[] | undefined;
   /** Semantic cells in source order. */
@@ -795,6 +800,8 @@ export interface QuireTableBackgroundPaint {
   readonly rect: QuireRect;
   /** Fill style consumed by renderer display commands. */
   readonly fillStyle: string;
+  /** Optional bitmap pattern painted over the rectangle instead of the plain fill. */
+  readonly pattern?: QuireFillPattern | undefined;
 }
 
 /** Cell content clip descriptor. */

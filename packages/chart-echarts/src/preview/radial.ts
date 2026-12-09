@@ -50,7 +50,7 @@ export function compileCircularPreview(preview: ChartPreview, plot: Extract<Char
   const manual = plot.layout && manualPlot(plot.layout, preview, autoLeft, insets.top, autoWidth, autoHeight);
   const { left, top, width, height } = manual ?? { left: autoLeft, top: insets.top, width: autoWidth, height: autoHeight };
   const rings = plot.kind === "doughnut", count = plot.series.length;
-  const columns = rings ? 1 : Math.max(1, Math.ceil(Math.sqrt(count * width / height)));
+  const columns = rings ? 1 : Math.min(count, Math.max(1, Math.ceil(Math.sqrt(count * width / height))));
   const rows = rings ? 1 : Math.max(1, Math.ceil(count / columns));
   const cellWidth = width / columns, cellHeight = height / rows;
   const radius = Math.min(cellWidth, cellHeight) * (manual ? 0.5 : 0.46);

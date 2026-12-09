@@ -12,12 +12,13 @@ it("admits native source and envelopes without silently accepting unknown versio
 });
 
 it("retains every XMind JSON canvas and its conversion differences", async () => {
-  const value = [{ id: "a", title: "方案甲", rootTopic: { id: "a-root", title: "甲", notes: { plain: { content: "保留备注" } }, labels: ["未映射标签"] } },
+  const value = [{ id: "a", title: "方案甲", rootTopic: { id: "a-root", title: "甲", notes: { plain: { content: "保留备注" } }, labels: ["导入标签"] }, extra: true },
     { id: "b", title: "方案乙", rootTopic: { id: "b-root", title: "乙" } }];
   const result = await readMindEditorFile(new File([JSON.stringify(value)], "content.json"));
   expect(result.sheets.map(sheet => sheet.title)).toEqual(["方案甲", "方案乙"]);
   expect(result.sheets[0]?.document.root.details?.note).toBe("保留备注");
-  expect(result.diagnostics.some(item => item.path.includes("labels"))).toBe(true);
+  expect(result.sheets[0]?.document.root.details?.labels).toEqual(["导入标签"]);
+  expect(result.diagnostics.some(item => item.path.includes("extra"))).toBe(true);
 });
 
 it("rejects file budgets before reading bytes", async () => {

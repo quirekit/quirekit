@@ -1,5 +1,29 @@
 # @quirekit/editor-ui
 
+## 0.3.3
+
+### Patch Changes
+
+- Allow search hosts to label result locations and reflect their query and replacement capabilities in the shared panel.
+
+  共享查找面板支持显示结果所在页或章节，并按编辑器的查找和替换能力呈现操作。
+
+- Share the signature and seal library heading, certificate binding controls, and pending placement list across editors.
+
+  编辑器共用签名与印章库标题、证书绑定控件及待签章位列表。
+
+- Share signature and seal placement controls across editors. Keep creation above the library and signing actions visible while the PDF and OFD workspaces scroll. In Classic, choose an appearance before placing it, or drag it directly to the document.
+
+  统一各编辑器的签名与印章放置控件，将制作入口置于图样库顶部。PDF 和 OFD 的签署按钮随面板固定显示，长列表独立滚动。Classic 点选图样后可明确确认放置，也可直接拖入文档。
+
+- Add a signature review list with a document overview, keyboard-accessible signature navigation and expandable evidence shared by the PDF and OFD editors.
+
+  新增 PDF 与 OFD 编辑器共用的签名审阅列表，提供文档总览、可用键盘操作的签名定位和可展开的验签详情。
+
+- Keep expanded signature cards at their full height and allow the shared signature list to scroll within the sidebar.
+
+  签名卡片展开后按完整内容排布，并可在共享签名列表内滚动查看。
+
 ## 0.3.2
 
 ## 0.3.1

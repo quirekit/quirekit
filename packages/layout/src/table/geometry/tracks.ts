@@ -60,8 +60,9 @@ export function resolveQuireTableTrackLayout(
       cellConstraints,
       fitToWidth: input.constraints.fitToWidth
     }, inlineMetricsSignature);
-    tracksBySpacing.set(spacing, resolved);
-    return resolved;
+    const ordered = input.source.direction === "rtl" ? mirrorQuireTableTracks(resolved) : resolved;
+    tracksBySpacing.set(spacing, ordered);
+    return ordered;
   };
   const tracks = resolveForSpacing(cellSpacing);
   const rowTracks = input.source.rows.map((_, index) => resolveForSpacing(rowCellSpacings[index]));
@@ -154,4 +155,18 @@ function createQuireTableGridCellConstraints(
   }
 
   return constraints;
+}
+
+/**
+ * Mirrors tracks inside their own extent for a right-to-left table, so the
+ * first grid column sits at the right edge while every track keeps its width.
+ *
+ * @param tracks - Tracks in source column order laid out left to right.
+ * @returns Tracks in source column order with mirrored x positions.
+ */
+function mirrorQuireTableTracks(tracks: readonly QuireTableGridTrack[]): readonly QuireTableGridTrack[] {
+  if (tracks.length < 2) return tracks;
+  const left = Math.min(...tracks.map(track => track.x));
+  const right = Math.max(...tracks.map(track => track.x + track.width));
+  return tracks.map(track => ({ ...track, x: left + right - track.x - track.width }));
 }

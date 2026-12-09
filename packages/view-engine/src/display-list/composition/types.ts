@@ -1,4 +1,5 @@
 import type { QuireAffineTransform, QuireRect } from "@quirekit/renderer";
+import type { QuireStoryGlyphPaint } from "@quirekit/layout/block-flow";
 
 /** Persistent clip shared by every directly owned batch in one content root. */
 export interface QuireContentClip {
@@ -10,6 +11,8 @@ export interface QuireContentClip {
   readonly rect: QuireRect;
   /** Optional affine applied to the inner clip and every direct paint batch. */
   readonly transform?: QuireAffineTransform | undefined;
+  /** Per-glyph paint applied to the batch: upright clusters or a text warp. */
+  readonly glyphs?: QuireStoryGlyphPaint | undefined;
   /** Optional axis-aligned bounds after applying the transform. */
   readonly visualBounds?: QuireRect | undefined;
   /** Owning page boundary in final document space, outside the transform. */

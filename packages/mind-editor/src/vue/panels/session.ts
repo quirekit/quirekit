@@ -18,12 +18,14 @@ export function useMindEditorPanels(editor: () => MindMapEditor | undefined, sta
   function open(value: string, force = false): boolean {
     if (value.startsWith("detail:")) {
       const field = value.slice(7);
-      if (!["image", "link", "note", "marker", "kind", "ref", "props"].includes(field)) return false;
-      if (state.readOnly || state.busy || state.composing || !state.selectedCount || field !== "marker" && state.selectedCount !== 1) return true;
+      // Markers have their own panel; it also serves several selected topics at once.
+      if (field === "marker" || field === "flag") return open("markers", true);
+      if (!["image", "link", "note", "labels", "kind", "ref", "props"].includes(field)) return false;
+      if (state.readOnly || state.busy || state.composing || state.selectedCount !== 1) return true;
       detailRequest.value = { field: field as MindEditorDetailRequest["field"] };
       name.value = "details"; return true;
     }
-    if (!["files", "format", "details", "annotations"].includes(value)) return false;
+    if (!["files", "format", "details", "markers", "annotations"].includes(value)) return false;
     if (name.value === value && !force) close();
     else {
       detailRequest.value = null; annotationId.value = undefined;

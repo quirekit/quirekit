@@ -602,12 +602,12 @@ function mergeLineMetricContributions(
  *
  * The renderer performs this after every run and external contribution has
  * participated, so an oversized inline object cannot leave a document-grid
- * line between pitches. Additional extent is placed below the unchanged
- * baseline, preserving object and glyph placement.
+ * line between pitches. The added extent is split evenly above and below the
+ * content, keeping it centred in the grid line as single-pitch lines are.
  *
  * @param vertical - Fully resolved line ascent, descent, and height.
  * @param step - Optional positive block-axis quantum.
- * @returns Original metrics or a step-aligned line box with a stable baseline.
+ * @returns Original metrics or a step-aligned line box with centred content.
  */
 function quantizeMinimumLineVerticalMetrics(
   vertical: { ascent: number; descent: number; height: number },
@@ -619,9 +619,10 @@ function quantizeMinimumLineVerticalMetrics(
   const height = stepCount * step;
   if (height <= vertical.height) return vertical;
 
+  const half = (height - vertical.height) / 2;
   return {
-    ascent: vertical.ascent,
-    descent: vertical.descent + height - vertical.height,
+    ascent: vertical.ascent + half,
+    descent: vertical.descent + half,
     height
   };
 }

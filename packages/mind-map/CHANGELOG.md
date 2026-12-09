@@ -1,5 +1,21 @@
 # @quirekit/mind-map
 
+## 0.3.3
+
+### Patch Changes
+
+- Dragging a topic now attaches it to the nearest topic on that topic's child side, as XMind does, instead of only when the pointer lands on the topic; a dashed line shows the new connection, and on the main root the pointer's half chooses the left or right side.
+
+  拖动主题时会挂接到子主题方向上最近的主题，和 XMind 一致，不再要求指针正好落在目标主题上；拖动时用虚线预览新的连接，挂到中心主题时按指针所在的半边放在左侧或右侧。
+
+- Mind map topics can carry an XMind flag and free-text labels, drawn on the map and kept through XMind import and export, the clipboard and Agent edits. The toolbar gains Markers, Labels and Content buttons that open the topic content panel directly; the UI library adds a tag icon, and its Select no longer lengthens a scrolling container.
+
+  思维导图主题可以设置 XMind 旗帜和文本标签，画在导图上，并在 XMind 导入导出、剪贴板与 Agent 编辑中保留。工具栏新增“标记”“标签”“内容”按钮，直接打开主题内容面板；组件库新增标签图标，下拉选择不再撑长外层滚动区域。
+
+- Mind map topics support all seven groups of XMind's marker panel: color tags, priorities 1–7, task progress, flags, stars, people and symbols, one per group. They are drawn on the map, kept through XMind import and export, the clipboard and Agent edits, and chosen from a grouped marker picker in the topic content panel that applies each pick at once.
+
+  思维导图主题支持 XMind 标记面板的全部七组：色标、优先级 1–7、任务进度、旗帜、星星、人像与符号，每组一个。标记画在导图上，在 XMind 导入导出、剪贴板与 Agent 编辑中保留；主题内容面板改为按组排列的标记选择区，点选即生效。
+
 ## 0.3.2
 
 ## 0.3.1

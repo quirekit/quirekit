@@ -378,6 +378,21 @@ describe("Word table editor commands", () => {
     ).toBeNull();
   });
 
+  it("word-table-editor-command-clears-row-alignment-when-aligning-the-whole-table", () => {
+    const editor = createWordTableEditor();
+    editor.commands.insertWordTable({ rowCount: 2, columnCount: 1 });
+    const tr = editor.view.state.tr;
+    editor.state.doc.firstChild!.forEach((row, offset) => {
+      tr.setNodeMarkup(1 + offset, undefined, { ...row.attrs, alignment: "center" });
+    });
+    editor.view.dispatch(tr);
+
+    expect(editor.commands.setWordTableAttrs({ tablePos: 0, attrs: { alignment: "right" } })).toBe(true);
+    const table = editor.state.doc.firstChild!;
+    expect(table.attrs.alignment).toBe("right");
+    table.forEach(row => expect(row.attrs.alignment).toBeNull());
+  });
+
   it("word-table-editor-command-updates-table-alignment and cell borders", () => {
     const editor = createWordTableEditor();
     editor.commands.insertWordTable({ rowCount: 1, columnCount: 1 });

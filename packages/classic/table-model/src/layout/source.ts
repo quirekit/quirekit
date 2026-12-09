@@ -114,6 +114,7 @@ export function createQuireTableSourceFromWordMap(
       top: null, right: null, bottom: null, left: null, insideH: null, insideV: null
     },
     floating: normalizeQuireWordTableFloating(options.tableNode.attrs.floating),
+    ...(options.tableNode.attrs.bidiVisual === true ? { direction: "rtl" as const } : {}),
     semanticCells: options.tableMap.semanticCells.map((cell) =>
       createSourceCell(options, cell, explicitById, styleInputs)
     ),

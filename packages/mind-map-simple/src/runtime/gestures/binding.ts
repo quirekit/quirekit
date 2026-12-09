@@ -86,7 +86,7 @@ export function bindMindMapGestures(instance: SimpleInstance, mount: HTMLElement
       } else if (resolveDrop) {
         const worldX = (x - bounds.left - startView.x) / scale, worldY = (y - bounds.top - startView.y) / scale;
         destination = resolveDrop(worldX, worldY, detach);
-        preview.drag(dx / scale, dy / scale, destination);
+        preview.drag(dx / scale, dy / scale, destination, { x: x - bounds.left, y: y - bounds.top });
       }
     }
     /** Clears every listener and transient element for this gesture. */

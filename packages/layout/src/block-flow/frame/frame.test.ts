@@ -55,6 +55,13 @@ describe("paragraph frames", () => {
     expect(framed.localFlowExclusions?.[0]?.rect.height).toBe(64);
   });
 
+  it("reaches just past its end when it holds a line starting exactly there", () => {
+    const input: QuireFramedBlockInput = { id: "p", textFragments: [fragment(0, 0, 40)] };
+    const held = applyQuireBlockFrame(input, { ...spec({ align: "start" }), holdsTouchingLine: true }, 400).localFlowExclusions?.[0];
+    expect(held?.rect.height).toBeCloseTo(24.01, 6);
+    expect(held?.geometry).toEqual(expect.objectContaining({ clearance: expect.objectContaining({ blockEnd: 2.01 }) }));
+  });
+
   it("stacks a frame's blocks and leaves the text flow where it was", () => {
     const range = { from: 0, to: 1 };
     const frameA = { id: "a", range, frame: { key: "f", offsetY: 10 } };

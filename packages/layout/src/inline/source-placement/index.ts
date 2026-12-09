@@ -15,3 +15,4 @@ export type {
   QuireInlineSourceOffsetPlacement,
   QuireInlineSourcePlacementDeclaration
 } from "./types";
+export { resolveQuireAnchoredObjectReach } from "./reach";

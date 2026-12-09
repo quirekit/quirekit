@@ -10,7 +10,7 @@ export function legacyTopicReader(styles: ReadonlyMap<string, Record<string, unk
   function topic(value: unknown, depth: number): Record<string, unknown> {
     if (++count > 10000 || depth > 64) throw new RangeError("XMind: XML tree budget exceeded");
     const node = xmlRecord(value, "topic");
-    const result: Record<string, unknown> = { ...extras(node, ["@id", "@timestamp", "@structure-class", "@branch", "@style-id", "@href", "title", "children", "position", "notes", "marker-refs", "img", "image", "boundaries", "summaries", "#text"]),
+    const result: Record<string, unknown> = { ...extras(node, ["@id", "@timestamp", "@structure-class", "@branch", "@style-id", "@href", "title", "children", "position", "notes", "marker-refs", "labels", "img", "image", "boundaries", "summaries", "#text"]),
       ...titleFields(node.title, "topic.title"), ...legacyStyle(node, styles), ...legacyDetails(node),
       ...(node["@id"] === undefined ? {} : { id: node["@id"] }), ...(node["@structure-class"] === undefined ? {} : { structureClass: node["@structure-class"] }),
       ...(node["@branch"] === undefined ? {} : { branch: node["@branch"] }) };

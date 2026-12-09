@@ -86,7 +86,9 @@ test("root pans, Alt detaches a branch with children at the scaled drop point an
   const end = { x: area.x + area.width * 0.65, y: area.y + area.height - 65 };
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2); await page.mouse.down();
   await page.mouse.move(end.x, end.y, { steps: 8 });
-  await expect(page.getByText(/拖到同级主题之间排序/)).toBeVisible();
+  // Without Alt the branch never detaches; near the map it may attach to the closest topic instead.
+  await expect(page.locator("[data-mind-gesture]")).toBeVisible();
+  await expect(page.getByText("松开成为自由主题", { exact: true })).toHaveCount(0);
   await page.keyboard.down("Alt");
   await expect(page.getByText("松开成为自由主题", { exact: true })).toBeVisible();
   await page.mouse.up(); await page.keyboard.up("Alt");

@@ -23,12 +23,17 @@ export function matchesClassicFontOption(
   ));
 }
 
+/** Word staples listed even when the host lacks them; the picker marks the family that stands in. */
+export const classicCommonWordFontFamilies = Object.freeze(["黑体", "Arial"] as const);
+
 /**
  * Keeps the effective logical family as the first unique compact-picker row.
  *
  * @param currentFamily - Effective logical family, or null for mixed state.
  * @param documentDefaults - Document body defaults for the active script target.
  * @param importedFamilies - Imported provider records in product order.
+ * @param mountedFamilies - Application-mounted families, listed before imported ones.
+ * @param commonFamilies - Families always listed after mounted ones, whether or not the host has them.
  * @returns Current-first, default-preserving option sources without duplicates.
  */
 export function projectClassicFontOptionSources<
@@ -38,7 +43,8 @@ export function projectClassicFontOptionSources<
   currentFamily: string | null,
   documentDefaults: readonly string[],
   importedFamilies: readonly T[],
-  mountedFamilies: readonly M[] = []
+  mountedFamilies: readonly M[] = [],
+  commonFamilies: readonly string[] = []
 ): readonly ClassicFontOptionSource<T, M>[] {
   const options: ClassicFontOptionSource<T, M>[] = [];
   const optionByIdentity = new Map<string, number>();
@@ -91,6 +97,7 @@ export function projectClassicFontOptionSources<
   for (const mounted of mountedFamilies) {
     appendRequired(mounted.family, false, false);
   }
+  for (const family of commonFamilies) appendRequired(family, false, false);
   for (const imported of importedFamilies) {
     const identity = normalizeClassicFontFamily(imported.family);
     if (optionByIdentity.has(identity)) continue;

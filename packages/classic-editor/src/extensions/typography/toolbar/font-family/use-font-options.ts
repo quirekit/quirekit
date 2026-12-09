@@ -1,7 +1,8 @@
-import { computed, type Ref } from "vue";
+import { computed, ref, type Ref } from "vue";
 import type { ClassicEditorDocumentFontStatus, ClassicEditorImportedWebFontFamily, ClassicEditorMountedFontFamily, ClassicEditorRenderContext } from "@classic/types";
 import { resolveBuiltinClassicEditorMessage } from "@classic/localization";
 import {
+  classicCommonWordFontFamilies,
   createClassicFontOptionKey,
   projectClassicFontOptionSources,
   resolveClassicDocumentFontFamilies,
@@ -38,7 +39,8 @@ export function useClassicFontOptions(
     currentFamily.value,
     defaults.value,
     importedFamilies.value,
-    mountedFaces.value
+    mountedFaces.value,
+    classicCommonWordFontFamilies
   ));
   // The runtime can publish a fresh diagnostic record with unchanged facts.
   // Scalar boundaries still notice genuine changes, including mutable providers.
@@ -50,6 +52,21 @@ export function useClassicFontOptions(
     requestedFamily: requestedFamily.value, renderedFamily: renderedFamily.value,
     status: status.value, source: source.value
   }));
+  // Families without imported or mounted bytes depend on the host. Rows ask for a probe when first
+  // projected; the probe runs after the projection so the computed never writes state it reads.
+  const hostStatuses = ref<ReadonlyMap<string, ClassicEditorDocumentFontStatus>>(new Map());
+  const probing = new Set<string>();
+  /** @param family - Logical family to probe on this host once. */
+  function requestHostStatus(family: string): void {
+    const key = normalizeFamily(family);
+    if (probing.has(key)) return;
+    probing.add(key);
+    queueMicrotask(() => {
+      void context.value.instance?.resolveFontFamily?.(family).then((resolved) => {
+        hostStatuses.value = new Map(hostStatuses.value).set(key, resolved);
+      });
+    });
+  }
   const currentFamilyOptionKey = computed(() => {
     const current = sources.value.find(item => item.current);
     if (current === undefined) return null;
@@ -83,6 +100,7 @@ export function useClassicFontOptions(
    * @returns One searchable picker item.
    */
   function projectOption(item: (typeof sources.value)[number], group: string) {
+    if (item.imported === undefined && item.mounted === undefined) requestHostStatus(item.family);
     const displayName = item.mounted?.displayName ?? item.imported?.displayName;
     return {
       value: item.imported === undefined
@@ -94,10 +112,21 @@ export function useClassicFontOptions(
       displayName,
       current: item.current,
       group,
-      availabilityMessage: resolveFontOptionAvailabilityMessage(item.family, diagnostic.value, locale.value),
+      availabilityMessage: resolveFontOptionAvailabilityMessage(item.family, diagnostic.value, locale.value)
+        || resolveHostFontMessage(hostStatuses.value.get(normalizeFamily(item.family))),
       disabled: busyFamily.value !== "",
       class: "qk-classic-editor__font-option"
     };
+  }
+  /**
+   * @param status - Host resolution of a logical family, if probed.
+   * @returns "Substitute" label naming the rendered family, or an empty string when the family itself renders.
+   */
+  function resolveHostFontMessage(status: ClassicEditorDocumentFontStatus | undefined): string {
+    if (status?.status === "substituted" && status.renderedFamily !== null) {
+      return resolveBuiltinClassicEditorMessage(locale.value, "fontOptionSubstituted", { rendered: status.renderedFamily });
+    }
+    return status?.status === "unresolved" ? resolveBuiltinClassicEditorMessage(locale.value, "fontOptionUnresolved") : "";
   }
   return { locale, currentFamilyOptionKey, fontPickerOptions };
 }

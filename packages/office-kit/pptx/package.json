@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/office-kit-pptx",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Maintained source of Office Kit's PPTX library: read, generate and edit .pptx files.",
   "license": "MIT",
   "repository": {

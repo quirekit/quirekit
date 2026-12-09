@@ -13,7 +13,8 @@ export function captureMindMapSvg(instance: SimpleInstance, document: MindMapDoc
   if (![bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite)
     || bounds.width <= 0 || bounds.height <= 0) throw new Error("Invalid mind map SVG bounds");
   const result = instance.getSvgData({ paddingX: 20, paddingY: 20 });
-  const xml = new DOMParser().parseFromString(result.svgHTML, "image/svg+xml");
+  // The vendor serializes its SVG as HTML, which writes no-break spaces as `&nbsp;`; XML only knows numeric entities.
+  const xml = new DOMParser().parseFromString(result.svgHTML.replaceAll("&nbsp;", "&#160;"), "image/svg+xml");
   if (xml.querySelector("parsererror,script,foreignObject")) throw new Error("Unexpected mind map SVG content");
   // The vendor clone mixes page and viewport coordinates in scrolled hosts.
   // Normalize its artwork using settled local geometry, without changing the live view.

@@ -6,6 +6,8 @@ const classicSourceRoot = fileURLToPath(new URL("./src", import.meta.url));
 
 export default defineConfig({
   entry: {
+    index: "src/distribution/standalone.ts",
+    headless: "src/distribution/headless.ts",
     vue: "src/distribution/vue.ts"
   },
   format: "esm",
@@ -14,8 +16,8 @@ export default defineConfig({
   dts: { vue: true },
   minify: true,
   sourcemap: false,
-  clean: false,
-  css: { fileName: "vue-components.css" },
+  clean: true,
+  css: { fileName: "components.css" },
   outDir: "dist",
   outputOptions: {
     codeSplitting: {

@@ -18,11 +18,9 @@ test("content buttons preserve field drafts, native focus and the actual image p
   const link = page.getByRole("textbox", { name: "主题链接", exact: true });
   await expect(link).toBeFocused(); await expect(note).toHaveValue("菜单直达的草稿");
   await link.fill("https://example.com/plan");
-  await press(page, "优先级…");
-  const priority = page.getByRole("combobox", { name: "优先级标记", exact: true });
-  await expect(priority).toBeFocused();
-  await priority.click(); await page.getByRole("option", { name: "优先级 1", exact: true }).click();
-  await page.getByRole("button", { name: "应用主题内容", exact: true }).click();
+  await press(page, "标记…");
+  await expect(page.getByRole("radio", { name: "红色色标", exact: true })).toBeFocused();
+  await page.getByRole("radio", { name: "优先级 1", exact: true }).click();
   const picker = page.waitForEvent("filechooser");
   await press(page, "图片…");
   await (await picker).setFiles({ name: "mark.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==", "base64") });

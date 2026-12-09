@@ -151,6 +151,7 @@ const { hasModalOwner: ownedByModal, disabled: portalDisabled } = useModalPortal
                     <Combobox.ItemText class="qk-combobox__item-text">
                       <slot name="item" :item="item">
                         <span class="qk-combobox__item-label">{{ item.label }}</span>
+                        <span v-if="item.description" class="qk-combobox__item-description">{{ item.description }}</span>
                       </slot>
                     </Combobox.ItemText>
                     <Combobox.ItemIndicator class="qk-combobox__item-indicator">
@@ -168,6 +169,7 @@ const { hasModalOwner: ownedByModal, disabled: portalDisabled } = useModalPortal
                     <Combobox.ItemText class="qk-combobox__item-text">
                       <slot name="item" :item="item">
                         <span class="qk-combobox__item-label">{{ item.label }}</span>
+                        <span v-if="item.description" class="qk-combobox__item-description">{{ item.description }}</span>
                       </slot>
                     </Combobox.ItemText>
                     <Combobox.ItemIndicator class="qk-combobox__item-indicator">

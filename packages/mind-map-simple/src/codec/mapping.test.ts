@@ -1,3 +1,4 @@
+import { simpleKindLabel } from "./details";
 import { expect, it } from "vitest";
 import { readMindMapDocument, moveMindMapTopic, formatMindMapTopics } from "@quirekit/mind-map";
 import { fromSimpleTree, toSimpleTree } from "./mapping";
@@ -73,4 +74,29 @@ it("round-trips topic kinds, properties and references, displaying them as tags 
   expect(texts(dangling!.tag)).toEqual(["↗ 引用已失效"]);
   use!.tag = [{ text: "edited by hand", style: { fill: "#000000" } }];
   expect(fromSimpleTree(vendor, map)).toEqual(map);
+});
+
+it("round-trips every marker group and shows labels as tags", () => {
+  const map = readMindMapDocument({ version: 9, revision: 0, layout: "mind-map", floatingTopics: [], annotations: [],
+    root: { id: "r", text: "认证", collapsed: false, children: [
+      { id: "a", text: "实名认证", collapsed: false, children: [], details: { kind: "case", marker: "priority-1", flag: "flag-dark-blue", labels: ["回归", "P0"], tag: "tag-grey", task: "task-half", star: "star-red", person: "people-blue", symbol: "c_symbol_heart" } },
+      { id: "b", text: "企业认证", collapsed: false, children: [], details: { flag: "flag-red" } },
+    ] } });
+  const vendor = toSimpleTree(map);
+  const [first, second] = vendor.children.map(child => child.data);
+  expect(first!.icon).toEqual(["qkmark_tag-grey", "qkmark_priority-1", "qkmark_task-half", "qkmark_flag-dark-blue", "qkmark_star-red", "qkmark_people-blue", "qkmark_c.symbol.heart"]);
+  expect((first!.tag as { text: string }[]).map(tag => tag.text)).toEqual(["case", "回归", "P0"]);
+  expect(second!.icon).toEqual(["qkmark_flag-red"]);
+  expect(fromSimpleTree(vendor, map)).toEqual(map);
+  for (const icon of [["qkmark_flag-pink"], ["qkmark_flag-red", "qkmark_flag-blue"], ["priority_1"]]) {
+    second!.icon = icon;
+    expect(() => fromSimpleTree(vendor, map)).toThrow("Unsupported mind map marker");
+  }
+});
+
+it("shows a host kind name in the tag while keeping the stored identifier", () => {
+  const document = readMindMapDocument({ version: 7, revision: 0, layout: "mind-map", root: { id: "r", text: "用例", collapsed: false, details: { kind: "case" }, children: [] }, floatingTopics: [], annotations: [] });
+  const tree = toSimpleTree(document, simpleKindLabel([{ value: "case", label: "用例" }]));
+  expect(tree.data.tag).toEqual([expect.objectContaining({ text: "用例" })]);
+  expect(fromSimpleTree(tree, document).root.details).toEqual({ kind: "case" });
 });

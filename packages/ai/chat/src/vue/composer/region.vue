@@ -158,7 +158,7 @@ defineExpose({ focus, addToDraft, placeTask, compact, openModelMenu: () => model
           {{ controller.options.authorizationPresentation?.[snapshot.authorizationMode]?.label
             ?? (snapshot.authorizationMode === 'request-approval' ? (zh ? '请求批准' : 'Request approval') : (zh ? '完全访问' : 'Full access')) }}
         </QuireTypography>
-        <AuthorizationSelect v-else :locale="locale" :model-value="snapshot.authorizationMode" :disabled="snapshot.pending" :presentation="controller.options.authorizationPresentation" @update:model-value="controller.selectAuthorizationMode" />
+        <AuthorizationSelect v-else-if="controller.options.authorizationModeSelection !== false" :locale="locale" :model-value="snapshot.authorizationMode" :disabled="snapshot.pending" :presentation="controller.options.authorizationPresentation" @update:model-value="controller.selectAuthorizationMode" />
       </template>
       <template #actions>
         <template v-if="queueAvailable && generating && hasContent">

@@ -30,5 +30,5 @@ export function extras(record: Record<string, unknown>, consumed: readonly strin
 export function parseXml(source: string, namespaces = false): Record<string, unknown> {
   if (/<!\s*(?:DOCTYPE|ENTITY)\b/iu.test(source)) throw new TypeError("XMind: XML entities or DTD are unsupported");
   if (XMLValidator.validate(source) !== true) throw new TypeError("XMind: invalid XML");
-  return new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@", parseTagValue: false, parseAttributeValue: false, trimValues: false, removeNSPrefix: !namespaces, ignoreDeclaration: true, ignorePiTags: true, processEntities: true, htmlEntities: true, isArray: name => ["sheet", "topic", "topics", "style", "relationship", "boundary", "summary", "marker-ref"].includes(name) }).parse(source);
+  return new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@", parseTagValue: false, parseAttributeValue: false, trimValues: false, removeNSPrefix: !namespaces, ignoreDeclaration: true, ignorePiTags: true, processEntities: true, htmlEntities: true, isArray: name => ["sheet", "topic", "topics", "style", "relationship", "boundary", "summary", "marker-ref", "label"].includes(name) }).parse(source);
 }

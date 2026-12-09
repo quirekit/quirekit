@@ -1,4 +1,5 @@
 import { readMindMapDetails } from "../../details/validation";
+import { mindMapMarkerGroupOf } from "../../details/markers";
 import type { MindMapTopicDetails } from "../../details/types";
 import type { XmindCanvas, XmindContext } from "../types";
 import { reportXmind, reportXmindFields, xmindArray, xmindRecord } from "../reading";
@@ -48,8 +49,17 @@ export function readXmindDetails(topic: Record<string, unknown>, path: string, c
   if (topic.markers !== undefined) for (const [index, value] of xmindArray(topic.markers, `${path}.markers`).entries()) {
     const marker = xmindRecord(value, `${path}.markers[${index}]`);
     reportXmindFields(marker, ["markerId"], `${path}.markers[${index}]`, context);
-    if (typeof marker.markerId === "string" && ["priority-1", "priority-2", "priority-3"].includes(marker.markerId) && result.marker === undefined) admit("marker", marker.markerId, `${path}.markers[${index}]`);
+    // A topic holds one marker per group; later markers of a group and unknown markers are reported.
+    const group = mindMapMarkerGroupOf(marker.markerId);
+    if (group && result[group.field] === undefined) admit(group.field, marker.markerId, `${path}.markers[${index}]`);
     else reportXmind(context, "unsupported-field", `${path}.markers[${index}]`, "This additional marker is not represented.");
+  }
+  if (topic.labels !== undefined) {
+    const source = xmindArray(topic.labels, `${path}.labels`);
+    // Blank, repeated and excess labels cannot be held; the rest keep their order.
+    const labels = [...new Set(source.filter((label): label is string => typeof label === "string").map(label => label.replace(/[\r\n\u0000-\u001f\u007f]+/gu, " ").trim().slice(0, 64)).filter(Boolean))].slice(0, 20);
+    if (labels.length !== source.length || labels.some((label, i) => label !== source[i])) reportXmind(context, "fallback", `${path}.labels`, "Blank, repeated, overlong or excess labels are normalized.");
+    if (labels.length) admit("labels", labels, `${path}.labels`);
   }
   if (topic.image !== undefined) {
     const image = xmindRecord(topic.image, `${path}.image`), resource = xmindResourcePath(image.src);

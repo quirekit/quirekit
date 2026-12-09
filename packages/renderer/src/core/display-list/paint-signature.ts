@@ -25,7 +25,8 @@ export function createQuireDisplayCommandPaintSignature(
         kind: command.kind,
         opacity: normalizePaintOpacity(command.opacity),
         rect: command.rect,
-        fillStyle: command.fillStyle
+        fillStyle: command.fillStyle,
+        pattern: command.kind === "fill-rect" ? command.pattern : undefined
       };
     case "text":
       return {
@@ -42,6 +43,8 @@ export function createQuireDisplayCommandPaintSignature(
         paintMode: command.paintMode,
         strokeStyle: command.strokeStyle,
         lineWidth: command.lineWidth,
+        fillGradient: command.fillGradient,
+        shadow: command.shadow,
         direction: command.direction
       };
     case "glyph-run":
@@ -61,6 +64,8 @@ export function createQuireDisplayCommandPaintSignature(
         paintMode: command.paintMode,
         strokeStyle: command.strokeStyle,
         lineWidth: command.lineWidth,
+        fillGradient: command.fillGradient,
+        shadow: command.shadow,
         direction: command.direction
       };
     case "line":
@@ -86,7 +91,11 @@ export function createQuireDisplayCommandPaintSignature(
         lineDash: command.lineDash,
         lineCap: command.lineCap,
         lineJoin: command.lineJoin,
-        miterLimit: command.miterLimit
+        miterLimit: command.miterLimit,
+        fillGradient: command.fillGradient,
+        fillPattern: command.fillPattern,
+        strokeCompound: command.strokeCompound,
+        shadow: command.shadow
       };
     case "image":
       return {

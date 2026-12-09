@@ -11,11 +11,12 @@ export const mindMapClipboardMime = "application/x-quirekit-mind-map+json";
 /** @param input - Untrusted fragment. @returns Detached subtrees validated against shared budgets. */
 export function readMindMapClipboard(input: unknown): MindMapClipboard {
   const value = readRecord(input, ["version", "topics", "annotations"], "clipboard");
-  if (![1, 2, 3, 4, 5].includes(value.version as number) || !Array.isArray(value.topics) || !value.topics.length || value.topics.length > 10000) {
+  if (![1, 2, 3, 4, 5, 6, 7].includes(value.version as number) || !Array.isArray(value.topics) || !value.topics.length || value.topics.length > 10000) {
     throw new TypeError("clipboard: invalid version or topics");
   }
   if ((value.version as number) < 3 && Object.hasOwn(value, "annotations")) throw new TypeError("clipboard: annotations require version 3");
-  const visit = createMindMapNodeReader((value.version as number) >= 2, (value.version as number) >= 4, (value.version as number) >= 5);
+  const visit = createMindMapNodeReader((value.version as number) >= 2, (value.version as number) >= 4,
+    (value.version as number) >= 7 ? 9 : (value.version as number) >= 6 ? 8 : (value.version as number) >= 5 ? 7 : 5);
   const topics = Object.freeze(Array.from(value.topics, node => visit(node, 0, true)));
   return Object.freeze({ version: value.version as MindMapClipboard["version"], topics,
     ...((value.version as number) >= 3 ? { annotations: readMindMapAnnotations(value.annotations, mindMapTopicIds(topics)) } : {}) });

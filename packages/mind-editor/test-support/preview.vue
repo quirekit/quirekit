@@ -17,6 +17,9 @@ const source = shallowRef(initialDocument);
 const editor = shallowRef<MindMapEditor>();
 const saved = ref(false), saving = ref(false), error = ref("");
 const workbench = ref<MindEditorHandle>(), recoveryPending = ref(false);
+// Host-configured choices, as a test-case workspace would offer them.
+const topicKinds = [{ value: "step", label: "步骤", description: "可被用例引用的操作" }, { value: "case", label: "用例" }];
+const labelSuggestions = ["回归", "P0", "待确认"];
 const recovery = { namespace: "quire-mind-preview", documentId: storageKey, targetId: "standalone" };
 try { const stored = localStorage.getItem(storageKey); if (stored) source.value = parseMindMap(stored); } catch { /* Invalid preview data never replaces a valid document. */ }
 /** @returns Completion of the explicit preview-host local save. */
@@ -34,7 +37,7 @@ async function save(): Promise<void> {
 </script>
 <template>
   <QuireLocaleProvider :locale="locale">
-  <QuireMindEditor ref="workbench" :document="source" :theme="theme" :recovery="recovery" @ready="editor = $event" @change="saved = false" @recovery-pending="recoveryPending = $event">
+  <QuireMindEditor ref="workbench" :document="source" :theme="theme" :recovery="recovery" :topic-kinds="topicKinds" :label-suggestions="labelSuggestions" @ready="editor = $event" @change="saved = false" @recovery-pending="recoveryPending = $event">
     <template #actions>
       <QuireDialogRoot :open="!!error" role="alertdialog" :close-on-interact-outside="false" @update:open="open => { if (!open) error = ''; }">
         <QuireDialogContent :title="t('saveLocalFailed')" size="mini" height="auto" :description="error">

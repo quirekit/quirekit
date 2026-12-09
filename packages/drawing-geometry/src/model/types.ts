@@ -116,12 +116,78 @@ export interface DrawingTransform {
 
 /** Canonical drawing fill. */
 export interface DrawingFill {
-  /** Whether fill is disabled or uses one solid color. */
-  readonly kind: "none" | "solid";
-  /** Solid color token, or null when fill is disabled. */
+  /** Whether fill is disabled or uses one solid color, a gradient or a two-color pattern. */
+  readonly kind: "none" | "solid" | "gradient" | "pattern";
+  /** Solid color, or the fallback color of a gradient or pattern; null when fill is disabled. */
   readonly color: string | null;
   /** Fill opacity from zero through one. */
   readonly opacity: number;
+  /** Gradient definition when kind is gradient. */
+  readonly gradient?: DrawingGradient;
+  /** Pattern definition when kind is pattern. */
+  readonly pattern?: DrawingPatternFill;
+}
+
+/** One gradient color stop. */
+export interface DrawingGradientStop {
+  /** Position along the gradient from zero through one. */
+  readonly position: number;
+  /** Stop color token. */
+  readonly color: string;
+  /** Stop opacity from zero through one. */
+  readonly opacity: number;
+}
+
+/** Fractions of the frame, measured inward from each edge, bounding a path gradient's focus. */
+export interface DrawingGradientFocus {
+  /** Inset from the left edge. */
+  readonly left: number;
+  /** Inset from the top edge. */
+  readonly top: number;
+  /** Inset from the right edge. */
+  readonly right: number;
+  /** Inset from the bottom edge. */
+  readonly bottom: number;
+}
+
+/** DrawingML gradient fill. */
+export interface DrawingGradient {
+  /** Linear gradient, or a path gradient spreading from the focus. */
+  readonly type: "linear" | "circle" | "rect" | "shape";
+  /** Clockwise linear direction in degrees; zero runs left to right. */
+  readonly angle: number;
+  /** Whether the angle is defined in the unit square and scaled with the frame. */
+  readonly scaled: boolean;
+  /** Whether the gradient turns and mirrors with the shape. */
+  readonly rotateWithShape: boolean;
+  /** Path gradient focus. */
+  readonly focus: DrawingGradientFocus;
+  /** Color stops in ascending position order. */
+  readonly stops: readonly DrawingGradientStop[];
+}
+
+/** DrawingML two-color preset pattern fill. */
+export interface DrawingPatternFill {
+  /** DrawingML pattern preset name. */
+  readonly preset: string;
+  /** Color of the pattern's set cells. */
+  readonly foreground: string;
+  /** Color of the pattern's clear cells. */
+  readonly background: string;
+}
+
+/** DrawingML outer shadow. */
+export interface DrawingShadow {
+  /** Shadow color token. */
+  readonly color: string;
+  /** Shadow opacity from zero through one. */
+  readonly opacity: number;
+  /** Blur radius in layout units. */
+  readonly blur: number;
+  /** Offset distance in layout units. */
+  readonly distance: number;
+  /** Clockwise offset direction in degrees; zero points right. */
+  readonly direction: number;
 }
 
 /** Canonical drawing stroke. */
@@ -140,6 +206,8 @@ export interface DrawingStroke {
   readonly headEnd?: DrawingLineEnd;
   /** Marker at the end of an open path. */
   readonly tailEnd?: DrawingLineEnd;
+  /** Compound line style; absent means a single line. */
+  readonly compound?: "sng" | "dbl" | "thickThin" | "thinThick" | "tri";
 }
 
 /** A DrawingML line-end marker. */
@@ -158,6 +226,8 @@ export interface DrawingAppearance {
   readonly fill: DrawingFill;
   /** Drawing outline. */
   readonly stroke: DrawingStroke;
+  /** Outer shadow cast by the whole shape. */
+  readonly shadow?: DrawingShadow;
 }
 
 /** Insets between a drawing frame and its rich-text story. */
@@ -193,7 +263,26 @@ export interface DrawingTextBody {
   readonly opacity?: number;
   /** Opaque foreground inherited by text without a resolved color of its own. */
   readonly defaultColor?: string;
+  /** Vertical text flow; absence is horizontal. */
+  readonly writingMode?: DrawingTextWritingMode;
+  /** Preset warp bending the text; absence keeps any producer warp as preserved XML. */
+  readonly warp?: DrawingTextWarp;
 }
+
+/** DrawingML preset text warp (`a:prstTxWarp`). */
+export interface DrawingTextWarp {
+  /** Preset name (`ST_TextShapeType`), such as `textArchUp`; `textNoShape` keeps text straight. */
+  readonly preset: string;
+  /** Adjust values by guide name, in DrawingML units. */
+  readonly adjustments?: Readonly<Record<string, number>>;
+}
+
+/**
+ * Vertical text flows of a drawing, named after CSS `writing-mode`:
+ * `vertical-rl` keeps East Asian characters upright, `sideways-rl` turns every
+ * glyph clockwise and `sideways-lr` turns every glyph counter-clockwise.
+ */
+export type DrawingTextWritingMode = "vertical-rl" | "sideways-rl" | "sideways-lr";
 
 /**
  * Canonical payload of one drawing object.

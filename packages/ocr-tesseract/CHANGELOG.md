@@ -1,5 +1,13 @@
 # @quirekit/ocr-tesseract
 
+## 0.3.3
+
+### Patch Changes
+
+- Add optional recognition sessions that reuse one engine across pages and release it when the caller closes or cancels the session.
+
+  新增可选的连续识别会话，在逐页处理时复用一个识别引擎，并在调用方关闭或取消会话时释放资源。
+
 ## 0.3.2
 
 ## 0.3.1

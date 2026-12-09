@@ -1,5 +1,21 @@
 # @quirekit/classic-table-model
 
+## 0.3.3
+
+### Patch Changes
+
+- Right-to-left paragraphs order mixed Arabic, English and numbers as Word does, with the closing period at the left end, in both Canvas and SVG. Right-to-left tables (w:bidiVisual) put the first column on the right, and Table settings › Layout gains a Table direction option.
+
+  从右到左段落中阿拉伯文、英文与数字的混排顺序与 Word 一致，句末标点落在行的左端，Canvas 与 SVG 相同。从右到左表格（w:bidiVisual）的第一列排在最右侧，“表格设置 › 布局”新增“表格方向”。
+
+- Aligning a whole table left, center or right now clears row-level alignment overrides, so Word places every row where the table alignment says instead of keeping the old row alignment.
+
+  设置表格整体左对齐、居中或右对齐时，同时清除各行自带的对齐覆盖，Word 中每一行都按新的表格对齐摆放，不再保留旧的行级对齐。
+
+- Table cells with Word stripe or cross shading patterns now show the pattern in both Canvas and SVG rendering instead of a flat color, and the table settings cell tab lets you pick a shading pattern and its color.
+
+  表格单元格的 Word 横线、竖线、斜线与网格底纹图案现在在 Canvas 与 SVG 渲染下都按图案显示，不再平涂成单色；表格设置的单元格页可以选择底纹图案及其颜色。
+
 ## 0.3.2
 
 ### Patch Changes

@@ -1,5 +1,41 @@
 # @quirekit/renderer
 
+## 0.3.3
+
+### Patch Changes
+
+- Filled rectangles such as table cell shading are aligned to device pixels in Canvas and SVG, so adjacent shaded cells no longer show thin pale seams between them.
+
+  Canvas 与 SVG 中，表格单元格底纹等填充矩形按设备像素对齐，相邻底纹之间不再露出浅色细缝。
+
+- Shadow, outline, engrave and emboss text effects are now drawn as Word draws them: a light grey shadow, a hollow face with a hairline, and engraved or embossed text over a grey copy with a black edge. SVG output draws a differently colored text stroke over its fill, as Canvas does.
+
+  阴影、空心、阴文、阳文文字效果现在按 Word 的画法显示：浅灰阴影、细线勾边的空心字，以及带灰色副本和黑边的阴文、阳文。SVG 输出中与填充异色的文字描边画在填充之上，与 Canvas 一致。
+
+- On a document line grid, a line made taller by a formula or an inline picture now keeps its content centred in the grown line, as Word does, instead of leaving all the extra space below. Fractions inside superscripts and subscripts of Word formulas are drawn at the script size instead of one size smaller.
+
+  在文档行网格上，被公式或行内图片撑高的行现在与 Word 一样让内容在行内垂直居中，不再把多出的空间全部留在下方。Word 公式上下标中的分式按上标字号显示，不再小一级。
+
+- Expose the existing Unicode bidirectional ordering helpers so PDF selection can use the same text direction rules as the renderer.
+
+  公开现有的 Unicode 双向排序方法，让 PDF 选区复用渲染器的文字方向规则。
+
+- Right-to-left paragraphs order mixed Arabic, English and numbers as Word does, with the closing period at the left end, in both Canvas and SVG. Right-to-left tables (w:bidiVisual) put the first column on the right, and Table settings › Layout gains a Table direction option.
+
+  从右到左段落中阿拉伯文、英文与数字的混排顺序与 Word 一致，句末标点落在行的左端，Canvas 与 SVG 相同。从右到左表格（w:bidiVisual）的第一列排在最右侧，“表格设置 › 布局”新增“表格方向”。
+
+- Shapes draw gradient and pattern fills, double and triple outlines and outer shadows as Word does, in both Canvas and SVG, and keep them through DOCX import and export. The shape toolbar's new Shape effects menu switches between solid, gradient and pattern fills, picks a gradient direction or pattern, sets single, double or triple lines and turns the shadow on or off.
+
+  形状按 Word 的方式绘制渐变填充、图案填充、双线和三线边框以及外部阴影，Canvas 与 SVG 两种渲染方式一致，DOCX 导入导出后保持不变。形状工具栏新增“形状效果”菜单，可以切换纯色、渐变、图案填充，选择渐变方向或图案，设置单线、双线、三线，以及打开或关闭阴影。
+
+- Table cells with Word stripe or cross shading patterns now show the pattern in both Canvas and SVG rendering instead of a flat color, and the table settings cell tab lets you pick a shading pattern and its color.
+
+  表格单元格的 Word 横线、竖线、斜线与网格底纹图案现在在 Canvas 与 SVG 渲染下都按图案显示，不再平涂成单色；表格设置的单元格页可以选择底纹图案及其颜色。
+
+- Text draws Word's text fill, text outline and text shadow effects, including gradient and hollow WordArt text, in both Canvas and SVG, and keeps them through DOCX import and export. The text panel's new WordArt effects section sets the fill, outline and shadow of the selected text.
+
+  文字按 Word 的方式绘制文本填充、文本轮廓和文字阴影效果，包括渐变艺术字和空心字，Canvas 与 SVG 两种渲染方式一致，DOCX 导入导出后保持不变。文字面板新增“艺术字效果”分组，可以设置所选文字的填充、轮廓和阴影。
+
 ## 0.3.2
 
 ### Patch Changes

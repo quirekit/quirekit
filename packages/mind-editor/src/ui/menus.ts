@@ -23,7 +23,7 @@ export function mindEditorMoreTopicItems(state: MindMapEditorState, ready: boole
  * Toolbar buttons that relate topics and enrich one topic. They stay visible without a selection
  * so users can see what the map supports; the disabled reason says what to select first.
  * @param state - Selection state. @param ready - Mount availability. @param t - Scoped translator. @param labels - Whether buttons show text.
- * @returns Relationship, summary and boundary, then image, link, note and priority.
+ * @returns Relationship, summary and boundary, then image, link, note, markers, labels and the whole content panel.
  */
 export function mindEditorAnnotateEntries(state: MindMapEditorState, ready: boolean, t: MindEditorTranslate = mindEditorTranslator(), labels = true): {
   readonly relations: readonly QuireKitToolbarEntry[]; readonly content: readonly QuireKitToolbarEntry[];
@@ -45,7 +45,9 @@ export function mindEditorAnnotateEntries(state: MindMapEditorState, ready: bool
       button("detail:image", t("imageMenu"), t("imageShort"), "image", single, t("selectOne")),
       button("detail:link", t("linkMenu"), t("linkShort"), "link", single, t("selectOne")),
       button("detail:note", t("noteMenu"), t("noteShort"), "notebook", single, t("selectOne")),
-      button("detail:marker", t("priorityMenu"), t("priorityShort"), "flag", any, t("selectTopics")),
+      button("detail:marker", t("markerMenu"), t("markerShort"), "flag", any, t("selectTopics")),
+      button("detail:labels", t("labelsMenu"), t("labelsShort"), "tag", single, t("selectOne")),
+      button("details", t("details"), t("detailsShort"), "panelRightOpen", !ready, t("processing")),
     ],
   };
 }

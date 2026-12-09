@@ -2,6 +2,7 @@ import { setSimpleMindMapLocale } from "../vendor/locale";
 import { mindMapRuntimeMessages } from "./locale";
 import { applyMindMapContent, type MindMapDocument } from "@quirekit/mind-map";
 import { fromSimpleTree } from "../codec/mapping";
+import { simpleKindLabel } from "../codec/details";
 import type { MindMapCommandOptions, MindMapEditor, MindMapEditorCommand, MindMapEditorState, SimpleMindMapOptions } from "../types";
 import type { SimpleInstance } from "../vendor/types";
 import { bindSimpleTextEdit } from "../vendor/text";
@@ -48,11 +49,13 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
   /** @returns Small UI state; structural availability only scans the selected node's siblings. */
   let editingText = false;
   function getState(): MindMapEditorState {
-    const node = instance.renderer.activeNodeList[0];
+    // A commit clears the selection silently and restores it after layout; until then the last announced selection stands.
+    const active = queue.busy() && !instance.renderer.activeNodeList.length ? instance.renderer.lastActiveNodeList ?? [] : instance.renderer.activeNodeList;
+    const node = active[0];
     return { rootText: instance.renderer.renderTree.data.text, structure: mindMapStructureState(instance),
       layout: instance.renderer.renderTree.data._quirekitLayout ?? base.layout, busy: queue.busy(), geometryVersion: overview.version(),
       selectedId: node ? String(node.getData("uid")) : null, selectedIsRoot: node?.isRoot ?? false,
-      selectedCount: instance.renderer.activeNodeList.length, selectionVersion, editingText, selectedAnnotation: selectedAnnotation(),
+      selectedCount: active.length, selectionVersion, editingText, selectedAnnotation: selectedAnnotation(),
       composing: input.isComposing(), readOnly,
       canUndo: instance.command.activeHistoryIndex > 0,
       canRedo: instance.command.activeHistoryIndex < instance.command.history.length - 1,
@@ -136,7 +139,7 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
   const disposeSelection = bindSimpleSelectionProjection(instance);
   const disposeLayout = bindSimpleLayout(instance, base.layout);
   const input = bindMindMapInput(mount, instance, execute, reportError, () => readOnly, stateChanged, queue.busy, () => gestures.cancel(), options.onDraftChange);
-  const structure = createMindMapStructure(instance, base, assertActive, assertWritable, () => mount.lang);
+  const structure = createMindMapStructure(instance, base, assertActive, assertWritable, () => mount.lang, simpleKindLabel(options.topicKinds));
   const applyCommand = createMindMapCommandHandler({ instance, structure, assertWritable, assertActive, cancel: () => gestures.cancel() });
   let pointerMode = options.pointerMode ?? "pan";
   const gestures = bindMindMapGestures(instance, mount, { blocked: () => closed || readOnly || input.isComposing() || queue.busy(), marquee: () => pointerMode === "select",

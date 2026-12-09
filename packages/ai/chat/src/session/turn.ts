@@ -66,10 +66,12 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
       if (requestId === undefined) throw captureError;
       const result = await options.responder.respond({
         id, prompt: modelPrompt ?? prompt, ...(attachments ? { attachments } : {}), model, ...(thinkingLevel === undefined ? {} : { thinkingLevel }), authorizationMode, document: options.document, requestId, signal: controller.signal,
-        onContentDelta(content) {
+        onContentDelta(content, detail) {
           if (!live() || active.previewExpired || !content) return;
-          updateChatMessage(state, messageId, { content: current().content + content, status: "streaming",
-            parts: appendAiChatTextMessagePart(current().parts ?? [], "content", nextPart("content"), content) });
+          const message = current();
+          updateChatMessage(state, messageId, { content: message.content + content, status: "streaming",
+            ...(detail !== undefined ? { detail } : {}),
+            parts: appendAiChatTextMessagePart(message.parts ?? [], "content", nextPart("content"), content) });
         },
         onReasoningDelta(content) {
           if (!live() || active.previewExpired || !content) return;
@@ -92,8 +94,15 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
         return;
       }
       publish(state, { sessionId: result.sessionId ?? state.snapshot.sessionId, context: result.context ?? state.snapshot.context });
+      const contentInDetail = result.contentInDetail && result.detail !== undefined;
+      const parts = current().parts ?? [];
+      // A structured final answer supersedes the temporary reading output.
+      // Retain the final text for copying and detail-free presentation.
+      const retained = contentInDetail ? parts.filter(part => part.kind !== "content") : parts;
       updateChatMessage(state, messageId, { content: result.content, pending: false, status: "complete",
-        parts: finalizeAiChatMessageParts(current().parts ?? [], result.content, nextPart), ...(result.entryId ? { sessionEntryId: result.entryId } : {}) });
+        parts: finalizeAiChatMessageParts(retained, result.content, nextPart),
+        ...(contentInDetail && { contentInDetail: true }),
+        ...(result.detail !== undefined ? { detail: result.detail } : {}), ...(result.entryId ? { sessionEntryId: result.entryId } : {}) });
       completed = true;
     } catch (error) { fail(error); }
     finally {
@@ -124,6 +133,7 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
  */
 function readErrorCode(error: unknown): string {
   if (error !== null && typeof error === "object" && "code" in error && typeof error.code === "string"
-    && ["cancelled", "timeout", "turn-budget-exceeded", "no-progress", "provider-failed", "session-failed", "busy", "closed", "document-mismatch", "invalid-response", "stale-revision", "permission-denied", "draft-discarded"].includes(error.code)) return error.code;
+    && ["cancelled", "timeout", "turn-budget-exceeded", "no-progress", "provider-failed", "rate-limited", "context-exceeded",
+      "session-failed", "busy", "closed", "document-mismatch", "invalid-response", "stale-revision", "permission-denied", "draft-discarded"].includes(error.code)) return error.code;
   return "session-failed";
 }

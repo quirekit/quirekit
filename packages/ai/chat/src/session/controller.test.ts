@@ -56,19 +56,37 @@ describe("retained first-party conversation", () => {
   });
 
   it("keeps committed document facts and partial content after stopping", async () => {
+    const detail = { pages: [1] };
     const fixture = createChatFixture({ respond: request => new Promise((_, reject) => {
-      request.onContentDelta("Already explained");
-      request.signal.addEventListener("abort", () => reject(new Error("secret provider body")), { once: true });
+      request.onContentDelta("Already explained", detail);
+      request.signal.addEventListener("abort", () => {
+        request.onContentDelta("Late output", { pages: [2] });
+        reject(new Error("secret provider body"));
+      }, { once: true });
     }) });
     const controller = createAiChatController(fixture.options);
     controller.setDraft("Change document");
     const pending = controller.submit();
+    expect(controller.getSnapshot().messages.at(-1)).toMatchObject({ content: "Already explained", detail, status: "streaming" });
     fixture.emit({ type: "operation", operation: { id: "write", documentId: "fixture", toolName: "edit", status: "completed", committed: true, receipts: [] } });
     controller.stop();
     await pending;
-    expect(controller.getSnapshot().messages.at(-1)).toMatchObject({ content: "Already explained", status: "stopped", errorCode: "cancelled" });
+    expect(controller.getSnapshot().messages.at(-1)).toMatchObject({ content: "Already explained", detail, status: "stopped", errorCode: "cancelled" });
     expect(controller.getSnapshot().documentEvents).toHaveLength(1);
     expect(controller.getSnapshot().operationMessageIds.write).toBe(controller.getSnapshot().messages.at(-1)?.id);
+  });
+
+  it.each(["provider-failed", "rate-limited", "context-exceeded"])("retains verified details after a %s error", async code => {
+    const detail = { pages: [17] };
+    const fixture = createChatFixture({ respond: async request => {
+      request.onContentDelta("Verified section", detail);
+      throw Object.assign(new Error("private provider body"), { code });
+    } });
+    const controller = createAiChatController(fixture.options);
+    controller.setDraft("Summarize");
+    await controller.submit();
+    expect(controller.getSnapshot().messages.at(-1)).toMatchObject({ content: "Verified section", detail, status: "error", errorCode: code });
+    await controller.destroy();
   });
 
   it("settles cancellation before resetting both native and displayed history", async () => {

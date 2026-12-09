@@ -25,6 +25,7 @@ export function textFragmentStylesEqual(previous: QuireTextFragment, current: Qu
     && previous.lineHeight === current.lineHeight
     && previous.direction === current.direction
     && stringArraysEqual(previous.glyphEffects, current.glyphEffects, absentIsEmpty)
+    && JSON.stringify(previous.textEffect) === JSON.stringify(current.textEffect)
     && stringArraysEqual(previous.textDecoration, current.textDecoration, absentIsEmpty)
     && stringArraysEqual(previous.marks, current.marks, absentIsEmpty);
 }

@@ -211,12 +211,9 @@ function adaptLayoutBox(
     rect: box.rect,
     ...(box.inlineContentWidth === undefined ? {} : { inlineContentWidth: box.inlineContentWidth }),
     ...(box.paintOpacity === undefined ? {} : { paintOpacity: box.paintOpacity }),
-    ...(box.paintTransform === undefined
-      ? {}
-      : { paintTransform: box.paintTransform }),
-    ...(box.paintBounds === undefined
-      ? {}
-      : { paintBounds: box.paintBounds }),
+    ...(box.paintTransform === undefined ? {} : { paintTransform: box.paintTransform }),
+    ...(box.paintGlyphs === undefined ? {} : { paintGlyphs: box.paintGlyphs }),
+    ...(box.paintBounds === undefined ? {} : { paintBounds: box.paintBounds }),
     ...(box.paintClipRect === undefined ? {} : { paintClipRect: box.paintClipRect }),
     ...(box.inlineLayoutRect === undefined
       ? {}

@@ -21,9 +21,11 @@ export function projectChatMessages(snapshot: Pick<AiChatSnapshot, "messages" | 
     const state = message.errorCode === "stale-preview" ? "stopped" : message.status ?? (message.pending ? "streaming" : "complete");
     const interrupted = state === "stopped" || state === "error";
     const tailState = state === "pending" ? "streaming" : state;
-    const source = (message.parts ?? []).filter(part => part.kind !== "trace" || (part.entry.kind !== "agent" && part.entry.kind !== "model"));
+    const structured = offers.detailRenderer && message.contentInDetail && message.detail !== undefined && state === "complete";
+    const source = (message.parts ?? []).filter(part => !(structured && part.kind === "content") &&
+      (part.kind !== "trace" || (part.entry.kind !== "agent" && part.entry.kind !== "model")));
     // Older histories retain the answer directly on the message, sometimes alongside tool records.
-    if (message.role === "assistant" && message.content && !source.some(part => part.kind === "content")) {
+    if (message.role === "assistant" && !structured && message.content && !source.some(part => part.kind === "content")) {
       source.push({ id: `${message.id}:text`, kind: "content", content: message.content });
     }
     const traces = new Map<string, AiChatExecutionTraceEntry>();
@@ -72,6 +74,10 @@ export function projectChatMessages(snapshot: Pick<AiChatSnapshot, "messages" | 
     if (message.role === "user" && message.selectionQuote !== undefined) {
       parts.unshift({ id: `${message.id}:quote`, kind: "custom", name: "selection-quote",
         fallback: message.selectionQuote || (locale === "zh-CN" ? "所选文档内容" : "Selected document content") });
+    }
+    if (message.role === "assistant" && message.detail !== undefined) {
+      parts.push({ id: `${message.id}:detail`, kind: "custom", name: "assistant-detail", data: message.detail,
+        fallback: locale === "zh-CN" ? "回复详情" : "Answer details" });
     }
     const prompt = snapshot.messages[index - 1];
     const actions = messageActions(message, interrupted, prompt?.role === "user" && prompt.content.length > 0, state === "complete", offers, locale);
@@ -175,7 +181,7 @@ function stringify(value: unknown): string | undefined {
  */
 export function failureLabel(code: string | undefined, locale: "zh-CN" | "en"): string {
   const chinese: Record<string, string> = {
-    cancelled: "已停止生成；已提交的修改仍保留。", timeout: "模型响应超时，可重新发送或调整连接。",
+    cancelled: "已停止生成。", timeout: "模型响应超时，可重新发送或调整连接。",
     "turn-budget-exceeded": "已达到本轮执行上限，请缩小任务范围后继续。",
     "no-progress": "连续几次修改都没有生效，已停止；已生效的修改仍保留。可展开上面的步骤查看原因。",
     "stale-preview": "文档已更新，这次修改未写入。",
@@ -188,9 +194,9 @@ export function failureLabel(code: string | undefined, locale: "zh-CN" | "en"): 
     "invalid-response": "模型返回无效结果，请检查模型能力或重试。",
     "document-mismatch": "文档已切换，请新建对话后继续。", closed: "会话已关闭，请重新打开编辑器。", busy: "上一轮尚未结束，请等待或停止。"
   };
-  if (locale === "zh-CN") return chinese[code ?? ""] ?? "本轮未完成；已有文档回执保留，可继续发送请求。";
+  if (locale === "zh-CN") return chinese[code ?? ""] ?? "本轮未完成，可以继续发送请求。";
   const english: Record<string, string> = {
-    cancelled: "Generation stopped. Committed changes remain.",
+    cancelled: "Generation stopped.",
     timeout: "The model timed out. Check the connection or send the request again.",
     "turn-budget-exceeded": "This turn reached its execution limit. Continue with a smaller task.",
     "no-progress": "Several edits in a row changed nothing, so the turn stopped. Applied changes remain; expand the steps above to see why.",
@@ -206,5 +212,5 @@ export function failureLabel(code: string | undefined, locale: "zh-CN" | "en"): 
     closed: "This conversation is closed. Reopen the editor to continue.",
     busy: "The previous turn is still running. Wait or stop it before continuing."
   };
-  return english[code ?? ""] ?? "The turn did not complete. Committed changes remain; check the connection or send a follow-up.";
+  return english[code ?? ""] ?? "The turn did not complete. You can send a follow-up.";
 }

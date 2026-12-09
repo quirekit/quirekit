@@ -1,5 +1,7 @@
 import type { QuireRect } from "@quirekit/renderer";
+import type { QuireVerticalWritingMode } from "../../writing-mode/types";
 import type { QuireBlockFlowBox } from "../types";
+import type { QuireTextWarp } from "./warp/types";
 
 /** A frame's position in one source-owned text flow. */
 export interface QuireDrawingTextLink {
@@ -43,6 +45,10 @@ export interface QuireDrawingTextFrameGeometry {
   readonly flipVertical?: boolean;
   /** Vertical anchor inside the frame. */
   readonly verticalAlignment?: "top" | "center" | "bottom" | undefined;
+  /** Vertical text flow; `width` and `height` are then the logical line length and block extent. */
+  readonly writingMode?: QuireVerticalWritingMode | undefined;
+  /** Preset warp bending the text, if any. */
+  readonly warp?: QuireTextWarp | undefined;
 }
 
 /** Block flow measured in one drawing's local coordinates. */

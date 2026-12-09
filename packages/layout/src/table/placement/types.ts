@@ -1,5 +1,6 @@
 import type { QuireRect } from "@quirekit/renderer";
 import type { QuireTableFloatingPlacement } from "../types";
+import type { QuireInlineExclusionGeometry } from "../../inline/flow-region/exclusion-geometry";
 
 /** Input used to resolve one floating table's page-projected visual position. */
 export interface QuireTableFloatingPositionInput {
@@ -53,3 +54,27 @@ export type QuireTableFloatingFlowFootprint =
       /** Reserved block-flow extent from the logical text anchor. */
       readonly height: number;
     };
+
+/** Page references and source-flow translation of the page holding one floating table. */
+export interface QuireTableFloatingFrame {
+  /** Source-flow to page horizontal translation. */
+  readonly dx: number;
+  /** Source-flow to page vertical translation. */
+  readonly dy: number;
+  /** Physical page rectangle. */
+  readonly pageRect: QuireRect;
+  /** Page margin rectangle. */
+  readonly marginRect: QuireRect;
+  /** Body or column rectangle that holds the anchor. */
+  readonly bodyRect: QuireRect;
+  /** Zero-based physical page index. */
+  readonly pageIndex: number;
+}
+
+/** One floating table's text exclusion in source-flow coordinates. */
+export interface QuireTableFloatingExclusion {
+  /** Clearance-expanded table rectangle clipped to the body's inline extent. */
+  readonly rect: QuireRect;
+  /** Rectangular exclusion geometry without further clearance. */
+  readonly geometry: QuireInlineExclusionGeometry;
+}

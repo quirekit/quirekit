@@ -65,6 +65,7 @@ export const textStyleDocxCodec = docx.codec.mark<QuireMark>({
       "color",
       "backgroundColor",
       "textBorder",
+      "textEffect",
       {
         field: "litAstTextStylePreservation",
         import: {

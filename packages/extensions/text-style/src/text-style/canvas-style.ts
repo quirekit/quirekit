@@ -5,6 +5,7 @@ import type { Mark } from "@quirekit/pm";
 import { isTextStyleEmphasisMark } from "../style-attributes";
 import { readTextStylePreservation } from "../docx/preservation";
 import { readTextBorder, resolveTextBorderCanvasStyle } from "../text-border/value";
+import { readTextEffect, resolveTextEffectCanvasStyle } from "../text-effect/value";
 
 /**
  * Projects canonical direct character fields without flattening absent effect overrides.
@@ -120,6 +121,8 @@ export function resolveTextStyleCanvasStyle(mark: Mark): QuireMarkCanvasStyle | 
   ) {
     style.backgroundColor = backgroundColor.trim();
   }
+  const textEffect = readTextEffect(mark.attrs.textEffect);
+  if (textEffect !== undefined) style.textEffect = resolveTextEffectCanvasStyle(textEffect);
   const textBorder = readTextBorder(mark.attrs.textBorder);
   if (textBorder !== undefined) style.textBorder = resolveTextBorderCanvasStyle(textBorder);
   if (isTextStyleEmphasisMark(emphasisMark)) {

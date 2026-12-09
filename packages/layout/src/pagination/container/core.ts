@@ -128,8 +128,10 @@ export function paginateQuireMeasuredContainerCore(
       }, sourceContext);
     }
 
-    // A page cannot end where the line a broken table draws below this item would not fit.
-    if (acceptedRange !== null && !canQuirePageEndAfter(items, index, nextHeight, options.availableHeight)) {
+    // A page cannot end where the line a broken table draws below this item would not fit, and a column
+    // passes on an item whose moving objects would reach past its bottom.
+    if (acceptedRange !== null && (!canQuirePageEndAfter(items, index, nextHeight, options.availableHeight)
+      || options.holdsAnchoredObjects === true && consumedHeight + itemGap + (item.anchoredObjectReach ?? 0) > options.availableHeight)) {
       return withQuireMeasuredContainerSourceContext({
         kind: "spill",
         range: acceptedRange,

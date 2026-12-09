@@ -67,7 +67,7 @@ const writeMindMap = (input: MsfeMindMapAgentInput) => ({ tr }: CommandProps) =>
 export function createMsfeMindMapAgentCommands(editor: () => MsfeEditor) {
   return {
     insertMindMap: defineCommand({
-      description: "Inserts an editable mind map after the target block (before it with before:true); the document shows its rendered picture. Supply root (the central topic text) and topics with stable id, text and parent: the central topic's id is root, and a topic may parent topics listed after it. Topics accept note, link and marker (priority-1..3); layout chooses mind-map, logical-right, logical-left, organization or timeline.",
+      description: "Inserts an editable mind map after the target block (before it with before:true); the document shows its rendered picture. Supply root (the central topic text) and topics with stable id, text and parent: the central topic's id is root, and a topic may parent topics listed after it. Topics accept note, link, labels, a priority marker (priority-1..9) and XMind markers in flag, tag, task, star, person and symbol; layout chooses mind-map, logical-right, logical-left, organization or timeline.",
       target: "block", category: "figures",
       params: { ...mindMapDiagramSchema, required: ["root"], properties: { ...mindMapDiagramSchema.properties,
         root: { type: "string", minLength: 1, maxLength: 2000 }, before: { type: "boolean" } } },

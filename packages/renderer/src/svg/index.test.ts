@@ -141,7 +141,7 @@ describe("SVG display-list serializer", () => {
       expect(output).toContain('fill="none"');
       expect(output).toContain('stroke="#654321"');
       expect(output).toContain('stroke-width="1.25"');
-      expect(output).toContain('paint-order="stroke fill"');
+      expect(output).not.toContain("paint-order");
     }
   });
 
@@ -410,7 +410,7 @@ describe("SVG display-list serializer", () => {
       "<svg height="80" preserveAspectRatio="none" viewBox="0 0 120 80" width="120" xmlns="http://www.w3.org/2000/svg">
         <defs></defs>
         <g data-quirekit-svg-layer="content">
-          <rect data-quirekit-command-id="background" fill="#fff" height="80" width="120" x="0" y="0"></rect>
+          <rect data-quirekit-command-id="background" fill="#fff" height="80" shape-rendering="crispEdges" width="120" x="0" y="0"></rect>
           <text data-quirekit-command-id="label" fill="#111" style="font: 16px sans-serif; white-space: pre; user-select: none; -webkit-user-select: none" x="12" xml:space="preserve" y="28">SVG</text>
         </g>
         <g data-quirekit-svg-layer="overlay">
@@ -656,7 +656,7 @@ describe("SVG display-list serializer", () => {
           <image height="100" href="blob:picture" width="200" x="0" y="0"></image>
         </svg>
         <g clip-path="url(#clip-clip)" data-quirekit-command-id="clip" transform="matrix(0 1 -1 0 60 0)">
-          <rect data-quirekit-command-id="inside" fill="#bfdbfe" height="20" width="80" x="0" y="20"></rect>
+          <rect data-quirekit-command-id="inside" fill="#bfdbfe" height="20" shape-rendering="crispEdges" width="80" x="0" y="20"></rect>
         </g>
       </g>"
     `);

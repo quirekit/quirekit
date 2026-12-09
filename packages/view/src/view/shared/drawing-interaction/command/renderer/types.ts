@@ -1,5 +1,5 @@
 import type {
-  DrawingAnchor, DrawingOffsetPlacement, DrawingPlacementOrigin, DrawingPlacementReferences, DrawingStroke
+  DrawingAnchor, DrawingAppearance, DrawingOffsetPlacement, DrawingPlacementOrigin, DrawingPlacementReferences, DrawingStroke
 } from "@quirekit/drawing-geometry";
 import type { DrawingLayoutPreset } from "../../layout-menu";
 
@@ -21,6 +21,8 @@ export interface QuireDrawingToolbarState {
   readonly strokeWidth: number;
   /** Canonical outline dash choice. */
   readonly strokeDash: DrawingStroke["dash"];
+  /** Complete canonical appearance for product controls beyond solid color, width and dash. */
+  readonly appearance: DrawingAppearance;
   /** Whether mutation is currently unavailable. */
   readonly disabled: boolean;
   /** Mounted product language. */
@@ -55,6 +57,8 @@ export interface QuireDrawingToolbarState {
   readonly onStrokeWidthChange: (width: number) => boolean;
   /** Applies outline dash without discarding other appearance fields. */
   readonly onStrokeDashChange: (dash: DrawingStroke["dash"]) => boolean;
+  /** Replaces the whole canonical appearance. */
+  readonly onAppearanceChange: (appearance: DrawingAppearance) => boolean;
 }
 
 /** Product-owned controls retained while the same drawing remains selected. */

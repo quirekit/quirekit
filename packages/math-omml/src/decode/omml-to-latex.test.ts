@@ -88,4 +88,24 @@ describe("strict OMML to LaTeX", () => {
     const partial = parser.parse(xml.match(/<case kind="partial-edit">.*?(<m:oMath>.*?<\/m:oMath>)/su)![1]!)[0] as OmmlElement;
     expect(ommlToLatex(partial)).toEqual({ ok: false, reason: "公式内含有修订" });
   });
+
+  it("decodes Word equation arrays with a single alignment column even when maxDist is omitted", () => {
+    const piecewiseXml = `<m:oMath><m:r><m:t>f</m:t></m:r><m:d><m:dPr/><m:e><m:r><m:t>x</m:t></m:r></m:e></m:d><m:r><m:t>=</m:t></m:r><m:d><m:dPr><m:begChr m:val="{"/><m:endChr m:val=""/></m:dPr><m:e><m:eqArr><m:eqArrPr/><m:e><m:r><m:t>x,&amp;x≥0</m:t></m:r></m:e><m:e><m:r><m:t>-x,&amp;x&lt;0</m:t></m:r></m:e></m:eqArr></m:e></m:d></m:oMath>`;
+    const piecewise = parser.parse(piecewiseXml)[0] as OmmlElement;
+    expect(ommlToLatex(piecewise)).toEqual({
+      ok: true,
+      latex: "f\\left(x\\right)=\\left\\{\\begin{aligned}x,&x\\ge 0 \\\\ -x,&x<0\\end{aligned}\\right."
+    });
+
+    // Multi-alignment equation arrays without maxDist stay read-only so column distribution is not altered.
+    const multiXml = `<m:oMath><m:eqArr><m:eqArrPr/><m:e><m:r><m:t>a&amp;=b&amp;c&amp;=d</m:t></m:r></m:e></m:eqArr></m:oMath>`;
+    expect(ommlToLatex(parser.parse(multiXml)[0] as OmmlElement)).toMatchObject({ ok: false });
+
+    // An ampersand inside normal text is literal, not an alignment marker.
+    const literalAmpXml = `<m:oMath><m:eqArr><m:eqArrPr/><m:e><m:r><m:rPr><m:nor/></m:rPr><m:t>a&amp;b</m:t></m:r></m:e></m:eqArr></m:oMath>`;
+    expect(ommlToLatex(parser.parse(literalAmpXml)[0] as OmmlElement)).toEqual({
+      ok: true,
+      latex: "\\begin{gathered}\\text{a\\&b}\\end{gathered}"
+    });
+  });
 });
