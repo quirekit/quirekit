@@ -25,5 +25,9 @@ export function revealAdjacentOutlineDetails(position: WorkbookGridPosition, dim
   }
 
   const row = reopen("row"), column = reopen("column");
-  return row === viewport.row && column === viewport.column ? position : { ...position, viewport: { ...viewport, row, column } };
+  if (row === viewport.row && column === viewport.column) return position;
+  // Newly revealed details start at their leading edge. Keep clipping only on axes that did not move.
+  return { ...position, viewport: { sheetId: viewport.sheetId, row, column,
+    ...(row === viewport.row && viewport.rowOffset !== undefined && { rowOffset: viewport.rowOffset }),
+    ...(column === viewport.column && viewport.columnOffset !== undefined && { columnOffset: viewport.columnOffset }) } };
 }

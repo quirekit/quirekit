@@ -7,7 +7,6 @@ export const segmentedRecipeCatalog = Object.freeze([
   "qk-segmented--horizontal",
   "qk-segmented--vertical",
   "qk-segmented--equal",
-  "qk-segmented--square",
   "qk-segmented--pill",
   "qk-segmented--xs",
   "qk-segmented--sm",
@@ -34,14 +33,6 @@ export const segmentedShortcuts = [
         "font-weight": segmentedVariableReferences.typography.fontWeight
       }
     ],
-    { layer: "qk-recipes" }
-  ],
-  [
-    "qk-segmented--square",
-    [{
-      [segmentedCssVariableNames.trackRadius]: "0px",
-      [segmentedCssVariableNames.indicatorRadius]: "0px"
-    }],
     { layer: "qk-recipes" }
   ],
   [
@@ -79,6 +70,7 @@ export const segmentedShortcuts = [
       {
         width: "var(--width)",
         height: "var(--height)",
+        "box-shadow": themeVariableReferences.elevation.raised,
         "--transition-duration":
           segmentedVariableReferences.transitionDuration,
         "--transition-timing-function":

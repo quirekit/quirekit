@@ -1,7 +1,7 @@
 /** Kinds shared by every editor; features add their own feature-named kinds. */
 export const activityKinds = {
-  textEdit: "text.edit", textPaste: "text.paste", textCut: "text.cut", textDelete: "text.delete", textDrop: "text.drop",
-  blockInsert: "block.insert", blockMove: "block.move", blockRemove: "block.remove", blockConvert: "block.convert",
+  textEdit: "text.edit", textPaste: "text.paste", textCut: "text.cut", textDelete: "text.delete", textDrop: "text.drop", textFormat: "text.format",
+  blockInsert: "block.insert", blockMove: "block.move", blockRemove: "block.remove", blockConvert: "block.convert", blockFormat: "block.format",
   undo: "undo", redo: "redo", documentImport: "document.import", documentUpdate: "document.update",
   commentAdd: "comment.add", commentReply: "comment.reply", commentResolve: "comment.resolve", commentReopen: "comment.reopen", commentRemove: "comment.remove",
   sessionJoin: "session.join", sessionLeave: "session.leave", versionCreate: "version.create", versionRestore: "version.restore",

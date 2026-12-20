@@ -1,8 +1,6 @@
+import { resolveQuireLayoutCullRect } from "@quirekit/layout/pagination";
 import { doesQuireRectIntersectClip } from "../layout/geometry/clip";
-import {
-  normalizeQuirePositiveAreaRects,
-  type QuireRect
-} from "@quirekit/renderer";
+import { doesQuireRectIntersectAny, normalizeQuirePositiveAreaRects, type QuireRect } from "@quirekit/renderer";
 import type {
   QuireLayoutNode,
   QuireLayoutSnapshotViewGraphOptions
@@ -39,6 +37,7 @@ import {
 import type { QuireRetainedRegionProducts } from "../layout/region-products";
 import { resolveQuireLayoutInteractionRole } from "./adapter-interaction-role";
 import { clipLayoutTextFragments, resolveLayoutSnapshotClipRects } from "./snapshot/clipping";
+import { addQuirePageTurnClipRects } from "@quirekit/layout/pagination";
 import { adaptQuireLayoutPage } from "./page-adapter";
 import { isQuireLayoutContainer } from "../layout/engine/pagination/projection/guards";
 import { containsQuireFloatingTable } from "../layout/engine/pagination/projection/translate/floating-table";
@@ -53,9 +52,8 @@ export function adaptQuireLayoutDocumentToSnapshot(
   options: QuireLayoutSnapshotAdapterOptions
 ): QuireRetainedLayoutSnapshot {
   const hitTargets: QuireHitTarget[] = [];
-  const snapshotClipRects = normalizeQuirePositiveAreaRects(
-    options.snapshotClipRects
-  );
+  // Vertical page bodies are laid out before their turn, so the window also covers them in logical coordinates.
+  const snapshotClipRects = normalizeQuirePositiveAreaRects(addQuirePageTurnClipRects(options.snapshotClipRects, options.document.pages));
   const root = adaptLayoutBox(
     options.document,
     snapshotClipRects,
@@ -200,9 +198,9 @@ function adaptLayoutBox(
         )
       ])
     : undefined;
-  // Logical vertical content answers queries only through its frame-carrying products.
-  const vertical = subLayoutQueryProducts?.hitTargets[0]?.writingModeFrame !== undefined;
-  const children = adaptLayoutChildren(box, snapshotClipRects, vertical ? "paint-only" : resolvedInteractionRole, layoutOwner, selection);
+  // Logical vertical content, which may fill only some cells of a table, answers queries only through its frame-carrying products.
+  const vertical = subLayoutQueryProducts?.hitTargets.flatMap(target => target.writingModeFrame === undefined ? [] : [target.writingModeFrame.physical]);
+  const children = adaptLayoutChildren(box, snapshotClipRects, resolvedInteractionRole, layoutOwner, selection, vertical);
 
   return {
     id: box.id,
@@ -294,6 +292,7 @@ function attachQuireLayoutSnapshotViewGraph(
  * @param interactionRole - Optional inherited interaction and paint role.
  * @param layoutOwner - Complete owner projected by the parent flow.
  * @param selection - Current editor selection used for nested story activation.
+ * @param vertical - Physical content rectangles of vertical flows; children over them only paint.
  * @returns Adapted child layout nodes.
  */
 function adaptLayoutChildren(
@@ -301,7 +300,8 @@ function adaptLayoutChildren(
   snapshotClipRects: readonly QuireRect[] | undefined,
   interactionRole?: QuireLayoutNode["interactionRole"],
   layoutOwner?: QuireLayoutOwnerFacts | undefined,
-  selection?: { readonly from: number; readonly to: number } | undefined
+  selection?: { readonly from: number; readonly to: number } | undefined,
+  vertical?: readonly QuireRect[] | undefined
 ): QuireLayoutNode[] {
   const directChildren = isQuireLayoutContainer(box) ? box.children : [];
   const subLayoutChildren = readQuireSubLayoutSourceBoxesForSnapshot(
@@ -324,17 +324,10 @@ function adaptLayoutChildren(
     snapshotClipRects,
     interactionRole,
     layoutOwner,
-    selection
+    selection,
+    vertical
   );
-  appendAdaptedLayoutChildren(
-    children,
-    childIds,
-    subLayoutChildren,
-    snapshotClipRects,
-    "source-geometry",
-    undefined,
-    selection
-  );
+  appendAdaptedLayoutChildren(children, childIds, subLayoutChildren, snapshotClipRects, "source-geometry", undefined, selection, vertical);
 
   return children;
 }
@@ -349,6 +342,7 @@ function adaptLayoutChildren(
  * @param interactionRole - Optional inherited interaction and paint role.
  * @param inheritedOwner - Complete owner projected onto direct children.
  * @param selection - Current editor selection used for nested story activation.
+ * @param vertical - Physical content rectangles of vertical flows; children over them only paint.
  * @returns Nothing.
  */
 function appendAdaptedLayoutChildren(
@@ -358,27 +352,20 @@ function appendAdaptedLayoutChildren(
   snapshotClipRects: readonly QuireRect[] | undefined,
   interactionRole?: QuireLayoutNode["interactionRole"],
   inheritedOwner?: QuireLayoutOwnerFacts | undefined,
-  selection?: { readonly from: number; readonly to: number } | undefined
+  selection?: { readonly from: number; readonly to: number } | undefined,
+  vertical?: readonly QuireRect[] | undefined
 ): void {
   for (const child of boxes) {
     if (
       seenIds.has(child.id) ||
-      (!doesQuireRectIntersectClip(
-        child.paintBounds ?? child.table?.rect ?? child.rect,
-        snapshotClipRects
-      ) && (child.table !== undefined || !containsQuireFloatingTable(child)))
+      (!doesQuireRectIntersectClip(resolveQuireLayoutCullRect(child), snapshotClipRects) && (child.table !== undefined || !containsQuireFloatingTable(child)))
     ) {
       continue;
     }
 
     seenIds.add(child.id);
-    output.push(adaptLayoutBox(
-      child,
-      snapshotClipRects,
-      interactionRole,
-      inheritedOwner,
-      selection
-    ));
+    const role = vertical !== undefined && doesQuireRectIntersectAny(child.rect, vertical) ? "paint-only" : interactionRole;
+    output.push(adaptLayoutBox(child, snapshotClipRects, role, inheritedOwner, selection));
   }
 }
 

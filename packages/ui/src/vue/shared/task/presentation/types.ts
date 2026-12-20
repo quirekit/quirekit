@@ -1,4 +1,4 @@
-import type { ComputedRef, Ref, ShallowRef } from "vue";
+import type { ComputedRef, Ref } from "vue";
 import type { QuireKitResolvedTaskPresentation } from "../../../../components/task/types";
 
 /** Physical surface lifetime, independent from the task's logical session. */
@@ -51,16 +51,4 @@ export interface TaskPresentationMedia {
   refresh(): QuireKitResolvedTaskPresentation;
   /** Releases this lease once, removing the browser listener for the final consumer. */
   release(): void;
-}
-
-/** Registry entry owned by one document and shared only while consumers exist. */
-export interface TaskPresentationMediaEntry {
-  /** Document-specific layout viewport query. */
-  readonly query: MediaQueryList;
-  /** Shared current result of that query. */
-  readonly value: ShallowRef<QuireKitResolvedTaskPresentation>;
-  /** Listener identity used for symmetric subscription cleanup. */
-  readonly onChange: () => void;
-  /** Number of live, independently releasable leases. */
-  consumers: number;
 }

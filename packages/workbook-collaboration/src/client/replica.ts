@@ -167,7 +167,12 @@ export function createWorkbookRoomReplica(transport: WorkbookRoomTransport, opti
   }
 
   return {
-    state, refresh, close,
+    state, refresh, close, isClosed,
+    /** @param sequence - Durable operation position, including no-ops.
+     * @returns Whether this live replica has installed that position. */
+    hasApplied(sequence: number): boolean {
+      return !isClosed() && cursor !== null && cursor.sequence >= sequence;
+    },
     /** @param range - Selection in the current canonical worksheet, or null. */
     select(range: WorkbookRange | null): void {
       if (isClosed() || !journal || !transport.select) return;

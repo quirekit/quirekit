@@ -1,5 +1,5 @@
 /** 复制内容的呈现形式。 */
-export type QuireKitClipboardMode = "input" | "text" | "icon";
+export type QuireKitClipboardMode = "input" | "text" | "icon" | "inline";
 
 /** 系统剪贴板完成写入后的反馈事件。 */
 export interface QuireKitClipboardStatusDetails {
@@ -35,4 +35,21 @@ export interface QuireKitClipboardControlSlotProps extends QuireKitClipboardSlot
   readonly describedBy: string | undefined;
   /** 经过可用性检查的复制入口，不需要调用方操作系统剪贴板。 */
   readonly copy: () => void;
+}
+
+/** Mutually exclusive visual feedback for the current source. */
+export type ClipboardFeedback = "idle" | "copying" | "copied" | "error";
+
+/** Effects supplied by a framework adapter for a single copy request. */
+export interface ClipboardWriteRequest {
+  /** Obtain the source only on explicit user activation. */
+  readValue: () => string;
+  /** Host document for an editor in a separate browser window or frame. */
+  ownerDocument?: Document | undefined;
+  /** Success feedback duration, in milliseconds. */
+  timeout: number;
+  /** Notify the host only after a confirmed write. */
+  onSuccess: () => void;
+  /** Report the attempted value and the browser error. */
+  onError: (details: QuireKitClipboardErrorDetails) => void;
 }

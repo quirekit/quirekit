@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/block-editor",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -42,6 +42,10 @@
     ".": {
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
+    },
+    "./ai": {
+      "types": "./dist/ai.d.mts",
+      "import": "./dist/ai.mjs"
     },
     "./vue": {
       "types": "./dist/vue.d.mts",
@@ -100,6 +104,9 @@
     "@quirekit/extension-data-view": "workspace:*"
   },
   "devDependencies": {
+    "@quirekit/ai-assistant": "workspace:*",
+    "@quirekit/ai-chat": "workspace:*",
+    "@quirekit/ai-runtime": "workspace:*",
     "@quirekit/collab-contract": "workspace:*",
     "happy-dom": "20.10.6",
     "@playwright/test": "1.61.1",
@@ -112,10 +119,22 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
+    "@quirekit/ai-assistant": "workspace:*",
+    "@quirekit/ai-chat": "workspace:*",
+    "@quirekit/ai-runtime": "workspace:*",
     "@quirekit/collab-contract": "workspace:*",
     "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
+    "@quirekit/ai-assistant": {
+      "optional": true
+    },
+    "@quirekit/ai-chat": {
+      "optional": true
+    },
+    "@quirekit/ai-runtime": {
+      "optional": true
+    },
     "@quirekit/collab-contract": {
       "optional": true
     },

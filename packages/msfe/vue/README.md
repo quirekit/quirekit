@@ -172,7 +172,7 @@ const { editor, host } = useMsfeEditor(parent, () => ({
 
 ## Current limitations
 
-- `0.x` alpha is not stable. The Vue peer range is `^3.5.40`, not every Vue 3 version.
+- The Vue peer range is `^3.5.40`, not every Vue 3 version.
 - Later changes to `options` do not recreate or reset the instance. There is no full-text `v-model` protocol.
 - This is a browser editing component, not complete static Markdown reading content rendered on the server.
 - Custom component views are not arbitrary editable rich-text containers. Vue must not take over CodeMirror's body DOM.

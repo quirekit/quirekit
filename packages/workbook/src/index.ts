@@ -7,7 +7,7 @@ export { formatWorkbookClockTime, formatWorkbookDate, workbookDateSerial, workbo
 export { isWorkbookCalendarFormat } from "./presentation/number-format/mask";
 export { parseWorkbookInput } from "./model/input";
 export { indexWorkbookRanges } from "./model/range-index";
-export { isWorkbookSpreadsheetErrorCode, sameWorkbookCell, sameWorkbookInputValue, workbookCellTextLimit, workbookLiteralResult } from "./model/cell";
+export { isWorkbookSavedFormulaResult, isWorkbookSpreadsheetErrorCode, sameWorkbookCell, sameWorkbookInputValue, workbookCellTextLimit, workbookLiteralResult } from "./model/cell";
 export { copyWorkbookTextRuns, formatWorkbookText, isWorkbookTextBoundary, replaceWorkbookText } from "./model/text";
 export type * from "./data/proofing/types";
 export {
@@ -18,7 +18,8 @@ export type * from "./model/types";
 export type * from "./formula/types";
 export type * from "./formula/settings/types";
 export type * from "./formula/results/types";
-export { captureWorkbookFormulaResults, indexWorkbookFormulaResults, retainWorkbookFormulaResults, sameWorkbookFormulaResults } from "./formula/results/cache";
+export { workbookSavedFormulaKind, workbookSavedFormulaRanges, workbookSavedFormulaSource } from "./formula/results/imported";
+export { captureWorkbookFormulaResults, indexWorkbookFormulaResults, retainWorkbookFormulaResults, sameWorkbookCachedFormulaResult, sameWorkbookFormulaResults } from "./formula/results/cache";
 export { indexWorkbookFormulaSpills, workbookSpillAnchor, workbookSpillOffset } from "./formula/results/spill";
 export { copyWorkbookCalculationSettings, defaultWorkbookCalculationSettings, maximumWorkbookIterations,
   sameWorkbookCalculationSettings } from "./formula/settings/model";
@@ -70,7 +71,7 @@ export type * from "./formula/names/types";
 export { copyWorkbookDefinedNames, isWorkbookDefinedName } from "./formula/names/model";
 export { formatWorkbookNameTarget, parseWorkbookNameRange, parseWorkbookNameTarget } from "./formula/names/target";
 export { readWorkbookNamedRange } from "./formula/names/location";
-export { mapWorkbookNameReferences, workbookDefinedNameLookup } from "./formula/names/references";
+export { formatWorkbookLocalBindings, mapWorkbookNameReferences, workbookDefinedNameLookup } from "./formula/names/references";
 export { createWorkbookStructuredFormulaProjection, workbookStructuredTableData } from "./formula/tables/projection";
 export { workbookStructuredTableHeaderAt } from "./data/structured-table/lookup";
 export { hasWorkbookExternalReference } from "./formula/tokens";
@@ -87,12 +88,17 @@ export type * from "./formula/external-ai/types";
 export { fixWorkbookFormulaReferences, rebaseWorkbookFormula } from "./formula/predicate";
 export { formatWorkbookSpillReferences } from "./formula/spill-reference";
 export { defineWorkbookCommand, defineWorkbookWholeCommand } from "./commands/definition";
+export { workbookSparseCellEdit } from "./commands/cell/selection";
 export type * from "./commands/types";
 export { maxWorkbookPageCells } from "./queries/read";
 export type {
   WorkbookAggregate, WorkbookAggregateRequest, WorkbookFilter, WorkbookRangePage, WorkbookRangeReadOptions,
   WorkbookSlice, WorkbookSliceRequest, WorkbookSliceRow
 } from "./queries/types";
+export { workbookNumberEditLimit } from "./session/numbers/limits";
+export { prepareWorkbookNumberPaste } from "./session/numbers/paste";
+export type { WorkbookNumberEdit, WorkbookNumberOptions, WorkbookNumberPaste, WorkbookNumberPasteEdit, WorkbookNumberPasteOptions,
+  WorkbookNumberRequest } from "./session/numbers/types";
 export { openWorkbook, openWorkbookJournal } from "./session/session";
 export { prepareWorkbookEdit } from "./session/request";
 export type { WorkbookJournal, WorkbookJournalDraftCheckpoint, WorkbookJournalDraftProjection, WorkbookJournalStagedEdit, WorkbookJournalEntry, WorkbookJournalOptions } from "./session/journal/types";
@@ -180,7 +186,7 @@ export { copyWorkbookDimensions, defaultWorkbookDimensions, emptyWorkbookDimensi
   workbookDimensionMaximum, workbookDimensionVisibilityOrOutlineChanged, workbookRowVisibilityChanged } from "./presentation/dimensions/spans";
 export { resolveWorkbookDimension, workbookColumnPixels, workbookLayoutHiddenRows, workbookManualHiddenRows } from "./presentation/dimensions/resolve";
 export type { WorkbookAxisDimension, WorkbookDimensionAxis, WorkbookDimensionPatch, WorkbookDimensionSpan,
-  WorkbookWorksheetDimensions, WorkbookWorksheetDimensionChange } from "./presentation/dimensions/types";
+  WorkbookVisibleCellBands, WorkbookWorksheetDimensions, WorkbookWorksheetDimensionChange } from "./presentation/dimensions/types";
 export type * from "./presentation/outline/types";
 export { copyWorkbookOutline, maximumWorkbookOutlineDepth, sameWorkbookAxisOutline, workbookOutlineGroups,
   workbookOutlineHidden, workbookOutlineHides, workbookOutlineKey, workbookOutlineTopology } from "./presentation/outline/model";
@@ -193,18 +199,21 @@ export { mapWorkbookShiftReference, workbookCellShiftSplice, workbookCellShiftWr
 export type * from "./data/types";
 export type * from "./data/fill/types";
 export { isVerticalWorkbookFill, workbookFillRanges } from "./data/fill/ranges";
+export { workbookFillLayout } from "./data/fill/layout";
 export { previewWorkbookDraggedExamples } from "./data/fill/examples";
 export { workbookFillChanged } from "./session/structure/refill";
 export type * from "./data/sort/types";
 export { copyWorkbookSortState, copyWorkbookWorksheetSorts, isWorkbookCustomSortList, maximumWorkbookCustomSortItems, maximumWorkbookSortKeys, sameWorkbookSortRange, sameWorkbookSortState, sameWorkbookWorksheetSorts,
   workbookFilterSortBody, workbookSortKeyRange } from "./data/sort/state";
 export type * from "./data/search/types";
+export { workbookSearchAreas } from "./data/search/areas";
 export { workbookSearchQueryLimit } from "./data/search/pattern";
 export type { WorkbookLocationDataType, WorkbookLocationKind, WorkbookLocationQuery } from "./queries/location/types";
 export type { WorkbookCitizenIdExtractionOptions, WorkbookCitizenIdExtractionPreview, WorkbookDataCleanupAction,
   WorkbookDataCleanupEffect, WorkbookDataCleanupPreview, WorkbookDeduplicationOptions, WorkbookDuplicateHighlightPreview,
   WorkbookDuplicateHighlightSample, WorkbookRowComparisonOptions, WorkbookExtractedTextRow, WorkbookExtractedTextSplit,
-  WorkbookNumberAuditKind, WorkbookNumberAuditPreview, WorkbookNumberTextOptions, WorkbookSplitColumnType, WorkbookTextSplitOptions } from "./data/cleanup/types";
+  WorkbookFormulaValuesSkipped, WorkbookNumberAuditKind, WorkbookNumberAuditPreview, WorkbookNumberTextOptions,
+  WorkbookSplitColumn, WorkbookSplitColumnType, WorkbookSplitPreview, WorkbookTextSplitOptions } from "./data/cleanup/types";
 export { workbookPatternFillColumnLimit } from "./data/cleanup/pattern-fill/types";
 export type { WorkbookFillPart, WorkbookFillPattern, WorkbookPatternFillBands, WorkbookPatternFillOptions, WorkbookPatternFillPreview } from "./data/cleanup/pattern-fill/types";
 export type * from "./data/duplicate-frequency/types";
@@ -224,7 +233,7 @@ export { maximumWorkbookFilterExportValueLength, maximumWorkbookFilterExportValu
 export { createWorkbookTableNames } from "./data/assembly/names";
 export { copyWorkbookMergeRecipe, sameWorkbookMergeRecipe } from "./data/assembly/merge/model";
 export type { WorkbookMergeAutoRefreshChange, WorkbookMergeRecipe, WorkbookMergeRecipeChange, WorkbookRemergeOptions } from "./data/assembly/merge/types";
-export type { WorkbookForecastCadence, WorkbookForecastOptions, WorkbookForecastOutput, WorkbookForecastPoint } from "./data/assembly/forecast/types";
+export type { WorkbookForecastCadence, WorkbookForecastChartData, WorkbookForecastOptions, WorkbookForecastOutput, WorkbookForecastPoint } from "./data/assembly/forecast/types";
 export { workbookSummaryMetricLabels, workbookSummaryMetrics } from "./data/assembly/summary/metrics";
 export { copyWorkbookReconciliationRule, sameWorkbookReconciliationRule, workbookReconciliationFieldOffset,
   workbookReconciliationTitle } from "./data/assembly/reconciliation/rule";
@@ -267,3 +276,4 @@ export { isWorkbookWorksheetVisible, isWorkbookWorksheetVisibilityChange, isWork
   validateWorkbookWorksheetName, workbookWorksheetTabColor, workbookWorksheetVisibility, worksheetWriteRange } from "./structure/worksheets";
 export * from "./data/scan/types";
 export * from "./data/scan/limits";
+export { createWorkbookRowInputValidator, validateWorkbookRowCalculation } from "./formula/row-local";

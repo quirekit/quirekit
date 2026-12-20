@@ -1,0 +1,11 @@
+.md-block-format { padding: var(--qk-space-inline-tight); }
+
+.md-block-rail { position: absolute; z-index: 3; padding-inline-end: 2px; pointer-events: auto; }
+.md-block-selection { position: absolute; pointer-events: none; z-index: 2; border-radius: var(--qk-radius-control); background: var(--qk-color-selection-document); }
+.md-block-ghost { position: fixed; z-index: var(--qk-layer-overlay); pointer-events: none; max-width: 280px; padding: var(--qk-space-inline); border-radius: var(--qk-radius-group); background: var(--qk-color-surface-raised); box-shadow: var(--qk-elevation-overlay); }
+.md-block-ghost span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--qk-type-helper-font-size); }
+.md-block-drop { position: absolute; z-index: 3; pointer-events: none; background: var(--qk-color-action-primary); }
+.md-block-drop::before { content: ""; position: absolute; width: 6px; height: 6px; top: -2px; left: -3px; background: inherit; border-radius: 50%; }
+@media (max-width: 767px) and (any-pointer: coarse) {
+  .md-block-rail[data-menu-open="false"] { display: none; }
+}

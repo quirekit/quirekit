@@ -1,5 +1,5 @@
 import type { ComputedRef, Ref, ShallowRef, WritableComputedRef } from "vue";
-import type { QuireKitImagePreviewItem, QuireKitImagePreviewOptions } from "../types";
+import type { QuireKitImagePreviewItem, QuireKitImagePreviewOptions } from "../../../components/image-preview/types";
 
 /** One mounted image supplies its own resource and eligibility state. */
 export interface ImagePreviewGroupMember {

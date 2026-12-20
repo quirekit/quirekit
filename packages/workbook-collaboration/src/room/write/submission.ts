@@ -43,6 +43,27 @@ export function createWorkbookRoomSubmission(options: WorkbookRoomOptions, basel
       receipt: { operationId, baseRevision: head().revision, revision: head().revision, changedCells: 0 } };
   }
 
+  /** @param actor - Verified reader. @param operationId - Author-scoped identity.
+   * @param request - Canonical request including the original cursor and review options.
+   * @returns Only a previously saved outcome for this exact operation. */
+  function recorded(actor: string, operationId: string, request: string): WorkbookRoomOutcome | null {
+    const previous = store.lookup(id, actor, operationId);
+    if (!previous) return null;
+    if (previous.request !== request) throw new WorkbookError("operation-conflict", "This operation identity already belongs to a different request.");
+    return { sequence: previous.sequence, receipt: previous.entry.receipt };
+  }
+
+  /** @param actor - Authenticated seat after reconnect. @param input - Original operation, never resubmitted.
+   * @returns A durable match after earlier in-flight submissions have settled. */
+  async function lookupReceipt(actor: string, input: WorkbookRoomOperation): Promise<WorkbookRoomOutcome | null> {
+    const { operation, request, bytes } = captureWorkbookOperation(input);
+    return runtime.admit(bytes, async () => {
+      assertOwner();
+      requireReader(actor);
+      return recorded(actor, operation.operationId, request);
+    }, workbookRoomAdmissionFailure);
+  }
+
   /** @param actor - Verified seat. @param input - Authored room operation.
    * @returns Durable result from the room's serialized write lane. */
   async function submit(actor: string, input: WorkbookRoomOperation): Promise<WorkbookRoomOutcome> {
@@ -50,11 +71,8 @@ export function createWorkbookRoomSubmission(options: WorkbookRoomOptions, basel
     return runtime.admit(bytes, async () => {
       assertOwner();
       const grant = requireReader(actor);
-      const previous = store.lookup(id, actor, operation.operationId);
-      if (previous) {
-        if (previous.request !== request) throw new WorkbookError("operation-conflict", "This operation identity already belongs to a different request.");
-        return { sequence: previous.sequence, receipt: previous.entry.receipt };
-      }
+      const previous = recorded(actor, operation.operationId, request);
+      if (previous) return previous;
       if (operation.kind === "finalize" && !options.finalization) throw new WorkbookError("command-unavailable", "此协作宿主尚未启用定稿。");
       if (!grant.writable && !(operation.kind === "finalize" && operation.action.kind === "confirm")) {
         throw new WorkbookError("permission-denied", "This participant can view the workbook.");
@@ -136,7 +154,7 @@ export function createWorkbookRoomSubmission(options: WorkbookRoomOptions, basel
     }, workbookRoomAdmissionFailure);
   }
 
-  return submit;
+  return { submit, lookupReceipt };
 }
 
 /** @returns Rejected command requiring renewed selection and review. */

@@ -24,7 +24,7 @@ export const decisionStaticCss = `
 .qk-chat-question__label { font-size: var(--qk-type-compact-font-size); font-weight: 600; }
 .qk-chat-question .qk-radio-group, .qk-chat-question .qk-checkbox-group { min-width: 0; }
 .qk-chat-question .qk-radio-group__label, .qk-chat-question .qk-checkbox-group__label { font-size: var(--qk-type-compact-font-size); font-weight: 600; }
-@media (max-width: 420px) { .qk-chat-decision { padding: .75rem; } }
+@media (max-width: 420px) { .qk-chat-decision { padding: .5rem .75rem; } }
 .qk-chat-confirmation[data-intent="review"] {
   --qk-review-inset: var(--qk-space-surface);
   padding: 0 var(--qk-review-inset) var(--qk-space-surface-compact); gap: var(--qk-space-surface-compact);

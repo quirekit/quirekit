@@ -23,6 +23,18 @@ export function ipv4BlockPrefix(pattern: string): string | undefined {
 }
 
 /**
+ * Reads the prefix of a block of private IPv4 addresses wider than `/24`: `10.*.*.*`, `10.12.*.*`, `172.16.*.*` to
+ * `172.31.*.*` or `192.168.*.*`.
+ * @param pattern - Normalized address pattern.
+ * @returns The prefix with its trailing dot, or undefined for other patterns, public addresses included.
+ */
+export function privateBlockPrefix(pattern: string): string | undefined {
+  const prefix = /^((?:\d+\.){1,2})\*(?:\.\*)+$/u.exec(pattern)?.[1];
+  if (prefix === undefined || pattern.split(".").length !== 4 || !isIpv4(pattern.replaceAll("*", "0"))) return undefined;
+  return /^(?:10\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.)/u.test(prefix) ? prefix : undefined;
+}
+
+/**
  * Reports whether an address pattern is wider than one registrable domain or one `/24` block.
  * @param pattern - Normalized host name or pattern.
  * @returns Whether the pattern must be refused.

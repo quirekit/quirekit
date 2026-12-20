@@ -1,10 +1,11 @@
-import { AgentHarness, MemorySessionRepo } from "@earendil-works/pi-agent-core";
+import { MemorySessionRepo } from "@earendil-works/pi-agent-core";
 import { BACKGROUND_CONTEXT } from "@earendil-works/pi-agent-core/harness/context";
 import { createModels } from "@earendil-works/pi-ai";
 import { QuireAiPiError } from "../errors";
 import type { QuireAiPiCoordinatorOptions, QuireAiPiModelRuntime } from "../types";
 import type { PiSessionController, PiSessionState } from "./types";
 import { modelCompactionSettings } from "./configuration";
+import { createDocumentHarness } from "./compaction/policy";
 
 /**
  * Keeps complete Pi state across requests and isolates provider changes from history.
@@ -27,15 +28,14 @@ export function createPiSessionController(options: QuireAiPiCoordinatorOptions):
     const session = options.openSession === undefined
       ? await memory.create({}, BACKGROUND_CONTEXT)
       : await options.openSession({ fresh, previousSessionId });
-    const { harness, open } = await AgentHarness.create<undefined>({
+    const { harness, open } = await createDocumentHarness({
       session,
       models,
       model: runtime.model,
       thinkingLevel: runtime.thinkingLevel ?? "off",
-      systemPrompt: () => systemPrompt,
       toolExecution: "sequential",
-      compaction: modelCompactionSettings(runtime.model)
-    }, BACKGROUND_CONTEXT);
+      compaction: modelCompactionSettings(runtime.model, options.autoCompactWindow)
+    }, () => systemPrompt);
     // Persisted model state may outlive editor targets. Reconcile interrupted work
     // through Pi before accepting new input; never replay a document write blindly.
     for (const operation of open) {
@@ -43,7 +43,7 @@ export function createPiSessionController(options: QuireAiPiCoordinatorOptions):
       await interruptedLane.requestAbort(operation.operationId, BACKGROUND_CONTEXT);
       await interruptedLane.drive({ operationId: operation.operationId }, BACKGROUND_CONTEXT);
     }
-    return { session, harness, lane: await harness.lane("document", BACKGROUND_CONTEXT) };
+    return { session, harness, contextWindow: () => runtime.model.contextWindow, lane: await harness.lane("document", BACKGROUND_CONTEXT) };
   }
 
   /**
@@ -86,11 +86,11 @@ export function createPiSessionController(options: QuireAiPiCoordinatorOptions):
       const state = await get();
       await state.lane.setModel({ provider: runtime.model.provider, modelId: runtime.model.id }, BACKGROUND_CONTEXT);
       await state.lane.setThinkingLevel(runtime.thinkingLevel ?? "off", BACKGROUND_CONTEXT);
-      await state.harness.setCompactionSettings(modelCompactionSettings(runtime.model), BACKGROUND_CONTEXT);
+      await state.harness.setCompactionSettings(modelCompactionSettings(runtime.model, options.autoCompactWindow), BACKGROUND_CONTEXT);
       return state;
     },
     seesImages: () => runtime.model.input.includes("image"),
-    helperBase: () => ({ models, runtime, systemPrompt }),
+    helperBase: () => ({ models, runtime, systemPrompt, autoCompactWindow: options.autoCompactWindow }),
     async reset() {
       if (closed) throw new QuireAiPiError("closed", "The document conversation is closed.");
       await release();

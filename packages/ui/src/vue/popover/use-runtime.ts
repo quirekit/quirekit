@@ -1,7 +1,8 @@
 import { useQuireOverlayHost } from "../overlay-provider";
 import { usePopover, type PopoverOpenChangeDetails, type UsePopoverProps } from "@ark-ui/vue/popover";
 import { computed, ref } from "vue";
-import { useModalSurfaceOwner } from "../shared/surface/use-modal-owner";
+import { oppositePopoverPlacement } from "../../components/popover/placement";
+import { useModalSurfaceOwner } from "../shared/surface/modal/owner";
 import type { PopoverRuntime, PopoverRuntimeEvents, PopoverRuntimeIdentity, PopoverRuntimeInput } from "./types";
 
 /**
@@ -32,7 +33,8 @@ export function usePopoverRuntime(props: PopoverRuntimeInput, events: PopoverRun
     positioning: {
       ...(portal.strategy.value ? { strategy: portal.strategy.value } : {}),
       placement: props.placement ?? "bottom-start",
-      flip: true,
+      ...(props.gutter === undefined ? {} : { gutter: props.gutter }),
+      flip: props.flipAlignment ?? true ? true : [oppositePopoverPlacement(props.placement ?? "bottom-start")],
       slide: true,
       hideWhenDetached: props.hideWhenDetached ?? true
     },

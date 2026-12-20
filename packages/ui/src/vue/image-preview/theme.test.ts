@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { createTheme } from "../../theme";
 import { QuireThemeProvider } from "../theme-provider";
 import Preview from "./image-preview.vue";
-import { previewColors } from "./appearance";
+import { previewColors } from "../../components/image-preview/appearance";
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {

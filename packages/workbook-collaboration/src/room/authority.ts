@@ -80,6 +80,7 @@ export async function openWorkbookRoom(options: WorkbookRoomOptions): Promise<Wo
     },
     stage: writer.stage,
     submit: writer.submit,
+    lookupReceipt: writer.lookupReceipt,
     describeCollection: writer.describeCollection,
     collect: writer.collect,
     queries: options.worksheetQueries ? createWorkbookRoomQueries(session, store, id, runtime, options.worksheetQueries, () => {

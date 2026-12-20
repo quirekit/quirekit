@@ -1,3 +1,6 @@
+import type { DrawingWarpInkSource } from "@quirekit/drawing-geometry";
+import { composeWarpCommands } from "./compound";
+import { outlineWarpCommands, readFontSize } from "./outlines";
 import {
   resolveQuirePointBounds, resolveQuireRectCorners, transformQuirePoint,
   type QuireAffineTransform, type QuireDisplayCommand, type QuireRect
@@ -10,7 +13,9 @@ import type { QuirePlacedWarpGlyph, QuireTextWarp } from "./types";
 /** Per-glyph paint a drawing story needs inside its content clip. */
 export type QuireStoryGlyphPaint =
   | { /** `vertical-rl` content whose upright clusters stand back up. */ readonly kind: "upright" }
-  | { /** Text bent by a preset warp. */ readonly kind: "warp"; /** Warp of the text body. */ readonly warp: QuireTextWarp };
+  | { /** Text bent by a preset warp. */ readonly kind: "warp"; /** Warp of the text body. */ readonly warp: QuireTextWarp;
+      /** Offset from the straight vertically anchored story to its unshifted inner frame. */
+      readonly frameOffsetY?: number };
 
 /** Text paint commands a warp moves glyph by glyph. */
 type TextCommand = Extract<QuireDisplayCommand, { kind: "text" | "glyph-run" }>;
@@ -57,12 +62,14 @@ export function isQuireTextWarpDrawn(warp: QuireTextWarp): boolean {
  * @param commands - Story commands in story coordinates.
  * @param paint - Glyph paint, if any.
  * @param area - Text area the warp fills.
+ * @param source - Optional local glyph contours for envelope projection.
  * @returns Commands with upright clusters stood up or glyphs bent along the warp.
  */
 export function paintQuireStoryGlyphCommands(
   commands: readonly QuireDisplayCommand[],
   paint: QuireStoryGlyphPaint | undefined,
-  area: QuireRect
+  area: QuireRect,
+  source?: DrawingWarpInkSource
 ): readonly QuireDisplayCommand[] {
   if (paint === undefined) return commands;
   if (paint.kind === "upright") return standQuireUprightCommands(commands);
@@ -72,26 +79,41 @@ export function paintQuireStoryGlyphCommands(
   const texts: TextCommand[] = [];
   const collect = (list: readonly QuireDisplayCommand[]) => list.forEach((command) => {
     if (command.kind === "clip") collect(command.commands);
-    else if ((command.kind === "text" || command.kind === "glyph-run") && command.text.trim() !== "") texts.push(command);
+    else if ((command.kind === "text" || command.kind === "glyph-run") && command.text !== "") texts.push(command);
   });
   collect(commands);
-  const baselines = [...new Set(texts.map((command) => Math.round(command.origin.y)))].sort((a, b) => a - b);
-  const sorted = [...texts].sort((a, b) => a.origin.y - b.origin.y || a.rect.x - b.rect.x);
-  // Word bends text over its own straight width, not the frame width: envelopes span the text exactly and
-  // arcs follow an ellipse half a font size wider, centered in the area and as tall as it.
-  const glyphs = sorted.map((command) => ({
-    line: baselines.indexOf(Math.round(command.origin.y)), width: command.rect.width, size: readFontSize(command)
-  }));
-  const left = Math.min(...sorted.map((command) => command.rect.x));
-  const right = Math.max(...sorted.map((command) => command.rect.x + command.rect.width));
-  const width = shape.kind === "path" ? Math.min(area.width, right - left + Math.max(...glyphs.map((glyph) => glyph.size)) / 2) : right - left;
+  if (!texts.length || area.width <= 0 || area.height <= 0) return commands;
+  const sorted = [...texts].sort((a, b) => Math.round(a.origin.y) - Math.round(b.origin.y) || a.rect.x - b.rect.x);
+  const baselines = new Map<number, number>();
+  let left = Infinity, right = -Infinity, size = 0;
+  // Envelope spans come from the straight story. Single tracks use the
+  // drawing center and reserve room for the rotated ends of an arch.
+  const glyphs = sorted.map(command => {
+    const y = Math.round(command.origin.y), fontSize = readFontSize(command.font, command.rect.height);
+    if (!baselines.has(y)) baselines.set(y, baselines.size);
+    left = Math.min(left, command.rect.x);
+    right = Math.max(right, command.rect.x + command.rect.width);
+    size = Math.max(size, fontSize);
+    return { line: baselines.get(y)!, width: command.rect.width, size: fontSize };
+  });
+  if (right <= left) return commands;
+  const extent = right - left;
+  const arch = baselines.size === 1 && (shape.source?.preset === "textArchUp" || shape.source?.preset === "textArchDown");
+  // A one-em side bearing at each end approximates Word's arch fitting.
+  // Bound the reduction by the diameter-to-semicircle ratio for short labels.
+  const ratio = arch ? Math.max(2 / Math.PI, extent / (extent + 2 * size)) : 1;
+  const width = arch ? extent : shape.kind === "path" ? Math.min(area.width, extent + size / 2) : extent;
   const x = shape.kind === "path" ? area.x + (area.width - width) / 2 : left;
-  const placements = placeQuireWarpGlyphs(glyphs, { x, y: area.y, width, height: area.height }, shape);
-  const byCommand = new Map(sorted.map((command, index) => [command, placements[index]!]));
+  const dy = arch ? Math.min(size * (1 - ratio), area.height * 0.12) : 0;
+  const box = { x, y: area.y + (shape.source?.preset === "textArchDown" ? -dy : dy), width, height: area.height };
+  const outlines = outlineWarpCommands(sorted, shape, box, source);
+  if (outlines) return composeWarpCommands(commands, outlines);
+  const fitted = ratio === 1 ? glyphs : glyphs.map(g => ({ ...g, width: g.width * ratio, size: g.size * ratio }));
+  const placements = placeQuireWarpGlyphs(fitted, box, shape);
+  const byCommand = new Map(sorted.map((command, i) => [command, wrapGlyph(command, placements[i]!, ratio)]));
   const rewrite = (list: readonly QuireDisplayCommand[]): QuireDisplayCommand[] => list.map((command) => {
     if (command.kind === "clip") return { ...command, commands: rewrite(command.commands) };
-    const placed = byCommand.get(command as TextCommand);
-    return placed === undefined ? command : wrapGlyph(command as TextCommand, placed);
+    return byCommand.get(command as TextCommand) ?? command;
   });
   return rewrite(commands);
 }
@@ -101,15 +123,13 @@ export function paintQuireStoryGlyphCommands(
  *
  * @param command - Single-glyph text command.
  * @param placed - Placement on the warp.
+ * @param ratio - Uniform fit applied to both axes of the original glyph.
  * @returns Clip command painting the glyph warped.
  */
-function wrapGlyph(command: TextCommand, placed: QuirePlacedWarpGlyph): QuireDisplayCommand {
-  const size = readFontSize(command);
+function wrapGlyph(command: TextCommand, placed: QuirePlacedWarpGlyph, ratio: number): QuireDisplayCommand {
+  const size = readFontSize(command.font, command.rect.height);
   const anchor = { x: command.rect.x + command.rect.width / 2, y: command.origin.y };
-  const turn = placed.shear
-    ? { a: 1, b: Math.tan(placed.angle), c: 0, d: 1 }
-    : { a: Math.cos(placed.angle), b: Math.sin(placed.angle), c: -Math.sin(placed.angle), d: Math.cos(placed.angle) };
-  const a = turn.a * placed.scaleX, b = turn.b * placed.scaleX, c = turn.c * placed.scaleY, d = turn.d * placed.scaleY;
+  const a = placed.a * ratio, b = placed.b * ratio, c = placed.c * ratio, d = placed.d * ratio;
   const transform: QuireAffineTransform = { a, b, c, d,
     e: placed.x - (a * anchor.x + c * anchor.y), f: placed.y - (b * anchor.x + d * anchor.y) };
   const box = { x: command.rect.x - size, y: command.rect.y - size, width: command.rect.width + 2 * size, height: command.rect.height + 2 * size };
@@ -119,9 +139,4 @@ function wrapGlyph(command: TextCommand, placed: QuirePlacedWarpGlyph): QuireDis
     commands: [command],
     ...(command.layer === undefined ? {} : { layer: command.layer })
   };
-}
-
-/** @param command - Text command. @returns Its font size in CSS pixels. */
-function readFontSize(command: TextCommand): number {
-  return Number(/(\d+(?:\.\d+)?)px/u.exec(command.font)?.[1] ?? command.rect.height);
 }

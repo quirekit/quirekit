@@ -28,7 +28,7 @@ onBeforeUnmount(() => stop());
 </script>
 <template>
   <section ref="root" class="qk-flow-navigation qk-flow-search" :aria-label="t('查找图形')" @keydown="key">
-    <header><strong>{{ t('查找图形') }}</strong><QuireIconButton :label="t('关闭查找')" variant="ghost" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
+    <header><strong>{{ t('查找图形') }}</strong><QuireIconButton inline class="qk-panel-close" :label="t('关闭查找')" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
     <QuireInput v-model="query" :aria-label="t('查找画布文字')" :placeholder="t('图形文字、字段或类成员')" :maxlength="1000" />
     <p class="qk-flow-navigation__hint" role="status">{{ query.trim() ? result.total > result.items.length ? t('找到 {count} 个图形，显示前 {shown} 个', { count: result.total, shown: result.items.length }) : t('找到 {count} 个图形', { count: result.total }) : t('输入文字查找，按 Enter 定位首个结果') }}</p>
     <div class="qk-flow-search__results">

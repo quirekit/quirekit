@@ -1,3 +1,4 @@
+import type { QuireKitFileKind } from "../file-icon";
 import type { QuireKitSemanticTypographyRole } from "../../theme";
 
 /** Visual emphasis supported by actionable menu rows. */
@@ -133,6 +134,12 @@ export interface QuireKitMenuEntry {
   readonly shortcut?: string | readonly string[] | undefined;
   /** Icon name resolved by the current QuireIconProvider. */
   readonly icon?: string | undefined;
+  /** File identity for a format action. Takes precedence over the ordinary action icon. */
+  readonly fileKind?: QuireKitFileKind | undefined;
+  /** Supporting copy below an ordinary item, such as a replacement warning. */
+  readonly description?: string | undefined;
+  /** Short secondary text such as a file extension. Keyboard shortcuts take precedence. */
+  readonly suffix?: string | undefined;
   /** Current value of a radio group; its children describe the options. */
   readonly selectedValue?: string | undefined;
   /** Whether activating a leaf closes the menu; checkboxes and radio items default to false. */

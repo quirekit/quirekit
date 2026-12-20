@@ -11,3 +11,4 @@ export * from "./search";
 export * from "./block-rail";
 export * from "./context-card";
 export * from "./seal";
+export * from "./workspace";

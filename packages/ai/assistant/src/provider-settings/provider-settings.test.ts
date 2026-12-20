@@ -96,3 +96,13 @@ it("words host-kept personal models as the person's own, not the team's", async 
   expect(document.body.textContent).toContain("系统钥匙串");
   expect(document.body.textContent).not.toContain("团队");
 });
+
+it("shows the host's own sentence on where keys are kept", async () => {
+  const profile = createQuireAiProfileFromPreset(quireAiProviderPresets[0]!, "own-model");
+  const settings = createQuireAiProviderSettings({ ownerDocument: document, storage: { local: localStorage }, defaultHostUrl: "", reconnect: vi.fn(),
+    persistence: { scope: "personal", description: "密钥加密保存在服务端", initialDraft: { mode: "browser", profiles: [profile], defaultProfileId: profile.id, hostUrl: "" }, save: vi.fn(), clear: vi.fn() } });
+  cleanup.push(() => settings.destroy());
+  settings.open();
+  await expect.poll(() => document.body.textContent).toContain("密钥加密保存在服务端");
+  expect(document.body.textContent).not.toContain("系统钥匙串");
+});

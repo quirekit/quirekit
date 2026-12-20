@@ -2,7 +2,7 @@ import {expect,test,type Page} from "@playwright/test";
 import "./types";
 /** @param page - Test-owned canvas. */
 async function setup(page:Page):Promise<void>{
-  await page.goto("/");await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/");await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(()=>{const e=window.flowFixture.editor();e.replaceDocument({format:"quirekit-flowchart",version:1,revision:0,nodes:[{id:"a",shape:"note",x:200,y:250,width:160,height:100,text:"文档标题",style:{fill:"#fff8e7"}}],edges:[
     {id:"anchor",source:{node:"a",anchor:{x:1,y:0.5}},target:{x:620,y:300},vertices:[],routing:"straight",label:"相对锚点",labelPosition:0.5,style:{}},
     {id:"port",source:{node:"a",port:"right"},target:{x:620,y:500},vertices:[],routing:"straight",label:"固定端口",labelPosition:0.5,style:{}}
@@ -32,7 +32,7 @@ test("rotation and mirror preserve readable text, ports, relative anchors, undo 
   const input=page.getByRole("textbox",{name:"图形文字"});await expect(input).toBeFocused();expect(await input.evaluate(n=>n.style.transform)).toBe("rotate(90deg)");
   await input.fill("旋转文字");await input.press("ControlOrMeta+Enter");
   for(const drawing of ["standard","sketch","pencil"] as const){const exported=await page.evaluate(async drawing=>{const e=window.flowFixture.editor();e.setDrawingStyle(drawing);const svg=await e.exportSvg(),png=await e.exportPng(),image=new Image();image.src=png;await image.decode();return {source:JSON.parse(svg.source),svg:svg.svg,width:image.width};},drawing);expect(exported.source.nodes[0]).toMatchObject({rotation:90,flipX:true,text:"旋转文字"});expect(exported.svg).not.toMatch(/NaN|Infinity/);expect(exported.width).toBeGreaterThan(100);}
-  await page.getByRole("button",{name:"保存到本机"}).click();await page.reload();await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();expect((await page.evaluate(()=>window.flowFixture.editor().getDocument())).nodes[0]).toMatchObject({rotation:90,flipX:true,text:"旋转文字"});
+  await page.getByRole("button",{name:"保存到本机"}).click();await page.reload();await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();expect((await page.evaluate(()=>window.flowFixture.editor().getDocument())).nodes[0]).toMatchObject({rotation:90,flipX:true,text:"旋转文字"});
   expect(before.nodes[0]).not.toHaveProperty("rotation");
 });
 

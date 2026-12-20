@@ -1,0 +1,24 @@
+@import "@quirekit/editor-ui/activity.css";
+
+.md-version-preview { min-width: 0; }
+.md-version-preview__note { margin: 0; }
+.md-version-preview__document { max-height: 60vh; overflow: auto; border: 1px solid var(--qk-color-border-subtle); border-radius: var(--qk-radius-control); }
+
+.md-activity { padding: var(--qk-space-surface); min-width: 0; }
+.md-activity__note { margin: 0; }
+
+.md-versions { padding: var(--qk-space-surface); min-width: 0;
+  font-size: var(--qk-type-body-font-size); line-height: var(--qk-type-body-line-height); }
+.md-versions__note { margin: 0; }
+.md-versions__list { margin: 0; padding: 0; list-style: none; }
+.md-versions__item { display: grid; gap: 2px; width: 100%; padding: var(--qk-space-inline); border: 0; border-radius: var(--qk-radius-control);
+  background: none; font: inherit; text-align: start; color: var(--qk-color-text-primary); cursor: pointer; }
+.md-versions__item:hover { background: var(--qk-color-surface-subtle); }
+.md-versions__item:focus-visible { outline: var(--qk-border-width-focus) solid var(--qk-color-border-focus); outline-offset: calc(-1 * var(--qk-border-width-focus)); }
+.md-versions__item[data-trigger="named"] .md-versions__title { font-weight: var(--qk-type-heading-font-weight); }
+.md-versions__meta { font-variant-numeric: tabular-nums; }
+
+.md-activity-view { min-width: 0; height: 100%; }
+.md-activity-view__tabs { flex: none; margin: var(--qk-space-surface) var(--qk-space-surface) 0; }
+/* 面板高度固定，切换按钮留在顶部，记录与版本列表在下方各自滚动。 */
+.md-activity-view > .md-activity, .md-activity-view > .md-versions { flex: 1; min-height: 0; align-content: start; overflow-y: auto; overscroll-behavior: contain; }

@@ -24,6 +24,8 @@ export interface WorkbookSearchOptions extends WorkbookSearchPattern {
 
 /** Replacement to apply to every non-overlapping match of an authored input. */
 export interface WorkbookReplaceOptions extends WorkbookSearchPattern {
+  /** Explicit original A1 addresses within the target. Omit to search the entire target. */
+  readonly onlyCells?: readonly string[] | undefined;
   /** New text, including the empty string to remove the matching text. */
   readonly replacement: string;
 }

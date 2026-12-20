@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, onScopeDispose, ref, watch } from "vue";
-import type { QuireKitDateInputProps } from "../date-input/types";
-import type { QuireKitDateSinglePickerProps } from "./types";
-import type { QuireKitCalendarValue } from "../calendar/types";
+import { defaultControlSize } from "../../components/control";
+import { computed, onMounted, onScopeDispose, ref, useId, watch } from "vue";
+import type { QuireKitDateInputProps } from "../../components/date-input/types";
+import type { QuireKitDateSinglePickerProps } from "../../components/date-picker/types";
+import type { QuireKitCalendarValue } from "../../components/calendar/types";
 import QuireDateInput from "../date-input/date-input.vue";
 import QuireCalendar from "../calendar/calendar.vue";
-import QuireIconButton from "../button/icon-button.vue";
-import QuireIcon from "../icon/icon.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
 import { PickerRoot as QuirePopoverRoot, PickerAnchor as QuirePopoverAnchor, PickerTrigger as QuirePopoverTrigger, PickerContent as QuirePopoverContent } from "../shared/picker";
 
 const props = withDefaults(defineProps<QuireKitDateSinglePickerProps>(), {
-  dateFormat: "iso", defaultValue: null, size: "sm", width: "240px", open: undefined, defaultOpen: false, presentation: "auto", openOnFocus: true,
+  dateFormat: "iso", defaultValue: null, size: defaultControlSize, width: "240px", open: undefined, defaultOpen: false, presentation: "auto", editable: false, openOnFocus: true,
   disabled: false, readOnly: false, clearable: true, calendarDensity: "comfortable"
 });
 const emit = defineEmits<{
@@ -26,6 +25,7 @@ defineSlots<{
 }>();
 const text = useQuireKitMessages("datePicker");
 const pickerText = useQuireKitMessages("picker");
+const panelId = useId();
 const internal = ref(props.defaultValue);
 const internalOpen = ref(props.defaultOpen);
 const panel = ref<HTMLElement>();
@@ -35,7 +35,7 @@ const opened = computed(() => !props.disabled && !props.readOnly && (props.open 
 const unavailable = computed(() => Boolean(value.value && props.isDateUnavailable?.(value.value)));
 const triggerLabel = computed(() => text.value.openCalendar(props.label));
 const inputProps = computed(() => {
-  const { open, defaultOpen, calendarDensity, timeZone, startOfWeek, isDateUnavailable, presentation, openOnFocus, ...input } = props;
+  const { open, defaultOpen, calendarDensity, timeZone, startOfWeek, isDateUnavailable, presentation, editable, openOnFocus, ...input } = props;
   return { ...Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)), label: input.label } as QuireKitDateInputProps;
 });
 const calendarProps = computed(() => ({
@@ -92,19 +92,19 @@ watch(() => props.form, bindForm, { flush: 'post' });
 onScopeDispose(() => associatedForm?.removeEventListener('reset', resetPanel));
 </script>
 <template>
-  <QuirePopoverRoot :label="label" :disabled="disabled || readOnly" :presentation="presentation" :open-on-focus="openOnFocus" :open="opened" :initial-focus-el="initialFocus" :final-focus-el="finalFocus" @update:open="setOpen">
+  <QuirePopoverRoot :label="label" :disabled="disabled || readOnly" :presentation="presentation" :editable="editable" :open-on-focus="openOnFocus" :panel-id="panelId" :open="opened" :initial-focus-el="initialFocus" :final-focus-el="finalFocus" @update:open="setOpen">
     <QuirePopoverAnchor>
-      <QuireDateInput v-bind="inputProps" :model-value="value" :invalid="invalid || unavailable" :error-text="errorText || (unavailable ? pickerText.dateUnavailable : '')" @update:model-value="update" @keydown.alt.down.prevent="setOpen(true)">
+      <QuireDateInput v-bind="inputProps" :model-value="value" :invalid="invalid || unavailable" :error-text="errorText || (unavailable ? pickerText.dateUnavailable : '')" @update:model-value="update">
         <template v-if="$slots.leading" #leading><slot name="leading" /></template>
         <template #trailing>
           <span ref="trigger" class="qk-date-picker__trigger">
-            <QuirePopoverTrigger as-child><QuireIconButton :label="triggerLabel" size="xs" variant="text" :disabled="disabled || readOnly"><QuireIcon name="calendar" :size="16" /></QuireIconButton></QuirePopoverTrigger>
+            <QuirePopoverTrigger :label="triggerLabel" icon="calendar" :disabled="disabled || readOnly" />
           </span>
         </template>
       </QuireDateInput>
     </QuirePopoverAnchor>
     <QuirePopoverContent :show-arrow="false" :aria-label="label" :class="['qk-date-picker__panel', `qk-date-picker__panel--${calendarDensity}`]">
-      <div v-if="opened" ref="panel">
+      <div v-if="opened" :id="panelId" ref="panel">
         <QuireCalendar :label="label" :model-value="value" :density="calendarDensity" v-bind="calendarProps" @update:model-value="choose">
           <template v-if="$slots.footer" #footer><slot name="footer" /></template>
         </QuireCalendar>

@@ -16,6 +16,7 @@ import { convergeQuirePaginationText } from "./occurrence-text/converge";
 import { deriveQuirePaginationText } from "./occurrence-text/derive";
 import type { QuirePaginationTextMemory } from "./occurrence-text/types";
 import { QuireStorySourceTable } from "./story-sources";
+import { mapQuireOccurrenceTextAcrossEdit, type QuireOccurrenceTextEdit } from "@quirekit/layout/inline";
 
 /**
  * Builds a layout snapshot through the recursive layout engine.
@@ -24,10 +25,7 @@ import { QuireStorySourceTable } from "./story-sources";
  * @param retainedBlockGraph - Runtime-owned accepted or transient layout lane.
  * @returns Layout snapshot adapted from the renderer-neutral layout document.
  */
-export function buildEngineLayoutSnapshot(
-  options: QuireLayoutSnapshotOptions,
-  retainedBlockGraph?: QuireRetainedBlockLayoutGraph
-): QuireRetainedLayoutSnapshot {
+export function buildEngineLayoutSnapshot(options: QuireLayoutSnapshotOptions, retainedBlockGraph?: QuireRetainedBlockLayoutGraph): QuireRetainedLayoutSnapshot {
   // Own the window before dependency readers or trace callbacks can mutate the
   // caller's rectangles, so projection and adaptation consume the same inputs.
   options = { ...options, snapshotClipRects: options.snapshotClipRects?.map(rect => ({ ...rect })) };
@@ -111,9 +109,8 @@ const laneSets = new WeakMap<QuireRetainedBlockLayoutGraph, QuireLayoutLaneSet>(
  * Retained section and candidate-text flows for one canonical compile.
  *
  * Sections are independent flows, so each keeps its own graph. Candidate-text
- * passes measure field results that the source does not store; their graphs are
- * kept only across plain text edits of the source they last compiled with an
- * equal value map, because table cell products are keyed by node identity.
+ * passes measure field results that the source does not store; their graphs survive
+ * only text edits that leave every source its text, as cell products are keyed by node identity.
  */
 class QuireLayoutLanes {
   /** Lane keys by section owner index; -1 is the single body flow. */
@@ -124,8 +121,8 @@ class QuireLayoutLanes {
   readonly text: QuirePaginationTextMemory;
   /** Lanes touched by this compile; the others are dropped once it succeeds. */
   private readonly used = new Map<string, QuireLayoutLane>();
-  /** Whether candidate-text lanes may survive from the previous compile. */
-  private readonly plainEdit: boolean;
+  /** Text edit from the previous compile's source, when candidate-text lanes may survive it. */
+  private readonly edit: QuireOccurrenceTextEdit | undefined;
 
   /**
    * @param root - Runtime-owned accepted or transient lane.
@@ -135,9 +132,11 @@ class QuireLayoutLanes {
   constructor(private readonly root: QuireRetainedBlockLayoutGraph, sections: readonly QuirePageSection[], private readonly options: QuireLayoutSnapshotOptions) {
     this.set = laneSets.get(root) ?? { lanes: new Map() };
     laneSets.set(root, this.set);
-    this.text = { values: this.set.text };
     const dirty = options.layoutDirtyRange;
-    this.plainEdit = this.set.doc !== undefined && dirty?.reason === "content" && dirty.textEdit !== undefined;
+    const edit = dirty?.reason === "content" ? dirty.textEdit : undefined;
+    this.edit = edit !== undefined && this.set.doc?.content.size === options.state.doc.content.size - edit.inserted + edit.deleted ? edit : undefined;
+    // Remembered text is keyed by positions of the previous source.
+    this.text = { values: this.set.text === undefined || this.edit === undefined ? this.set.text : mapQuireOccurrenceTextAcrossEdit(this.set.text, this.edit) };
     this.keys.set(-1, "body");
     for (const section of sections) {
       // Keys only affect hit rate: every retained product is validated by content and geometry.
@@ -155,8 +154,9 @@ class QuireLayoutLanes {
   graph(index: number, values?: ReadonlyMap<string, string>): QuireRetainedBlockLayoutGraph {
     const key = `${values === undefined ? "s" : "v"}:${this.keys.get(index)}`;
     let lane = this.used.get(key) ?? this.set.lanes.get(key);
-    const reusable = lane !== undefined && (values === undefined || (lane.doc === this.set.doc && this.plainEdit
-      && lane.values?.size === values.size && [...values].every(([id, text]) => lane!.values!.get(id) === text)));
+    const previous = lane?.values === undefined || this.edit === undefined ? undefined : mapQuireOccurrenceTextAcrossEdit(lane.values, this.edit);
+    const reusable = lane !== undefined && (values === undefined || (lane.doc === this.set.doc && previous?.size === values.size
+      && [...values].every(([id, text]) => previous.get(id) === text)));
     if (!reusable) lane = { graph: createQuireRetainedBlockLayoutGraph() };
     lane!.doc = this.options.state.doc;
     if (values !== undefined) lane!.values = values;

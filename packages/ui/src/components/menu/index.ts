@@ -1,3 +1,4 @@
+export { projectQuireKitMenu } from "./projection";
 export { createMenuTokens } from "./create";
 export type {
   QuireKitContextMenuPlacement,

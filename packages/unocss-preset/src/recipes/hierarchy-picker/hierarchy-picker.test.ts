@@ -10,8 +10,11 @@ it('ships bounded popup geometry and check states in both stylesheet modes', asy
   for (const name of hierarchyPickerRecipeCatalog) expect(matched.has(name)).toBe(true);
   for (const output of [css, await generateQuireKitCss()]) {
     expect(output).toContain('--available-height');
-    expect(output).toContain('.qk-tree-view__checkbox[data-state=indeterminate]');
-    expect(output).toContain('.qk-popover__content.qk-hierarchy-picker__popup--flyouts');
-    expect(output).toContain('width: min(12rem, calc(100vw - 16px))');
+    expect(output).toContain('.qk-checkbox__control[data-state=indeterminate]');
+    expect(output).toContain('.qk-checkbox__control--sm');
+    expect(output).not.toContain('.qk-tree-view__checkmark');
+    expect(output).toContain('.qk-popover__content.qk-hierarchy-picker__popup--columns { width: max-content');
+    expect(output).toContain('flex: 0 0 var(--qk-cascader-column,12rem)');
+    expect(output).not.toContain('qk-cascader__flyout');
   }
 });

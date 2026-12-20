@@ -1,5 +1,13 @@
 # @quirekit/block-numbering
 
+## 0.4.0
+
+### Patch Changes
+
+- Vue and React theme providers now inherit local token and component overrides across nested scopes and portaled panels. Editors use scoped themes and dedicated control properties for touch menus, Markdown spacing and compact layouts.
+
+  Vue 和 React 的主题提供器支持在嵌套区域和浮层中继承局部主题变量与组件配置。编辑器通过局部主题和组件属性统一设置触屏菜单、Markdown 间距和紧凑布局。
+
 ## 0.3.3
 
 ## 0.3.2

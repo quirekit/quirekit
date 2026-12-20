@@ -248,6 +248,17 @@ describe("Classic Editor font lifecycle", () => {
     runtime.destroy();
   });
 
+  it("exposes the mounted workspace viewport and drops it while unmounted", () => {
+    const runtime = new ClassicEditorRuntime({ document: runtimeMocks.document, preset: fixturePreset });
+    expect(runtime.workspaceViewport).toBeUndefined();
+    runtime.mount({ ownerDocument: {} as Document } as HTMLElement);
+    const resources = runtimeMocks.mountResources.mock.results.at(-1)!.value;
+    expect(runtime.workspaceViewport).toBe(resources.shell.workspaceViewport);
+    runtime.unmount();
+    expect(runtime.workspaceViewport).toBeUndefined();
+    runtime.destroy();
+  });
+
   it("refreshes document data once per new snapshot and resets across remounts", () => {
     const runtime = new ClassicEditorRuntime({
       document: runtimeMocks.document,

@@ -2,9 +2,9 @@
 import { computed, useSlots } from 'vue';
 import { QuireButton, QuireIconButton } from '../../button';
 import QuireIcon from '../../icon/icon.vue';
-import { resolveToolbarLayout } from './layout';
-import type { QuireKitImagePreviewLabels } from '../types';
-import type { QuireKitImagePreviewToolbar } from './types';
+import { resolveToolbarLayout } from '../../../components/image-preview/toolbar/layout';
+import type { QuireKitImagePreviewLabels } from '../../../components/image-preview/types';
+import type { QuireKitImagePreviewToolbar } from '../../../components/image-preview/toolbar/types';
 const props = defineProps<{
   /** Public toolbar configuration. */ configuration: QuireKitImagePreviewToolbar;
   /** Whether transform actions are available. */ ready: boolean;
@@ -39,8 +39,8 @@ const buttons = computed(() => ({
       <slot v-if="typeof part === 'object'" name="item" :slot="part.slot" :scale="scale" :ready="ready" :count="count" />
       <slot v-else-if="part === 'actions'" />
       <span v-else-if="part === 'separator'" class="qk-image-preview__divider" aria-hidden="true" />
-      <span v-else-if="part === 'counter'" class="qk-image-preview__count" role="status" aria-live="polite" :aria-label="labels.current">{{ labels.position(count ? index + 1 : 0, count) }}</span>
-      <QuireButton v-else-if="part === 'scale'" class="qk-image-preview__scale" variant="text" size="md" :title="`${labels.fit} (0)`" :style="{ textDecoration: 'none' }" :disabled="!ready" :aria-label="labels.fit" @click="emit('fit')">{{ ready ? `${Math.round(scale * 100)}%` : '—' }}</QuireButton>
+      <span v-else-if="part === 'counter'" class="qk-image-preview__count qk-steady-value" :data-widest="labels.position(count, count)" role="status" aria-live="polite" :aria-label="labels.current">{{ labels.position(count ? index + 1 : 0, count) }}</span>
+      <QuireButton v-else-if="part === 'scale'" class="qk-image-preview__scale" variant="text" size="md" :title="`${labels.fit} (0)`" :disabled="!ready" :aria-label="labels.fit" @click="emit('fit')"><span class="qk-steady-value" data-widest="100%">{{ ready ? `${Math.round(scale * 100)}%` : '—' }}</span></QuireButton>
       <QuireIconButton v-else :label="buttons[part].label" :title="buttons[part].title" variant="text" size="md" :disabled="buttons[part].disabled" @click="buttons[part].run()"><QuireIcon :name="buttons[part].icon" :size="20" /></QuireIconButton>
     </template>
   </div>

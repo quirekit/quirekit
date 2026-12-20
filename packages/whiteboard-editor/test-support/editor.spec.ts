@@ -24,7 +24,12 @@ test("native source, PNG and input history survive theme, save and reload", asyn
   expect(normalized((await exportWhiteboard(page)).elements)).toEqual(normalized(source.elements));
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  await expect(page.getByRole("button", { name: "导出可编辑文件", exact: true })).toBeVisible();
+  const files = page.getByRole("button", { name: "文件", exact: true });
+  await files.click();
+  await expect(page.getByRole("menuitem", { name: "下载源文件", exact: true })).toContainText(".excalidraw");
+  await expect(page.getByRole("menuitem", { name: "导出 PNG 图片", exact: true })).toContainText(".png");
+  await page.keyboard.press("Escape");
+  await expect(files).toBeFocused();
   await page.getByRole("button", { name: "适应画布", exact: true }).click();
   await page.screenshot({ path: test.info().outputPath("whiteboard-narrow.png") });
 });

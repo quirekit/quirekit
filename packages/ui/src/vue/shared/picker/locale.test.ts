@@ -64,7 +64,7 @@ describe("picker family language", () => {
     expect(html).not.toMatch(han);
   });
   it("DatePicker opens a calendar described in English", async () => {
-    const html = await render(QuireDatePicker, { label: "Due", defaultValue: "2026-09-07", defaultOpen: true }, "en");
+    const html = await render(QuireDatePicker, { label: "Due", defaultValue: "2026-09-07", editable: true, defaultOpen: true }, "en");
     expect(html).toContain('aria-label="Open Due calendar"');
     expect(html).not.toMatch(han);
   });
@@ -76,7 +76,7 @@ describe("picker family language", () => {
     expect(html).not.toMatch(han);
   });
   it("DateTimePicker uses English panel actions", async () => {
-    const html = await render(QuireDateTimePicker, { label: "Meeting", placeholderValue: "2026-09-07 09:00:00", defaultOpen: true }, "en");
+    const html = await render(QuireDateTimePicker, { label: "Meeting", placeholderValue: "2026-09-07 09:00:00", editable: true, defaultOpen: true }, "en");
     expect(html).toContain('aria-label="Open Meeting date and time panel"');
     expect(html).toContain("Confirm");
     expect(html).toContain("Choose a date");
@@ -90,7 +90,7 @@ describe("picker family language", () => {
     expect(html).not.toMatch(han);
   });
   it("TimePicker uses English columns and actions", async () => {
-    const html = await render(QuireTimePicker, { label: "Alarm", hourCycle: 12, defaultOpen: true }, "en");
+    const html = await render(QuireTimePicker, { label: "Alarm", hourCycle: 12, editable: true, defaultOpen: true }, "en");
     expect(html).toContain('aria-label="Open Alarm time panel"');
     expect(html).toContain("Minute");
     expect(html).toContain("Now");

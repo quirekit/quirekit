@@ -6,7 +6,7 @@ import type { FlowchartShape } from "@quirekit/flowchart";
 import { flowShapeGroups } from "../ui/shapes";
 
 const { t } = useFlowMessages();
-defineProps<{ disabled: boolean }>();
+defineProps<{ disabled: boolean; compact?: boolean }>();
 const emit = defineEmits<{ insert: [shape: FlowchartShape]; drag: [shape: FlowchartShape, event: PointerEvent] }>();
 const query = ref(""), collapsed = reactive<Record<string, boolean>>(Object.fromEntries(flowShapeGroups.filter(group => group.folded).map(group => [group.label, true]))), searchCollapsed = reactive<Record<string, boolean>>({});
 watch(query, () => { for (const key of Object.keys(searchCollapsed)) delete searchCollapsed[key]; });
@@ -27,13 +27,13 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <aside v-if="folded" ref="root" class="qk-flow-editor__palette qk-flow-editor__palette--folded" :aria-label="t('图形库')">
+  <aside v-if="folded && !compact" ref="root" class="qk-flow-editor__palette qk-flow-editor__palette--folded" :aria-label="t('图形库')">
     <QuireIconButton :label="t('展开图形库')" size="sm" data-palette-toggle @click="fold(false)"><QuireIcon name="panelLeftOpen" /></QuireIconButton>
   </aside>
-  <aside v-else ref="root" class="qk-flow-editor__palette" :aria-label="t('图形库')">
+  <aside v-else ref="root" :class="compact ? 'qk-flow-editor__sheet' : 'qk-flow-editor__palette'" :aria-label="t('图形库')">
     <div class="qk-flow-editor__palette-head">
       <QuireInput v-model="query" :aria-label="t('搜索图形')" :placeholder="t('搜索图形')" width="100%" clearable />
-      <QuireIconButton :label="t('收起图形库')" size="sm" data-palette-toggle @click="fold(true)"><QuireIcon name="panelLeftClose" /></QuireIconButton>
+      <QuireIconButton v-if="!compact" inline class="qk-panel-close" :label="t('收起图形库')" data-palette-toggle @click="fold(true)"><QuireIcon name="panelLeftClose" /></QuireIconButton>
     </div>
     <div class="qk-flow-editor__palette-groups">
       <QuireCollapsible v-for="group in groups" :key="group.label" :title="t(group.label)" variant="plain" class="qk-flow-editor__shape-group"
@@ -42,7 +42,7 @@ const groups = computed(() => {
         <div class="qk-flow-editor__shapes">
           <QuireTooltipRoot v-for="item in group.shapes" :key="item.shape" placement="right">
             <QuireTooltipTrigger as-child>
-              <QuireButton :aria-label="t('插入{label}', { label: t(item.label) })" variant="ghost" size="sm" :disabled="disabled" class="qk-flow-editor__shape" @pointerdown="emit('drag', item.shape, $event)" @dragstart.prevent @click="emit('insert', item.shape)">
+              <QuireButton :aria-label="t('插入{label}', { label: t(item.label) })" variant="ghost" size="sm" :disabled="disabled" class="qk-flow-editor__shape" @pointerdown="!compact && emit('drag', item.shape, $event)" @dragstart.prevent @click="emit('insert', item.shape)">
                 <svg :viewBox="item.viewBox" aria-hidden="true"><path :d="item.outline" /><path v-if="item.detail" :d="item.detail" class="qk-flow-editor__shape-detail" /></svg>
               </QuireButton>
             </QuireTooltipTrigger>

@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { useTaskPanelViewport } from "../task-panel/viewport";
+import { panelCloseClass } from "../../shared/controls";
+import { dialogSurfaceDefaults } from "../../shared/defaults";
+import { dialogDimensions } from "../../shared/controls";
 import QuireThemePortal from "../theme-provider/portal.vue";
-import { computed, useAttrs, type StyleValue } from "vue";
+import { computed, onMounted, ref, useAttrs, type StyleValue } from "vue";
 import { Dialog, useDialogContext } from "@ark-ui/vue/dialog";
 import type { QuireKitDialogLength, QuireKitDialogSize } from "../../components/dialog/types";
 import QuireIcon from "../icon/icon.vue";
@@ -38,6 +42,8 @@ interface Props {
 interface Slots {
   /** 独立滚动的任务正文。 */
   readonly default: () => unknown;
+  /** 标题前的导航按钮。 */
+  readonly headerLeading?: () => unknown;
   /** 标题区右侧的附加动作。 */
   readonly headerActions?: () => unknown;
   /** 任务状态或恢复反馈；错误内容须同时设置 errorText。 */
@@ -46,64 +52,47 @@ interface Slots {
   readonly footer?: () => unknown;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  as: "div",
-  size: "medium",
-  portalTarget: "body",
-  portalled: true,
-  showBackdrop: true,
-  showClose: true,
-  busy: false
-});
+const props = withDefaults(defineProps<Props>(), { ...dialogSurfaceDefaults, portalTarget: "body" });
 defineSlots<Slots>();
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 const text = useQuireKitMessages("dialog");
 // Presence may retain exit frames; only the open layer may consume interaction.
 const dialog = useDialogContext();
-/** Size modifiers; auto dimensions fall back to the content while the viewport still caps them. */
-const sizeClasses = computed(() => {
-  const autoHeight = props.height === "auto" || (props.size === "auto" && props.height === undefined);
-  const autoWidth = props.size === "auto" && props.width === undefined;
-  return [`qk-dialog__content--${props.size}`, autoHeight && "qk-dialog__content--auto-height", autoWidth && "qk-dialog__content--auto-width"];
-});
-/** Custom lengths override the preset through the variables the size recipe reads. */
-const sizeStyle = computed(() => ({
-  ...(props.width === undefined ? {} : { "--qk-dialog-width": cssLength(props.width) }),
-  ...(props.height === undefined || props.height === "auto" ? {} : { "--qk-dialog-height": cssLength(props.height) })
-}));
-
-/**
- * @param value - Pixel count or CSS length.
- * @returns CSS length.
- */
-function cssLength(value: QuireKitDialogLength): string {
-  return typeof value === "number" ? `${value}px` : value;
-}
+const heading = ref<HTMLElement>();
+const viewport = useTaskPanelViewport(heading, computed(() => dialog.value.open && props.size === "max"), ref(), true);
+const dimensions = computed(() => dialogDimensions(props));
+// The server cannot reserve an unambiguous hydration position among unrelated body children.
+// Keep the initial fragment in its owner until Vue can move the existing nodes.
+const mounted = ref(false);
+onMounted(() => { mounted.value = true; });
 </script>
 
 <template>
-  <Teleport :to="portalTarget" :disabled="!portalled">
+  <Teleport :to="portalTarget" :disabled="!portalled || (portalTarget === 'body' && !mounted)">
     <QuireThemePortal>
       <Dialog.Backdrop :style="attrs.style as StyleValue" v-if="showBackdrop" :inert="!dialog.open || undefined" class="qk-dialog__backdrop" />
-      <Dialog.Positioner :style="attrs.style as StyleValue" :inert="!dialog.open || undefined" class="qk-dialog__positioner">
+      <Dialog.Positioner :style="[attrs.style as StyleValue, viewport]" :inert="!dialog.open || undefined" class="qk-dialog__positioner">
         <Dialog.Content as-child
           v-bind="attrs"
-          :class="['qk-dialog__content', ...sizeClasses, busy && 'qk-dialog__content--busy']"
-          :style="sizeStyle"
+          :class="['qk-dialog__content', dimensions.className, busy && 'qk-dialog__content--busy']"
+          :style="dimensions.style"
           :aria-busy="busy || undefined"
         >
           <component :is="as">
-          <header class="qk-dialog__header">
+          <header ref="heading" class="qk-dialog__header">
             <span class="qk-dialog__heading">
-              <Dialog.Title class="qk-dialog__title">{{ title }}</Dialog.Title>
+              <span class="qk-dialog__title-row">
+                <slot name="headerLeading" />
+                <Dialog.Title class="qk-dialog__title">{{ title }}</Dialog.Title>
+              </span>
               <Dialog.Description v-if="description" class="qk-dialog__description">
                 {{ description }}
               </Dialog.Description>
             </span>
             <span v-if="$slots.headerActions || showClose" class="qk-dialog__header-actions">
               <slot name="headerActions" />
-              <Dialog.CloseTrigger v-if="showClose" :aria-label="text.close" class="qk-dialog__close-trigger">
+              <Dialog.CloseTrigger v-if="showClose" :aria-label="text.close" :class="[panelCloseClass, 'qk-dialog__close-trigger']">
                 <QuireIcon name="close" :size="16" />
               </Dialog.CloseTrigger>
             </span>

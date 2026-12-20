@@ -128,7 +128,8 @@ export function prepareWorkbookPublication(
     && (draft.positionEdits?.length || draft.changes.some(({ format }) => format?.before?.numberFormat !== format?.after?.numberFormat));
   const rebuildForInputs = structuralDirectory || filterVisibility || hiddenRowMove || manualVisibilityChanged
     || definedNameChanges || iterationChanged || precisionChanged || precisionLayoutChanged
-    || (previousSettings.mode === "manual") !== manual || tableLayout || externalLinkChanges;
+    || (previousSettings.mode === "manual") !== manual || tableLayout || externalLinkChanges
+    || context.calculation.requiresRebuild(inputChanges, conditionalFormatChanges);
   const affectsCalculation = Boolean(structuralDirectory || filterVisibility || hiddenRowMove || manualVisibilityChanged || definedNameChanges
     || iterationChanged || precisionChanged || precisionLayoutChanged || inputChanges.length || draft.positionEdits?.length || tableLayout || externalLinkChanges);
   let proposed: WorkbookSnapshot | undefined;

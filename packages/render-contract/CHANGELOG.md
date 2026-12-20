@@ -1,5 +1,13 @@
 # @quirekit/render-contract
 
+## 0.4.0
+
+### Patch Changes
+
+- Classic, the slide editor and qo now preserve transparent intersections in warped WordArt by filling overlapping outlines together within each line and paint style. Canvas, SVG, PDF and OFD retain the same even-odd fill rule.
+
+  Classic、演示编辑器和 qo 现在会一同填充同一行内样式一致且相交的艺术字轮廓，让交叉处透出背景。Canvas、SVG、PDF 和 OFD 均保留对应的奇偶填充规则。
+
 ## 0.3.3
 
 ### Patch Changes

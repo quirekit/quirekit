@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import "./types";
 /** @param page - Private canvas. @returns Completion of the styled source fixture. */
 async function setup(page: Page): Promise<void> {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(() => { const e = window.flowFixture.editor(); e.replaceDocument({ format: "quirekit-flowchart", version: 1, revision: 0, nodes: [
     { id: "idea", shape: "note", x: 100, y: 100, width: 160, height: 100, text: "一个想法", style: { fill: "#fff8e7", stroke: "#b88945", drawing: "pencil" } },
   ], edges: [] }); e.select(["idea"]); e.fit(); });
@@ -21,7 +21,7 @@ test("insertion menu adds a connected shape and chooses direction and type in on
   await page.getByRole("button", { name: "撤销", exact: true }).click(); expect(await page.evaluate(() => window.flowFixture.editor().getDocument())).toEqual(saved);
   await page.getByRole("button", { name: "重做", exact: true }).click();
   const svg = await page.evaluate(() => window.flowFixture.editor().exportSvg()); expect(JSON.parse(svg.source).nodes).toEqual(created.nodes); expect(svg.svg).not.toMatch(/NaN|Infinity/);
-  await page.getByRole("button", { name: "保存到本机" }).click(); await page.reload(); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "保存到本机" }).click(); await page.reload(); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   expect((await page.evaluate(() => window.flowFixture.editor().getDocument())).edges).toEqual(created.edges); expect(before.nodes).toHaveLength(1);
 });
 test("context creation and refusal keep ownership and never partially insert", async ({ page }) => {

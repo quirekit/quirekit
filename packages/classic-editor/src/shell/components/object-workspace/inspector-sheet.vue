@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { QuireButton, QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent } from "@quirekit/ui/vue";
+import { QuireIcon, QuireIconButton, QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent } from "@quirekit/ui/vue";
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { resolveClassicEditorText } from "@classic/localization";
 
@@ -137,15 +137,15 @@ onBeforeUnmount(unsubscribe);
         placement="bottom"
       >
 <QuireTooltipTrigger as-child>
-          <QuireButton
-            type="button" variant="ghost"
-            circle
+          <QuireIconButton
+            variant="text"
+            size="xl"
             data-object-sheet-back
-            :aria-label="messages.back"
+            :label="messages.back"
             @click="back"
           >
-            <span aria-hidden="true">←</span>
-          </QuireButton>
+            <QuireIcon name="chevronLeft" :size="20" />
+          </QuireIconButton>
         </QuireTooltipTrigger>
 <QuireTooltipContent :portal-target="controller.context.ownerDocument.body" :show-arrow="false">
         {{ messages.back }}
@@ -162,15 +162,9 @@ onBeforeUnmount(unsubscribe);
         placement="bottom"
       >
 <QuireTooltipTrigger as-child>
-          <QuireButton
-            type="button" variant="ghost"
-            circle
-            data-object-sheet-close
-            :aria-label="messages.close"
-            @click="close"
-          >
-            <span aria-hidden="true">×</span>
-          </QuireButton>
+          <QuireIconButton inline class="qk-panel-close" data-object-sheet-close :label="messages.close" @click="close">
+            <QuireIcon name="close" />
+          </QuireIconButton>
         </QuireTooltipTrigger>
 <QuireTooltipContent :portal-target="controller.context.ownerDocument.body" :show-arrow="false">
         {{ messages.close }}

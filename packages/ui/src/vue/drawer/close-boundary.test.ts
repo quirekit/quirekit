@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createDrawerCloseBoundary } from "./close-boundary";
+import { createDrawerCloseBoundary } from "../../components/drawer/close-boundary";
 
 describe("Drawer close requests", () => {
   it.each(["close-trigger", "trigger", "escape", "outside", "swipe", "action", "cancel", "programmatic"] as const)(

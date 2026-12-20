@@ -1,4 +1,5 @@
-import { createQuireSpanOriginIndex, readQuireLayoutBoxSpans } from "../spans";
+import { readQuireLayoutBoxSpans } from "../spans";
+import { createQuireSpanOriginIndex } from "@quirekit/layout/block-flow";
 import type { QuireLayoutBox } from "./types";
 
 /** Child count from which a plain child array keeps an index of its contributing children. */

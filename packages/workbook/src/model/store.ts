@@ -1,3 +1,4 @@
+import { numberCell, NumericRow, writableRow } from "./store/numeric";
 import { sameWorkbookCell } from "./cell";
 import { describeWorkbookAutoFilter } from "../data/filter/index";
 import type { WorkbookWorksheetSortChange, WorkbookWorksheetSorts } from "../data/sort/types";
@@ -10,10 +11,10 @@ import type { WorkbookWorksheetView, WorkbookWorksheetViewChange } from "../pres
 import { copyWorkbookDashboard, sameWorkbookDashboard } from "../presentation/dashboard/model";
 import { copyWorkbookReconciliationRule, sameWorkbookReconciliationRule } from "../data/assembly/reconciliation/rule";
 import { WorkbookError } from "./error";
-import { workbookInputsInRange } from "./sparse-inputs";
 import type { WorkbookAddress, WorkbookCell, WorkbookCellChange, WorkbookRange, WorkbookSheet, WorkbookSheetSummary, WorkbookSnapshot, WorkbookStoredCell, WorkbookWorksheetPresentation } from "./types";
 import type { WorkbookWorksheetIdentity } from "../structure/types";
 import { isWorkbookWorksheetVisible, workbookWorksheetTabColor, workbookWorksheetVisibility } from "../structure/worksheets";
+import { createInputVisits } from "./store/visit";
 import { hydrateWorkbookStore } from "./store/hydrate";
 import type { StoredSheet } from "./store/types";
 
@@ -36,17 +37,11 @@ export function createWorkbookStore(snapshot: WorkbookSnapshot, appearance?: Wor
     return stored;
   }
 
-  /** @param sheetId - Worksheet to locate within. @returns Bounds of its authored inputs, cached until an input changes. */
-  function inputBounds(sheetId: string): WorkbookRange | null {
-    const stored = sheet(sheetId);
-    if (stored.bounds === undefined) stored.bounds = usedRange(sheetId, stored.rows);
-    return stored.bounds && { ...stored.bounds };
-  }
-
+  const visits = createInputVisits(sheet);
   return {
     id,
     name,
-    inputBounds,
+    ...visits,
     /**
      * @param address - Point on a worksheet.
      * @returns Canonical input or blank.
@@ -54,16 +49,18 @@ export function createWorkbookStore(snapshot: WorkbookSnapshot, appearance?: Wor
     get(address: WorkbookAddress): WorkbookCell | null {
       return sheet(address.sheetId).rows.get(address.row)?.get(address.column) ?? null;
     },
-    /** @param range - Validated scope on one sheet. @returns Live authored inputs in the range. */
-    inputsInRange(range: WorkbookRange) { return workbookInputsInRange(sheet(range.sheetId).rows, range); },
-    /** @param sheetId - Worksheet to read. @param visit - Synchronous consumer of each populated coordinate. */
-    visitInputs(sheetId: string, visit: (row: number, column: number, input: WorkbookCell) => void): void {
-      for (const [row, columns] of sheet(sheetId).rows) for (const [column, input] of columns) visit(row, column, input);
-    },
-    /** @param sheetId - Worksheet with authored inputs. @returns Sparse filled-position lookup for a single query. */
-    occupied(sheetId: string): (row: number, column: number) => boolean {
-      const { rows } = sheet(sheetId);
-      return (row, column) => rows.get(row)?.has(column) === true;
+    /** @param target - Fully occupied numeric rectangle verified under the writer lock.
+     * @param values - Finite replacements in row-major order. No cell is added or removed. */
+    installNumbers(target: WorkbookRange, values: Float64Array): void {
+      const { rows } = sheet(target.sheetId);
+      const width = target.endColumn - target.startColumn + 1;
+      let offset = 0;
+      for (let index = target.startRow; index <= target.endRow; index++) {
+        const row = rows.get(index)!;
+        if (row instanceof NumericRow) row.install(target.startColumn, values, offset, width);
+        else for (let i = 0; i < width; i++) row.set(target.startColumn + i, numberCell(values[offset + i]!));
+        offset += width;
+      }
     },
     /** @param sheetId - Worksheet identity. @returns The active filter for a live sheet. */
     autoFilter(sheetId: string): WorkbookAutoFilter | null { return sheets.get(sheetId)?.autoFilter ?? null; },
@@ -122,7 +119,7 @@ export function createWorkbookStore(snapshot: WorkbookSnapshot, appearance?: Wor
         const stored = sheet(address.sheetId);
         const { rows } = stored;
         stored.bounds = undefined;
-        const row = rows.get(address.row);
+        const row = writableRow(rows, address.row);
         if (after === null) {
           row?.delete(address.column);
           if (row?.size === 0) rows.delete(address.row);
@@ -139,7 +136,7 @@ export function createWorkbookStore(snapshot: WorkbookSnapshot, appearance?: Wor
     directory(): WorkbookSheetSummary[] {
       return [...sheets].map(([sheetId, stored]) => {
         const { name, visibility, dashboard, tabColor, reconciliationRule } = stored.identity;
-        return { id: sheetId, name, ...(visibility && { visibility }), ...(tabColor && { tabColor }), usedRange: inputBounds(sheetId),
+        return { id: sheetId, name, ...(visibility && { visibility }), ...(tabColor && { tabColor }), usedRange: visits.inputBounds(sheetId),
           ...(dashboard && { dashboardComponents: dashboard.components.length }),
           ...(reconciliationRule && { reconciliationRule }),
           ...(stored.autoFilter && { autoFilter: describeWorkbookAutoFilter(stored.autoFilter) }),
@@ -189,26 +186,4 @@ function worksheetSettings({ autoFilter, sorts, view, dimensions }: StoredSheet)
 /** @param left - First row or column index. @param right - Second index. @returns Numeric worksheet order. */
 function comparePositions(left: number, right: number): number {
   return left - right;
-}
-
-/**
- * @param sheetId - Worksheet identity.
- * @param rows - Sparse rows of authored cells.
- * @returns Used bounds or null for a blank sheet.
- */
-function usedRange(sheetId: string, rows: StoredSheet["rows"]): WorkbookRange | null {
-  if (rows.size === 0) return null;
-  let startRow = Infinity;
-  let startColumn = Infinity;
-  let endRow = -1;
-  let endColumn = -1;
-  for (const [row, columns] of rows) {
-    startRow = Math.min(startRow, row);
-    endRow = Math.max(endRow, row);
-    for (const column of columns.keys()) {
-      startColumn = Math.min(startColumn, column);
-      endColumn = Math.max(endColumn, column);
-    }
-  }
-  return { sheetId, startRow, endRow, startColumn, endColumn };
 }

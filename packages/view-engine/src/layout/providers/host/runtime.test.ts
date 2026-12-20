@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   executeQuireLayoutProviderHost,
   QuireLayoutProviderHostError
@@ -22,20 +22,10 @@ const capabilities = {
   accessible: true
 } as const;
 
-if (false) {
-  const context = {} as QuireLayoutProviderContext;
-  const owner: QuireLayoutProviderLayerContributionRequest["owner"] = {
-    root: context.root,
-    region: context.region,
-    // @ts-expect-error Source and capabilities are canonical region compiler facts.
-    source: context.source,
-    capabilities: context.root.capabilities
-  };
-  void owner;
-}
-
 describe("layout provider block host", () => {
   it("installs the accepted provider contribution as the only block layout", () => {
+    // Only the compiler supplies source and capabilities for a retained owner.
+    expectTypeOf<keyof QuireLayoutProviderLayerContributionRequest["owner"]>().toEqualTypeOf<"root" | "region">();
     const layout = vi.fn(createOutput);
     const result = executeHost(createProvider(layout));
 

@@ -24,7 +24,7 @@ export interface QuireKitTagTokens {
   readonly color: Readonly<Record<QuireKitTagColor, QuireKitTagColorTokens>>;
   /** Horizontal label inset. */
   readonly paddingInline: string;
-  /** Small vertical inset basis, divided by two in the recipe. */
+  /** Vertical size step for the three label densities. */
   readonly paddingBlock: string;
   /** Space between text, decorative content and removal action. */
   readonly gap: string;

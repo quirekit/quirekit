@@ -53,7 +53,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.stderr.write(`${violations.join("\n")}\n`);
     process.exitCode = 1;
   } else {
-    const published = entries.filter((entry) => entry.manifest.private !== true).length;
-    process.stdout.write(`Publish closure verified: ${published} publishable packages depend only on published workspace packages.\n`);
+    const nonPrivate = entries.filter((entry) => entry.manifest.private !== true).length;
+    process.stdout.write(`Checked ${nonPrivate} non-private workspace packages for private dependencies.\n`);
   }
 }

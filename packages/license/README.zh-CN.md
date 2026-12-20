@@ -19,7 +19,7 @@ pnpm add @quirekit/license
 | 方式 | 生效规则 |
 | --- | --- |
 | 版本截止 | 截止日期当日及之前发布的版本可一直使用，历史授权码沿用此规则。 |
-| 限时使用 | `expiresAt` 是 Unix 毫秒时间戳。到期时检查返回 `invalid`，原因为 `expired`，产品重新显示评估标记。 |
+| 限时使用 | `expiresAt` 是 Unix 毫秒时间戳。到期时检查返回 `invalid`，原因为 `expired`，产品重新显示「QuireKit 开发版」标识。 |
 | 永久授权 | 覆盖约定产品和地址范围内的所有版本。 |
 
 使用支持新期限的商业组件版本接入限时或永久授权。续期后调用 `setQuireKitLicense(newKey)`，已挂载的组件会重新检查。
@@ -32,7 +32,7 @@ pnpm add @quirekit/license
 1. 在 QuireKit 签发系统的厂商账号中生成签发密钥，QuireKit 据此签发写明贵方产品的证书（`qkc1_…`）。
 2. 在产品代码中调用 `setQuireKitOemCertificate(certificate, { application: "<证书上的产品名称>" })`。
 3. 每家客户在签发系统中签一个子码（`qks1_…`），签发系统核对证书并加签后，在该客户的部署中用 `setQuireKitLicense()` 设置。
-   加签的子码可以不绑定地址，桌面端、服务端与内网部署都可使用。
+   加签的子码可以不绑定地址，供桌面端与服务端使用；内网部署按客户实际访问地址绑定。
 
 续费只更换下一个产品版本里随附的证书，客户手里的子码不用换；证书到期后不能再签新子码。
 

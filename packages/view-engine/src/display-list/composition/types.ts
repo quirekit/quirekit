@@ -13,6 +13,8 @@ export interface QuireContentClip {
   readonly transform?: QuireAffineTransform | undefined;
   /** Per-glyph paint applied to the batch: upright clusters or a text warp. */
   readonly glyphs?: QuireStoryGlyphPaint | undefined;
+  /** Host-owned glyph contours for this batch. */
+  readonly outline?: import("@quirekit/layout/block-flow").DrawingWarpInkSource | undefined;
   /** Optional axis-aligned bounds after applying the transform. */
   readonly visualBounds?: QuireRect | undefined;
   /** Owning page boundary in final document space, outside the transform. */

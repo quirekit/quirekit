@@ -178,7 +178,7 @@ export function CustomEditor() {
 
 ## 当前限制
 
-- `0.x` alpha 尚未稳定，peer 范围是 React / React DOM `^19.3.0`，不承诺更早版本兼容。
+- peer 范围是 React / React DOM `^19.3.0`，不承诺更早版本兼容。
 - 不是受控输入框；没有每次输入都返回完整 Markdown 的 `value` / `onChange` 协议，也没有自动更新 options 的行为。
 - 浏览器 effect 才创建编辑器；服务端渲染不会得到完整的静态 Markdown 阅读正文。
 - 无效扩展配置等初始化错误可能抛到 React；应用应使用自己的错误边界，不能把 `onError` 当作涵盖所有初始化异常的捕获器。

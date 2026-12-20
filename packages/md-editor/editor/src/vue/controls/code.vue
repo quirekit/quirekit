@@ -7,7 +7,7 @@ import type { CodeBlockAttributes } from "@quirekit/msfe-code-block";
 import { syntaxTree } from "@quirekit/cm-language";
 import { mdEditorKey, mdLocaleKey, mdNarrowKey } from "../context";
 import { mdEditorMessages } from "../messages";
-import { useNarrowToolbar } from "../toolbar/presentation";
+import { editorInput, useNarrowToolbar } from "../toolbar/presentation";
 import { readCodeBody } from "@quirekit/incremark/vue";
 import { mdCodeLanguages } from "../../code/languages";
 const props = defineProps<VueNodeViewComponentProps<CodeBlockAttributes>>();
@@ -52,7 +52,7 @@ function selectLanguage(value: string | undefined): void {
 }
 /** @returns Existing editor input after a write, or the persistent language button on cancel. */
 function finalFocus(): HTMLElement | null {
-  return committed ? editor?.value?.element.querySelector<HTMLElement>('[role="textbox"]') ?? null : null;
+  return committed ? editorInput(editor?.value) : null;
 }
 /** Read only when copying; ordinary input never serializes a code block or the document. @returns Current mapped code body. */
 function getCode(): string {

@@ -28,7 +28,7 @@ export interface MarkdownSourceInput {
   /** Exact authoritative host source, including a streaming prefix. */ readonly content?: string | undefined;
   /** Advanced existing parser snapshot. */ readonly state?: EditorState | undefined;
   /** Document/message identity; replacement resets resources. */ readonly identity?: string | undefined;
-  /** Pure parser configuration; replace identity to reconfigure. */ readonly options?: MarkdownOptions | undefined;
+  /** Pure parser configuration, compared by reference; a new object restarts parsing in a new generation, so keep it stable between renders. */ readonly options?: MarkdownOptions | undefined;
   /** Deterministic first-render strategy; semantic is the default. */ readonly ssr?: "semantic" | "source" | undefined;
 }
 

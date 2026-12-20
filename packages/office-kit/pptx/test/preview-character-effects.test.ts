@@ -6,6 +6,8 @@ import {
   addSlideTextBox,
   createPresentation,
   inches,
+  setShapeReflection,
+  setShapeRotation,
   setShapeTextFormat,
   setShapeParagraphs,
   savePresentation,
@@ -25,8 +27,20 @@ const deck = (format: Parameters<typeof setShapeTextFormat>[1]) => {
     text: 'Styled 文字',
   });
   setShapeTextFormat(shape, { size: 40, ...format });
-  return { pres, slide };
+  return { pres, slide, shape };
 };
+
+it('mirrors the local label without rotating text twice inside a rotated shape', () => {
+  const { pres, slide, shape } = deck({});
+  setShapeRotation(shape, 30);
+  setShapeReflection(shape, { scaleY: -1, angleDeg: 90 });
+  const svg = renderSlideToSvg(pres, slide, { textLayout: 'svg' });
+  const label = /data-pptx-reflection="1"[^>]*>.*?<use href="#([^"]+)"/s.exec(svg)?.[1];
+  expect(label).toBeTruthy();
+  // The reflection already inherits the shape transform. Only reference the unrotated label.
+  expect(svg).toContain(`<g id="${label}">`);
+  expect(svg.match(/rotate\(30 /g)).toHaveLength(2);
+});
 
 describe('renderSlideToSvg: character-level effects', () => {
   it('keeps adjacent runs with different baseline offsets separate', () => {

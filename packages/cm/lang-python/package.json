@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/cm-lang-python",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "Python language support for the CodeMirror code editor",
   "license": "MIT",
   "repository": {

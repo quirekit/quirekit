@@ -7,6 +7,7 @@
 import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { readPolicy, readWorkspace } from "../licensing/workspace.mjs";
+import { readRegistryDocument } from "./npm/metadata.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 // The public tree's policy has no commercial list; the maintainers' tree keeps those unpublished.
@@ -16,28 +17,13 @@ const packages = readWorkspace(root)
   .filter(({ directory, manifest }) =>
     directory !== "" && !manifest.private && !commercial.includes(manifest.name));
 
-/**
- * Asks the registry whether one package version is published, retrying transient failures.
- * @param {string} name - Package name.
- * @param {string} version - Exact version.
- * @returns {Promise<boolean>} Whether the version exists on npm.
- */
-async function published(name, version) {
-  const url = `https://registry.npmjs.org/${name.replace("/", "%2f")}/${version}`;
-  for (let attempt = 1; ; attempt++) {
-    const response = await fetch(url, { headers: { accept: "application/json" } });
-    if (response.ok) return true;
-    if (response.status === 404) return false;
-    if (attempt === 3) throw new Error(`${name}@${version}: registry answered ${response.status}`);
-    await new Promise((done) => setTimeout(done, 2000 * attempt));
-  }
-}
-
+const registry = "https://registry.npmjs.org";
+const batchSize = 6;
 const pending = [];
-for (let index = 0; index < packages.length; index += 16) {
-  const batch = packages.slice(index, index + 16);
-  const states = await Promise.all(batch.map(({ manifest }) => published(manifest.name, manifest.version)));
-  batch.forEach(({ manifest }, offset) => { if (!states[offset]) pending.push(manifest); });
+for (let index = 0; index < packages.length; index += batchSize) {
+  const batch = packages.slice(index, index + batchSize);
+  const states = await Promise.all(batch.map(({ manifest }) => readRegistryDocument(registry, manifest.name, manifest.version)));
+  batch.forEach(({ manifest }, offset) => { if (states[offset] === undefined) pending.push(manifest); });
 }
 
 const versions = [...new Set(pending.map(({ version }) => version))];

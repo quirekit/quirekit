@@ -7,12 +7,11 @@ import type {
 import { executeClassicEditorAction } from "../../../runtime/ui/action-catalog";
 import { resolveClassicEditorPresentationActionState } from "../../../runtime/ui/presentation/actions";
 import type { QuireKitMenuEntry } from "@quirekit/ui";
-import { QuireMenu, QuireMenuItems, QuireIconButton } from "@quirekit/ui/vue";
+import { EditorUIFileMenu } from "@quirekit/editor-ui/vue/workspace";
 import { useClassicEditorDocumentServices } from "../../composables/use/document-services";
 import { useClassicEditorOverlay } from "../../overlays/registry";
 import { useClassicEditorShellContributions } from "../../composables/use/shell-contributions";
 import type { ClassicEditorShellModel } from "../../types";
-import SvgIcon from "../svg-icon.vue";
 
 /** Reactive inputs required by the document product menu. */
 interface ClassicEditorProductMenuProps {
@@ -61,7 +60,11 @@ const productMenuOptions = computed<QuireKitMenuEntry[]>(() => {
   };
   for (const item of documentServiceItems.value.values()) {
     group(item.menuId, text(item.menuLabel), item.order ?? 0).options
-      .push({ value: documentServiceKey(item), label: text(item.label) });
+      .push({
+        value: documentServiceKey(item), label: text(item.label),
+        fileKind: item.fileKind, suffix: item.suffix,
+        description: item.description === undefined ? undefined : text(item.description)
+      });
   }
   for (const [key, item] of menuItems.value) {
     const entry = menuItemEntry(key, item);
@@ -108,13 +111,15 @@ function execute(id: string | number): void {
  */
 function menuItemEntry(key: string, item: ClassicEditorActionMenuItemContribution): QuireKitMenuEntry {
   const context = props.model.context;
+  const shortcut = item.shortcut === undefined ? undefined : text(item.shortcut);
+  const mac = /Mac|iPhone|iPad/u.test(context?.ownerDocument.defaultView?.navigator.platform ?? "");
   return {
     value: key,
     label: text(item.label),
     disabled: context === undefined
       || !resolveClassicEditorPresentationActionState(item.action, context, undefined, "menu").canExecute,
     ...(item.icon === undefined ? {} : { icon: item.icon }),
-    ...(item.shortcut === undefined ? {} : { shortcut: text(item.shortcut) })
+    shortcut: shortcut === "Ctrl+P" && mac ? ["⌘", "P"] : shortcut
   };
 }
 
@@ -148,13 +153,8 @@ function documentServiceKey(
     class="qk-classic-editor__menu-bar"
     :aria-label="message('documentMenus')"
   >
-    <QuireMenu v-model:open="productMenuOpen" v-bind="contentProps" :aria-label="message('menu')" width="200px">
-      <template #trigger>
-        <QuireIconButton v-bind="ownerAttributes" variant="ghost" size="sm" :label="message('menu')">
-          <SvgIcon name="menu" />
-        </QuireIconButton>
-      </template>
-      <QuireMenuItems :items="productMenuOptions" :content-props="contentProps" @select="execute" />
-    </QuireMenu>
+    <EditorUIFileMenu v-model:open="productMenuOpen" v-bind="contentProps"
+      :trigger-props="ownerAttributes" :items="productMenuOptions" :label="message('fileMenu')"
+      :back-label="message('fileMenuBack')" @select="execute" />
   </nav>
 </template>

@@ -41,6 +41,11 @@ describe("resolveMountedPointerCursor", () => {
     ).toBe("text");
   });
 
+  it("lays the I-beam down over text set in vertical columns", () => {
+    expect(resolveMountedPointerCursor({ overContent: "vertical", editable: true })).toBe("vertical-text");
+    expect(resolveMountedPointerCursor({ overContent: "vertical", editable: false })).toBe("");
+  });
+
   it("uses the default cursor over empty space in an editable view", () => {
     expect(
       resolveMountedPointerCursor({

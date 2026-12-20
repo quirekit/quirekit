@@ -1,3 +1,4 @@
+import { formatQuireKitShortcut } from "@quirekit/ui";
 import type {
   ClassicEditorActionContextMenuItemContribution,
   ClassicEditorActionDefinition,
@@ -23,10 +24,10 @@ interface ClipboardRow {
 }
 
 const rows: readonly ClipboardRow[] = [
-  { operation: "cut", label: { "zh-CN": "剪切", en: "Cut" }, icon: "scissors", shortcut: "Ctrl+X", mutates: true, needsRange: true },
-  { operation: "copy", label: { "zh-CN": "复制", en: "Copy" }, icon: "copy", shortcut: "Ctrl+C", mutates: false, needsRange: true },
-  { operation: "paste", label: { "zh-CN": "粘贴（保留源格式）", en: "Paste (keep source formatting)" }, icon: "clipboardPaste", shortcut: "Ctrl+V", mutates: true, needsRange: false },
-  { operation: "paste-text", label: { "zh-CN": "粘贴（只保留文本）", en: "Paste (keep text only)" }, icon: "type", shortcut: "Ctrl+Shift+V", mutates: true, needsRange: false }
+  { operation: "cut", label: { "zh-CN": "剪切", en: "Cut" }, icon: "scissors", shortcut: formatQuireKitShortcut("Ctrl/⌘+X"), mutates: true, needsRange: true },
+  { operation: "copy", label: { "zh-CN": "复制", en: "Copy" }, icon: "copy", shortcut: formatQuireKitShortcut("Ctrl/⌘+C"), mutates: false, needsRange: true },
+  { operation: "paste", label: { "zh-CN": "粘贴（保留源格式）", en: "Paste (keep source formatting)" }, icon: "clipboardPaste", shortcut: formatQuireKitShortcut("Ctrl/⌘+V"), mutates: true, needsRange: false },
+  { operation: "paste-text", label: { "zh-CN": "粘贴（只保留文本）", en: "Paste (keep text only)" }, icon: "type", shortcut: formatQuireKitShortcut("Ctrl/⌘+Shift+V"), mutates: true, needsRange: false }
 ];
 
 /**

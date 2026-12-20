@@ -2,6 +2,7 @@ import { getCommandDescription } from "@quirekit/extension-authoring";
 import { v4 as uuidv4 } from "uuid";
 import { excerptBlock } from "../../blocks/snapshot";
 import { QuireDocumentSdkError } from "../../document-sdk/error";
+import { createPageLookTool } from "../../interaction/page-look";
 import type { createDocumentApproval } from "../../document-sdk/approval";
 import type { QuireDocumentSdkEnginePorts } from "../../document-sdk/shell";
 import type { QuireDocumentTool } from "../../document-tools";
@@ -75,7 +76,15 @@ export function createPageEditingTools(source: QuireAiPageEditingSource, documen
       return { value: details, summary: details };
     }
   };
-  if (!names.length) return [read, help];
+  const tools: QuireDocumentTool[] = [read, help];
+  if (source.picturePage) tools.push(createPageLookTool(async (page, signal) => {
+    assertCurrent();
+    if (page >= source.pages) throw new QuireDocumentSdkError("invalid-input", `The document has ${source.pages} pages.`);
+    const png = await source.picturePage!(page, signal);
+    assertCurrent();
+    return png;
+  }));
+  if (!names.length) return tools;
 
   const parameters = pageEditParameters(names);
   const edit: QuireDocumentTool<typeof parameters> = {
@@ -139,5 +148,5 @@ export function createPageEditingTools(source: QuireAiPageEditingSource, documen
       }) ?? { value: { applied: false }, summary: "The user declined the edit. Do not retry it." };
     }
   };
-  return [read, help, edit];
+  return [...tools, edit];
 }

@@ -195,7 +195,7 @@ export interface Canvas2DRenderTarget {
    */
   setLineDash?(segments: readonly number[]): void;
   /** Fills the current path. */
-  fill?(): void;
+  fill?(rule?: "evenodd" | "nonzero"): void;
   /** Optional Canvas-compatible image draw operation. */
   drawImage?: Canvas2DDrawImage;
   /**

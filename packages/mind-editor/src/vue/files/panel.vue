@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMindEditorMessages } from "../messages";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
-import { QuireButton, QuireIcon, QuireIconButton } from "@quirekit/ui/vue";
+import { QuirePresetGallery, QuireButton, QuireIcon, QuireIconButton } from "@quirekit/ui/vue";
 import { createMindMapTemplate, mindMapTemplates, type MindMapDocument, type MindMapTemplateId } from "@quirekit/mind-map";
 import { readMindEditorFile } from "../../ui/files/read";
 import type { MindEditorFile, MindEditorImportReport } from "../../ui/files/types";
@@ -20,6 +20,11 @@ const emit = defineEmits<{
 }>();
 const panel = ref<HTMLElement>(), detail = ref<HTMLElement>(), canvases = ref<HTMLElement>(), renderer = createMindEditorPreviewRenderer();
 const pendingFile = shallowRef<MindEditorFile | null>(null), importing = computed(() => !!props.importFile);
+const sheetOptions = computed(() => pendingFile.value?.sheets.map((sheet, index) => ({
+  value: String(index),
+  label: t("importSheet", { index: index + 1, title: sheet.title || t("untitledCanvas") }),
+  description: t("centralTopic", { title: sheet.document.root.text })
+})) ?? []);
 const templateId = ref<MindMapTemplateId | null>(null), message = ref(""), reading = ref(false), applying = ref(false);
 const disabled = computed(() => props.state.readOnly || props.state.composing || props.state.busy || applying.value);
 const sources = mindMapTemplates.map(template => ({ ...template, document: createMindMapTemplate(template.id) }));
@@ -109,7 +114,7 @@ function feedbackFocus(): HTMLElement | null {
     <header class="qk-mind-editor__files-header">
       <strong>{{ importing ? t('importTitle') : t('files') }}</strong>
       <span v-if="reading || applying" class="qk-mind-editor__outline-note">{{ reading ? t('readingFile') : t('loading') }}</span>
-      <QuireIconButton :label="t('closeFiles')" variant="ghost" size="sm" :disabled="applying" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton>
+      <QuireIconButton inline class="qk-panel-close" :label="t('closeFiles')" :disabled="applying" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton>
     </header>
     <FeedbackDialog :message="message" :title="t('importFailed')" :final-focus-el="feedbackFocus" @close="closeFeedback" />
     <div class="qk-mind-editor__files-body">
@@ -117,12 +122,15 @@ function feedbackFocus(): HTMLElement | null {
         <div class="qk-mind-editor__file-detail-heading"><strong class="qk-mind-editor__file-name">{{ pendingFile.name }}</strong>
           <QuireButton size="sm" variant="ghost" :disabled="applying" @click="clearPreview">{{ importing ? t('cancelImport') : t('backTemplates') }}</QuireButton></div>
         <p class="qk-mind-editor__outline-note">{{ t('sheetCount', { count: pendingFile.sheets.length }) }}</p>
-        <div class="qk-mind-editor__gallery-scroll"><div class="qk-mind-editor__templates">
-          <QuireButton v-for="(sheet, index) in pendingFile.sheets" :key="index" :aria-label="t('importSheet', { index: index + 1, title: sheet.title || t('untitledCanvas') })" variant="outline" :disabled="disabled" @click="importSheet(pendingFile, index)">
-            <span class="qk-mind-editor__template-card"><TemplatePreview :document="sheet.document" :renderer="renderer" :theme="theme" />
-              <span class="qk-mind-editor__template-caption"><strong>{{ index + 1 }}. {{ sheet.title || t('untitledCanvas') }}</strong><small>{{ t('centralTopic', { title: sheet.document.root.text }) }}</small></span></span>
-          </QuireButton>
-        </div></div>
+        <div class="qk-mind-editor__gallery-scroll">
+          <QuirePresetGallery :label="t('chooseCanvas')" hide-label :items="sheetOptions"
+            :disabled="disabled" min-item-width="165px" max-height="none" reserve-columns
+            @select="importSheet(pendingFile, Number($event))">
+            <template #preview="{ item }">
+              <TemplatePreview :document="pendingFile.sheets[Number(item.value)]!.document" :renderer="renderer" :theme="theme" />
+            </template>
+          </QuirePresetGallery>
+        </div>
       </section>
       <TemplateGallery v-else-if="!importing" :templates="templates" :renderer="renderer" :theme="theme" :selected="templateId" :disabled="disabled" @choose="choose" />
       <section v-if="!importing" ref="detail" class="qk-mind-editor__file-detail" :aria-label="t('selectedPreview')" tabindex="-1">

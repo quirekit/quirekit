@@ -22,6 +22,8 @@ export function createQuireInlineSourceCapabilitySignature<TActivation extends Q
       declaration.extent.inlineSize,
       declaration.extent.blockSize,
       declaration.extent.baselineOffset ?? "",
+      declaration.extent.centered === true,
+      declaration.pageTurn ?? "",
       declaration.layoutMode,
       declaration.anchorMovement,
       inline.kind,

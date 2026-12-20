@@ -4,12 +4,12 @@ import { formatWorkbookRange, validateWorkbookRange, workbookTransactionCommandL
 import { gridPositionAtSheetStart } from "../navigation";
 import { refreshGridCellAppearance } from "../presentation/refresh";
 import { displayGridCell, projectGridSelection } from "../row-view/coordinates";
-import { revealGridDrawing } from "../presentation/drawing/viewport";
+import { gridDrawingSelection } from "./drawing-selection";
 import { bindGridCellCursor } from "../presentation/viewport/cursor";
 import { readGridScrollAnchor, scrollGridToAnchor } from "../presentation/viewport/scroll";
 import { visibleGridPosition } from "../presentation/viewport/visibility";
 import { extendGridTo, readGridSelection, replayGridSelection, revealGridCell } from "../selection";
-import type { WorkbookGridPosition } from "../types";
+import type { WorkbookGridPosition, WorkbookGridSelection } from "../types";
 import type { bindGridMountPresentation } from "./presentation";
 import type { GridMountContext } from "./types";
 
@@ -98,7 +98,7 @@ export function createGridMountPositions({ univer, univerAPI, options, state, re
       state.drawings?.clear();
       workbook.setActiveSheet(sheet);
       replay(() => extendGridTo(sheet, row, column));
-      const next = showVisible ? visibleGridPosition(display, sheet.getSheet(), filteredRows(range.sheetId)) : display;
+      const next = showVisible ? visibleGridPosition(display, sheet.getSheet(), filters.rows(range.sheetId)) : display;
       restoreViewport(next.viewport);
       replayGridSelection(univerAPI, workbook.getId(), sheet, next.selection);
       // Keep surrounding data in view if the anchor is already visible.
@@ -121,20 +121,23 @@ export function createGridMountPositions({ univer, univerAPI, options, state, re
     return { selection: current, viewport: first ? { sheetId: current.range.sheetId, ...first } : undefined };
   }
 
-  /** @param sheetId - Worksheet whose filter conditions or display visibility changed. */
-  function refreshFilters(sheetId: string): void {
+  /** @param sheetId - Worksheet whose filter conditions or display visibility changed.
+   * @param beforeLayout - Position captured before replaying a dimension change in the same revision. */
+  function refreshFilters(sheetId: string, beforeLayout?: WorkbookGridPosition): void {
     const active = state.ready && workbook.getActiveSheet().getSheetId() === sheetId;
-    const previous = active ? position() : undefined;
+    const previous = beforeLayout ?? (active ? position() : undefined);
     const reordered = updateRows(sheetId);
     if (reordered) refreshGridCellAppearance(univer, workbook, [sheetId]);
+    const mask = filters.rows(sheetId);
     const visibilityChanged = filters.setRows(sheetId, filteredRows(sheetId));
-    if (visibilityChanged || reordered) {
+    if (visibilityChanged && mask) autoRows?.revealFiltered(sheetId, mask, filters.rows(sheetId));
+    if (visibilityChanged || reordered || beforeLayout) {
       const manager = injector.get(IRenderManagerService).getRenderUnitById(workbook.getId())?.with(SheetSkeletonManagerService);
       if (visibilityChanged) manager?.makeDirty({ sheetId });
       if (previous) {
         // Update native row geometry before remapping scroll and selection to surviving logical cells.
         const selected = state.drawings?.selectedIds;
-        if (visibilityChanged) replay(() => manager?.setCurrent({ sheetId }));
+        if (active && visibilityChanged) replay(() => manager?.setCurrent({ sheetId }));
         restore(previous, selected, true);
         outline?.schedule();
         autoRows?.schedule();
@@ -144,28 +147,7 @@ export function createGridMountPositions({ univer, univerAPI, options, state, re
     overlays?.refreshFilters();
   }
 
-  /** @param id - Object to reveal through the current worksheet view. */
-  function selectDrawing(id: string): void {
-    navigate(() => {
-      const drawing = state.drawings!.drawing(id);
-      if (!drawing) return;
-      if (workbook.getSheetBySheetId(drawing.anchor.sheetId)?.getSheet().isSheetHidden() === BooleanNumber.TRUE) {
-        options.onError(new Error("目标工作表已隐藏，请先取消隐藏。"));
-        return;
-      }
-      state.drawings!.clear();
-      revealGridDrawing(univerAPI, workbook, drawing.anchor);
-      state.drawings!.select([drawing]);
-      parent.focus({ preventScroll: true });
-    });
-  }
-
-  /** @returns Whether the current worksheet's drawings took focus. */
-  function selectAllDrawings(): boolean {
-    if (!state.ready || !state.drawings?.selectAll(workbook.getActiveSheet().getSheetId())) return false;
-    parent.focus({ preventScroll: true });
-    return true;
-  }
+  const { selectDrawing, selectAllDrawings } = gridDrawingSelection({ state, options, univerAPI }, workbook, navigate);
 
   /** @param sheetId - Identity of the worksheet to activate. */
   function showSheet(sheetId: string) {
@@ -217,6 +199,8 @@ export function createGridMountPositions({ univer, univerAPI, options, state, re
     },
     /** @returns Sheet designated by pending navigation or visible at the moment. */
     activeSheetId(): string { return pendingPosition?.selection.cell.sheetId ?? workbook.getActiveSheet().getSheetId(); },
+    /** @returns Logical selection awaiting layout, before any hidden-cell correction. */
+    pendingSelection(): WorkbookGridSelection | undefined { return pendingPosition?.selection; },
     /** Discards navigation awaiting a renderer during teardown. */
     clearPending(): void { pendingNavigation = undefined; pendingPosition = undefined; }
   };

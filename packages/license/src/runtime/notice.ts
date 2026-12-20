@@ -21,14 +21,14 @@ const reasons: Readonly<Record<string, string>> = {
 
 /**
  * Logs one console explanation per product and reason; never throws or blocks features.
- * @param product - Product line shown in evaluation mode.
+ * @param product - Product line running without a valid license.
  * @param check - Failed check.
  */
 export function reportEvaluation(product: QuireKitProduct, check: QuireKitLicenseCheck): void {
   const token = `${product}:${check.reason ?? check.status}`;
   if (reported.has(token)) return;
   reported.add(token);
-  console.info(`[QuireKit] ${product}：${reasons[check.reason ?? ""] ?? "未授权"}，以评估版运行，功能不受限制，导出的 DOCX、PDF、OFD 带评估标记。`
-    + "开发与评估不限时间；用于生产需要授权码，调用 setQuireKitLicense(key) 设置后去除界面与导出文件中的评估标记。"
-    + "教育、公益与开源项目可申请免费授权码。");
+  console.info(`[QuireKit] ${product}：${reasons[check.reason ?? ""] ?? "未授权"}，以 QuireKit 开发版运行，功能不受限制，界面与导出的 DOCX、PDF、OFD 带“QuireKit 开发版”标识。`
+    + "免费开发，上线授权：上线前调用 setQuireKitLicense(key) 设置有效授权码，即可去除界面与导出文件中的标识。"
+    + "教育、公益与非商业开源项目可申请免费授权码。");
 }

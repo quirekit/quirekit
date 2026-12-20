@@ -1,10 +1,10 @@
-import type { QuireDocumentRange } from "@quirekit/renderer";
+import { translateQuireDocumentRange } from "@quirekit/layout/identity";
 import {
   cloneQuireTextFragmentWithLazyCaretStops,
+  markQuireTextFragmentsSortedByLineTop,
   type QuireTextFragment
 } from "@quirekit/layout/text";
 import type { QuireLayoutBox } from "./types";
-import { markQuireTextFragmentsSortedByLineTop } from "@quirekit/layout/text";
 import { rebaseQuireBlockOwnedId } from "../cache/block/relocation/identity";
 
 /** Metadata for a layout box whose text fragments are shifted lazily. */
@@ -131,7 +131,7 @@ export function shiftQuireTextFragment(
   return cloneQuireTextFragmentWithLazyCaretStops({
     source: fragment,
     id,
-    range: shiftQuireDocumentRange(fragment.range, rangeDelta),
+    range: rangeDelta === 0 ? fragment.range : translateQuireDocumentRange(fragment.range, rangeDelta),
     rect: dy === 0
       ? fragment.rect
       : {
@@ -141,25 +141,4 @@ export function shiftQuireTextFragment(
     baseline: fragment.baseline + dy,
     caretStopRangeDelta: rangeDelta
   });
-}
-
-/**
- * Shifts a document range by a fixed delta.
- *
- * @param range - Range to shift.
- * @param delta - Document offset to add.
- * @returns Shifted document range.
- */
-export function shiftQuireDocumentRange(
-  range: QuireDocumentRange,
-  delta: number
-): QuireDocumentRange {
-  if (delta === 0) {
-    return range;
-  }
-
-  return {
-    from: range.from + delta,
-    to: range.to + delta
-  };
 }

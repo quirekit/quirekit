@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { hierarchyEntries, prepareHierarchy, protectSelection, searchHierarchy } from './data';
+import { hierarchyEntries, prepareHierarchy, protectSelection, searchHierarchy } from '../../components/hierarchy-picker/data';
 
 it('searches full paths without losing duplicate leaf labels or enabling a disabled subtree', () => {
   const nodes = Object.freeze([{ id: 'a', label: '甲', children: [{ id: 'x', label: '文档' }] },

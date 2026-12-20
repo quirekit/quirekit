@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/classic-editor",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -32,6 +32,7 @@
   "description": "QuireKit paginated classic editor product shell and contribution runtime.",
   "type": "module",
   "sideEffects": [
+    "./src/**/*.css",
     "./dist/styles.css",
     "./src/styles.css",
     "./dist/components.css",

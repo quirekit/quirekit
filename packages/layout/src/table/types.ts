@@ -97,6 +97,12 @@ export interface QuireTableFloatingPlacement {
   readonly wrapMode: string | null;
   /** Whether overlap with another floating table is permitted. */
   readonly allowOverlap: boolean;
+  /**
+   * Whether the table keeps its physical orientation on a page whose text turns a quarter.
+   * It then occupies its turned box at the start of the line where it is anchored, and the
+   * lines beside that box start after it.
+   */
+  readonly upright?: boolean | undefined;
 }
 
 /** Vertical content alignment inside a table cell. */

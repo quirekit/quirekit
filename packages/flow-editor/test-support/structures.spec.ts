@@ -7,7 +7,7 @@ import type {} from "./types";
 async function apply(page: Page, label: string): Promise<void> {
   await openFlowTemplates(page);
   const dialog = page.getByRole("dialog", { name: "选择图表模板" });
-  await dialog.getByRole("group", { name: "模板列表" }).getByRole("button", { name: label, exact: true }).click();
+  await dialog.getByRole("listbox", { name: "模板列表" }).getByRole("option", { name: label, exact: true }).click();
   if (label !== "空白流程图") await expect(dialog.getByRole("img", { name: `${label}预览`, exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "使用模板", exact: true }).click();
 }
@@ -21,7 +21,7 @@ async function header(page: Page, id: string) {
   return (await page.locator(`.qk-flow-editor__surface .x6-node[data-cell-id="${id}"] path`).first().boundingBox())!;
 }
 test.beforeEach(async ({ page }) => {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
 });
 
 test("structured templates export real members in both themes and preserve save/undo", async ({ page }, info) => {
@@ -53,7 +53,7 @@ test("structured templates export real members in both themes and preserve save/
     expect(await page.evaluate(() => window.flowFixture.editor().getDocument())).toEqual(before);
     await page.getByRole("button", { name: "重做", exact: true }).click();
     await page.getByRole("button", { name: "保存到本机" }).click(); await page.reload();
-    await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
     const reopened = await page.evaluate(() => window.flowFixture.editor().getDocument());
     expect(reopened.nodes).toEqual(source.nodes); expect(reopened.edges).toEqual(source.edges);
   }

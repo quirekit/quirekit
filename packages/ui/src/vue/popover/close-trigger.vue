@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { panelCloseClass } from "../../shared/controls";
+import QuireIcon from "../icon/icon.vue";
 import { Popover } from "@ark-ui/vue/popover";
 import { useQuireKitMessages } from "../locale-provider/context";
 
@@ -30,19 +32,10 @@ const text = useQuireKitMessages("popover");
     :aria-label="label ?? text.close"
     data-scope="popover"
     data-part="close-trigger"
-    :class="!asChild && 'qk-popover__close-trigger'"
+    :class="!asChild && [panelCloseClass, 'qk-popover__close-trigger']"
   >
     <slot>
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <path d="m6 6 12 12M18 6 6 18" />
-      </svg>
+      <QuireIcon name="close" :size="16" />
     </slot>
   </Popover.CloseTrigger>
 </template>

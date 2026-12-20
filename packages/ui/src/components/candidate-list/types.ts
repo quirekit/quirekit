@@ -16,6 +16,8 @@ export interface QuireKitCandidateListProps {
   readonly id: string;
   /** Accessible name for the suggestion set. */
   readonly label: string;
+  /** Reuse the surrounding popover surface instead of drawing a second frame. */
+  readonly embedded?: boolean;
   /** Visible candidates in feature order. */
   readonly items: readonly QuireKitCandidateListItem[];
   /** Highlighted candidate identity controlled by the editor. */

@@ -5,7 +5,7 @@ import { enqueueDocumentWrite } from "../document-sdk/write-queue";
 import type { QuireDocumentToolContext } from "../document-tools";
 import { requireCurrentWorkbook, rethrowWorkbookError } from "./target";
 import { scopeWorkbookTaskWrites, workbookTaskCommands } from "./tasks/scope";
-import { checkWorkbookCommandParameters, resolveWorkbookOperations, workbookAuthoredComments, type workbookOperationsSchema } from "./tools/operations";
+import { resolveWorkbookOperations, workbookAuthoredComments, type workbookOperationsSchema } from "./tools/operations";
 import type { createWorkbookEditPublisher } from "./tools/publish";
 import type { QuireAiWorkbookPort, QuireAiWorkbookSdkOptions, WorkbookAiRequest } from "./types";
 
@@ -69,8 +69,8 @@ export function createWorkbookStagedRequests(workbook: QuireAiWorkbookPort, opti
       // Reject malformed requests before opening or applying a native edit step.
       let commands: WorkbookEdit["commands"];
       try {
-        checkWorkbookCommandParameters(workbookTaskCommands(workbook, options.task), operations);
-        commands = scopeWorkbookTaskWrites(workbook, options.task, resolveWorkbookOperations(request, operations), request);
+        const catalog = workbookTaskCommands(workbook, options.task);
+        commands = scopeWorkbookTaskWrites(workbook, options.task, resolveWorkbookOperations(request, operations, catalog, !!existing?.steps), request);
       } catch (error) {
         if (existing) existing.rejectedArguments = true;
         throw error;

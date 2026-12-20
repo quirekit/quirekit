@@ -4,9 +4,9 @@ import QuireCheckbox from '../checkbox/checkbox.vue';
 import QuireInput from '../input/input.vue';
 import QuireListbox from '../listbox/listbox.vue';
 import ChoiceFieldItem from '../shared/choice-state/field-item.vue';
-import { transferFilter, transferToggleAll } from './model';
+import { transferFilter, transferToggleAll } from '../../components/transfer/model';
 import { useQuireKitMessages } from '../locale-provider/context';
-import type { QuireKitTransferItem, QuireKitTransferSide, QuireKitTransferSlots } from './types';
+import type { QuireKitTransferItem, QuireKitTransferSide, QuireKitTransferSlots } from '../../components/transfer/types';
 import type { QuireKitListDensity } from '../../components/control';
 
 /** Internal composition of one independently searchable Listbox. */

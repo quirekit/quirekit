@@ -1,0 +1,23 @@
+.qk-editor-symbol-picker {
+  width: min(320px, calc(100vw - 2 * var(--qk-space-overlay-panel) - 16px));
+  max-height: min(416px, 60dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.qk-editor-symbol-group h3 {
+  margin: 0;
+  padding-inline: var(--qk-space-inline);
+  color: var(--qk-color-text-tertiary);
+  font: var(--qk-type-helper-font-size)/var(--qk-type-helper-line-height) var(--qk-type-helper-font-family);
+}
+.qk-editor-symbol-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(10%, var(--qk-control-default)), 1fr));
+  justify-items: center;
+  row-gap: var(--qk-space-inline-tight);
+}
+.qk-editor-symbol-glyph { font: 16px/1 var(--qk-type-compact-font-family); }
+.qk-editor-symbol-picker-error { margin: 0; color: var(--qk-color-danger-foreground); }
+@media (pointer: coarse), (max-width: 40rem) {
+  .qk-editor-symbol-grid { grid-template-columns: repeat(auto-fill, minmax(var(--qk-control-touch-target), 1fr)); }
+}

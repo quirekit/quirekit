@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import QuireButton from "../button/button.vue";
-import QuireIcon from "../icon/icon.vue";
+import { defaultControlSize } from "../../components/control";
+import FieldAction from "./field-action.vue";
 import { ark } from "@ark-ui/vue/factory";
 import { computed, ref, useAttrs, watch } from "vue";
 import type { QuireKitInputProps } from "../../components/input";
 import { useQuireKitMessages } from "../locale-provider/context";
 import PasswordField from "./password-field.vue";
 import { useFieldLabel } from "../field/context";
+import { focusFieldSurface } from "../../components/input/surface";
 
 defineOptions({ inheritAttrs: false });
 
@@ -43,7 +44,7 @@ const props = withDefaults(defineProps<QuireKitInputProps>(), {
   visibilityToggle: true,
   visible: undefined,
   defaultVisible: false,
-  size: "sm",
+  size: defaultControlSize,
   width: "240px",
   textAlign: "start",
   disabled: false,
@@ -114,7 +115,7 @@ function clearValue(): void {
 </script>
 
 <template>
-  <span ref="root"
+  <span ref="root" @mousedown="focusFieldSurface"
     :style="rootStyle"
     :class="[
       'qk-input',
@@ -151,9 +152,9 @@ function clearValue(): void {
       @blur="emit('blur', $event)"
       @update:visible="emit('update:visible', $event)"
     />
-    <QuireButton v-if="clearable && currentValue && !disabled && !readOnly" variant="ghost" size="xs" :aria-label="text.clear" @pointerdown.prevent @click="clearValue">
-      <QuireIcon name="close" :size="12" />
-    </QuireButton>
+    <span v-if="clearable && !disabled && !readOnly" class="qk-field-action__slot">
+      <FieldAction v-if="currentValue" :label="text.clear" @pointerdown.prevent @click="clearValue" />
+    </span>
     <span v-if="$slots.trailing" class="qk-input__adornment" data-slot="trailing">
       <slot name="trailing" />
     </span>

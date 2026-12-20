@@ -43,13 +43,15 @@ describe("drawer recipe", () => {
     expect(css).toContain("--qk-drawer-max-width:100%");
     expect(css).toContain("--qk-drawer-width:420px");
     expect(css).toContain("width:var(--qk-drawer-responsive-width,var(--qk-drawer-width))");
-    expect(drawerStaticCss).toContain("@media(max-width:40rem)");
+    expect(css).toMatch(/\.qk-drawer__content--bottom\{[^}]*--qk-drawer-responsive-width:100%/u);
+    expect(css).toMatch(/\.qk-drawer__content--bottom\{[^}]*grid-template-columns:minmax\(0,\s*40rem\)/u);
     expect(css).toContain("env(safe-area-inset-top,0px)");
     expect(css).toContain("env(safe-area-inset-bottom,0px)");
     expect(css).toMatch(/\.qk-drawer__grabber\{[^}]*height:var\(--qk-control-touch-target\)/u);
     expect(css).toMatch(/\.qk-drawer__close-trigger--touch\{[^}]*--qk-drawer-close-size:var\(--qk-control-touch-target\)/u);
     expect(css).not.toContain("touch-action:none");
     expect(drawerStaticCss).toContain("qk-drawer-bottom-enter");
+    expect(drawerStaticCss).not.toMatch(/\[data-state=open\]:not\(\[data-(?:dragging|swiping)\]\)/);
     expect(drawerStaticCss).toContain("--drawer-snap-point-offset-y");
     expect(drawerStaticCss).toContain("height:var(--drawer-height,auto);padding-bottom:var(--drawer-snap-point-offset-y,0px)");
     expect(drawerStaticCss).toContain("transition-duration:0s");

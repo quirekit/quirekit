@@ -57,6 +57,10 @@ export interface QuireAiBlockDocument {
   revision(): string;
   /** @returns Exact text blocks at the current canonical revision. */
   blocks(): readonly QuireAiTextBlock[];
+  /** @param page - Zero-based physical page. @param signal - Lifetime of this read.
+   * @returns A PNG from this revision, without the selection or editor controls.
+   */
+  readonly picturePage?: ((page: number, signal: AbortSignal) => Promise<Uint8Array>) | undefined;
   /** @returns A captured selection, after any pending native input is confirmed. */
   captureSelection(): QuireAiBlockSelection | null;
   /** @param edit - Exact validated request. @returns Whether the native transaction committed. */

@@ -112,6 +112,7 @@ export function createWorkbookStaging(
     const planner = createWorkbookDraftPlanner(commands, {
       ...source,
       result: address => projection?.calculation.read(address) ?? source.result(address),
+      calculationPending: () => projection ? projection.formulaPendingRevision() !== undefined : source.calculationPending(),
       formulaSpillAt: address => projection ? projection.formulaSpillAt(address) : source.formulaSpillAt(address),
       conditionalMatches: (sheetId, rule) => projection
         ? readDraftConditionalMatches(projection, sheetId, rule) : source.conditionalMatches(sheetId, rule),

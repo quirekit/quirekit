@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { verifyQuireKitLicenseKey } from "../key/verify";
 import { countersignQuireKitSubLicense, generateQuireKitVendorKey, issueQuireKitLicenseKey, issueQuireKitOemCertificate, signQuireKitSubLicense } from "./issue";
 
@@ -59,6 +59,37 @@ describe("issuance", () => {
       vendor: "某厂商", vendorId: "acme", application: "合同系统", products: ["classic"], updatesUntil: "2020-01-01", publicKeys: [vendor.publicKey]
     });
     await expect(signQuireKitSubLicense(vendor.privateKey, lapsed.token, { licensee: "某银行" })).rejects.toThrow("renew");
+  });
+
+  it("reduces pasted addresses to host names and rejects what no browser can show", async () => {
+    const { privateKey } = await issuer();
+    const issue = (domains: string[]) => issueQuireKitLicenseKey(privateKey, { licensee: "x", plan: "commercial", products: ["classic"], domains, updatesUntil: "2027-11-03" });
+    const { payload } = await issue(["https://Docs.Example.com/editor?x=1", "oa.corp.local:8080", "http://10.1.2.3:8080/", "[FD00::1]", "*.Example.org", "192.168.10.*", "例子.中国"]);
+    expect(payload.domains).toEqual(["docs.example.com", "oa.corp.local", "10.1.2.3", "fd00::1", "*.example.org", "192.168.10.*", "xn--fsqu00a.xn--fiqs8s"]);
+    for (const bad of ["docs example.com", "a/b c", "user@host", "*", "http://"]) await expect(issue([bad]), bad).rejects.toThrow();
+  });
+  it("accepts wildcards in browsers that percent-encode the asterisk", async () => {
+    const { privateKey } = await issuer();
+    const NodeUrl = URL;
+    vi.stubGlobal("URL", class { readonly hostname: string; constructor(value: string) { this.hostname = new NodeUrl(value).hostname.replaceAll("*", "%2A"); } });
+    try {
+      const issue = (domains: string[]) => issueQuireKitLicenseKey(privateKey, { licensee: "x", plan: "commercial", products: ["classic"], domains, updatesUntil: "2027-11-03" });
+      expect((await issue(["*.example.net", "192.168.10.*"])).payload.domains).toEqual(["*.example.net", "192.168.10.*"]);
+      await expect(issue(["*.com"])).rejects.toThrow("too broad");
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it("binds whole private ranges in our own keys, but not public ranges or vendors' sub-licenses", async () => {
+    const { privateKey } = await issuer();
+    const issue = (domains: string[]) => issueQuireKitLicenseKey(privateKey, { licensee: "x", plan: "commercial", products: ["classic"], domains, updatesUntil: "2027-11-03" });
+    const ranges = ["192.168.*.*", "10.*.*.*", "10.12.*.*", "172.16.*.*"];
+    expect((await issue(ranges)).payload.domains).toEqual(ranges);
+    for (const bad of ["8.8.*.*", "172.32.*.*", "192.*.*.*", "*.*.*.*", "192.168.*", "10.*.1.*"]) await expect(issue([bad]), bad).rejects.toThrow();
+    const vendor = await generateQuireKitVendorKey();
+    const certificate = await issueQuireKitOemCertificate(privateKey, {
+      vendor: "某厂商", vendorId: "acme", application: "合同系统", products: ["classic"], updatesUntil: "2099-01-01", publicKeys: [vendor.publicKey]
+    });
+    await expect(signQuireKitSubLicense(vendor.privateKey, certificate.token, { licensee: "某银行", domains: ["192.168.*.*"] })).rejects.toThrow("too broad");
   });
 
   it("rejects incomplete input and over-broad wildcards", async () => {

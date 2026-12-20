@@ -1,3 +1,4 @@
+import { isLayoutContainer } from "../container";
 import type { QuireRetainedRegionProducts } from "../../../region-products";
 import type {
   QuireLayoutBox,
@@ -273,14 +274,4 @@ function readRequiredProductOwner(
   throw new RangeError(
     `Cannot install provider products: ${description} has no explicit layout owner.`
   );
-}
-
-/**
- * Reports whether one layout box owns recursive children.
- *
- * @param box - Layout box to inspect.
- * @returns Whether the box is a layout container.
- */
-function isLayoutContainer(box: QuireLayoutBox): box is QuireLayoutContainer {
-  return Array.isArray((box as Partial<QuireLayoutContainer>).children);
 }

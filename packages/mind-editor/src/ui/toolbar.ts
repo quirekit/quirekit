@@ -37,17 +37,17 @@ export function mindEditorToolbar(state: MindMapEditorState, ready: boolean, t: 
   return [
     // File menu and history match the other QuireKit editors: icon only, names and shortcuts in tooltips.
     { value: "file-menu", label: t("fileMenu"), icon: "menu", kind: "menu", trigger: "disclosure", indicator: false, disabled: unavailable, items: [
-      { value: "templates", label: t("fromTemplate"), icon: "files", disabled },
+      { value: "templates", label: t("fromTemplate"), icon: "layoutDashboard", disabled },
       { value: "import", label: t("importMenu"), icon: "fileInput", disabled },
       { value: "file-export", label: "", kind: "separator" },
-      { value: "export", label: t("export"), icon: "download", kind: "submenu", children: [
-        { value: "export-pdf", label: t("exportPdf"), icon: "fileText" },
-        { value: "export-png", label: t("exportPng"), icon: "image" },
-        { value: "export-svg", label: t("exportSvg"), icon: "fileImage" },
-        { value: "export-json", label: t("exportJson"), icon: "fileCode" },
-        { value: "export-xmind", label: t("exportXmind"), icon: "fileArchive" },
-        { value: "export-markdown", label: t("exportMarkdown"), icon: "fileCode" },
-        { value: "export-outline", label: t("exportOutline"), icon: "documentOutline" },
+      { value: "export", label: t("export"), icon: "fileOutput", kind: "submenu", children: [
+        { value: "export-pdf", label: t("exportPdf"), fileKind: "pdf", suffix: ".pdf" },
+        { value: "export-png", label: t("exportPng"), description: t("wholeMap"), fileKind: "image", suffix: ".png" },
+        { value: "export-svg", label: t("exportSvg"), description: t("wholeMap"), fileKind: "image", suffix: ".svg" },
+        { value: "export-json", label: t("exportJson"), fileKind: "code", suffix: ".json" },
+        { value: "export-xmind", label: t("exportXmind"), fileKind: "archive", suffix: ".xmind" },
+        { value: "export-markdown", label: t("exportMarkdown"), fileKind: "markdown", suffix: ".md" },
+        { value: "export-outline", label: t("exportOutline"), fileKind: "text", suffix: ".txt" },
       ] },
       { value: "print", label: t("printMap"), icon: "printer" },
     ] },
@@ -75,7 +75,7 @@ export function mindEditorToolbar(state: MindMapEditorState, ready: boolean, t: 
           children: Object.entries(layouts).map(([value, label]) => ({ value: `layout:${value}`, label, closeOnSelect: true })) },
       ] },
     separator("pointer-separator"),
-    { value: "pointer:marquee", label: t("pointerSelect"), icon: "marqueeSelect", ...text(t("pointerSelect")), kind: "toggle", pressed: pointerMode === "select", disabled: unavailable, tooltip: t("pointerSelectHint") },
+    { value: "pointer:marquee", label: t("pointerSelect"), icon: "marqueeSelect", ...text(t("pointerSelect")), kind: "toggle", pressed: pointerMode === "select" && !state.readOnly, disabled, tooltip: t("pointerSelectHint") },
     separator("view-separator"),
     { value: "find", label: t("find"), icon: "search", ...text(t("findShort")), disabled: unavailable, shortcut: ["Ctrl/⌘", "F"] },
     { value: "view", label: t("view"), icon: "eye", ...text(t("view")), kind: "menu", trigger: "disclosure", disabled: unavailable, overlayProps,

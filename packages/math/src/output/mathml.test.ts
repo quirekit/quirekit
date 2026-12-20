@@ -30,6 +30,12 @@ describe('safe structural MathML output', () => {
     expect(render('<img>')).toContain('<mo>&lt;</mo>');
     expect(render('<img>')).not.toContain('<img>');
   });
+  it('writes apostrophes as a numeric reference every formula engine decodes', () => {
+    const output = render("f'(x)");
+    expect(output).toContain('aria-label="f&#39;(x)"');
+    expect(output).toContain('<mo>&#39;</mo>');
+    expect(render(String.raw`\text{it's}`)).toContain('it&#39;s</mtext>');
+  });
   it('makes block display an explicit caller choice', () => {
     const parsed = parseMathLatex('x');
     if (!parsed.ok) throw new Error('Invalid test source');

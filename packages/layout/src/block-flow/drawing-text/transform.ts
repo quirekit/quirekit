@@ -63,7 +63,8 @@ export function projectQuireDrawingTextGeometry(
   frame: QuireRect, story: QuireDrawingTextLayoutBox, geometry: QuireDrawingTextFrameGeometry
 ) {
   const { insets, verticalAlignment, rotation, writingMode } = geometry;
-  const x = frame.x + insets.left;
+  const overflow = geometry.preserveInlineExtent ? Math.max(0, story.rect.width - geometry.width) : 0;
+  const x = frame.x + insets.left - overflow / 2;
   const y = frame.y + insets.top;
   // A vertical story is laid out horizontally in a logical frame sharing the
   // inner top-left; its block extent is the physical inner width.

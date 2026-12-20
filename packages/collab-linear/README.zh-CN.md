@@ -64,6 +64,7 @@ session.start();
 - 鉴权由宿主实现：`authenticate` 要校验签名令牌，示例里的写法只适合开发。
 - `MemoryLinearStore` 只适合开发与测试；生产环境用 PostgreSQL 存储，或自己实现 `LinearStore`。
 - 各功能怎样合并并发修改，由功能包通过 `addCollabRules()` 声明，见 `@quirekit/collab-contract`。
+- 第一次连上之前，编辑器里只是占位文档，连上后会整体换成房间的文档。宿主应在会话的 `status(true)` 第一次触发前保持编辑器只读；在这之前输入的内容会触发 `reset` 并另存为恢复分支。
 
 ## 许可
 

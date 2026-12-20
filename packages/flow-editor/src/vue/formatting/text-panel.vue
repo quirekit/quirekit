@@ -5,6 +5,7 @@ import { QuireButton, QuireField, QuireInputNumber, QuireIcon, QuireToolbar, typ
 import type { QuireKitToolbarEntry, QuireKitToolbarExecuteEvent } from "@quirekit/ui";
 import type { FlowchartNodeStyle } from "@quirekit/flowchart";
 import type { FlowFormattingContext, FlowTextIntent } from "./types";
+import "./styles.css";
 
 const { t } = useFlowMessages();
 const props = defineProps<{
@@ -44,8 +45,8 @@ watch([() => context.value.editor, () => JSON.stringify(context.value.state.sele
 </script>
 
 <template>
-  <div class="qk-flow-text-panel" role="group" :aria-label="t('图形文字属性')">
-    <div class="qk-flow-text-panel__numbers">
+  <div class="qk-flow-text-panel qk-layout-section" role="group" :aria-label="t('图形文字属性')">
+    <div class="qk-flow-text-panel__numbers qk-layout-field">
       <QuireField width="100%" :label="t('字号（px）')" v-slot="{ controlProps }">
         <QuireInputNumber width="100%" v-bind="controlProps" v-model="fontSize" :label="t('字号（px）')" :placeholder="t('混合')" :min="10" :max="72" :step="1" :small-step="0.5" :disabled="scope.disabled" @update:model-value="number('fontSize', String($event ?? ''))" />
       </QuireField>
@@ -56,11 +57,6 @@ watch([() => context.value.editor, () => JSON.stringify(context.value.state.sele
     <QuireToolbar :label="t('字重')" :items="weightItems" align="start" @execute="choose('bold', $event)" />
     <QuireToolbar :label="t('水平对齐')" :items="horizontalItems" align="start" @execute="choose('textAlign', $event)" />
     <QuireToolbar :label="t('垂直对齐')" :items="verticalItems" align="start" @execute="choose('verticalAlign', $event)" />
-    <QuireButton v-if="context.state.selectedIds.length === 1 && !context.state.selectedShapes.some(shape => ['image', 'group', 'er-entity', 'uml-class'].includes(shape))" variant="outline" :disabled="scope.disabled" @click="scope.execute('rich-text'); scope.setExpanded(false)"><QuireIcon name="textCursorInput" />{{ t('局部文字格式…') }}</QuireButton>
+    <QuireButton v-if="context.state.selectedIds.length === 1 && !context.state.selectedShapes.some(shape => ['image', 'group', 'er-entity', 'uml-class'].includes(shape))" variant="outline" :disabled="scope.disabled" @click="scope.execute('rich-text'); scope.setExpanded(false)"><template #leading><QuireIcon name="textCursorInput" /></template>{{ t('局部文字格式…') }}</QuireButton>
   </div>
 </template>
-
-<style scoped>
-.qk-flow-text-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--qk-space-group); min-width: 0; width: 300px; max-width: 100%; }
-.qk-flow-text-panel__numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--qk-space-inline); }
-</style>

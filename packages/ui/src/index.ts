@@ -1,4 +1,4 @@
-export { createUiThemeCssVariables } from "./styles";
+export { createUiThemeCssVariables, createUiThemeOverrideStyle } from "./styles";
 export {
   createQuireColorPalette,
   createQuireCustomColorPanel,

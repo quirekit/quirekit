@@ -4,8 +4,7 @@ import { readMountedDrawingModel } from "../model";
 import {
   createQuireDrawingControllerState,
   reduceQuireDrawingController,
-  type QuireDrawingControllerIdentity,
-  type QuireDrawingControllerState
+  type QuireDrawingControllerIdentity
 } from "@quirekit/view-engine";
 import { commitMountedWordDrawingTextBoxCreation } from "./commit";
 import type {

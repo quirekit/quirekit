@@ -28,7 +28,7 @@ export function createSegmentedTokens(
       ),
       sm: sizeTokens(
         theme.control[quireKitControlSizes.sm.height],
-        theme.spacing.surfaceCompact,
+        theme.spacing.inline,
         theme.spacing.inlineTight,
         theme.control.icon,
         theme.typography[quireKitControlSizes.sm.typography]
@@ -36,13 +36,13 @@ export function createSegmentedTokens(
       md: sizeTokens(
         theme.control[quireKitControlSizes.md.height],
         theme.spacing.surfaceCompact,
-        theme.spacing.inline,
+        theme.spacing.inlineTight,
         theme.control.icon,
         theme.typography[quireKitControlSizes.md.typography]
       ),
       lg: sizeTokens(
         theme.control[quireKitControlSizes.lg.height],
-        theme.spacing.surface,
+        theme.spacing.surfaceCompact,
         theme.spacing.inline,
         theme.control.icon,
         theme.typography[quireKitControlSizes.lg.typography]
@@ -58,12 +58,14 @@ export function createSegmentedTokens(
     trackInset: theme.borderWidth.focus,
     trackRadius: `calc(${theme.radius.control} + ${theme.borderWidth.focus})`,
     indicatorRadius: theme.radius.control,
-    trackBackground: theme.color.surface.hover,
+    // Workspaces have the color of a light hover surface, which would hide an opaque track.
+    trackBackground: theme.scheme === "dark" ? theme.color.surface.hover : theme.alphaScales.neutral[4],
     foreground: theme.color.text.secondary,
     hoverForeground: theme.color.text.primary,
     hoverBackground: theme.color.surface.pressed,
     selectedForeground: theme.color.text.primary,
-    selectedBackground: theme.color.surface.raised,
+    // Dark raised surfaces sit below the track. Keep the thumb one step above hover.
+    selectedBackground: theme.scheme === "dark" ? theme.scales.neutral[6] : theme.color.surface.raised,
     disabledForeground: theme.color.text.disabled,
     focusColor: theme.color.border.focus,
     transitionDuration: theme.motion.controlDuration,

@@ -1,9 +1,12 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/pi-agent-core/harness/context";
+import type { QuireAiModelRequestUsage } from "@quirekit/ai-runtime";
 import { classifyProviderFailure, QuireAiPiError } from "../errors";
 import { readFinalAssistantText } from "../conversation";
 import { bindSessionDocument, type PiSessionController } from "../session";
+import { interactionTools } from "../tools/interaction";
 import { createDocumentPiTools } from "../tools";
-import type { QuireAiPiContextUsage, QuireAiPiRunRequest, QuireAiPiRunResult } from "../types";
+import { contextUsage, fixedTokens } from "../session/compaction/pressure";
+import type { QuireAiPiRunRequest, QuireAiPiRunResult } from "../types";
 import { createPiDelegateTool, runPiHelper, type PiHelperSpawner } from "../helpers";
 import { createPiRunControl } from "./control";
 import { observePiRun, emitPiRunEnd } from "./observe";
@@ -29,6 +32,7 @@ export async function executePiRun(
 ): Promise<QuireAiPiRunResult> {
   let requestId = request.requestId;
   const startedAt = Date.now();
+  const requests: QuireAiModelRequestUsage[] = [];
   try {
     if (signal.aborted) throw new QuireAiPiError("cancelled", "The document run was cancelled.");
     requestId ??= request.document.captureRequest().id;
@@ -36,14 +40,16 @@ export async function executePiRun(
     await bindSessionDocument(state.session, request.document.documentId);
     if (signal.aborted) throw new QuireAiPiError("cancelled", "The document run was cancelled.");
     const control = createPiRunControl(state.lane, request.id, signal, timeoutMs);
-    let stopObserving = (): void => undefined;
+    let observers: ReturnType<typeof observePiRun> | undefined;
     try {
       const tools = createDocumentPiTools(request.document, state.session.metadata.id, request.id, requestId, control.signal, sessions.seesImages());
-      if (maxHelpers !== undefined) tools.push(createPiDelegateTool(helperSpawner(sessions, request.document, request.id, requestId, timeoutMs, limits, maxHelpers)));
+      tools.push(...interactionTools(request, control.signal, sessions.seesImages()));
+      const parallel = Math.min(maxHelpers ?? 0, request.helperLimit ?? Infinity);
+      if (parallel >= 2) tools.push(createPiDelegateTool(helperSpawner(sessions, request.document, request.id, requestId, timeoutMs, limits, parallel, requests), request.actions));
       await state.harness.setTools(tools, BACKGROUND_CONTEXT);
       await state.lane.setActiveTools(tools.map(tool => tool.name), BACKGROUND_CONTEXT);
       const previousTip = await state.lane.getTipId(BACKGROUND_CONTEXT);
-      stopObserving = observePiRun(state, request, requestId, control, limits);
+      observers = observePiRun(state, request, requestId, control, limits, requests);
       if (signal.aborted) throw new QuireAiPiError("cancelled", "The document run was cancelled.");
       const admission = await state.lane.accept({ kind: "prompt", prompt: request.prompt, operationId: request.id,
         ...(request.images?.length ? { images: request.images.map(image => ({ type: "image" as const, data: image.data, mimeType: image.mimeType })) } : {}) }, BACKGROUND_CONTEXT);
@@ -62,7 +68,7 @@ export async function executePiRun(
         throw new QuireAiPiError(code, code === "rate-limited" ? "The model provider is rate limiting or out of quota."
           : code === "context-exceeded" ? "The conversation exceeds the model's context window." : "The model could not complete this request.");
       }
-      const entries = await state.lane.findEntries(undefined, BACKGROUND_CONTEXT);
+      const entries = await state.lane.findEntries(previousTip ? { stopAtId: previousTip } : undefined, BACKGROUND_CONTEXT);
       const owned = [];
       for (const entry of entries) {
         if (entry.id === previousTip) break;
@@ -71,19 +77,24 @@ export async function executePiRun(
       // Block ids address blocks for the model; the reply people read names blocks instead.
       const content = request.document.presentReply(readFinalAssistantText(owned.reverse(), 0));
       if (content.length === 0) throw new QuireAiPiError("invalid-response", "The model completed without a visible response or tool result.");
-      emitPiRunEnd(request, startedAt);
-      const context = contextUsage(owned, request.runtime?.model.contextWindow);
+      const { runtime, systemPrompt, autoCompactWindow } = sessions.helperBase();
+      let fixed: number | undefined;
+      /** @returns Cost of the current schemas, computed only on a checkpoint. */
+      const prefix = () => fixed ??= fixedTokens(systemPrompt, tools);
+      observers.finish(entries, prefix);
+      const context = contextUsage(entries, runtime.model, autoCompactWindow, prefix);
       const entryId = await state.lane.getTipId(BACKGROUND_CONTEXT);
-      return { content, sessionId: state.session.metadata.id, operationId: request.id, status: "completed",
+      emitPiRunEnd(request, startedAt, requests);
+      return { content, sessionId: state.session.metadata.id, operationId: request.id, status: "completed", requests,
         ...(context ? { context } : {}), ...(entryId ? { entryId } : {}) };
     } finally {
-      stopObserving();
+      observers?.dispose();
       control.dispose();
     }
   } catch (error) {
     const failure = error instanceof QuireAiPiError ? error
       : new QuireAiPiError(signal.aborted ? "cancelled" : "session-failed", signal.aborted ? "The document run was cancelled." : "The conversation could not complete this request.");
-    emitPiRunEnd(request, startedAt, failure);
+    emitPiRunEnd(request, startedAt, requests, failure);
     throw failure;
   } finally {
     // The caller may still need its request for a review after Pi completes.
@@ -101,23 +112,6 @@ function failureMessage(code: string): string {
   if (code === "turn-budget-exceeded") return "The document run reached its model-turn budget.";
   if (code === "no-progress") return "Consecutive model turns made no document progress.";
   return "The document run was cancelled.";
-}
-
-/**
- * @param messages - Messages of this run, oldest first.
- * @param window - The model's context window.
- * @returns Tokens the last assistant turn used against the window, or undefined when either is unknown.
- */
-function contextUsage(messages: readonly unknown[], window: number | undefined): QuireAiPiContextUsage | undefined {
-  if (!window) return undefined;
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const message = messages[index] as { role?: string; usage?: { totalTokens?: number; input?: number; output?: number; cacheRead?: number; cacheWrite?: number } };
-    if (message.role !== "assistant" || message.usage === undefined) continue;
-    const usage = message.usage;
-    const tokens = usage.totalTokens || (usage.input ?? 0) + (usage.output ?? 0) + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0);
-    return tokens > 0 ? { tokens, window } : undefined;
-  }
-  return undefined;
 }
 
 /**
@@ -147,17 +141,20 @@ async function failureText(state: Awaited<ReturnType<PiSessionController["get"]>
  * @param timeoutMs - Provider idle deadline.
  * @param limits - Turn bounds of the main run.
  * @param maxHelpers - Most helpers one call may start.
+ * @param requests - Task-wide model accounting in admission order.
  * @returns The spawner `delegate` uses.
  */
-function helperSpawner(sessions: PiSessionController, document: QuireAiPiRunRequest["document"], runId: string, requestId: string, timeoutMs: number, limits: PiRunBudgetLimits, maxHelpers: number): PiHelperSpawner {
+function helperSpawner(sessions: PiSessionController, document: QuireAiPiRunRequest["document"], runId: string, requestId: string, timeoutMs: number,
+  limits: PiRunBudgetLimits, maxHelpers: number, requests: QuireAiModelRequestUsage[]): PiHelperSpawner {
   let calls = 0;
   return {
     maxHelpers,
     spawn(prompt, index, signal) {
       const base = sessions.helperBase();
+      const helper = ++calls;
       return runPiHelper({
         ...base, document, requestId, prompt, signal, timeoutMs, seesImages: sessions.seesImages(),
-        runId: `${runId}:helper-${++calls}-${index + 1}`,
+        runId: `${runId}:helper-${helper}-${index + 1}`, requests, helper,
         limits: { maxModelTurns: Math.min(helperTurns, limits.maxModelTurns), maxIdleTurns: limits.maxIdleTurns }
       });
     }

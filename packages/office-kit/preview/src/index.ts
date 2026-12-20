@@ -54,3 +54,14 @@ export { shapeAutoFitScale, shapeTextAnchorOffset } from './autofit.ts';
 export type { ShapeAutoFitScaleOptions } from './autofit.ts';
 
 export { textUnderlineStyle } from './text-underline-style.ts';
+
+export { createPptxWarpProfile } from './warp/profile.ts';
+export type { PptxWarpProfile } from './warp/types.ts';
+export { warpShapes } from './warp/shapes.ts';
+export { placeWarpedGlyphs } from './warp/glyphs.ts';
+export { warpAdjust, withArc } from './warp/arcs.ts';
+export { drawTextWarps, readTextWarp } from './warp/draw.ts';
+export { runOpacity, themePalette } from './warp/style.ts';
+export type { PptxPlacedGlyph, PptxWarpArea, PptxWarpGlyph, PptxWarpMeasure, PptxWarpRunStyle, PptxWarpShape } from './warp/types.ts';
+
+export type { DrawingWarpInkSource as PptxWarpInkSource } from "@quirekit/drawing-geometry";

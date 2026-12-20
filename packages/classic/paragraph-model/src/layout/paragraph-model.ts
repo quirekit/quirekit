@@ -53,7 +53,7 @@ export function createWordParagraphModelSemantics(): WordParagraphModelSemantics
     lineMetrics: (formatting, naturalLineHeight, naturalBaselineOffset) => resolveWordParagraphLineMetrics(
       (formatting.token as WordParagraphFormatting).spacing.line, naturalLineHeight, naturalBaselineOffset
     ),
-    blockSpacing: (formatting, lineHeight) =>
-      resolveWordParagraphBlockSpacing((formatting.token as WordParagraphFormatting).spacing, lineHeight)
+    blockSpacing: (formatting, gridLinePitch) =>
+      resolveWordParagraphBlockSpacing((formatting.token as WordParagraphFormatting).spacing, gridLinePitch)
   };
 }

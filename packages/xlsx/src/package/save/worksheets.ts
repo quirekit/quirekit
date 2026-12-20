@@ -1,3 +1,5 @@
+import { exceedsXlsxEditBudget } from "../../worksheet/data/budget";
+import { patchNumericRows } from "../../worksheet/data/patch";
 import { combineWorkbookFilteredRows, hasWorkbookFilterConditions, isWorkbookAxisSplice, mapWorkbookAxisPosition, sameWorkbookAutoFilter,
   sameWorkbookCheckboxes, sameWorkbookDimensions, sameWorkbookHyperlinks, sameWorkbookMerges, sameWorkbookValidations,
   sameWorkbookWorksheetSorts, workbookLayoutHiddenRows, workbookPositionEdits, type WorkbookSheet } from "@quirekit/workbook";
@@ -10,6 +12,7 @@ import { writeXlsxWorksheetDimensions } from "../../worksheet/dimensions/write";
 import { needsXlsxFilterVisibility, writeXlsxFilterVisibility } from "../../worksheet/filters/visibility";
 import { writeXlsxAutoFilter } from "../../worksheet/filters/write";
 import { includeXlsxSpillOutputs } from "../../worksheet/formula/spill-write";
+import { preservedForecastCells } from "../../worksheet/formula/forecast";
 import { writeXlsxHyperlinks } from "../../worksheet/hyperlinks/write";
 import { writeXlsxMerges, xlsxMergesForWrite } from "../../worksheet/merge";
 import { writeXlsxWorksheetOutline } from "../../worksheet/outline/write";
@@ -59,7 +62,10 @@ export function writeXlsxWorksheetParts(source: XlsxPackage, parts: Record<strin
       || Boolean(writeInputs && (hasWorkbookFilterConditions(sheet.autoFilter) || nextFilters.length))
       || Boolean((edits.length || dimensionsChanged) && (retained?.autoFilter || sheet.autoFilter));
     if (dimensionsChanged || filterChanged || edits.length) revisedDrawingLayout.add(sheet.id);
-    const changes = writeInputs ? sheetChanges(original, sheet, supportsExternalFormula) : new Map();
+    const delta = writeInputs ? sheetChanges(original, sheet, supportsExternalFormula) : undefined;
+    const changes = delta?.rows ?? new Map();
+    const preserved = delta?.hasForecast && original && !edits.length && !sheet.origin && !oldArrays.has(sheet.id) && !newArrays.has(sheet.id)
+      ? preservedForecastCells(original, changes, options.result) : undefined;
     if (writeInputs) includeXlsxSpillOutputs(changes, sheet,
       oldArrays.get(retained?.id ?? sheet.id) ?? [], newArrays.get(sheet.id) ?? [], edits);
     const priorLinks = source.hyperlinkRelations?.get(sheet.id);
@@ -76,11 +82,22 @@ export function writeXlsxWorksheetParts(source: XlsxPackage, parts: Record<strin
     if (changes.size === 0 && formatting.size === 0 && edits.length === 0 && !filterChanged && !sortsChanged && !viewChanged && !dimensionsChanged
       && !tabColorChanged && !mergesChanged && !validationsChanged && !checkboxesChanged && !conditionalChanged && !linksChanged && !printChanges.has(sheet.id)) continue;
     const merges = xlsxMergesForWrite(sheet);
+    const numeric = source.numericIndexes?.get(sheet.id);
+    if (numeric) {
+      if (!formatting.size && !edits.length && !filterChanged && !sortsChanged && !viewChanged && !dimensionsChanged
+        && !tabColorChanged && !mergesChanged && !validationsChanged && !checkboxesChanged && !conditionalChanged && !linksChanged
+        && !printChanges.has(sheet.id) && !oldArrays.size && !newArrays.size) {
+        const patched = patchNumericRows(parts[path]!, path, numeric, sheet.id, changes, options, source.rowCalculation, preserved);
+        if (patched) { parts[path] = patched; continue; }
+      }
+      // Never turn an admitted dense sheet into a full DOM for an unsupported structural write.
+      if (source.rowCalculation || exceedsXlsxEditBudget(0, parts[path]!.byteLength, retained?.cells.length ?? 0, 0)) throw new Error("此大表的修改需要重建整张工作表，请撤销结构或格式修改后再保存。");
+    }
     const document = parsePart(parts[path], path);
     const filteredRows = combineWorkbookFilteredRows([sheet.autoFilter, ...nextFilters]);
     if (edits.length) relocateWorksheet(document, edits);
     if (changes.size || formatting.size || edits.length) writeWorksheet(document, sheet.id, changes, options, formatting, imageIndex,
-      retainedResultsAt(sheet.id));
+      retainedResultsAt(sheet.id), preserved);
     if (sheet.dimensions && (dimensionsChanged || edits.length)) {
       writeXlsxWorksheetDimensions(rootOf(document, spreadNs, "worksheet"), sheet.dimensions, filteredRows);
     }

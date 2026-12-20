@@ -10,12 +10,18 @@ export type WorkbookFillMode = "series" | "copy" | "formats" | "withoutFormat";
 export interface WorkbookFillOptions {
   /** Direction of the fill away from its original samples. */
   readonly direction: WorkbookFillDirection;
-  /** Number of contiguous sample rows or columns on the starting edge. */
+  /** Edge size in physical slots, or in listed rows for a vertical fill with rowOffsets. */
   readonly sourceLength: number;
   /** Whether to extend a series, repeat cells, or copy only one part of a cell. */
   readonly mode: WorkbookFillMode;
   /** Whether values or links already present in the destination may be changed. */
   readonly overwrite?: boolean;
+  /** Skip filtered, manually hidden and collapsed axes inside both physical bands. Defaults to rejecting gaps. */
+  readonly visibleOnly?: boolean;
+  /** Additional sorted, zero-based row offsets hidden by the caller's private filter. Requires visibleOnly. */
+  readonly skipRowOffsets?: readonly number[];
+  /** Distinct visible row offsets in display order within the physical target. Replaces skipRowOffsets. */
+  readonly rowOffsets?: readonly number[];
 }
 
 /** Identifies the fill that still owns this workbook head. */
@@ -82,9 +88,11 @@ export interface WorkbookFillIntent {
   readonly target: WorkbookRange;
   /** Original source edge and confirmed overwrite policy. */
   readonly options: WorkbookFillOptions;
+  /** Original visible bands omitted cells and cannot accept a rectangular replacement. */
+  readonly hasGaps?: boolean;
 }
 
-/** Nonoverlapping parts of the full fill selection. */
+/** Envelopes of the two bands. For reordered rows use layout.reads and layout.writes for exact coverage. */
 export interface WorkbookFillRanges {
   /** Cells supplying the starting inputs and style pattern. */
   readonly source: WorkbookRange;
@@ -92,4 +100,23 @@ export interface WorkbookFillRanges {
   readonly destination: WorkbookRange;
   /** Whether samples and results read along columns. */
   readonly vertical: boolean;
+}
+
+/** Ordered physical coordinates for one bounded fill, independent of the direction of extension. */
+export interface WorkbookFillLayout extends WorkbookFillRanges {
+  /** Visible sample positions on the axis being filled. */
+  readonly samples: readonly number[];
+  /** Visible destination positions on the axis being filled. */
+  readonly outputs: readonly number[];
+  /** Visible indices on the perpendicular axis. */
+  readonly lanes: readonly number[];
+  /** Disjoint visible sample ranges, excluding gaps. */
+  readonly reads: readonly WorkbookRange[];
+  /** Exact, disjoint write ranges, excluding samples and gaps. */
+  readonly writes: readonly WorkbookRange[];
+  /** Whether the bands omit coordinates or cannot be described as ordinary contiguous rectangles. */
+  readonly hasGaps: boolean;
+  /** @param range - Candidate overlay. @param writesOnly - Ignore the source band.
+   * @returns Whether any selected physical cell lies inside the candidate. */
+  intersects(range: WorkbookRange, writesOnly?: boolean): boolean;
 }

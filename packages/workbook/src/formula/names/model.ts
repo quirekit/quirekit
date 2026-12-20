@@ -1,11 +1,25 @@
 import { copyWorkbookCell } from "../../model/cell";
 import { WorkbookError } from "../../model/error";
 import { parseWorkbookRange, validateWorkbookRange, workbookColumns, workbookRangeSize, workbookRows } from "../../model/range";
+import type { WorkbookRange } from "../../model/types";
 import type { WorkbookWorksheetIdentity } from "../../structure/types";
 import type { WorkbookDefinedName, WorkbookDefinedNameChange, WorkbookDefinedNameTarget } from "./types";
 
 /** Upper bound on user and imported definitions in one workbook. */
 export const workbookDefinedNameLimit = 4096;
+
+/** @param names - Current definitions. @param project - New coordinates, or null when no part of the reference survives.
+ * @returns Definitions retaining identity, local scope and notation even if the data changes worksheets. */
+export function mapWorkbookNamedRanges(names: readonly WorkbookDefinedName[],
+  project: (target: Extract<WorkbookDefinedNameTarget, { kind: "range" }>) => WorkbookRange | null): readonly WorkbookDefinedName[] {
+  return names.map(name => {
+    const { target } = name;
+    if (target.kind !== "range") return name;
+    const range = project(target);
+    if (range === target.range) return name;
+    return { ...name, target: range ? { ...target, range } : { kind: "error" } };
+  });
+}
 
 /** @param name - Authored spelling. @returns A name that cannot be confused with a cell or an Excel reserved identifier. */
 export function isWorkbookDefinedName(name: string): boolean {

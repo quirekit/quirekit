@@ -47,9 +47,9 @@ export interface ConnectorOptions {
   id: number;
   name?: string;
   /** Start point in EMU. */
-  from: { x: number; y: number };
+  from: { x: number; y: number; connection?: { id: number; site: number } };
   /** End point in EMU. */
-  to: { x: number; y: number };
+  to: { x: number; y: number; connection?: { id: number; site: number } };
   /**
    * Line color. Same accepted forms as `setFill` — `#RRGGBB`, scheme
    * tokens, etc. When omitted the reference desktop app applies the layout's default
@@ -67,7 +67,15 @@ export const buildConnector = (opts: ConnectorOptions): XmlElement => {
   const cNvPr = elem(NAME_C_NV_PR, {
     attrs: [attr(ATTR_ID, String(opts.id)), attr(ATTR_NAME, name)],
   });
-  const cNvCxnSpPr = elem(NAME_C_NV_CXN_SP_PR);
+  const connections = [];
+  for (const [tag, point] of [['stCxn', opts.from], ['endCxn', opts.to]] as const) {
+    if (!point.connection) continue;
+    const { id, site } = point.connection;
+    connections.push(elem(qname('a', tag, NS.dml), {
+      attrs: [attr(ATTR_ID, String(id)), attr(ATTR_IDX, String(site))],
+    }));
+  }
+  const cNvCxnSpPr = elem(NAME_C_NV_CXN_SP_PR, { children: connections });
   const nvCxnSpPr = elem(NAME_NV_CXN_SP_PR, {
     children: [cNvPr, cNvCxnSpPr, elem(NAME_NV_PR)],
   });

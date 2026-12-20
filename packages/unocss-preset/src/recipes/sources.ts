@@ -7,7 +7,7 @@ export const sourceShortcuts: StaticShortcut[] = [
   ['qk-sources__count', 'tabular-nums text-qk-text-tertiary', { layer: 'qk-recipes' }],
   ['qk-sources__list', 'grid min-w-0 max-w-[36rem] gap-qk-inline', { layer: 'qk-recipes' }],
   ['qk-sources__item', 'min-w-0', { layer: 'qk-recipes' }],
-  ['qk-sources__link', 'grid w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)] items-center gap-qk-inline-tight rounded-qk-control border-0 bg-transparent p-0 py-qk-inline-tight text-start text-qk-text-secondary [outline:none] hover:text-qk-text-primary focus-visible:text-qk-text-primary focus-visible:underline underline-offset-4 disabled:cursor-default disabled:text-qk-text-tertiary', { layer: 'qk-recipes' }],
+  ['qk-sources__link', 'grid w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)] items-center gap-qk-inline-tight rounded-qk-control border-0 bg-transparent p-0 py-qk-inline-tight text-start text-qk-text-secondary [outline:none] hover:text-qk-text-primary focus-visible:text-qk-text-primary focus-visible:underline underline-offset-4 cursor-pointer disabled:cursor-not-allowed disabled:text-qk-text-tertiary', { layer: 'qk-recipes' }],
   ['qk-sources__number', 'self-center tabular-nums text-qk-text-tertiary', { layer: 'qk-recipes' }],
   ['qk-sources__text', 'grid min-w-0 gap-0.5', { layer: 'qk-recipes' }],
   ['qk-sources__title', 'flex min-w-0 items-center gap-qk-inline-tight text-qk-compact leading-qk-compact', { layer: 'qk-recipes' }],

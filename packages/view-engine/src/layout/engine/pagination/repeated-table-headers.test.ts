@@ -5,7 +5,7 @@ import {
   createQuireRepeatedTableHeaderState,
   createQuireRepeatedTableHeaderPageLeadingBand,
   readQuireRepeatedTableHeaderState
-} from "./repeated-table-headers";
+} from "@quirekit/layout/table";
 
 describe("canvas repeated table header state", () => {
   it("builds repeated header state from header rows", () => {

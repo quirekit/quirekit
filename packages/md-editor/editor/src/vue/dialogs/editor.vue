@@ -122,9 +122,9 @@ function submit(): void {
 </script>
 <template>
   <LinkEditor v-if="intent.kind === 'link'" :editor="editor" :state="state" :intent="intent" :locale="locale" :documents="documents" @close="close" />
-  <TaskSurface v-else :owner="editor.element" :title="dialogTitle" :workspace="math || diagram" :size="math || diagram ? 'large' : destination ? 'small' : 'medium'" :height="math || diagram ? undefined : 'auto'"
+  <TaskSurface v-else :owner="editor.element" :title="dialogTitle" :workspace="math || diagram" :size="diagram ? 'max' : math ? 'large' : destination ? 'small' : 'medium'" :height="math || diagram ? undefined : 'auto'"
     :error="invalid ? text.conflict : error" @escape="diagramPanel?.handleEscape($event)" @close="close">
-      <div ref="surface" class="flex flex-col gap-qk-group">
+      <div ref="surface" class="flex flex-col gap-qk-group" :class="{ 'h-full min-h-0': diagram }">
         <MathPanel v-if="math" :latex="intent.body" :commit="commitMath" :locale="locale" :popup-target="surface" autofocus @committed="close" @cancel="close" />
         <DiagramPanel v-else-if="diagramRequest" ref="diagramPanel" :request="diagramRequest" :owner-document="editor.element.ownerDocument" :locale="locale" :languages="languages" :title-editable="false" @saved="close" @cancel="close" />
         <form v-else-if="destination" :id="formId" @submit.prevent="submit">

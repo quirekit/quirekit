@@ -4,7 +4,7 @@ English | [简体中文](./README.zh-CN.md)
 
 A 3D ink-wash background shared by QuireKit sites and products. A single WebGL2 renderer supports interchangeable scenes.
 
-> **Alpha.** Published as `0.x` prereleases; the API may change before 1.0. MIT licensed. See [TASTE.md](TASTE.md) for visual guidelines.
+> MIT licensed. See [TASTE.md](TASTE.md) for visual guidelines.
 
 ## Installation
 

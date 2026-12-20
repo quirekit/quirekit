@@ -78,8 +78,8 @@ function guardActivation(event: Event): void {
     :content-class="`qk-task__surface qk-preset-picker__surface qk-preset-picker__surface--${presentation}`">
     <template #header>
       <header class="qk-preset-picker__header" @keydown.capture="guardActivation">
-        <span><component :is="titlePart" class="qk-drawer__title">{{ title }}</component><component :is="descriptionPart" v-if="description" class="qk-drawer__description">{{ description }}</component></span>
-        <QuireIconButton variant="text" class="qk-preset-picker__target" :aria-disabled="busy || undefined" :label="text.close" @click="emit('close')"><QuireIcon name="close" :size="16" /></QuireIconButton>
+        <span class="qk-drawer__heading"><component :is="titlePart" class="qk-drawer__title">{{ title }}</component><component :is="descriptionPart" v-if="description" class="qk-drawer__description">{{ description }}</component></span>
+        <QuireIconButton inline class="qk-panel-close" :aria-disabled="busy || undefined" :label="text.close" @click="emit('close')"><QuireIcon name="close" :size="16" /></QuireIconButton>
       </header>
     </template>
     <div class="qk-preset-picker__options" :aria-busy="busy || undefined" @keydown.capture="guardActivation" @click.capture="guardActivation">
@@ -95,7 +95,7 @@ function guardActivation(event: Event): void {
       <div class="qk-preset-picker__footer-content" @keydown.capture="guardActivation">
         <p class="qk-preset-picker__status" :role="!busy && error ? 'alert' : 'status'" aria-atomic="true">{{ feedback }}</p>
         <div class="qk-preset-picker__actions">
-          <QuireButton variant="text" class="qk-preset-picker__target" :aria-disabled="busy || undefined" @click="emit('cancel')">{{ text.cancel }}</QuireButton>
+          <QuireButton variant="soft" class="qk-preset-picker__target" :aria-disabled="busy || undefined" @click="emit('cancel')">{{ text.cancel }}</QuireButton>
           <QuireButton v-if="selection.explicit.value || selection.failed.value" class="qk-preset-picker__target" color="primary" variant="solid" :aria-disabled="busy || undefined" @click="selection.confirm">{{ selection.failed.value ? text.retry : confirmLabel ?? text.confirm }}</QuireButton>
         </div>
       </div>

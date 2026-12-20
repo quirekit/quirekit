@@ -25,7 +25,7 @@ it("reads the hint, action names and validation from the active language", async
   await nextTick(); await nextTick();
   const input = host.querySelector<HTMLInputElement>('input[role="combobox"]')!;
   expect(input.placeholder).toBe("Search or select");
-  expect(host.querySelector('[aria-label="Show options"]')).not.toBeNull();
+  expect(host.querySelector('[aria-label="Show options · Project"]')).not.toBeNull();
   expect(host.querySelector('[aria-label="Clear selection"]')).not.toBeNull();
   expect(host.innerHTML).not.toMatch(/[\p{Script=Han}]/u);
   host.querySelector<HTMLButtonElement>('[aria-label="Clear selection"]')!.click();
@@ -37,5 +37,5 @@ it("keeps the Chinese defaults without a provider", async () => {
   const host = mount(() => h(QuireCombobox, { label: "项目", items, portalled: false }));
   await nextTick();
   expect(host.querySelector<HTMLInputElement>('input[role="combobox"]')!.placeholder).toBe("搜索或选择");
-  expect(host.querySelector('[aria-label="展开选项"]')).not.toBeNull();
+  expect(host.querySelector('[aria-label="展开选项 · 项目"]')).not.toBeNull();
 });

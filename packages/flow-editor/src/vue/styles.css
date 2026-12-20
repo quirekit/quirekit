@@ -46,6 +46,18 @@ html:not([data-qk-modality="pointer"]) .qk-flow-editor__surface [data-quirekit-f
 .qk-flow-editor .qk-flow-editor__palette--folded { width: auto; padding: 12px 6px; overflow: visible; }
 .qk-flow-editor__shape path.qk-flow-editor__shape-detail { fill: none; }
 
-.qk-flow-dialog__workspace { height:100%; min-height:300px; }
+.qk-flow-dialog__workspace { height:100%; min-height: 0; }
 
 .qk-flow-editor [data-quirekit-flowchart][data-format-painter], .qk-flow-editor [data-format-painter] .x6-cell { cursor: copy; }
+@media (max-width: 720px), (max-height: 500px) and (pointer: coarse) {
+  .qk-flow-dialog__workspace .qk-flow-editor { min-height: 0; }
+  .qk-flow-dialog__workspace .qk-flow-editor__header { display: none; }
+}
+.qk-flow-editor__sheet .qk-flow-editor__shape { touch-action: pan-y; }
+.qk-flow-editor__sheet .qk-flow-editor__shapes { grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); }
+@container (max-width:720px) {
+  .qk-flow-editor__view { min-width: 0; width: 100%; }
+  .qk-flow-editor__view > :first-child { min-width: 0; flex: 1; }
+  .qk-flow-editor__actions { min-width: 0; max-width: 100%; gap: var(--qk-space-inline-tight); }
+  .qk-flow-editor__header { gap: var(--qk-space-inline); }
+}

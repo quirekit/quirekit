@@ -1,3 +1,4 @@
+import type { NumericIndex } from "../worksheet/data/types";
 import type { Document } from "@xmldom/xmldom";
 import type { WorkbookAppearance, WorkbookSnapshot } from "@quirekit/workbook";
 import type { XlsxDrawingGraph } from "../drawing/types";
@@ -11,6 +12,8 @@ import type { XlsxExternalLinkParts } from "../external-links/types";
 
 /** Parts required to write a workbook using the same path for imports and new documents. */
 export interface XlsxPackage {
+  /** Native worksheets and all linked chart parts kept opaque across edits on other sheets. */
+  readonly protectedParts?: ReadonlySet<string> | undefined;
   /** Current raw OPC parts. */
   readonly parts: Record<string, Uint8Array>;
   /** Workbook part URI in the archive. */
@@ -23,6 +26,10 @@ export interface XlsxPackage {
   readonly sheetPaths: ReadonlyMap<string, string>;
   /** Native worksheet background parts keyed by workbook raster ID. */
   readonly backgroundPaths?: ReadonlyMap<string, string> | undefined;
+  /** Uses a bounded row calculation adapter, checked again before saving. */
+  readonly rowCalculation?: boolean;
+  /** Numeric row offsets verified against the compressed original. */
+  readonly numericIndexes?: ReadonlyMap<string, NumericIndex>;
   /** Original worksheet inputs for targeted writes. */
   readonly baseline?: WorkbookSnapshot | undefined;
   /** Native workbook link cache and its relationships in formula order. */

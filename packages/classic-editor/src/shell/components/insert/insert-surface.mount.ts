@@ -72,15 +72,15 @@ describe("Classic Insert mounted surface", () => {
     mounted.handle.open(trigger);
     await nextTick();
     const inline = context.root.querySelector<HTMLButtonElement>(
-      '[data-insert-group-tab="inline"]'
+      '[role="tab"]:has([data-insert-group-tab="inline"])'
     )!;
     inline.focus();
     inline.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
     await nextTick();
     const structure = context.root.querySelector<HTMLButtonElement>(
-      '[data-insert-group-tab="structure"]'
+      '[role="tab"]:has([data-insert-group-tab="structure"])'
     )!;
-    expect(structure.getAttribute("aria-selected")).toBe("true");
+    await vi.waitFor(() => expect(structure.getAttribute("aria-selected")).toBe("true"));
     expect(document.activeElement).toBe(structure);
 
     const input = context.root.querySelector<HTMLInputElement>('input[type="search"]')!;

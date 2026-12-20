@@ -36,3 +36,9 @@ describe("Canvas path paint effects", () => {
     expect(strokes).toEqual([6]);
   });
 });
+
+it("preserves the winding rule on the paint surface", () => {
+  const { target } = createTarget();
+  paintCanvasPathCommand(target, { ...command, fillRule: "evenodd" });
+  expect(target.fill).toHaveBeenCalledWith("evenodd");
+});

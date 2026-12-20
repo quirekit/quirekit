@@ -2,6 +2,14 @@ import { generateStringWithSequence, sequenceNodeType, unquoteSheetName, type IS
 import { formatWorkbookSpillReferences, WorkbookError } from "@quirekit/workbook";
 import type { UniverFormulaReference } from "./types";
 
+/** @param lexer - Formula parser for the calculation session or paste operation.
+ * @param formula - Original cell formula. @param rows - Vertical offset. @param columns - Horizontal offset.
+ * @returns The translated formula with spill references restored to worksheet syntax. */
+export function translateUniverFormula(lexer: LexerTreeBuilder, formula: string, rows: number, columns: number): string {
+  const projected = formatWorkbookSpillReferences(formula, "function").formula;
+  return formatWorkbookSpillReferences(lexer.moveFormulaRefOffset(projected, columns, rows), "postfix").formula;
+}
+
 const qualifier = "(?:'(?:''|[^'])*'|[^'!]+)!";
 const endpoint = "(?:\\$?[A-Za-z]{1,3}\\$?[1-9]\\d{0,6}|\\$?[A-Za-z]{1,3}|\\$?[1-9]\\d{0,6})";
 const rangeToken = new RegExp(`^(${qualifier})?(${endpoint})(?:(\\s*:\\s*)(${qualifier})?(${endpoint}))?$`, "u");

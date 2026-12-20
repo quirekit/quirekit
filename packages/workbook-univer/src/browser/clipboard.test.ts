@@ -31,6 +31,41 @@ describe("Grid clipboard focus", () => {
     }
   });
 
+  it.each([false, true])("plans plain text after the previous local input and rejects any intervening edit (%s)", async extra => {
+    const workbook = await openWorkbook({ version: 1, revision: 0, id: "book", name: "Orders",
+      sheets: [{ id: "sheet", name: "Orders", cells: [] }] });
+    const parent = document.createElement("div");
+    const range = parseWorkbookRange("sheet", "J1");
+    let finish!: (revision: number) => void;
+    const pending = new Promise<number>(resolve => { finish = resolve; });
+    const onEdit = vi.fn(), onError = vi.fn();
+    const binding = bindGridClipboard({ parent, workbook, onEdit, onError, onSelection: vi.fn(), onHistory: vi.fn(),
+      inputBeforePaste: revision => revision === 0 ? pending : undefined }, () => ({ range }));
+    try {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", "12\n13");
+      parent.dispatchEvent(new ClipboardEvent("paste", { clipboardData, cancelable: true }));
+      clipboardData.clearData();
+      expect(onEdit).not.toHaveBeenCalled();
+      for (const cell of extra ? ["B1", "A1"] : ["B1"]) {
+        await workbook.commit(workbook.prepare({ operationId: cell, baseRevision: workbook.revision, commands: [
+          { name: "setCells", target: parseWorkbookRange("sheet", cell), params: { value: 5 } }
+        ] }).id);
+      }
+      finish(1);
+      await pending;
+      await Promise.resolve();
+      if (extra) {
+        expect(onError).toHaveBeenCalledOnce();
+        expect(onEdit).not.toHaveBeenCalled();
+      } else {
+        expect(onEdit).toHaveBeenCalledWith([expect.objectContaining({ name: "pasteCells",
+          target: parseWorkbookRange("sheet", "J1:J2") })], 1);
+        expect(onError).not.toHaveBeenCalled();
+      }
+    } finally { binding.dispose(); await workbook.close(); }
+  });
+
   it("copies filtered results and avoids writing to rows hidden by the filter", async () => {
     const range = parseWorkbookRange("sheet", "A2:A4");
     const workbook = await openWorkbook({
@@ -52,7 +87,7 @@ describe("Grid clipboard focus", () => {
       parent.dispatchEvent(new ClipboardEvent("paste", { clipboardData, cancelable: true }));
       expect(onError.mock.calls.map(([error]) => error.message)).toEqual([
         "剪切区域包含筛选隐藏的行，请选择连续可见的区域。",
-        "粘贴区域包含筛选隐藏的行，请选择连续可见的区域或仅粘贴到可见行。"
+        "粘贴区域包含筛选隐藏的行，请选择连续可见的区域或仅粘贴到可见单元格。"
       ]);
       expect(onEdit).not.toHaveBeenCalled();
     } finally {

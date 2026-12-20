@@ -3,6 +3,7 @@ import { useFlowMessages } from "../messages";
 import { computed, ref } from "vue";
 import { QuireButton, QuireDialogContent, QuireField, QuireInput, QuireTextarea } from "@quirekit/ui/vue";
 import type { FlowchartNode, FlowchartNodeContent } from "@quirekit/flowchart";
+import "./styles.css";
 
 const { t, failure } = useFlowMessages();
 const props = defineProps<{
@@ -26,9 +27,9 @@ function save(): void {
 
 <template>
   <QuireDialogContent :title="t('编辑类成员')" :description="t('每行一个成员，保留 + 公有、− 私有、# 受保护、~ 包可见及类型、方法签名。')" size="large" height="auto">
-    <form class="qk-flow-class-form" @submit.prevent="save" @compositionstart="composing = true" @compositionend="composing = false">
+    <form class="qk-flow-class-form qk-layout-section" @submit.prevent="save" @compositionstart="composing = true" @compositionend="composing = false">
       <QuireField :label="t('类名称')" width="100%" v-slot="{ controlProps }"><QuireInput v-bind="controlProps" v-model="title" width="100%" :maxlength="10000" /></QuireField>
-      <div class="qk-flow-class-form__sections">
+      <div class="qk-flow-class-form__sections qk-layout-section">
         <QuireField :label="t('属性（每行一个）')" width="100%" v-slot="{ controlProps }"><QuireTextarea v-bind="controlProps" v-model="attributes" width="100%" :rows="8" :maxlength="30100" spellcheck="false" /></QuireField>
         <QuireField :label="t('方法（每行一个）')" width="100%" v-slot="{ controlProps }"><QuireTextarea v-bind="controlProps" v-model="operations" width="100%" :rows="8" :maxlength="30100" spellcheck="false" /></QuireField>
       </div>
@@ -41,9 +42,3 @@ function save(): void {
     </template>
   </QuireDialogContent>
 </template>
-
-<style scoped>
-.qk-flow-class-form { display: grid; gap: var(--qk-space-group); min-width: 0; }
-.qk-flow-class-form__sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--qk-space-group); }
-@media (max-width: 620px) { .qk-flow-class-form__sections { grid-template-columns: minmax(0, 1fr); } }
-</style>

@@ -4,6 +4,8 @@ import {
 } from "@quirekit/core";
 import type { QuireAiToolWriteContext } from "./types";
 
+/** Native request identity shared by direct and tracked command chains. */
+export const executionMeta = "quirekit:ai-execution";
 const WORD_REVISION_TRANSACTION_META_KEY = "quirekit:word-revision";
 
 /**
@@ -24,6 +26,7 @@ export function createQuireAiEditorChain(
     QUIRE_TRANSACTION_ORIGIN_META_KEY,
     context.mode === "tracked" ? "ai" : "direct"
   );
+  if (context.executionId) chain.setMeta(executionMeta, context.executionId);
   if (context.mode === "direct") return chain;
   const reviewer = context.reviewer;
   if (reviewer === null) {

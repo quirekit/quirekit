@@ -6,7 +6,7 @@ import { copyWorkbookValidationDefinition } from "./model";
 import type { WorkbookValidationChange, WorkbookValidationRule } from "./types";
 
 /** Per-sheet limit on independently authored validation rectangles. */
-const maximumRules = 4096;
+export const maximumWorkbookValidationRules = 4096;
 const empty: readonly WorkbookValidationRule[] = Object.freeze([]);
 
 /** @param before - Previous worksheet rules. @param after - Updated worksheet rules. @returns Whether their canonical definitions agree. */
@@ -16,7 +16,9 @@ export function sameWorkbookValidations(before?: readonly WorkbookValidationRule
 
 /** @param sheetId - Owner of rule geometry. @param source - Canonical or imported rules. @returns Detached rules and bounded lookup. */
 function indexRules(sheetId: string, source: readonly WorkbookValidationRule[]) {
-  if (source.length > maximumRules) throw new WorkbookError("resource-limit", `A worksheet can store up to ${maximumRules} validation areas.`);
+  if (source.length > maximumWorkbookValidationRules) {
+    throw new WorkbookError("resource-limit", `A worksheet can store up to ${maximumWorkbookValidationRules} validation areas.`);
+  }
   const rules = Object.freeze(source.map(({ range, definition }) => {
     validateWorkbookRange(range);
     if (range.sheetId !== sheetId) throw new WorkbookError("invalid-input", "A validation range must belong to its worksheet.");

@@ -4,7 +4,7 @@ import { createApp, h, nextTick, ref } from 'vue';
 import type { VNode } from 'vue';
 import QuireJsonViewer from './json-viewer.vue';
 import QuireLocaleProvider from '../locale-provider/locale-provider.vue';
-import { parseJsonForViewer } from './parse';
+import { parseJsonForViewer } from '../../components/json-viewer/parse';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {

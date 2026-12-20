@@ -13,6 +13,7 @@ import type { WorkbookDraftSource } from "../session/types";
 import { freeWorkbookCommentCell, relocateWorkbookComments, requireWorkbookCommentCell } from "./placement";
 import { sameWorkbookCommentRange, workbookCommentRange } from "./range";
 import { workbookCommentCellKey } from "./store";
+import { transferWorkbookComments } from "./transfer";
 
 /** @param actor - Trusted principal. @param text - Authored text. @returns A new first-publication message. */
 function message(actor: WorkbookCommentActor, text: string): WorkbookCommentMessage {
@@ -109,6 +110,19 @@ export function createWorkbookCommentDraft(source: WorkbookDraftSource, scopes: 
       return [...catalog().values()].filter(thread => workbookRangeContains(range, workbookCommentRange(thread)));
     },
     copyThread,
+    /** @param from - Authorized source rectangle. @param to - Authorized destination rectangle. */
+    transfer(from: WorkbookRange, to: WorkbookRange): void {
+      if (!current && !source.commentThreads().length) return;
+      for (const thread of transferWorkbookComments(catalog().values(), from, to)) {
+        // A destination region displaced by a single-cell comment may extend outside the paste area.
+        const range = workbookCommentRange(thread);
+        if (!workbookRangeContains(to, range)) {
+          source.authorize([range]);
+          scopes.push(range);
+        }
+        write(thread.id, thread);
+      }
+    },
     /** @param target - Requested new range or existing discussion target. @param action - Requested discussion mutation. */
     edit(target: WorkbookRange, action: WorkbookCommentAction): void {
       const actor = source.commentActor();

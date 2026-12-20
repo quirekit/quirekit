@@ -1,5 +1,13 @@
 # @quirekit/chart-echarts
 
+## 0.4.0
+
+### Patch Changes
+
+- Edit unrelated sheets in local XLSX templates that have a single fixed-size column, line or pie chart on a separate sheet. The chart sheet and its references stay read-only, with an original download and native parts preserved on save. Hosts can preload chart code for offline use.
+
+  本地 XLSX 模板在独立工作表上包含一张符合条件的单格锚定柱形图、折线图或饼图时，可编辑其他工作表。图表及其源数据保持只读，支持下载原件，保存时原样保留相关部件。宿主可以提前加载图表代码以便离线查看。
+
 ## 0.3.3
 
 ### Patch Changes

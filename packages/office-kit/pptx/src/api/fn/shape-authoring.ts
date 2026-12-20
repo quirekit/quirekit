@@ -26,6 +26,10 @@ import {
 import {
   INTERNAL_PACKAGE,
   SLIDE_PART_NAME,
+  SHAPE_ELEMENT,
+  SHAPE_SLIDE,
+  SLIDE_SHAPES,
+  SHAPE_SNAPSHOT,
   type SlideData,
   type SlideShapeData,
 } from '../_internal-symbols.ts';
@@ -95,22 +99,36 @@ export const addSlideShape = (
   return appendAndReturnNewShape(slide, sp);
 };
 
-/** Adds a straight-line connector between two points. */
+/** Adds a line with optional DrawingML connections. Keep explicit coordinates for consumers that do not reflow.
+ * @param slide - Owning slide. @param opts - Endpoints in EMUs and optional shapes with zero-based connection sites.
+ * @returns An editable connector on the slide. */
 export const addSlideLine = (
   slide: SlideData,
   opts: {
-    from: { x: Emu; y: Emu };
-    to: { x: Emu; y: Emu };
+    from: { x: Emu; y: Emu; shape?: SlideShapeData; site?: number };
+    to: { x: Emu; y: Emu; shape?: SlideShapeData; site?: number };
     color?: Color;
     widthEmu?: number;
     name?: string;
   },
 ): SlideShapeData => {
+  /** @param end - Slide coordinates and optional native connection site.
+   * @returns The fallback geometry and the slide-local reference for PowerPoint editing. */
+  function endpoint(end: typeof opts.from) {
+    const { x, y, shape, site } = end;
+    if (!shape && site === undefined) return { x, y };
+    if (!shape || shape[SHAPE_SLIDE] !== slide ||
+        !slide[SLIDE_SHAPES].some(item => item[SHAPE_ELEMENT] === shape[SHAPE_ELEMENT]) ||
+        site === undefined || !Number.isSafeInteger(site) || site < 0 || site > 0xffffffff) {
+      throw new RangeError("Supply a shape on this slide and its non-negative connection site.");
+    }
+    return { x, y, connection: { id: shape[SHAPE_SNAPSHOT].id, site } };
+  }
   const cxn = buildConnector({
     id: nextShapeId(slide),
     ...(opts.name !== undefined ? { name: opts.name } : {}),
-    from: opts.from,
-    to: opts.to,
+    from: endpoint(opts.from),
+    to: endpoint(opts.to),
     ...(opts.color !== undefined ? { color: opts.color } : {}),
     ...(opts.widthEmu !== undefined ? { widthEmu: opts.widthEmu } : {}),
   });

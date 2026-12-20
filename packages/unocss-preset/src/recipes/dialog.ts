@@ -32,11 +32,11 @@ export const dialogRecipeCatalog = Object.freeze([
 export const dialogShortcuts = [
   ["qk-dialog__trigger", "cursor-pointer", { layer: "qk-recipes" }],
   ["qk-dialog__backdrop", "fixed inset-0 z-qk-modal bg-qk-surface-scrim", { layer: "qk-recipes" }],
-  ["qk-dialog__positioner", "fixed inset-0 z-qk-modal grid place-items-center overflow-y-auto p-qk-surface", { layer: "qk-recipes" }],
+  ["qk-dialog__positioner", "fixed inset-0 z-qk-modal grid place-items-center overflow-y-auto overscroll-contain p-qk-overlay-panel", { layer: "qk-recipes" }],
   [
     "qk-dialog__content",
     [
-      "grid grid-rows-[auto_minmax(0,1fr)_auto_auto] overflow-hidden border-0 bg-qk-surface-overlay text-qk-text-primary shadow-qk-modal [outline:none]",
+      "grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto_auto] overflow-hidden border-0 font-qk-product bg-qk-surface-overlay text-qk-text-primary shadow-qk-modal [outline:none]",
       {
         "border-radius": "var(--qk-radius-dialog)",
         // Presets and the width/height props both write these variables; the viewport always caps them.
@@ -58,24 +58,24 @@ export const dialogShortcuts = [
   ["qk-dialog__content--auto-width", "[&.qk-dialog\\_\\_content]:w-fit", { layer: "qk-recipes" }],
   ["qk-dialog__content--auto-height", "[&.qk-dialog\\_\\_content]:h-auto", { layer: "qk-recipes" }],
   ["qk-dialog__content--busy", "", { layer: "qk-recipes" }],
-  ["qk-dialog__header", "flex min-w-0 items-start justify-between gap-qk-surface px-qk-surface pt-qk-surface", { layer: "qk-recipes" }],
-  ["qk-dialog__heading", "grid min-w-0 gap-qk-inline-tight", { layer: "qk-recipes" }],
+  ["qk-dialog__header", "flex min-w-0 items-start justify-between gap-qk-surface px-qk-overlay-panel pt-qk-overlay-panel", { layer: "qk-recipes" }],
+  ["qk-dialog__heading", "grid min-w-0 gap-qk-inline-tight [overflow-wrap:anywhere]", { layer: "qk-recipes" }],
   ["qk-dialog__title", "m-0 text-qk-heading leading-qk-heading font-semibold text-qk-text-primary", { layer: "qk-recipes" }],
-  ["qk-dialog__description", "m-0 text-qk-compact leading-qk-compact text-qk-text-secondary", { layer: "qk-recipes" }],
+  ["qk-dialog__description", "m-0 text-qk-compact leading-qk-compact text-qk-text-tertiary", { layer: "qk-recipes" }],
   ["qk-dialog__header-actions", "inline-flex shrink-0 items-center gap-qk-inline-tight", { layer: "qk-recipes" }],
   ["qk-dialog__action-trigger", "cursor-pointer disabled:cursor-not-allowed", { layer: "qk-recipes" }],
   [
     "qk-dialog__close-trigger",
     [
-      "inline-flex size-qk-control-default cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-qk-icon-secondary [outline:none] [-webkit-tap-highlight-color:transparent] hover:text-qk-icon-primary active:text-qk-icon-primary [outline:none] focus-visible:text-qk-action-text disabled:cursor-not-allowed disabled:text-qk-icon-disabled",
+      "inline-flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-qk-icon-secondary [outline:none] [-webkit-tap-highlight-color:transparent] hover:text-qk-icon-primary active:text-qk-icon-primary [outline:none] focus-visible:text-qk-action-text disabled:cursor-not-allowed disabled:text-qk-icon-disabled",
       { "border-radius": "var(--qk-radius-control)" }
     ],
     { layer: "qk-recipes" }
   ],
   ["qk-dialog__close-glyph", "text-[20px] leading-none", { layer: "qk-recipes" }],
-  ["qk-dialog__body", "min-h-0 overflow-y-auto p-qk-surface text-qk-body leading-qk-body text-qk-text-primary", { layer: "qk-recipes" }],
-  ["qk-dialog__status", "mx-qk-surface mb-qk-inline text-qk-helper leading-qk-helper text-qk-text-secondary [&[role=alert]]:text-qk-danger-foreground", { layer: "qk-recipes" }],
-  ["qk-dialog__footer", "flex flex-wrap items-center justify-end gap-qk-inline px-qk-surface pb-qk-surface", { layer: "qk-recipes" }]
+  ["qk-dialog__body", "min-h-0 overflow-y-auto overscroll-contain p-qk-overlay-panel text-qk-body leading-qk-body text-qk-text-primary", { layer: "qk-recipes" }],
+  ["qk-dialog__status", "mx-qk-surface mb-qk-inline [overflow-wrap:anywhere] text-qk-helper leading-qk-helper text-qk-text-secondary [&[role=alert]]:text-qk-danger-foreground", { layer: "qk-recipes" }],
+  ["qk-dialog__footer", "flex flex-wrap items-center justify-end gap-qk-inline px-qk-overlay-panel pb-qk-overlay-panel", { layer: "qk-recipes" }]
 ] satisfies UserShortcuts;
 
 /** Dialog Presence 生命周期与 reduced-motion 使用的静态 CSS。 */

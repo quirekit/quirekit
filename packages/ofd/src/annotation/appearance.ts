@@ -1,4 +1,4 @@
-import { OFDPageBlock } from "../document/page-block";
+import { OFDPageBlock } from "../document/page/block";
 import type { OFDBox } from "../model";
 import type { OFDAnnotationAppearanceSnapshot } from "./state";
 

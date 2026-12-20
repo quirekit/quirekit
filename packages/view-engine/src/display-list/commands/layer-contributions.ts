@@ -1,3 +1,4 @@
+import { resolveQuirePageTurnPages, turnQuirePageObjectCommands } from "@quirekit/layout/pagination";
 import {
   doesQuireRectIntersectAny,
   type QuireDisplayCommand,
@@ -146,8 +147,10 @@ function appendMatchingQuireLayerContributionCommands(
       orderIndex,
       contributions.length
     );
-    appendQuireLayerContributionBatch(commands, contribution, paintOrders.contribution, ownerCommandCollector, surfaceConfig,
-      resolveOpacity(contribution)
+    appendQuireLayerContributionBatch(commands, { ...contribution, commands: turnQuirePageObjectCommands(resolveQuirePageTurnPages(snapshot), contribution.rect, contribution.visualBounds ?? contribution.rect,
+      // Objects such as pictures stay upright on a vertical page; text-like objects turn with the line.
+      contribution.owner.root.semantics?.role === "object", contribution.contributionId, contribution.commands, contribution.range.from) }, paintOrders.contribution,
+      ownerCommandCollector, surfaceConfig, resolveOpacity(contribution)
     );
     appendFollower?.(contribution, paintOrders.follower, paintOrders.follower - paintOrders.contribution);
   }

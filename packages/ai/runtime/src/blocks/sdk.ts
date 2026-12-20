@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
+import { createPageLookTool } from "../interaction/page-look";
 import { createDocumentApproval } from "../document-sdk/approval";
 import { QuireDocumentSdkError } from "../document-sdk/error";
 import { createDocumentSdkShell } from "../document-sdk/shell";
@@ -58,7 +59,13 @@ export function createQuireAiBlockDocumentSdk(document: QuireAiBlockDocument, op
       : language === "zh" ? `第 ${block.index + 1} 段` : `paragraph ${block.index + 1}`;
   }) }, ports => {
     const previews = createDocumentApproval(ports.emit);
-    tools = [createBlockReadTool(read, get), createBlockEditTool(document, options, ports, previews, read, get)];
+    tools = [createBlockReadTool(read, get), createBlockEditTool(document, options, ports, previews, read, get),
+      ...(document.picturePage ? [createPageLookTool(async (page, signal) => {
+        const version = document.revision();
+        const png = await document.picturePage!(page, signal);
+        if (!document.isOpen() || version !== document.revision()) throw new QuireDocumentSdkError("stale-target", "The page changed during this read.");
+        return png;
+      })] : [])];
     return {
       writeKey: document.identity, isOpen: () => document.isOpen(), isEditable: () => document.isEditable(), previews,
       requests: { capture, get, release: id => { requests.delete(id); }, destroy: () => { closed = true; requests.clear(); } },

@@ -21,7 +21,7 @@ const ThemePortal = /* @__PURE__ */ defineComponent({
    */
   setup(_props, context) {
     const host = useQuireOverlayHost();
-    const theme = inject(quireKitThemeKey, undefined);
+    const scope = inject(quireKitThemeKey, undefined);
     const presence = usePresenceContext();
     const inherited = useQuireInheritedThemePortals();
     // Floating surfaces return focus to their trigger; modality keeps pointer-driven returns ring-free.
@@ -29,9 +29,12 @@ const ThemePortal = /* @__PURE__ */ defineComponent({
     // An empty body sibling would be hidden by an already-open parent modal
     // before this child opens. Follow unmounted, not open/present: exit animation
     // and explicitly retained content must keep their original DOM lifetime.
-    return () => !theme || inherited || host.target.value !== "body" || presence?.value.unmounted
-      ? context.slots.default?.()
-      : h(QuireThemeSurface, { layout: "bridge" }, context.slots);
+    return () => {
+      const localHost = inherited || host.target.value !== "body";
+      return !scope || presence?.value.unmounted || (localHost && !scope.value.host)
+        ? context.slots.default?.()
+        : h(QuireThemeSurface, { layout: "bridge", localHost }, context.slots);
+    };
   },
 });
 

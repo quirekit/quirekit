@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { QuireTableFloatingPlacement } from "../types";
-import { resolveQuireTableFloatingExclusion } from "./wrap";
+import { resolveQuireTableFloatingExclusion, resolveQuireTableFloatingFramePosition } from "./wrap";
 
 const frame = { dx: 0, dy: 100, pageRect: { x: 0, y: 0, width: 400, height: 600 }, marginRect: { x: 50, y: 50, width: 300, height: 500 },
   bodyRect: { x: 50, y: 50, width: 300, height: 500 }, pageIndex: 0 };
@@ -23,5 +23,16 @@ describe("floating table exclusion", () => {
     expect(resolveQuireTableFloatingExclusion(placement("end", null), flow, table, frame).rect).toMatchObject({ x: 258, width: 92 });
     expect(resolveQuireTableFloatingExclusion(placement("start", null), flow, table, frame).rect).toMatchObject({ x: 50, width: 92 });
     expect(resolveQuireTableFloatingExclusion(placement(null, 20), flow, table, frame).rect).toMatchObject({ x: 50, width: 112 });
+  });
+});
+
+describe("upright table in vertical text", () => {
+  const upright: QuireTableFloatingPlacement = { horizontal: { reference: "text", offset: 0, alignment: null },
+    vertical: { reference: "text", offset: 0, alignment: null }, clearances: { top: 0, right: 0, bottom: 0, left: 0 }, wrapMode: "around", allowOverlap: true, upright: true };
+
+  it("excludes its turned box at the start of the anchoring line and sits past the body end", () => {
+    const flow = { x: 50, y: 20, width: 300, height: 0 }, table = { x: 50, y: 20, width: 80, height: 40 };
+    expect(resolveQuireTableFloatingExclusion(upright, flow, table, frame).rect).toEqual({ x: 50, y: 20, width: 40, height: 80 });
+    expect(resolveQuireTableFloatingFramePosition(upright, flow, table, frame)).toEqual({ x: 350, y: 120 });
   });
 });

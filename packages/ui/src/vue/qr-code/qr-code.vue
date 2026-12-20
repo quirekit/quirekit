@@ -2,7 +2,7 @@
 import { QrCode, useQrCode } from '@ark-ui/vue/qr-code';
 import { computed, nextTick, useTemplateRef } from 'vue';
 import { useQuireKitMessages } from '../locale-provider/context';
-import type { QuireKitQRCodeDownloadOptions, QuireKitQRCodeFormat, QuireKitQRCodeProps, QuireKitQRCodeSlots, QuireKitQRCodeStatus } from './types';
+import type { QuireKitQRCodeDownloadOptions, QuireKitQRCodeFormat, QuireKitQRCodeProps, QuireKitQRCodeSlots, QuireKitQRCodeStatus } from '../../components/qr-code/types';
 
 const props = withDefaults(defineProps<QuireKitQRCodeProps>(), {
   size: 160, errorCorrection: 'M',

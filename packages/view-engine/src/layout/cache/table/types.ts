@@ -142,6 +142,11 @@ export interface QuireTableProductCache {
    */
   deleteTable(tableId: string): void;
   /**
+   * @param tableId - Exact retained table owner id.
+   * @returns Revision that changes whenever a measured product of the table is written, projected or removed.
+   */
+  readTableRevision(tableId: string): number;
+  /**
    * Reads cumulative cache diagnostics.
    *
    * @returns Current hit and miss counters.

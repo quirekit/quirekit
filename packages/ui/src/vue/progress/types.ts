@@ -22,6 +22,10 @@ export interface QuireProgressProps {
   readonly shape?: QuireKitProgressShape;
   /** 控件视觉尺寸；spinner 对应 16/20/24px。 */
   readonly size?: QuireKitProgressSize;
+  /** Custom diameter in pixels for a circle or spinner. */
+  readonly circleSize?: number;
+  /** Custom stroke width in pixels for a circle or spinner. */
+  readonly circleThickness?: number;
   /** 进度的语义色。 */
   readonly tone?: QuireKitProgressTone;
   /** 是否显示标签；spinner 默认关闭，其他形态默认开启。 */

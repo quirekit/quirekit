@@ -13,6 +13,22 @@ function layout(scale: number, extra: Partial<QuireTextLayoutOptions> = {}) {
 }
 
 describe("horizontal glyph scaling", () => {
+  it("keeps even an oversized single word indivisible and wraps the following text separately", () => {
+    const result = layout(1, { maxWidth: 30, wrapMode: "word", runs: [
+      { text: "Hello", font: "16px test", inlineFit: { key: "1", width: 50 } },
+      { text: "!", font: "16px test" }
+    ] });
+    expect(result.lines.map(line => line.rect.width)).toEqual([50, 10]);
+  });
+  it("respects group boundaries at a soft break, a changed width and a new identity", () => {
+    const run = { font: "16px test", inlineFit: { key: "1", width: 30 } };
+    const result = layout(1, { maxWidth: 38, wrapMode: "word", alignment: "distribute", runs: [
+      { ...run, text: "甲 " }, { ...run, text: "乙\n丙丁戊" },
+      { ...run, text: "己庚", inlineFit: { key: "1", width: 20 } },
+      { ...run, text: "辛壬", inlineFit: { key: "2", width: 20 } }
+    ] });
+    expect(result.lines.map(line => line.rect.width)).toEqual([30, 30, 20, 20]);
+  });
   it("scales wrapping and caret clusters without changing vertical metrics", () => {
     expect(layout(0.8).clusters.map(c => c.advance)).toEqual([8, 8, 8, 8]);
     expect(layout(1.2).lines[0]!.rect).toEqual({ x: 0, y: 0, width: 48, height: 24 });

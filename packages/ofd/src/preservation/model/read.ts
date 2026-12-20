@@ -5,6 +5,7 @@ import type { SourceElement, SourceXml } from "../xml/types";
 import type { OFDSourcePage } from "../types";
 import { collectSourceIds, indexSourceObjects } from "./objects";
 import type { IndexedSourceObject, SourceBase } from "./types";
+import { documentRestrictions } from "./restrictions";
 
 /**
  * Versions read and edited with the GB/T 33190-2016 model. Producers write 1.1 and 1.2 with the 1.0 namespace and
@@ -211,27 +212,4 @@ export function readSourceBase(
     }
     return source.root;
   }
-}
-
-/**
- * Computes conservative editing restrictions from document permission metadata.
- * @param document - Standard Document element.
- * @returns Reasons an unverified source must remain read-only.
- */
-function documentRestrictions(document: SourceElement): string[] {
-  const permissions = sourceChild(document, "Permissions");
-  if (!permissions) {
-    return [];
-  }
-
-  const restrictions: string[] = [];
-  const edit = sourceChild(permissions, "Edit")?.text.trim();
-
-  if (edit !== undefined && edit !== "true" && edit !== "1") {
-    restrictions.push("Document Edit permission does not allow changes.");
-  }
-  if (sourceChild(permissions, "ValidPeriod")) {
-    restrictions.push("Time-dependent permissions require a host policy.");
-  }
-  return restrictions;
 }

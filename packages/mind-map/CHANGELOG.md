@@ -1,5 +1,13 @@
 # @quirekit/mind-map
 
+## 0.4.0
+
+### Patch Changes
+
+- New mind maps accept topics whose parent repeats the central topic's text and place them under the central topic.
+
+  新建思维导图时，父主题写成中心主题文字的子主题会挂到中心主题下。
+
 ## 0.3.3
 
 ### Patch Changes

@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { selectDefaults } from "../../shared/defaults";
 import { useQuireOverlayHost } from "../overlay-provider";
+import { selectSurface } from "../../shared/controls";
 import QuireThemePortal from "../theme-provider/portal.vue";
 import type { QuireKitListDensity } from "../../components/control";
 
 import { Select, createListCollection } from "@ark-ui/vue/select";
-import { computed, onMounted, ref, watch, type HTMLAttributes } from "vue";
+import { computed, inject, onMounted, ref, watch, type HTMLAttributes } from "vue";
 import type {
   QuireKitSelectBorder,
   QuireKitSelectItem,
@@ -12,9 +14,11 @@ import type {
   QuireKitSelectPlacement,
   QuireKitSelectSize
 } from "../../components/select";
+import { toolbarContextKey } from "../toolbar/context";
+import { useToolbarItem } from "../toolbar/use-toolbar-item";
 import QuireIcon from "../icon/icon.vue";
-import { chordText, keyLabel } from "../kbd/labels";
-import { useModalPortal } from "../shared/surface/use-modal-portal";
+import { chordText, keyLabel } from "../../components/kbd/labels";
+import { useModalPortal } from "../shared/surface/modal/portal";
 import { useQuireKitMessages } from "../locale-provider/context";
 
 /** 单选表单控件的公开属性。 */
@@ -29,11 +33,13 @@ interface Props {
   readonly placeholder?: string | undefined;
   /** 触发器与列表的可访问名称。 */
   readonly label: string;
+  /** Register the trigger as a button in its enclosing Toolbar when mounted. */
+  readonly toolbarItem?: boolean;
   /** 控件高度和排版尺寸。 */
   readonly size?: QuireKitSelectSize;
   /** Trigger appearance; text is a borderless action suitable for toolbars. Defaults to outline. */
   readonly variant?: "outline" | "text";
-  /** Independent list density; defaults to compact for xs/sm triggers and regular otherwise. */
+  /** Independent list density; defaults to compact for xs/sm/md triggers and regular otherwise. */
   readonly contentDensity?: QuireKitListDensity;
   /** 触发器的 CSS 宽度。 */
   readonly width?: QuireKitSelectLength;
@@ -86,20 +92,32 @@ interface Slots {
 }
 
 const portal = useQuireOverlayHost();
-const props = withDefaults(defineProps<Props>(), {
-  size: "sm",
-  variant: "outline",
-  width: "160px",
-  border: "none",
-  placement: "bottom-start",
-  portalled: true,
-  layerOffset: 0,
-  disabled: false,
-  invalid: false,
-  required: false,
-  readOnly: false
-});
+const props = withDefaults(defineProps<Props>(), { ...selectDefaults });
 const text = useQuireKitMessages("select");
+const toolbar = props.toolbarItem ? inject(toolbarContextKey, null) : null;
+const item = toolbar ? useToolbarItem(() => props.disabled) : undefined;
+
+/** @param event Move before the closed Select consumes horizontal arrows for value changes. */
+function navigateToolbar(event: KeyboardEvent): void {
+  if (!item || selectOpen.value || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home" && event.key !== "End") return;
+  if (toolbar?.moveFocus(item.id, event.key)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}
+
+/** @param trigger Ark exposes the native trigger through its Vue component root. */
+function bindToolbarTrigger(trigger: unknown): void {
+  if (!item) return;
+  const button = trigger && typeof trigger === "object" && "$el" in trigger ? trigger.$el : trigger;
+  item.element.value = button instanceof HTMLButtonElement ? button : null;
+}
+
+const toolbarBindings = computed(() => item && ({
+  ref: bindToolbarTrigger, "data-qk-toolbar-item": item.id,
+  tabindex: item.tabIndex.value, onFocus: item.handleFocus, onKeydownCapture: navigateToolbar
+}));
 const emit = defineEmits<Emits>();
 defineSlots<Slots>();
 
@@ -135,10 +153,7 @@ const optionalRootBindings = computed(() => ({
 // The root contains the absolutely positioned native select, so it never extends a scrolling ancestor.
 const triggerStyle = computed(() => ({ width: props.width, position: "relative" as const }));
 const contentStyle = computed(() => ({ width: props.contentWidth ?? props.width }));
-// Portal DOM order can put the parent's layer after the child; preserve the modal owner's base.
-const positionerStyle = computed(() => props.layerOffset === 0 ? undefined : ({
-  "--qk-select-layer": `calc(var(${ownedByModal ? "--qk-layer-modal" : "--qk-layer-overlay"}) + ${props.layerOffset + (ownedByModal ? 1 : 0)})`
-}));
+const surface = computed(() => selectSurface(props, ownedByModal));
 const positioning = computed(() => ({
   ...(portal.strategy.value ? { strategy: portal.strategy.value } : {}),
   placement: props.placement,
@@ -181,11 +196,11 @@ function updateValue(values: string[]): void {
     @update:model-value="updateValue"
     @update:open="selectOpen = $event"
   >
-    <Select.Control class="qk-select__control" style="width: 100%">
+    <Select.Control class="qk-select__control">
       <Select.Trigger
+        v-bind="toolbarBindings"
         :aria-label="label"
         :data-variant="variant"
-        style="width: 100%"
         :class="['qk-select__trigger', `qk-select__trigger--${size}`]"
       >
         <span v-if="$slots.leading" class="qk-select__leading" aria-hidden="true"><slot name="leading" /></span>
@@ -198,12 +213,12 @@ function updateValue(values: string[]): void {
 
     <Teleport :to="portal.target.value" :disabled="portalDisabled || !mounted">
       <QuireThemePortal>
-        <Select.Positioner :style="positionerStyle" :class="['qk-select__positioner', ownedByModal && 'qk-select__positioner--modal']">
+        <Select.Positioner :style="surface.positionerStyle" :class="surface.positionerClass">
           <Select.Content
             v-bind="contentProps"
             :aria-label="label"
             :style="[contentProps?.style, contentStyle]"
-            :class="['qk-select__content', `qk-select__content--${contentDensity ?? (size === 'xs' || size === 'sm' ? 'compact' : 'regular')}`, `qk-select__content--border-${border}`]"
+            :class="surface.contentClass"
           >
             <Select.List class="qk-select__list">
               <Select.Item

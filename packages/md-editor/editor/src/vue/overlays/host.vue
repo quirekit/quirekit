@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, shallowRef, watch } from "vue";
+import "./styles.css";
 const emit = defineEmits<{
   /** Physical target available only for this mounted editor. */ target: [element: HTMLElement | undefined];
 }>();
@@ -12,8 +13,3 @@ onBeforeUnmount(() => emit("target", undefined));
     <div ref="target" class="md-overlay-target"><slot /></div>
   </div>
 </template>
-<style scoped>
-/* No containing transform or layout box: clients keep viewport CSS coordinates. */
-.md-overlay-host { position: fixed; inset: 0; pointer-events: none; z-index: var(--qk-layer-overlay); }
-.md-overlay-target { display: contents; pointer-events: auto; }
-</style>

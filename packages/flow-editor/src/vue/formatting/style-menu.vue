@@ -8,6 +8,7 @@ import { flowEdgeEditItems } from "../../ui/toolbar/edge-edit";
 import type { FlowStyleGroup, FlowStyleOption } from "../../ui/formatting/types";
 import type { FlowFormattingContext } from "./types";
 import StylePreview from "./style-preview.vue";
+import "./styles.css";
 
 const { t, locale } = useFlowMessages();
 const props = defineProps<{
@@ -53,7 +54,7 @@ watch([() => context.value.editor, selection, () => props.scope.disabled], () =>
     </template>
     <QuireMenuSubmenu v-for="group in groups" :key="group.value" width="280px" @select="select">
       <template #trigger>
-        <span class="qk-flow-line-menu__group"><span>{{ group.value === 'arrows' ? t('箭头') : t(group.label) }}</span>
+        <span class="qk-flow-line-menu__group qk-layout-row"><span>{{ group.value === 'arrows' ? t('箭头') : t(group.label) }}</span>
           <StylePreview v-if="currentOption(group)" :option="currentOption(group)!" />
           <span v-else class="qk-flow-line-menu__mixed" aria-hidden="true">—</span>
         </span>
@@ -82,8 +83,3 @@ watch([() => context.value.editor, selection, () => props.scope.disabled], () =>
     </QuireMenuSubmenu>
   </QuireMenu>
 </template>
-
-<style scoped>
-.qk-flow-line-menu__group { display: flex; align-items: center; justify-content: space-between; gap: var(--qk-space-inline); }
-.qk-flow-line-menu__mixed { width: 80px; text-align: center; color: var(--qk-color-text-tertiary); }
-</style>

@@ -8,6 +8,12 @@ describe("Word paragraph layout projection", () => {
       const formatting = resolveWordParagraphFormatting({ eastAsianLayout: { autoSpaceLatin, autoSpaceNumber } });
       expect(projectWordParagraphLayoutFormatting(formatting, true).autoSpacing).toEqual({ ideographAlpha, ideographNumeric });
     });
+  it("marks automatic sides and the list a paragraph belongs to for neighbour-dependent spacing", () => {
+    const formatting = resolveWordParagraphFormatting({ styleId: "Web", spacing: { beforeAutoSpacing: true, afterAutoSpacing: true } });
+    expect(projectWordParagraphLayoutFormatting(formatting, true, undefined, undefined, "Web", { numId: "3", insideTableCell: true }).spacingContext)
+      .toEqual({ key: "Web", contextual: false, listKey: "Web|3", automatic: { before: true, after: true, afterAtEnd: true } });
+    expect(projectWordParagraphLayoutFormatting(defaultWordParagraphFormatting, true).spacingContext).toEqual({ key: "", contextual: false });
+  });
   it("compresses adjacent full-width punctuation in every Word paragraph", () => {
     const fit = { hangTrailingSpaces: true, compressPunctuation: false };
     expect(projectWordParagraphLayoutFormatting(defaultWordParagraphFormatting, true, undefined, fit).lineFit)
@@ -65,7 +71,7 @@ describe("Word paragraph layout projection", () => {
   it("projects an unformatted paragraph to single spacing with two-line widow control", () => {
     expect(projectWordParagraphLayoutFormatting(defaultWordParagraphFormatting, false)).toMatchObject({
       alignment: null, direction: null, snapToGrid: null, lineSpacing: null, naturalLineMetrics: false,
-      pagination: { widows: 2, orphans: 2 }, markTypography: null, decoration: null
+      pagination: { widows: 2, orphans: 2, lineFitsByText: true }, markTypography: null, decoration: null
     });
   });
 
@@ -79,7 +85,7 @@ describe("Word paragraph layout projection", () => {
 
     expect(projected.lineSpacing).toEqual({ mode: "multiple", value: 1.5 });
     expect(projected.naturalLineMetrics).toBe(true);
-    expect(projected.pagination).toEqual({ breakBefore: "page", keepTogether: true, keepWithNext: true, widows: 1, orphans: 1 });
+    expect(projected.pagination).toEqual({ breakBefore: "page", keepTogether: true, keepWithNext: true, widows: 1, orphans: 1, lineFitsByText: true });
     expect(projected.markTypography).toMatchObject({ fontSize: 16, fontFamily: "Arial", color: null });
   });
 

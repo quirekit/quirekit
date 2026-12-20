@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { menuVariableReferences } from "../../components/menu";
-import { resolveViewportMenuContentStyle, resolveMenuContentStyle } from "./content-size";
+import { resolveViewportMenuContentStyle, resolveMenuContentStyle } from "../../components/menu/content-size";
 
 describe("Menu content sizing", () => {
   it("uses the stable component width when no sizing constraint is supplied", () => {
@@ -29,7 +29,7 @@ describe("Menu content sizing", () => {
       width: 640,
       minWidth: "min(600px, calc(100vw - 16px))",
       maxWidth: "min(42rem, calc(100vw - 16px))",
-      maxHeight: "min(60dvh, var(--available-height, calc(100dvh - 16px)))"
+      maxHeight: "min(var(--qk-anchored-surface-limit, 60dvh), var(--available-height, calc(100dvh - 16px)))"
     });
   });
 
@@ -37,7 +37,7 @@ describe("Menu content sizing", () => {
     expect(resolveViewportMenuContentStyle(undefined, undefined, undefined)).toEqual({
       width: menuVariableReferences.geometry.contentWidth,
       maxWidth: "min(100vw, calc(100vw - 16px))",
-      maxHeight: "min(60dvh, var(--available-height, calc(100dvh - 16px)))"
+      maxHeight: "min(var(--qk-anchored-surface-limit, 60dvh), var(--available-height, calc(100dvh - 16px)))"
     });
   });
 });

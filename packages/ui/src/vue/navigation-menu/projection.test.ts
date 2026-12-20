@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { containsCurrent, normalizeExpansion } from './projection';
-import type { QuireKitNavigationMenuItem } from './types';
+import { containsCurrent, normalizeExpansion } from '../../components/navigation-menu/projection';
+import type { QuireKitNavigationMenuItem } from '../../components/navigation-menu/types';
 const items: QuireKitNavigationMenuItem[] = [
   { key: 'home', label: 'Home', href: '/' },
   { key: 'docs', label: 'Docs', children: [{ key: 'nested', label: 'Nested', children: [{ key: 'current', label: 'Current', href: '/current' }] }] },

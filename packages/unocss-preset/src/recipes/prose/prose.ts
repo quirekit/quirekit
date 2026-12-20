@@ -2,7 +2,7 @@ import type { StaticShortcut } from "@unocss/core";
 import { themeVariableReferences } from "@quirekit/ui";
 import { inlineCodeDeclarations, typographyDeclarations } from "../../typography/declarations";
 import { proseCompositionShortcuts } from "./compositions";
-import { createTypographyElementCss } from "../../typography/elements";
+import { createTypographyElementCss, markSchemeCss } from "../../typography/elements";
 import { elementLayer, scopedElementSelector, selectorAlternatives } from "../../typography/selectors";
 import { proseElementAlternatives, proseElements, proseSubjectAlternatives } from "./selectors";
 import { proseContainerCss } from "./container";
@@ -54,16 +54,16 @@ export const proseStaticCss = `
 ${proseContainerCss}
 ${proseHighlightCss}
 .qk-prose, [data-qk-not-prose], [data-qk-not-typography] {
-  --qk-prose-block-space:var(--qk-space-surface);
-  --qk-prose-heading-space:var(--qk-space-section);
+  --qk-prose-block-space:var(--qk-prose-default-block-space,var(--qk-space-surface));
+  --qk-prose-heading-space:var(--qk-prose-default-heading-space,var(--qk-space-section));
   --qk-prose-list-space:var(--qk-space-inline);
   --qk-prose-list-indent:1.5em;
   --qk-prose-table-width:100%;
 }
 .qk-prose--table-content { --qk-prose-table-width:auto; }
 .qk-prose--compact {
-  --qk-prose-block-space:calc(var(--qk-space-surface) / 2);
-  --qk-prose-heading-space:var(--qk-space-surface);
+  --qk-prose-block-space:var(--qk-prose-default-block-space,calc(var(--qk-space-surface) / 2));
+  --qk-prose-heading-space:var(--qk-prose-default-heading-space,var(--qk-space-surface));
   --qk-prose-list-space:var(--qk-space-inline-tight);
 }
 /* Public Checkbox composition: one text line, without form-row padding or a hidden label gap. */
@@ -78,6 +78,15 @@ ${proseHighlightCss}
   vertical-align:top;
 }
 .qk-prose-image + .qk-prose-image { margin-block-start:var(--qk-space-surface); }
+/* Only the preview's own tabs share the outer frame. Nested demos own their layout. */
+.qk-prose-preview > .qk-tabs { border-radius:inherit; }
+.qk-prose-preview > .qk-tabs > .qk-tabs__list {
+  align-items:center;
+  padding:var(--qk-space-inline-tight);
+  border-start-start-radius:inherit;
+  border-start-end-radius:inherit;
+  background-color:var(--qk-color-surface-subtle);
+}
 /* Scroll frame for a native table: the table fills or hugs the frame; columns keep five characters, as in the editor, and wider tables scroll here. */
 .qk-prose-table { margin-block:var(--qk-prose-block-space, var(--qk-space-surface)); max-inline-size:100%; overflow-x:auto; }
 .qk-prose-table:first-child { margin-block-start:0; }
@@ -85,6 +94,7 @@ ${proseHighlightCss}
 .qk-prose-table:focus-visible { outline:var(--qk-border-width-focus) solid var(--qk-color-border-focus); outline-offset:var(--qk-border-width-focus); }
 .qk-prose-table > table { margin-block:0; }
 .qk-prose-table :is(th, td) { min-inline-size:calc(5em + 2 * var(--qk-space-surface-compact)); }
+${markSchemeCss}
 @layer ${elementLayer} {
 @scope (.qk-prose, .qk-prose-node) to ([data-qk-not-prose], [data-qk-not-typography]) {
 ${createTypographyElementCss(nodeSelector, contextSelector)}
@@ -110,11 +120,12 @@ ${createTypographyElementCss(nodeSelector, contextSelector)}
   ${nodeSelector("blockquote")} { position:relative; border-inline-start:0; padding-inline-start:calc(var(--qk-space-surface) + var(--qk-border-width-focus)); color:var(--qk-color-text-secondary); }
   ${nodeSelector("blockquote", "::before")} { content:""; position:absolute; inset-block:0; inset-inline-start:0; inline-size:var(--qk-border-width-focus); border-radius:var(--qk-radius-pill); background-color:var(--qk-color-border-default); pointer-events:none; }
   ${nodeSelector("code, kbd, samp")} { ${Object.entries(inlineCodeDeclarations).map(([property, value]) => `${property}:${value};`).join("")} }
-  ${nodeSelector("pre")} { padding:var(--qk-space-surface); border-radius:var(--qk-radius-group); background:var(--qk-color-surface-subtle); }
+  ${nodeSelector("pre")} { padding:var(--qk-space-surface-compact) var(--qk-space-surface); border-radius:var(--qk-radius-group); background:var(--qk-color-surface-subtle); }
   ${contextSelector("pre code, pre samp")} { padding:0; border:0; background:transparent; white-space:pre; overflow-wrap:normal; }
   ${nodeSelector("table")} { display:block; max-width:100%; overflow:auto; border-collapse:collapse; }
   ${nativeSelector("table")} { display:table; inline-size:var(--qk-prose-table-width, 100%); overflow:visible; }
-  ${nodeSelector("th, td")} { border:var(--qk-border-width-default) solid var(--qk-color-border-subtle); padding:var(--qk-space-inline) var(--qk-space-surface-compact); text-align:start; vertical-align:top; }
+  ${nodeSelector("th, td")} { border:0; padding:var(--qk-space-surface-compact) var(--qk-space-surface); text-align:start; vertical-align:top; }
+  ${contextSelector("tbody > tr:nth-child(even) > td")} { background:color-mix(in srgb, var(--qk-color-surface-subtle) 60%, transparent); }
   ${nodeSelector("th")} { font-weight:var(--qk-type-heading-font-weight); background:var(--qk-color-surface-subtle); }
   ${nodeSelector("figcaption, caption")} { font-family:var(--qk-type-helper-font-family); font-size:var(--qk-type-helper-font-size); line-height:var(--qk-type-helper-line-height); font-weight:var(--qk-type-helper-font-weight); letter-spacing:var(--qk-type-helper-letter-spacing); color:var(--qk-color-text-secondary); text-align:start; }
   ${nodeSelector("caption")} { padding-block-end:var(--qk-space-inline); }

@@ -1,3 +1,5 @@
+import { resolveQuirePageWritingModeFrame } from "@quirekit/layout/pagination";
+import { wrapQuireWritingModeCommands } from "@quirekit/layout/writing-mode";
 import type {
   QuireDisplayCommand,
   QuireFillRectCommand,
@@ -21,7 +23,9 @@ export function appendPageChromeCommands(
   pages: readonly QuireLayoutPage[],
   styles: QuireDisplayListStyles
 ): void {
-  for (const page of pages) {
+  for (const turned of pages) {
+    const physical = resolveQuirePageWritingModeFrame(turned)?.physical;
+    const page = physical === undefined ? turned : { ...turned, bodyRect: physical };
     appendPageBackgroundCommand(commands, page, styles);
     appendPageBorderCommands(commands, page, "back");
     appendPageBodyOutlineCommand(commands, page, styles);
@@ -43,14 +47,18 @@ export function appendPageRuleCommands(
   pages: readonly QuireLayoutPage[]
 ): void {
   for (const page of pages) {
-    appendPageColumnSeparatorCommands(commands, page);
     appendPageBorderCommands(commands, page, "front");
-    for (const [name, texts] of [["line-number", page.lineNumbers], ["note-notice", page.noteNotices]] as const) texts?.forEach((item, index) => commands.push({
+    // Rules of a vertical page lie in its logical body and turn with it.
+    const frame = resolveQuirePageWritingModeFrame(page);
+    const rules: QuireDisplayCommand[] = frame === undefined ? commands : [];
+    appendPageColumnSeparatorCommands(rules, page);
+    for (const [name, texts] of [["line-number", page.lineNumbers], ["note-notice", page.noteNotices]] as const) texts?.forEach((item, index) => rules.push({
       id: `page-${page.pageIndex}:${name}-${index}`, kind: "text", range: page.range, geometryRole: "decoration",
       rect: item.rect, origin: item.origin, text: item.text, font: item.font, fillStyle: item.color
     } satisfies QuireTextCommand));
-    page.noteSeparators?.forEach((rule, index) => commands.push({ id: `page-${page.pageIndex}:note-separator-${index}`,
+    page.noteSeparators?.forEach((rule, index) => rules.push({ id: `page-${page.pageIndex}:note-separator-${index}`,
       kind: "fill-rect", range: page.range, rect: rule, fillStyle: columnSeparatorStyle.strokeStyle } satisfies QuireFillRectCommand));
+    if (frame !== undefined) commands.push(...wrapQuireWritingModeCommands("page-" + page.pageIndex + ":rules", frame.physical, frame.mode, rules));
   }
 }
 

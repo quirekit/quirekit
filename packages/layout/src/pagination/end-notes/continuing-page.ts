@@ -12,7 +12,7 @@ const epsilon = 0.01;
  * @param page - Last page fragment of the previous flow.
  * @returns First-page body limits for the continuing flow, in document layout coordinates.
  */
-export function resolveQuireContinuingPageBody(page: QuirePageFragment): { readonly firstPageBodyTop: number; readonly firstPageBodyBottom: number } {
+export function resolveQuireContinuingPageBody(page: QuirePageFragment, previousAfter = 0): { readonly firstPageBodyTop: number; readonly firstPageBodyBottom: number } {
   const height = Math.max(page.noteAreaHeight ?? 0, ...(page.columns ?? []).map(column => column.noteAreaHeight ?? 0));
   const bodyBottom = page.bodyRect.y + page.bodyRect.height;
   const notesBottom = page.noteAreaBottom ?? bodyBottom;
@@ -20,7 +20,7 @@ export function resolveQuireContinuingPageBody(page: QuirePageFragment): { reado
   // Notes starting right after the text and end notes were placed beneath the text rather than at the page bottom.
   const beneath = height > 0 && notesBottom - height <= placedBottom + epsilon && notesBottom < bodyBottom - epsilon;
   return {
-    firstPageBodyTop: Math.max(placedBottom, beneath ? notesBottom : -Infinity),
+    firstPageBodyTop: Math.max(placedBottom + previousAfter, beneath ? notesBottom : -Infinity),
     firstPageBodyBottom: beneath ? bodyBottom : notesBottom - height
   };
 }

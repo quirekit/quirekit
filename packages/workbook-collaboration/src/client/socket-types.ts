@@ -29,4 +29,6 @@ export interface WorkbookSocketBinding {
   activity: boolean;
   /** Whether the authenticated authority offers private staged commands. */
   stages: boolean;
+  /** Whether this connection can check a saved operation without submitting it again. */
+  receipts: boolean;
 }

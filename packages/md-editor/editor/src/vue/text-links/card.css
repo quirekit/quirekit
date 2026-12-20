@@ -1,0 +1,8 @@
+.md-text-link-card__anchor { position: fixed; width: 1px; height: 1px; pointer-events: none; }
+.md-text-link-card { min-width: 0; font-size: 12.5px; line-height: 1.5; }
+.md-text-link-card__subtitle { color: var(--qk-color-text-tertiary); font-weight: 500; font-variant-numeric: tabular-nums; }
+.md-text-link-card__title { margin: 0; color: var(--qk-color-text-primary); font-size: 14px; font-weight: 600; line-height: 1.45; }
+.md-text-link-card__description { display: -webkit-box; margin: 0; overflow: hidden; color: var(--qk-color-text-secondary); -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.md-text-link-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--qk-color-text-tertiary); }
+.md-text-link-card__open { justify-self: start; color: var(--qk-color-text-secondary); }
+.md-text-link-card__open:hover { color: var(--qk-color-text-primary); text-decoration: underline; text-underline-offset: 3px; }

@@ -12,6 +12,8 @@ import { createQuireAiPreviewChannel } from "./previews";
 import { createQuireAiSkillTool } from "../skills/tool";
 import { registerQuireAiHostPorts } from "./edit/prepare";
 import { createQuireAiHelpTool } from "./help-tool";
+import { QuireDocumentSdkError } from "../document-sdk/error";
+import { createPageLookTool } from "../interaction/page-look";
 import { createQuireAiReadTool } from "./read-tool";
 import { describeQuireAiDocument } from "./view/render";
 import { describeQuireAiChanges } from "./view/changes";
@@ -53,6 +55,13 @@ export function getQuireAi(editor: QuireEditor): QuireAiManager {
         ...rest,
         editor,
         tools: host => (registerQuireAiHostPorts(host, { pictures, layout }), [
+          ...(layout?.picturePage ? [createPageLookTool(async (page, signal) => {
+            const doc = host.read(signal, editor => editor.state.doc);
+            if (!layout.pages(doc)?.[page]) throw new QuireDocumentSdkError("invalid-input", "That page is unavailable. Use document_read to check pagination.");
+            const png = await layout.picturePage!(page, signal);
+            if (host.read(signal, editor => editor.state.doc) !== doc) throw new QuireDocumentSdkError("stale-target", "The page changed during this read.");
+            return png;
+          })] : []),
           createQuireAiReadTool(manager, host, layout), createQuireAiEditTool(manager, host, channel),
           createQuireAiHelpTool(manager, createQuireAiEditOperation(manager.registry), pictures),
           // Without an enabled skill the tool would only cost tokens.

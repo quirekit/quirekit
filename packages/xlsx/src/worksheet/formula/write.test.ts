@@ -3,6 +3,15 @@ import { expect, it } from "vitest";
 import { createXlsx, openXlsx } from "../../index";
 import { prefixXlsxFormulaFunctions } from "./prefix";
 
+it("encodes local parameters only inside their lexical scope and only once", () => {
+  const formula = `SUM(MAP(D2:D4,LAMBDA(x,x*2)),x,'x'!A2,"x _xlpm.x",T[x])`;
+  const native = `SUM(_xlfn.MAP(D2:D4,_xlfn.LAMBDA(_xlpm.x,_xlpm.x*2)),x,'x'!A2,"x _xlpm.x",T[x])`;
+  expect(prefixXlsxFormulaFunctions(formula)).toBe(native);
+  expect(prefixXlsxFormulaFunctions(native)).toBe(native);
+  expect(prefixXlsxFormulaFunctions("LET(rate,rate,LAMBDA(x,rate*x+x!B1+SUM(X:X)+X$2)(4))"))
+    .toBe("_xlfn.LET(_xlpm.rate,rate,_xlfn.LAMBDA(_xlpm.x,_xlpm.rate*_xlpm.x+x!B1+SUM(X:X)+X$2)(4))");
+});
+
 it("prefixes only unqualified future calls, including nested calls after an array constant", () => {
   const formula = String.raw`SUM(XLOOKUP(2,{1,2},{10,20}), _xlfn.XOR(TRUE,FALSE), 'XLOOKUP(''s'!A1, "TEXTJOIN(""x"")", T[XLOOKUP(], Data!XLOOKUP(1), FILTER(A1:A2,B1:B2))`;
   expect(prefixXlsxFormulaFunctions(formula)).toBe(formula

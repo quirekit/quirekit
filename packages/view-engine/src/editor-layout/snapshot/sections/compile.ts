@@ -56,13 +56,15 @@ export function compileSectionLayouts(options: QuireLayoutSnapshotOptions, secti
     const previousPage = parts.at(-1)?.document.pages.at(-1);
     const shares = source.continuesPreviousPage === true && previousPage !== undefined;
     const section = pageModel.continueNumbering(source, shares ? nextNumber - 1 : nextNumber);
-    const base = geometries[index]!;
+    // The section's leading space before collapses with the previous section's space after, below which a continuing section starts.
+    const base = geometries[index]!, precedingSpacingAfter = parts.at(-1)?.trailingSpacingAfter ?? 0;
     if (shares) y = previousPage.pageRect.y;
     // Center physical sheets before measurement so body, stories and hit geometry
     // share the same document-space translation, independently of display zoom.
     const pageGeometry = {
       ...translateQuirePageGeometry(base, (width - base.pageRect.width) / 2, y - base.pageRect.y),
-      ...(shares ? resolveQuireContinuingPageBody(previousPage) : {}),
+      ...(precedingSpacingAfter > 0 ? { precedingSpacingAfter } : {}),
+      ...(shares ? resolveQuireContinuingPageBody(previousPage, precedingSpacingAfter) : {}),
       ...(sections[index + 1]?.continuesPreviousPage === true ? { balanceLastPageColumns: true, lastPageShared: true } : {}) };
     let part = compile({ ...options, pageGeometry, paginationCheckpointStore: undefined }, {
       section, pageIndexOffset: shares ? pageCount - 1 : pageCount, sharesFirstPage: shares,

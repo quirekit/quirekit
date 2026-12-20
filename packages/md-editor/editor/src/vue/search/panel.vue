@@ -5,6 +5,7 @@ import type { SearchPanelProps, SearchParameters } from "@quirekit/msfe-core";
 import { mdLocaleKey } from "../context";
 import { mdEditorMessages } from "../messages";
 import { MD_SEARCH_MODE_EVENT, takeRequestedSearchMode, type MdSearchMode } from "./mode";
+import "./panel.css";
 
 // Search panel aligned with Classic's find-and-replace card. CodeMirror owns the query, matches,
 // selection and transactions; this component only edits the query and runs explicit actions.
@@ -85,11 +86,11 @@ onBeforeUnmount(() => root.value?.parentElement?.removeEventListener(MD_SEARCH_M
   <section ref="root" class="qk-floating-panel md-search" role="search" :aria-label="text.searchTitle">
     <header class="qk-floating-panel__header md-search__header">
       <h2 class="qk-floating-panel__title">{{ text.searchTitle }}</h2>
-      <QuireIconButton size="sm" :label="text.searchClose" :title="text.searchClose" @click="view.run('close')">
+      <QuireIconButton inline class="qk-panel-close" :label="text.searchClose" :title="text.searchClose" @click="view.run('close')">
         <QuireIcon name="close" :size="16" />
       </QuireIconButton>
     </header>
-    <div class="md-search__body">
+    <div class="md-search__body qk-layout-form">
       <QuireSegmented v-if="!view.readOnly" equal size="sm" :label="text.searchMode" :items="modeItems" :model-value="mode" @update:model-value="setMode" />
       <QuireInput width="100%" size="sm" clearable name="search" main-field :aria-label="text.searchFind" :placeholder="text.searchFindPlaceholder"
         :model-value="view.query.search" @update:model-value="update({ search: String($event ?? '') })" @keydown="findKeydown" />
@@ -100,8 +101,8 @@ onBeforeUnmount(() => root.value?.parentElement?.removeEventListener(MD_SEARCH_M
         <QuireCheckbox size="sm" :label="text.searchWholeWord" :checked="view.query.wholeWord" @update:checked="update({ wholeWord: $event === true })" />
         <QuireCheckbox size="sm" :label="text.searchRegexp" :checked="view.query.regexp" @update:checked="update({ regexp: $event === true })" />
       </div>
-      <div class="md-search__navigation">
-        <p class="md-search__status" role="status" aria-live="polite">{{ status }}</p>
+      <div class="md-search__navigation qk-layout-row">
+        <p class="md-search__status qk-layout-caption" role="status" aria-live="polite">{{ status }}</p>
         <QuireIconButton size="sm" :label="text.searchPrevious" :title="text.searchPrevious" :disabled="!searchable" @click="view.run('previous')">
           <QuireIcon name="chevronUp" :size="16" />
         </QuireIconButton>
@@ -116,14 +117,3 @@ onBeforeUnmount(() => root.value?.parentElement?.removeEventListener(MD_SEARCH_M
     </div>
   </section>
 </template>
-
-<style scoped>
-/* The card floats at the top-right of CodeMirror's sticky top panel, so it stays visible while the page scrolls. */
-.md-search { inset-inline: auto var(--qk-space-surface-compact); inset-block-start: var(--qk-space-surface-compact); width: min(340px, calc(100% - 2 * var(--qk-space-surface-compact))); }
-.md-search__header { cursor: default; }
-.md-search__body { display: grid; gap: var(--qk-space-surface-compact); padding: var(--qk-space-surface-compact); }
-.md-search__options { display: flex; flex-wrap: wrap; gap: var(--qk-space-inline) var(--qk-space-surface-compact); }
-.md-search__navigation { display: flex; align-items: center; gap: var(--qk-space-inline); }
-.md-search__status { flex: 1; min-width: 0; margin: 0; color: var(--qk-color-text-secondary); font-size: var(--qk-type-helper-font-size); }
-.md-search__actions { display: flex; justify-content: flex-end; gap: var(--qk-space-inline); }
-</style>

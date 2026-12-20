@@ -91,7 +91,10 @@ describe("Classic Editor Workspace Panel mount", () => {
       returnFocus: null
     });
     await nextTick();
-    expect(button(host, "返回上一级")).toBeDefined();
+    const back = button(host, "返回上一级");
+    expect(back.textContent).toBe("");
+    expect(back.closest("header")?.querySelector("button")).toBe(back);
+    expect(back.querySelector('[data-icon-name="chevronLeft"]')).not.toBeNull();
     host?.dispatchEvent(new KeyboardEvent("keydown", {
       key: "ArrowLeft",
       altKey: true,

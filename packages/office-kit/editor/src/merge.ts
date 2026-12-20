@@ -4,6 +4,7 @@
 
 export {
   comparablePart,
+  sameDeck,
   describeConflict,
   mergeDecks,
   type DeckConflict,

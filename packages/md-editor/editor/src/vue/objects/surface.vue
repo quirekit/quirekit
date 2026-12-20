@@ -15,6 +15,7 @@ import { mdObjectFileName, readMdObjectFacts } from "./resolve";
 import { collectMdObjectGallery, renderMdGalleryDiagrams } from "./gallery";
 import type { MdObjectGallery } from "./types";
 import { downloadMdObject, editMdObject, mdObjectActions, removeMdObject } from "./actions";
+import "./surface.css";
 const props = defineProps<{
   /** Canonical source owner. */ editor: MsfeEditor;
   /** Accepted state, for permission changes. */ state: EditorState;
@@ -135,8 +136,3 @@ function keydown(event: KeyboardEvent): void {
   <QuireImagePreview v-if="gallery" v-model:index="galleryIndex" :open="true" :items="gallery.items" :portal-target="portal ?? undefined"
     :final-focus-el="restoreFocus" @update:open="closeGallery" />
 </template>
-<style scoped>
-.md-object-selection { position: absolute; z-index: 2; pointer-events: none; box-sizing: border-box; border: 2px solid var(--qk-color-action-primary); border-radius: var(--qk-radius-group); }
-.md-object-dock { position: absolute; z-index: 4; display: flex; justify-content: center; align-items: flex-start; pointer-events: none; }
-.md-object-actions { position: sticky; padding: 2px; pointer-events: auto; border-radius: var(--qk-radius-group); background: var(--qk-color-surface-raised); box-shadow: var(--qk-elevation-overlay); }
-</style>

@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/whiteboard-excalidraw",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "Excalidraw adapter for QuireKit whiteboard documents: editing, snapshots and scene rendering.",
   "license": "MIT",
   "author": {

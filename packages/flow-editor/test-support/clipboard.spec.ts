@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import "./types";
 /** @param page - Test-owned browser surface. */
-async function ready(page:Page):Promise<void>{await page.goto("/");await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();}
+async function ready(page:Page):Promise<void>{await page.goto("/");await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();}
 
 test("native clipboard copies a nested component across diagrams, cuts atomically and preserves text editing",async({page,context})=>{
   await context.grantPermissions(["clipboard-read","clipboard-write"]);await ready(page);
@@ -32,7 +32,7 @@ test("native clipboard copies a nested component across diagrams, cuts atomicall
 test("clipboard menu uses system text and async guards reject stale or denied mutation",async({page,context})=>{
   await context.grantPermissions(["clipboard-read","clipboard-write"]);await ready(page);
   await page.evaluate(()=>{const e=window.flowFixture.editor();e.execute("select-all");});
-  await page.getByRole("application",{name:"流程图编辑区",exact:true}).press("Shift+F10");await page.getByRole("menuitem",{name:/^复制选区/}).click();
+  await page.getByRole("application",{name:"流程图编辑区",exact:true}).press("Shift+F10");await page.getByRole("menuitem",{name:/^复制(?:$|\s|Ctrl|⌘)/}).click();
   const encoded=await page.evaluate(()=>navigator.clipboard.readText());expect(encoded).toContain("quirekit-flowchart-selection:v1");
   const result=await page.evaluate(async encoded=>{
     const e=window.flowFixture.editor(),before=await e.getDocument();

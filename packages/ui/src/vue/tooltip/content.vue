@@ -4,8 +4,8 @@ import QuireThemePortal from "../theme-provider/portal.vue";
 import { computed, onMounted, ref, useAttrs } from "vue";
 import { Tooltip, useTooltipContext } from "@ark-ui/vue/tooltip";
 import { resolveTooltipContent } from "../../components/tooltip";
-import { useModalPortal } from "../shared/surface/use-modal-portal";
-import { chordText, keyLabel } from "../kbd/labels";
+import { useModalPortal } from "../shared/surface/modal/portal";
+import { chordText, keyLabel } from "../../components/kbd/labels";
 
 /** Tooltip Content 的公开属性。 */
 interface Props {
@@ -71,7 +71,6 @@ const shortcutText = computed(() =>
       <Tooltip.Positioner
         v-if="$slots.default || resolvedContent"
         class="qk-tooltip__positioner"
-        style="pointer-events: none"
         data-scope="tooltip"
         data-part="positioner"
       >

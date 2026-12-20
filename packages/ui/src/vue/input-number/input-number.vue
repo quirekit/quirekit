@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { NumberInput } from "@ark-ui/vue/number-input";
 import type {
   NumberInputFocusChangeDetails,
@@ -32,7 +33,7 @@ interface Emits {
 
 const props = withDefaults(defineProps<QuireKitNumberInputProps>(), {
   defaultValue: "",
-  size: "sm",
+  size: defaultControlSize,
   width: "160px",
   allowMouseWheel: false,
   allowOverflow: true,
@@ -170,9 +171,11 @@ function emitValueInvalid(details: NumberInputValueInvalidDetails): void {
       <span class="qk-input-number__stepper">
         <NumberInput.IncrementTrigger class="qk-input-number__stepper-button" tabindex="-1">
           <QuireIcon name="triangleUp" :size="12" />
+          <QuireIcon name="plus" />
         </NumberInput.IncrementTrigger>
         <NumberInput.DecrementTrigger class="qk-input-number__stepper-button" tabindex="-1">
           <QuireIcon name="triangleDown" :size="12" />
+          <QuireIcon name="minus" />
         </NumberInput.DecrementTrigger>
       </span>
     </NumberInput.Control>

@@ -8,6 +8,7 @@ import { useMathEditorSnapshot } from '../use-editor';
 import { mathRectStyle, useMathBrowser } from './use-browser';
 import { useMathFit } from './use-fit';
 import type { MathVisualInputProps } from './types';
+import './styles.css';
 
 const props = defineProps<MathVisualInputProps>();
 const surface = ref<HTMLElement>(); const capture = ref<HTMLElement>(); const graphic = ref<HTMLElement>();
@@ -43,18 +44,6 @@ defineExpose({ focus });
     <!-- The consumer owns the capture element; the public browser binding owns its native events. -->
     <div ref="capture" class="qk-math-input__capture" role="textbox" :aria-label="text.messages.input" aria-multiline="true" contenteditable="plaintext-only" autocapitalize="off" autocorrect="off" :spellcheck="false" />
     <div v-if="state.commandOpen && !disabled" class="qk-math-input__menu-anchor" :style="{ left: position?.left ?? '0px', top: `calc(${position?.top ?? '0px'} + 32px)` }"><MathCommandMenu @choose="choose" @cancel="closeMenu" /></div>
-    <span class="qk-math-input__role" aria-live="polite">{{ state.presentation.error ? text.messages.unrenderableInput : activeLabel }}</span>
+    <span class="qk-math-input__role qk-layout-caption" aria-live="polite">{{ state.presentation.error ? text.messages.unrenderableInput : activeLabel }}</span>
   </div>
 </template>
-<style>
-.qk-math-input { position:relative;min-height:200px;display:grid;align-items:center;overflow:auto;font-size:var(--qk-math-editor-size,28px);border:1px solid var(--qk-color-border-subtle);border-radius:var(--qk-radius-group);padding:var(--qk-space-surface);cursor:text;user-select:none;touch-action:none; }
-.qk-math-input__math { position:relative;z-index:1;display:flex;justify-content:center;width:max-content;min-width:100%; }
-.qk-math-input__math > svg { display:block;flex:none; }
-.qk-math-input__math [data-mml-node] { pointer-events:bounding-box; }
-.qk-math-input.is-focused { border-color:var(--qk-color-action-primary);box-shadow:0 0 0 1px var(--qk-color-action-primary); }
-.qk-math-input__menu-anchor { position:absolute; }
-.qk-math-input__capture { position:absolute;width:2px;height:24px;padding:0;border:0;opacity:0;pointer-events:none;overflow:hidden;font-size:24px;white-space:pre;user-select:text;-webkit-user-select:text; }
-.qk-math-input [data-math-placeholder] { color:var(--qk-color-text-secondary);background:var(--qk-color-surface-subtle);cursor:text; }
-.qk-math-input__role { position:absolute;bottom:8px;left:12px;font-family:var(--qk-type-helper-font-family);font-size:var(--qk-type-helper-font-size);color:var(--qk-color-text-secondary); }
-.qk-math-input.is-disabled { opacity:var(--qk-opacity-disabled);cursor:default; }
-</style>

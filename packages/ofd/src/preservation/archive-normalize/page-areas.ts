@@ -3,6 +3,7 @@ import { archivePageAreaGaps, mostUsedArchivePageArea } from "../archive-check/p
 import type { ArchivePageArea } from "../archive-check/page-area/types";
 import type { SourceBase } from "../model/types";
 import { pageAreaInsertion } from "../page/write";
+import { sourceChildren } from "../xml/parse";
 import type { SourceEdit, SourceElement } from "../xml/types";
 import type { OFDArchiveStructureBlocker, OFDArchiveStructureChange } from "./types";
 
@@ -17,12 +18,24 @@ export function planArchivePageAreas(base: SourceBase) {
   const changes: OFDArchiveStructureChange[] = [];
   const blockers: OFDArchiveStructureBlocker[] = [];
   for (const document of readArchivePageAreaDocuments(base)) {
-    const selected = mostUsedArchivePageArea(document), declared = document.declared;
-    if (!declared || !selected) {
+    const { declared } = document;
+    const [common, duplicate] = sourceChildren(base.xml.get(document.path)!.root, "CommonData");
+    const max = common && sourceChildren(common, "MaxUnitID");
+    // A missing default is recoverable only when no physical page needs that value to resolve
+    // its area. Never replace a malformed declaration or infer any box from the drawing extents.
+    const anchor = !declared && common && !duplicate && !sourceChildren(common, "PageArea").length
+      && max?.length === 1 && document.pages.every(page => page.own && page.template !== undefined)
+      ? max[0] : undefined;
+    const selected = mostUsedArchivePageArea(document, !!anchor);
+    if (!selected) {
       for (const { path, note } of archivePageAreaGaps(document)) blockers.push({ clause: "6.2.3 a", path, message: note });
       continue;
     }
-    if (selected.key !== declared.key) {
+    if (anchor) {
+      const value = serializeArea(selected, anchor.parent!, "PageArea");
+      record(document.path, { start: anchor.outerEnd, end: anchor.outerEnd, value }, "6.2.3 a",
+        "根据每页明确声明的区域补齐文档默认设置。");
+    } else if (declared && selected.key !== declared.key) {
       const { element } = declared;
       const value = serializeArea(selected, element.parent!, "PageArea");
       record(document.path, { start: element.outerStart, end: element.outerEnd, value }, "6.2.3 a",
@@ -81,7 +94,7 @@ export function verifyArchivePageAreaPreservation(candidate: SourceBase, expecte
  * @param name - Standard local name at the destination.
  * @returns Standard area markup with the original numeric tokens.
  */
-function serializeArea(area: ArchivePageArea, parent: SourceElement, name: "Area" | "PageArea"): string {
+export function serializeArea(area: ArchivePageArea, parent: SourceElement, name: "Area" | "PageArea"): string {
   const prefix = parent.name.slice(0, parent.name.length - parent.localName.length);
   const boxes = area.element.children.map(box => `<${prefix}${box.localName}>${box.text.trim()}</${prefix}${box.localName}>`).join("");
   return `<${prefix}${name}>${boxes}</${prefix}${name}>`;

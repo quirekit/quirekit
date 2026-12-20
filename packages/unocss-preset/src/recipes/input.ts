@@ -13,8 +13,9 @@ export const inputRecipeCatalog = Object.freeze([
   "qk-input--invalid",
   "qk-input--disabled",
   "qk-input__field",
-  "qk-input__action",
-  "qk-input__adornment"
+  "qk-input__adornment",
+  "qk-field-action",
+  "qk-field-action__slot"
 ]);
 
 const resetInteractive = { outline: "0", "box-shadow": "none" } as const;
@@ -24,7 +25,7 @@ export const inputShortcuts = [
   [
     "qk-input",
     [
-      "inline-flex min-w-0 max-w-full items-center gap-qk-inline border border-solid border-qk-border-default bg-qk-surface-page px-qk-inline text-qk-text-primary focus-within:border-qk-border-strong",
+      "inline-flex min-w-0 max-w-full cursor-text items-center gap-qk-inline border border-solid border-qk-border-control bg-qk-surface-page px-[var(--qk-field-inset)] text-qk-text-primary focus-within:border-qk-border-strong",
       controlFocusWithin,
       { ...resetInteractive, "border-radius": "var(--qk-radius-control)" }
     ],
@@ -44,8 +45,24 @@ export const inputShortcuts = [
     { layer: "qk-recipes" }
   ],
   ["qk-input__adornment", "inline-flex shrink-0 items-center justify-center text-qk-text-secondary [&>.qk-icon]:shrink-0", { layer: "qk-recipes" }],
-  ["qk-input__action", "shrink-0 max-h-[calc(100%-2px)]", { layer: "qk-recipes" }]
+  // Clear, reveal and open marks inside any field: ink only, so hover never draws a box inside the box.
+  [
+    "qk-field-action",
+    [
+      "inline-flex size-[var(--qk-field-action-size,20px)] shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-qk-icon-secondary enabled:hover:text-qk-icon-primary disabled:cursor-not-allowed disabled:text-qk-icon-disabled [&[hidden]]:hidden",
+      "focus-visible:text-qk-action-text focus-visible:[outline:1px_solid_var(--qk-color-border-focus)] focus-visible:[outline-offset:-1px]",
+      "transition-[opacity,color] duration-[var(--qk-motion-feedback-duration)] ease-[var(--qk-motion-standard-easing)] motion-reduce:transition-none",
+      { ...resetInteractive, "border-radius": "var(--qk-radius-control)" }
+    ],
+    { layer: "qk-recipes" }
+  ],
+  // The slot stays while an action comes and goes, so the text before it neither moves nor runs underneath.
+  ["qk-field-action__slot", "inline-flex size-[20px] shrink-0", { layer: "qk-recipes" }]
 ] satisfies UserShortcuts;
 
-/** Keep native password reveal separate from grouped selectors unsupported by other engines. */
-export const inputStaticCss = ".qk-input__field::-ms-reveal{display:none}";
+/** Keep international numbers in reading order even when WebKit inherits an RTL form direction. */
+export const inputStaticCss = [
+  ".qk-input__field::-ms-reveal{display:none}",
+  ".qk-input__field:not(:focus){text-overflow:ellipsis}",
+  ".qk-input__field[type=tel]:not([dir]){direction:ltr}"
+].join("");

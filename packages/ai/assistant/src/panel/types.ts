@@ -51,6 +51,8 @@ export interface QuireAiDocumentPanelOptions {
   readonly conversationDatabase?: QuireAiConversationDatabaseOptions | undefined;
   /** Skills offered after `/` in the composer; the same library the document SDK reads them from. */
   readonly skills?: QuireAiSkillLibrary | undefined;
+  /** Optional automatic working window, in tokens, including the model output allowance. */
+  readonly autoCompactWindow?: number | undefined;
   /** Model turns one request may take. */
   readonly maxModelTurns: number;
   /** Consecutive turns without document progress that stop a request; default unlimited within the turn limit. */
@@ -66,8 +68,8 @@ export interface QuireAiDocumentPanelOptions {
   /** Greeting, tasks and templates of an empty conversation. */
   readonly startPage?: AiChatWorkspaceOptions["startPage"];
   /** Presentation and fixed authorization for an editor-owned task. */
-  readonly workspaceOptions?: Pick<AiChatWorkspaceOptions, "title" | "composerPlaceholder" | "attachments"
-    | "fixedAuthorizationMode" | "authorizationPresentation" | "resolveImage"> | undefined;
+  readonly workspaceOptions?: Pick<AiChatWorkspaceOptions, "title" | "composerPlaceholder" | "attachments" | "attachmentRenderer"
+    | "fixedAuthorizationMode" | "authorizationPresentation" | "resolveImage" | "references" | "delivery" | "modelPrices" | "projectKey" | "insertAttachment" | "parallelPlanning" | "watchEdits"> | undefined;
   /** Draft offered when the panel first starts with an empty conversation. */
   readonly initialDraft?: string | undefined;
   /** @param error - Connection or panel assembly failure. Reports the failure in the host editor. */

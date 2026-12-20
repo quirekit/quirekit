@@ -207,7 +207,7 @@ function appendInlineInteractionTargets(
         role: interaction.role,
         part: interaction.part,
         owner: interaction.owner,
-        pointerEvents: "auto",
+        pointerEvents: interaction.handler ?? interaction.cursor ? "auto" : "none", // A passive range must not cover one that acts.
         ...(interaction.cursor === undefined
           ? {}
           : { cursor: interaction.cursor }),

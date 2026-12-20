@@ -17,7 +17,9 @@ describe("Menu component tokens", () => {
     expect(tokens.color.dangerForeground).toBe(theme.color.danger.text);
     expect(tokens.geometry.contentWidth).toBe("200px");
     expect(tokens.geometry.itemHeight).toBe(theme.control.regular);
-    expect(tokens.geometry.contentPadding).toBe(theme.spacing.inlineTight);
+    expect(tokens.geometry.contentPadding).toBe(theme.spacing.overlayList);
+    expect(tokens.geometry.borderWidth).toBe(theme.borderWidth.none);
+    expect(tokens.geometry.separatorWidth).toBe(theme.borderWidth.default);
     expect(tokens.typography.fontWeight).toBe(theme.typography.control.fontWeight);
     expect(tokens.typography.fontSize).toBe(theme.typography.compact.fontSize);
     expect(tokens.metadataTypography.fontFamily).toBe(theme.typography.code.fontFamily);

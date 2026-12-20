@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import QuireIcon from "../icon/icon.vue";
 import { ColorPicker, useColorPickerContext } from "@ark-ui/vue/color-picker";
 import { computed } from "vue";
 import { quireDocumentColorRows } from "../../color-palette";
@@ -7,6 +8,10 @@ import type { QuireKitColorRows } from "../../components/color-picker";
 
 /** 快捷色板的公开属性。 */
 interface Props {
+  /** 只显示常驻的预设色块，适合批注等短色列。 */
+  readonly swatchesOnly?: boolean;
+  /** 提供色块的可访问名称，缺省显示颜色值。 */
+  readonly swatchLabel?: (color: string) => string;
   /** 文档快捷颜色矩阵。 */
   readonly colors?: QuireKitColorRows;
   /** 由宿主受控的最近使用颜色。 */
@@ -95,12 +100,12 @@ function isWhiteColor(value: string): boolean {
 
 <template>
   <section
-    class="qk-color-picker__palette"
+    :class="swatchesOnly ? 'qk-color-picker__swatches' : 'qk-color-picker__palette'"
     :aria-label="text.palette"
     :style="{ '--qk-color-picker-columns': paletteColumns }"
     :data-reset-active="resetActive ? 'true' : 'false'"
   >
-    <div class="qk-color-picker__current" role="status">
+    <div v-if="!swatchesOnly" class="qk-color-picker__current" role="status">
       <span v-if="resetActive" class="qk-color-picker__none-swatch" aria-hidden="true" />
       <ColorPicker.ValueSwatch
         v-else
@@ -113,14 +118,14 @@ function isWhiteColor(value: string): boolean {
       <span class="qk-color-picker__current-label">{{ text.current }}</span>
     </div>
 
-    <div v-if="recentColors.length > 0" class="qk-color-picker__section">
+    <div v-if="!swatchesOnly && recentColors.length > 0" class="qk-color-picker__section">
       <h3 class="qk-color-picker__section-title">{{ text.recent }}</h3>
       <ColorPicker.SwatchGroup class="qk-color-picker__recent-grid">
         <ColorPicker.SwatchTrigger
           v-for="color in recentColors"
           :key="color"
           :value="color"
-          :aria-label="color"
+          :aria-label="swatchLabel?.(color) ?? color"
           v-bind="swatchStateBindings"
           class="qk-color-picker__swatch-trigger"
           :style="{ color }"
@@ -140,14 +145,14 @@ function isWhiteColor(value: string): boolean {
     </div>
 
     <div class="qk-color-picker__section">
-      <h3 class="qk-color-picker__section-title">{{ text.palette }}</h3>
+      <h3 v-if="!swatchesOnly" class="qk-color-picker__section-title">{{ text.palette }}</h3>
       <ColorPicker.SwatchGroup class="qk-color-picker__palette-grid">
         <template v-for="(row, rowIndex) in colors" :key="rowIndex">
           <ColorPicker.SwatchTrigger
             v-for="color in row"
             :key="color"
             :value="color"
-            :aria-label="color"
+            :aria-label="swatchLabel?.(color) ?? color"
             v-bind="swatchStateBindings"
             class="qk-color-picker__swatch-trigger"
             :style="{ color }"
@@ -167,7 +172,7 @@ function isWhiteColor(value: string): boolean {
       </ColorPicker.SwatchGroup>
     </div>
 
-    <div class="qk-color-picker__palette-actions">
+    <div v-if="!swatchesOnly" class="qk-color-picker__palette-actions">
       <button
         v-if="allowReset"
         type="button"
@@ -188,9 +193,7 @@ function isWhiteColor(value: string): boolean {
           @click="!unavailable && emit('more')"
         >
           <span>{{ text.more }}</span>
-          <svg class="qk-color-picker__more-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="m6 3.5 4 4.5-4 4.5" />
-          </svg>
+          <QuireIcon class="qk-color-picker__more-icon" name="chevronRight" />
         </button>
       </slot>
     </div>

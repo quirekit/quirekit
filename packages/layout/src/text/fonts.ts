@@ -21,11 +21,15 @@ export const QUIREKIT_DEFAULT_CANVAS_FONT_FAMILY_STACK =
 export const QUIREKIT_DEFAULT_CANVAS_FONT =
   `16px ${QUIREKIT_DEFAULT_CANVAS_FONT_FAMILY_STACK}`;
 
+/** A single CSS identifier, which a font shorthand accepts as an unquoted family. */
+const cssIdentifierFamily = /^-?[\p{L}_][\p{L}\p{N}_-]*$/u;
+
 /**
  * Formats a font-family value for installation into a CSS font shorthand.
  *
  * A family list is never wrapped as one quoted name: only a single family that
- * needs quoting is quoted, so `Times New Roman, serif` keeps its list shape.
+ * is not a CSS identifier is quoted, so `Times New Roman, serif` keeps its list
+ * shape while names such as `仿宋_GB2312;仿宋` still yield a parseable shorthand.
  *
  * @param fontFamily - Raw CSS font-family value.
  * @returns Family value with single family names quoted when required.
@@ -36,11 +40,11 @@ export function formatQuireFontFamily(fontFamily: string): string {
     trimmed.includes(",")
     || trimmed.startsWith("\"")
     || trimmed.startsWith("'")
-    || !/\s/u.test(trimmed)
+    || cssIdentifierFamily.test(trimmed)
   ) {
     return trimmed;
   }
-  return `"${trimmed.replaceAll("\"", "\\\"")}"`;
+  return `"${trimmed.replaceAll("\\", "\\\\").replaceAll("\"", "\\\"")}"`;
 }
 
 /**

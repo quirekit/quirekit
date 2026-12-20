@@ -83,6 +83,10 @@ export class WorkbookSocketConnection extends SocketConnection<WorkbookSocketMes
           throw new WorkbookError("resource-limit", "The workbook draft exceeds this host's synchronization limit.");
         }
         await this.send(reply);
+      } else if (request.kind === "receipt") {
+        if (!lease.room.lookupReceipt) throw new WorkbookError("command-unavailable", "This room cannot look up receipts.");
+        const value = await lease.room.lookupReceipt(actor, request.operation);
+        await this.send({ kind: "receipt-result", id: request.id, value });
       } else {
         const value = await lease.room.submit(actor, request.operation);
         await this.send({ kind: "accepted", id: request.id, value });
@@ -122,7 +126,7 @@ export class WorkbookSocketConnection extends SocketConnection<WorkbookSocketMes
     this.authenticating = false;
     this.unsubscribe = lease.room.subscribe(identity.actorId, () => this.wake());
     const peers = this.presence.initial();
-    await this.send({ kind: "ready", id: request.id, peers, activity: true, stages: true });
+    await this.send({ kind: "ready", id: request.id, peers, activity: true, stages: true, ...(lease.room.lookupReceipt && { receipts: true }) });
   }
 
   /** @param error - Current grant or owner check. A fenced room can reconnect; a withdrawn reader must close the workbook. */

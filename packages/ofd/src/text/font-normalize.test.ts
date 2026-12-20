@@ -3,10 +3,8 @@ import { createFont } from "fonteditor-core";
 import { create } from "fontkit";
 import * as wawoff2 from "wawoff2";
 import { describe, expect, it } from "vitest";
-import {
-  mergeOFDFontFaces,
-  normalizeOFDFont
-} from "./font-normalize";
+import { mergeOFDFontFaces } from "./fonts";
+import { normalizeOFDFont } from "./font-normalize";
 
 const dejavuBytes = readFixture(
   "../../node_modules/dejavu-fonts-ttf/ttf/DejaVuSans.ttf"

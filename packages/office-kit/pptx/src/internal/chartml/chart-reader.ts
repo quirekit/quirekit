@@ -235,8 +235,16 @@ const readNumRef = (parent: XmlElement): Array<number | null> | null => readNumC
 const readSeriesName = (ser: XmlElement): string => {
   const tx = firstChildElement(ser, NAME_TX);
   if (!tx) return '';
-  const strs = readStringRef(tx);
-  return strs?.[0] ?? '';
+  // Series titles can store the scalar directly, without a worksheet reference.
+  const literal = firstChildElement(tx, NAME_V);
+  if (literal) {
+    let value = '';
+    for (const node of literal.children) {
+      if (node.kind === 'text' || node.kind === 'cdata') value += node.data;
+    }
+    return value;
+  }
+  return readStringRef(tx)?.[0] ?? '';
 };
 
 // Walks `<c:ser><c:dPt>` overrides and returns sparse per-point arrays

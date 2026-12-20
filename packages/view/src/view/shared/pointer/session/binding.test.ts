@@ -1,5 +1,5 @@
 import { createEditor } from "@quirekit/core";
-import { type Transaction } from "@quirekit/pm";
+import { Mapping, StepMap, TextSelection, type Transaction } from "@quirekit/pm";
 import type { QuireViewDispatchResult } from "@quirekit/renderer";
 import type {
   QuireInteractionSelectionTarget,
@@ -16,7 +16,11 @@ import { bindMountedPointerSession } from "./binding";
 import type { BindMountedPointerSessionOptions } from "./types";
 
 describe("shared mounted pointer session", () => {
-  it("coalesces selection moves and flushes the pointerup coordinate", () => {
+  it.each([
+    { frame: "canonical", press: undefined, release: undefined, anchor: 2, head: 5 },
+    { frame: "replacement canceled on press", press: new StepMap([1, 2, 1]), release: undefined, anchor: 3, head: 5 },
+    { frame: "inserted preview", press: new StepMap([1, 0, 2]), release: new StepMap([1, 0, 2]), anchor: 1, head: 3 }
+  ])("coalesces moves and resolves each endpoint once in its own frame ($frame)", ({ press, release, anchor, head }) => {
     const editor = createEditor({
       content: {
         type: "doc",
@@ -26,6 +30,7 @@ describe("shared mounted pointer session", () => {
         }]
       }
     });
+    editor.dispatchTransaction(editor.state.pm.tr.setSelection(TextSelection.create(editor.state.doc, 6)));
     const ownerDocument = new FakeCanvasMountDocument();
     const root = ownerDocument.createElement("section");
     const coordinateSurface = ownerDocument.createElement("canvas");
@@ -38,6 +43,7 @@ describe("shared mounted pointer session", () => {
     let nextFrameHandle = 1;
     const textTarget = createTextInteractionTarget();
 
+    let step = press;
     const destroy = bindMountedPointerSession({
       mountedView: {
         status: "primary",
@@ -64,6 +70,7 @@ describe("shared mounted pointer session", () => {
       } as unknown as BindMountedPointerSessionOptions["widgetEvents"],
       getRenderState: () => ({
         renderResult: {
+          canonicalPositionMapping: step && new Mapping([step]),
           layoutSnapshot: createLayoutSnapshot(0),
           interactionSnapshot: createLayoutSnapshot(0)
         },
@@ -88,7 +95,13 @@ describe("shared mounted pointer session", () => {
           hitTestResult: {
             kind: "position",
             position: { pos, bias: 1 },
-            inside: pos,
+            inside: 0,
+            viewRegion: { rootId: { value: "root:body" }, regionId: { value: "region:body" }, kind: "body" },
+            ownerSource: { sourceId: "doc:body", range: { from: 0, to: step?.map(7) ?? 7 } },
+            ownerCapabilities: {
+              editable: true, selectable: true, focusable: true, copyable: true, commandable: true, accessible: true
+            },
+            pointerPolicy: textTarget.pointerPolicy,
             rect: { x: pos * 10, y: 10, width: 2, height: 20 }
           },
           interactionTarget: textTarget
@@ -113,6 +126,7 @@ describe("shared mounted pointer session", () => {
     coordinateSurface.dispatchEvent(
       createPointerEvent("pointerdown", 1, 20, 20)
     );
+    step = release;
     ownerDocument.dispatchEvent(
       createPointerEvent("pointermove", 1, 30, 20)
     );
@@ -120,8 +134,8 @@ describe("shared mounted pointer session", () => {
       createPointerEvent("pointermove", 1, 40, 20)
     );
 
-    expect(editor.state.pm.selection.from).toBe(2);
-    expect(editor.state.pm.selection.to).toBe(2);
+    expect(editor.state.pm.selection.from).toBe(anchor);
+    expect(editor.state.pm.selection.to).toBe(anchor);
     expect(hitClientXs).toEqual([20]);
     expect(frameCallbacks).toHaveLength(1);
 
@@ -130,8 +144,8 @@ describe("shared mounted pointer session", () => {
     );
 
     expect(hitClientXs).toEqual([20, 50]);
-    expect(editor.state.pm.selection.from).toBe(2);
-    expect(editor.state.pm.selection.to).toBe(5);
+    expect(editor.state.pm.selection.from).toBe(anchor);
+    expect(editor.state.pm.selection.to).toBe(head);
     expect(frameCallbacks).toHaveLength(0);
     expect(renderSelection).toHaveBeenCalledTimes(2);
     expect(dispatchEvent).toHaveBeenCalledTimes(3);
@@ -618,8 +632,9 @@ function createDispatchInteractionTarget(): QuireInteractionSelectionTarget {
  */
 function createLayoutSnapshot(surfaceY = 420): QuireRetainedLayoutSnapshot {
   return {
-    viewportRect: { x: 0, y: surfaceY, width: 320, height: 180 }
-  } as QuireRetainedLayoutSnapshot;
+    viewportRect: { x: 0, y: surfaceY, width: 320, height: 180 },
+    root: { children: [] }
+  } as unknown as QuireRetainedLayoutSnapshot;
 }
 
 /**

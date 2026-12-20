@@ -23,7 +23,7 @@ export async function issueQuireKitLicenseKey(issuerKey: CryptoKey, input: Quire
   const term = readLicenseTerm(input);
   if (!term) throw new Error("Provide exactly one valid term: updatesUntil (YYYY-MM-DD), expiresAt (epoch milliseconds), or permanent: true.");
   if (term.expiresAt !== undefined && term.expiresAt <= Date.now()) throw new Error("expiresAt must be in the future.");
-  const domains = normalizeDomains(input.domains), application = input.application?.trim();
+  const domains = normalizeDomains(input.domains, true), application = input.application?.trim();
   const payload: QuireKitLicensePayload = {
     id: input.id ?? uuidv4(), licensee: input.licensee.trim(), ...(application ? { application } : {}), plan: input.plan,
     products: [...input.products], ...(domains ? { domains } : {}), issuedAt: today(), ...term

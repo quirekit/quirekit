@@ -1,11 +1,11 @@
 import { bench } from "vitest";
 import {
+  createQuireTextblockTailLineCheckpoints,
   type QuireTextFragment,
   type QuireTextMeasurer
 } from "@quirekit/layout/text";
 import type { QuireInlineTextRun } from "@quirekit/layout/inline";
 import { createQuireBlockShapeCache } from "../../src/layout/cache";
-import { createQuireTextblockTailLineCheckpoints } from "../../src/layout/cache/block/checkpoints";
 import { createQuireEditorLayoutProviderRegistry } from "../../src/editor-layout/providers/registry";
 import type { QuireProseMirrorBlockInputOptions } from "../../src/editor-layout/prosemirror/block";
 import {

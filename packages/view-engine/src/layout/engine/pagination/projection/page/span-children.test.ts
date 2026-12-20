@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { shiftQuireStableLeafBox } from "../../../../cache/block/layout-shift";
-import { createQuireChildSpanList, type QuireChildSpan, type QuireChildSpanWork } from "../../../../spans";
+import { createQuireChildSpanList, type QuireChildSpan, type QuireChildSpanWork } from "@quirekit/layout/block-flow";
 import type { QuireLayoutBox } from "../../../types";
 import type { QuirePageBodyProjection } from "../types";
 import { filterQuireContainerChildrenForProjections } from "./ownership";

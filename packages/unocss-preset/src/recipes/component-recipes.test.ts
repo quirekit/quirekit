@@ -60,7 +60,7 @@ describe("component recipes", () => {
     expect(editorRules.some(rule => rule!.includes("flex-shrink:0"))).toBe(true);
     expect(css).not.toContain("--qk-color-picker-content-width:max-content");
     expect(css).toContain(".qk-color-picker__editor-positioner");
-    expect(css).toContain("width:var(--qk-color-picker-content-width,calc(var(--qk-color-picker-columns,10) * 26px - 6px + var(--qk-space-surface) + var(--qk-space-surface)))");
+    expect(css).toContain("width:var(--qk-color-picker-content-width,calc(var(--qk-color-picker-columns,10) * 26px - 6px + var(--qk-space-overlay-panel) * 2))");
     expect(css).toContain("width:var(--qk-color-picker-palette-width,100%)");
     expect(css).toContain(".qk-color-picker__content>.qk-color-picker__palette{");
     expect(css).toContain("width:min(304px,calc(100vw - 16px))!important");
@@ -132,9 +132,9 @@ describe("component recipes", () => {
     );
 
     expect(result.css).toContain("position:absolute");
-    expect(result.css).toContain("right:var(--qk-popover-padding)");
+    expect(result.css).toContain("inset-inline-end:var(--qk-popover-padding)");
     expect(result.css).toContain("top:var(--qk-popover-padding)");
     expect(result.css).toContain(":has(.qk-popover__close-trigger)");
-    expect(result.css).toContain("padding-right:calc(var(--qk-popover-padding) + var(--qk-popover-close-size) + var(--qk-popover-gap))");
+    expect(result.css).toContain("padding-inline-end:calc(var(--qk-popover-padding) + var(--qk-popover-close-size) + var(--qk-popover-gap))");
   });
 });

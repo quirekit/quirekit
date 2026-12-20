@@ -30,7 +30,7 @@ export function createButtonTokens(theme: QuireKitTheme): QuireKitButtonTokens {
       }),
       sm: Object.freeze({
         height: theme.control[quireKitControlSizes.sm.height],
-        paddingInline: theme.spacing.surfaceCompact,
+        paddingInline: theme.spacing.inline,
         gap: theme.spacing.inlineTight,
         iconSize: theme.control.icon,
         radius: theme.radius.control,
@@ -40,7 +40,7 @@ export function createButtonTokens(theme: QuireKitTheme): QuireKitButtonTokens {
       md: Object.freeze({
         height: theme.control[quireKitControlSizes.md.height],
         paddingInline: theme.spacing.surfaceCompact,
-        gap: theme.spacing.inline,
+        gap: theme.spacing.inlineTight,
         iconSize: theme.control.icon,
         radius: theme.radius.control,
         fontSize: theme.typography[quireKitControlSizes.md.typography].fontSize,
@@ -48,7 +48,7 @@ export function createButtonTokens(theme: QuireKitTheme): QuireKitButtonTokens {
       }),
       lg: Object.freeze({
         height: theme.control[quireKitControlSizes.lg.height],
-        paddingInline: theme.spacing.surface,
+        paddingInline: theme.spacing.surfaceCompact,
         gap: theme.spacing.inline,
         iconSize: theme.control.icon,
         radius: theme.radius.group,
@@ -75,7 +75,7 @@ export function createButtonTokens(theme: QuireKitTheme): QuireKitButtonTokens {
         softBackground: theme.scheme === "light" ? color.surface.hover : color.surface.subtle,
         softHoverBackground: theme.color.surface.selected,
         softPressedBackground: color.surface.pressed,
-        borderColor: color.border.default
+        borderColor: color.border.control
       }),
       primary: Object.freeze({
         foreground: color.action.text,

@@ -6,7 +6,7 @@ import { scopeWorkbookTaskWrites, workbookTaskCommands } from "../tasks/scope";
 import type { QuireAiWorkbookTask } from "../tasks/types";
 import { requireCurrentWorkbook, rethrowWorkbookError } from "../target";
 import type { QuireAiWorkbookPort, QuireAiWorkbookSdkOptions, WorkbookAiRequest } from "../types";
-import { beginWorkbookCalculatedBatch, checkWorkbookCommandParameters, resolveWorkbookOperations, workbookAuthoredComments, workbookOperationsSchema } from "./operations";
+import { beginWorkbookCalculatedBatch, resolveWorkbookOperations, workbookAuthoredComments, workbookOperationsSchema } from "./operations";
 import type { createWorkbookEditPublisher } from "./publish";
 
 const parameters = Type.Object({
@@ -47,6 +47,8 @@ export function createWorkbookEditTool(
       commands.some(({ name }) => name === "setWorksheetFilterFollow")
         ? 'To include data beyond blank rows while keeping existing filter criteria and hidden rows, use setWorksheetFilterFollow with params {"followUsedRows":true}. Use the worksheet directory\'s current autoFilter.range as the target range. setWorksheetFilter replaces all criteria.' : "",
       describeWholeWorkbookWrites(commands),
+      commands.some(({ name }) => name === "moveCells")
+        ? 'For moveCells, target is the same-size destination. Use params {"sourceSheetId":"source-sheet-id","source":"A1:B2"} for the original cells. Fully selected comments follow the cells.' : "",
       task?.kind === "fill" ? "Use setCells with {value} for one cell or a cells matrix for consecutive blank cells. Consult document_help for the exact schema."
         : task?.kind === "formula" ? "Use setCells with params.formula for a single cell. For exact parameters consult document_help." : describeSingleCellWrites(commands),
       describeWorkbookCommandCatalog(commands)
@@ -59,8 +61,7 @@ export function createWorkbookEditTool(
       try {
         if (stages) return await stages.append(request, operations, context);
         const catalog = workbookTaskCommands(workbook, task);
-        checkWorkbookCommandParameters(catalog, operations);
-        const commands = scopeWorkbookTaskWrites(workbook, task, resolveWorkbookOperations(request, operations), request);
+        const commands = scopeWorkbookTaskWrites(workbook, task, resolveWorkbookOperations(request, operations, catalog), request);
         const edit = { operationId: context.callId, baseRevision: request.revision, commands };
         const caller = { signal: context.signal, authorize };
         const staged = task?.kind === "formula"

@@ -1,3 +1,4 @@
+import { isWorkbookSpreadsheetErrorCode } from "../../../model/cell";
 import { WorkbookError } from "../../../model/error";
 import { formatWorkbookColumn, formatWorkbookRange, parseWorkbookColumn, workbookColumns, workbookTransactionCellLimit } from "../../../model/range";
 import type { WorkbookRange } from "../../../model/types";
@@ -40,10 +41,10 @@ function statistics(rows: readonly (readonly WorkbookTableDatum[])[], column: nu
   return { count, sum, average: count ? sum / count : NaN, min: count ? min : 0, max: count ? max : 0, error };
 }
 
-/** @param metric - Chosen reduction. @param stats - Data statistics. @param linked - Whether source errors remain live.
+/** @param metric - Chosen reduction. @param stats - Data statistics.
  * @returns Numeric preview or the formula's error code. */
-function metricValue(metric: WorkbookSummaryMetric, stats: ReturnType<typeof statistics>, linked: boolean): WorkbookTableValue {
-  if (linked && stats.error && metric !== "count") return stats.error;
+function metricValue(metric: WorkbookSummaryMetric, stats: ReturnType<typeof statistics>): WorkbookTableValue {
+  if (stats.error && metric !== "count") return stats.error;
   if (metric === "average" && stats.count === 0) return { status: "error", code: "#DIV/0!" };
   const value = stats[metric];
   return Number.isFinite(value) ? { status: "value", value } : { status: "error", code: "#NUM!" };
@@ -64,12 +65,19 @@ export function planWorkbookSummaryReport(target: WorkbookRange, options: Workbo
   if (requestedValues?.some(column => !indexes.has(column))) throw new WorkbookError("invalid-input", "Include each summarized column in the output fields.");
   const sheet = reader.sheetName(sheetId);
 
+  let errorValues = 0;
   /** @param row - Source row. @returns Typed values with their original worksheet addresses. */
   function readRow(row: number): WorkbookTableDatum[] {
     return columns.map(column => {
       const source = { sheetId, row, column };
       const value = reader.result(source);
       if (value.status !== "value" && value.status !== "error") throw new WorkbookError("calculation-unavailable", "Calculate the source formulas before summarizing them.");
+      // A detached workbook recomputes its metrics over these exact literals. Only errors
+      // without a native worksheet representation must fall back to text in a value copy.
+      if (value.status === "error" && (contents === "values" || row < startRow + headers) && !isWorkbookSpreadsheetErrorCode(value.code)) {
+        errorValues++;
+        return { source, value: { status: "value", value: value.code } };
+      }
       return { source, value };
     });
   }
@@ -105,7 +113,7 @@ export function planWorkbookSummaryReport(target: WorkbookRange, options: Workbo
     const cells = stats.map(({ column, values }) => {
       const letter = formatWorkbookColumn(column);
       const first = labels.length + 1, last = labels.length + rows.length;
-      const value = metricValue(metric, values, contents === "links");
+      const value = metricValue(metric, values);
       inputs[column] = { value, formula: `=${metric.toUpperCase()}(${letter}${first}:${letter}${last})`, format: heading };
       return { column, value };
     });
@@ -117,9 +125,7 @@ export function planWorkbookSummaryReport(target: WorkbookRange, options: Workbo
   const output = workbookTableOutput({ name }, [...labels, ...rows, ...footers], width, labels.length);
   const preview = Object.freeze({ ...output.preview,
     sample: Object.freeze(output.preview.sample.slice(0, labels.length + rows.length)), summary: Object.freeze(summary) });
-  const errorValues = (contents === "values" ? [...labels, ...rows] : labels)
-    .reduce((sum, row) => sum + row.filter(datum => datum.value.status === "error").length, 0);
   return { preview: Object.freeze({ kind: "createSummaryReport", sources: Object.freeze([Object.freeze(target)]), outputs: Object.freeze([preview]),
     dataRows: rows.length, skippedRows: endRow - startRow + 1 - headers - rows.length, collisions: 0, errorValues }),
-    outputs: [{ ...output, preview }] };
+    outputs: [{ ...output, preview, preserveErrors: true }] };
 }

@@ -1,15 +1,16 @@
-import { ICommandService, LocaleType, Univer, type ICellData, type IObjectMatrixPrimitiveType } from "@univerjs/core";
+import { ICommandService, LocaleType, Univer } from "@univerjs/core";
 import {
-  FormulaCalculationSessionService, FormulaCalculationTriggerService, FormulaDataModel, ICalculateFormulaService, IDependencyManagerService, IFunctionService, LexerTreeBuilder,
+  FormulaCalculationSessionService, FormulaDataModel, ICalculateFormulaService, IDependencyManagerService, IFunctionService, LexerTreeBuilder,
   SetTriggerFormulaCalculationStartMutation, UniverFormulaEnginePlugin, type IDirtyUnitOtherFormulaMap
 } from "@univerjs/engine-formula";
-import { SetRangeValuesMutation, UniverSheetsPlugin, type ISetRangeValuesMutationParams } from "@univerjs/sheets";
+import { UniverSheetsPlugin } from "@univerjs/sheets";
 import { CalculationMode, UniverSheetsFormulaPlugin } from "@univerjs/sheets-formula";
 import formulaSheetLocale from "@univerjs/sheets-formula/locale/en-US";
-import { captureWorkbookFormulaResults, formatWorkbookSpillReferences, indexWorkbookFormulaResults, indexWorkbookFormulaSpills, workbookSpillOffset,
+import { captureWorkbookFormulaResults, indexWorkbookFormulaResults, indexWorkbookFormulaSpills, workbookSpillOffset,
   type WorkbookAddress, type WorkbookAppearance, type WorkbookCalculation, type WorkbookCalculationFactory, type WorkbookCalculationSource,
   type WorkbookSnapshot } from "@quirekit/workbook";
-import { fromUniverResult, toUniverCell } from "./cells";
+import { fromUniverResult } from "./cells";
+import { registerUniverAverage } from "./formula/average";
 import { createUniverFormulaCatalog } from "./formula/catalog";
 import { bindUniverConditionalPreviews } from "./formula/conditional/registry";
 import { createUniverExternalFormulaResults } from "./formula/external-results";
@@ -17,20 +18,21 @@ import { mountUniverExternalLinks } from "./formula/external-links";
 import { createUniverDefinedNames } from "./formula/names";
 import { createUniverFormulaProbes } from "./formula/probes";
 import { formatGridCellResult } from "./number-format";
-import { toUniverResultData } from "./formula/result-cache";
 import { executeUniverFormulaSubset, syncUniverConditionalRegistrations } from "./formula/scoped";
 import { UniverSharedFormulaPlugin } from "./formula/shared-dependencies";
-import { readUniverFormulaSpills, seedUniverFormulaSpills, trackUniverArraySources } from "./formula/spill";
+import { readUniverFormulaSpills, seedUniverFormulaSpills } from "./formula/spill";
 import { registerUniverSpillReference } from "./formula/spill-reference";
 import { rewriteUniverAxisMoveReferences, rewriteUniverAxisReferences, rewriteUniverCellShiftReferences } from "./references/axis";
 import { createUniverFormulaTrace } from "./references/trace";
+import { translateUniverFormula } from "./references/lexer";
 import { rewriteUniverWorksheetReferences } from "./references/worksheet";
 import { rewriteUniverCellMoveReferences } from "./references/transfer";
 import { createUniverCalculationUnit, univerCheckpointInputs } from "./formula/model/unit";
 import { UniverWorkbookFormulaRowsPlugin } from "./formula/model/rows";
 import { roundUniverDisplayedNumber } from "./formula/precision/format";
 import { UniverDisplayPrecisionPlugin } from "./formula/precision/runtime";
-import { applyUniverInputPrecision, createUniverDisplayPrecision } from "./formula/precision/source";
+import { writeUniverCalculationInputs } from "./formula/model/updates";
+import { createUniverDisplayPrecision } from "./formula/precision/source";
 
 /**
  * Opens a dedicated headless Univer calculation projection. The workbook session owns writes and undo.
@@ -64,17 +66,19 @@ async function openUniverCalculationProjection(snapshot: WorkbookCalculationSour
     const names = createUniverDefinedNames(snapshot, appearance, mountUniverExternalLinks(univer, snapshot));
     const cached = (!recalculation || selection !== undefined) && snapshot.formulaResults
       ? indexWorkbookFormulaResults(snapshot.formulaResults) : undefined;
-    const external = createUniverExternalFormulaResults();
+    const external = createUniverExternalFormulaResults(manual ? undefined : snapshot.sheets.map(({ id, name }) => ({ id, name })));
     let retained = recalculation ? undefined : cached;
-    const { workbook, injector } = createUniverCalculationUnit(univer, snapshot, appearance, names, external, cached, shareFilledFormulas, precision);
+    const { workbook, injector, arraySources, valuesOnly } = await createUniverCalculationUnit(
+      univer, snapshot, appearance, names, external, cached, shareFilledFormulas, precision);
     const functions = injector.get(IFunctionService);
+    registerUniverAverage(functions);
     registerUniverSpillReference(functions);
     const commands = injector.get(ICommandService);
     const formula = injector.get(FormulaCalculationSessionService);
     const lexer = injector.get(LexerTreeBuilder);
     const unitId = workbook.getUnitId();
     const formulaData = injector.get(FormulaDataModel);
-    const arraySources = trackUniverArraySources(snapshot, names.arrayFormula);
+    let deferred = valuesOnly && !manual && !recalculation && !precision && !calculationSettings?.iterativeCalculation;
     if (cached && snapshot.formulaResults) seedUniverFormulaSpills(formulaData, unitId, snapshot.formulaResults);
     /** @param address - Canonical formula location. @returns The native result installed at its source. */
     function readSource({ sheetId, row, column }: WorkbookAddress) {
@@ -104,7 +108,7 @@ async function openUniverCalculationProjection(snapshot: WorkbookCalculationSour
 
     if (selection !== undefined) await executeUniverFormulaSubset(injector, unitId, calculationSettings, selection,
       undefined, external.empty ? undefined : external.has);
-    else if (!retained && !manual) await recalculate(true);
+    else if (!deferred && !retained && !manual) await recalculate(true);
     // Evaluate sheet overlays after the calculated values for this revision are in place.
     const previews = recalculation ? undefined : bindUniverConditionalPreviews(injector, unitId, names.formula);
     if (previews) {
@@ -157,6 +161,9 @@ async function openUniverCalculationProjection(snapshot: WorkbookCalculationSour
       },
       /** @param changes - Sparse authored inputs. @param conditionalFormats - Formula conditions staged with them. */
       async apply(changes, conditionalFormats) {
+        // Once a dependency can exist, only a fresh projection can prove that the entire workbook is literal again.
+        const activate = deferred && (!!conditionalFormats?.length || changes.some(change => change.after?.kind === "formula"));
+        if (activate) deferred = false;
         const added = previews && conditionalFormats?.length
           ? await syncUniverConditionalRegistrations(injector, unitId, () => previews.update(conditionalFormats))
           : undefined;
@@ -164,34 +171,15 @@ async function openUniverCalculationProjection(snapshot: WorkbookCalculationSour
           if (added) await executeUniverFormulaSubset(injector, unitId, calculationSettings, undefined, added);
           return;
         }
-        // A mutation per touched sheet carries all authored inputs without creating engine history.
-        const sheets = new Map<string, IObjectMatrixPrimitiveType<ICellData | null>>();
-        const hadExternal = !external.empty;
-        for (const { address, after } of changes) {
-          const { sheetId, row, column } = address;
-          const cellData = sheets.get(sheetId) ?? {};
-          const producer = external.set(address, after);
-          const cell = producer ? { ...toUniverCell(after), ...toUniverResultData(producer) } : names.cell(address, after);
-          // An authored replacement supplies its own formula and releases the native shared binding.
-          if (cell) cell.si = null;
-          (cellData[row] ??= {})[column] = cell && applyUniverInputPrecision(cell, address, precision);
-          sheets.set(sheetId, cellData);
-        }
-        /** Updates native inputs and formula registrations within one calculation policy. */
-        function install(): void {
-          for (const [subUnitId, cellValue] of sheets) {
-            const applied = commands.syncExecuteCommand<ISetRangeValuesMutationParams>(SetRangeValuesMutation.id, { unitId, subUnitId, cellValue });
-            if (!applied) throw new Error(`Univer declined the calculation update for ${subUnitId}.`);
-          }
-        }
-        if (manual || hadExternal || !external.empty) injector.get(FormulaCalculationTriggerService).runWithoutTriggering(install);
-        else install();
+        // Writes still reach the native matrix. A later first formula must see every value installed so far.
+        const hadExternal = writeUniverCalculationInputs(injector, workbook, changes, names, external, precision, manual || deferred);
+        if (deferred) return;
         if (manual) {
           const active = previews?.dirty();
           if (active) await executeUniverFormulaSubset(injector, unitId, calculationSettings, undefined, active);
         } else {
           // Rebuild after dropping retained results or changing the producer policy. Otherwise the native queue owns the dependency scope.
-          const forceCalculation = hadExternal || retained !== undefined || calculationSettings?.iterativeCalculation === true;
+          const forceCalculation = activate || hadExternal || retained !== undefined || calculationSettings?.iterativeCalculation === true;
           await recalculate(forceCalculation, external.empty ? added : previews?.dirty());
           retained = undefined;
           arraySources.update(changes);
@@ -200,16 +188,14 @@ async function openUniverCalculationProjection(snapshot: WorkbookCalculationSour
         previews?.invalidate();
       },
       spills() { return arrays.entries; },
+      savedInputsMatch: external.savedInputsMatch,
       read(address) {
         const producer = external.read(address.sheetId, address.row, address.column);
         if (producer) return producer;
         const spill = arrays.at(address);
         return (spill && spill.values[workbookSpillOffset(spill, address) - 1]) ?? retained?.(address) ?? readSource(address);
       },
-      translate(input, rows, columns) {
-        const projected = formatWorkbookSpillReferences(input, "function").formula;
-        return formatWorkbookSpillReferences(lexer.moveFormulaRefOffset(projected, columns, rows), "postfix").formula;
-      },
+      translate(input, rows, columns) { return translateUniverFormula(lexer, input, rows, columns); },
       rewriteAxisReferences(edit) { return rewriteUniverAxisReferences(lexer, edit); },
       rewriteAxisMoveReferences(edit) { return rewriteUniverAxisMoveReferences(lexer, edit); },
       rewriteCellShiftReferences(edit) { return rewriteUniverCellShiftReferences(lexer, edit); },

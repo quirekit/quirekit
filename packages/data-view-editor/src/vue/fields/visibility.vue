@@ -32,8 +32,8 @@ function move(id: string, direction: number): void {
       <QuireCheckbox :label="`显示${field.name}`" :checked="view.visibleFieldIds.includes(field.id)" :disabled="readOnly" @update:checked="toggle(field.id, $event === true)"><span class="dv-field-heading"><QuireIcon :name="fieldIcon(field)" :size="16" />{{ field.name }}</span></QuireCheckbox>
       <span class="dv-spacer" />
       <template v-if="view.visibleFieldIds.includes(field.id)">
-        <QuireIconButton :label="`上移${field.name}`" variant="ghost" size="xs" :disabled="readOnly || view.visibleFieldIds.indexOf(field.id) === 0" @click="move(field.id, -1)"><QuireIcon name="arrowUp" /></QuireIconButton>
-        <QuireIconButton :label="`下移${field.name}`" variant="ghost" size="xs" :disabled="readOnly || view.visibleFieldIds.indexOf(field.id) === view.visibleFieldIds.length - 1" @click="move(field.id, 1)"><QuireIcon name="arrowDown" /></QuireIconButton>
+        <QuireIconButton :label="`上移${field.name}`" variant="ghost" size="xs" :disabled="readOnly || view.visibleFieldIds.indexOf(field.id) === 0" @click="move(field.id, -1)"><QuireIcon name="moveUp" /></QuireIconButton>
+        <QuireIconButton :label="`下移${field.name}`" variant="ghost" size="xs" :disabled="readOnly || view.visibleFieldIds.indexOf(field.id) === view.visibleFieldIds.length - 1" @click="move(field.id, 1)"><QuireIcon name="moveDown" /></QuireIconButton>
       </template>
     </div>
     <QuireButton v-if="!readOnly && canAdd !== false" variant="ghost" class="dv-add-field" @click="emit('add')"><template #leading><QuireIcon name="plus" /></template>添加字段</QuireButton>

@@ -5,7 +5,7 @@ import { QuireButton } from '../button';
 import { QuirePopoverContent, QuirePopoverDescription, QuirePopoverTitle, QuirePopoverTrigger } from '../popover';
 import { usePopoverRuntime } from '../popover/use-runtime';
 import { usePopconfirm } from './use-popconfirm';
-import type { QuireKitPopconfirmProps } from './types';
+import type { QuireKitPopconfirmProps } from '../../components/popconfirm/types';
 import { useQuireKitMessages } from '../locale-provider/context';
 
 defineOptions({ name: 'QuirePopconfirm', inheritAttrs: false });
@@ -50,7 +50,7 @@ const { api } = usePopoverRuntime({
       <QuirePopoverDescription v-if="description || $slots.description"><slot name="description">{{ description }}</slot></QuirePopoverDescription>
       <p v-if="failed" class="qk-popconfirm__error" role="alert">{{ errorText ?? text.error }}</p>
       <div class="qk-popconfirm__actions">
-        <QuireButton :id="`${id}-cancel`" variant="text" :disabled="submitting" @click="interact(false)">{{ text.cancel }}</QuireButton>
+        <QuireButton :id="`${id}-cancel`" variant="soft" :disabled="submitting" @click="interact(false)">{{ text.cancel }}</QuireButton>
         <QuireButton variant="solid" :color="danger ? 'danger' : 'primary'" :busy="submitting" @click="confirm">{{ confirmLabel ?? text.confirm }}</QuireButton>
       </div>
     </QuirePopoverContent>

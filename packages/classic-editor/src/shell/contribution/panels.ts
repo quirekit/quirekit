@@ -10,6 +10,7 @@ import {
   updateSidebarPanelHeader,
   type ClassicEditorSidebarPanelHeader
 } from "./sidebar-panel-header";
+import { honorSidebarPanelFocus } from "./sidebar-panel-focus";
 
 /** One interactive panel retained inside a stable sidebar host. */
 interface RetainedClassicEditorSidebarPanel {
@@ -79,7 +80,11 @@ export function renderSidebars(
   elements.rightSidebar.hidden = !rightVisible || rightScrollOwner !== "panel";
   elements.documentSidebar.hidden = !rightVisible
     || rightScrollOwner !== "workspace";
+  elements.documentSidebar.dataset.narrow = rightPanel?.marksWhenNarrow === true ? "marks" : "rail";
   elements.root.dataset.rightSidebarScrollOwner = rightScrollOwner;
+  const rightHost = rightScrollOwner === "panel" ? elements.rightSidebar : elements.documentSidebar;
+  honorSidebarPanelFocus(elements.root, "left", retainedSidebarPanels.get(elements.leftSidebar)?.section, context);
+  honorSidebarPanelFocus(elements.root, "right", rightVisible ? retainedSidebarPanels.get(rightHost)?.section : undefined, context);
 }
 
 /**

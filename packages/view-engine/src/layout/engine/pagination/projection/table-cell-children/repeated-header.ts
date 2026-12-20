@@ -13,7 +13,7 @@ import { resolveQuireTableCellContentLayoutRect } from "../table/cell-content";
 import {
   createQuireRepeatedHeaderTablePartSuffix,
   resolveQuireTablePartSourceId
-} from "../table/part-ids";
+} from "@quirekit/layout/table";
 import { createQuireRepeatedHeaderCellSubLayoutProjection } from "./repeated-header-result";
 
 /**

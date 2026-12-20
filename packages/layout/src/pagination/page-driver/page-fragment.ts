@@ -55,6 +55,7 @@ export function createQuireAcceptedPageFragment(
     pageIndex: options.pageIndex,
     range: options.result.range,
     pageRect: options.geometry.pageRect,
+    ...(options.geometry.writingMode === undefined ? {} : { writingMode: options.geometry.writingMode }),
     ...(options.geometry.marginRect ? { marginRect: options.geometry.marginRect } : {}),
     ...(options.geometry.borders === undefined ? {} : { pageBorders: options.geometry.borders }),
     bodyRect: options.geometry.bodyRect,

@@ -686,6 +686,13 @@ export interface QuireMarkCanvasStyle {
   readonly characterGrid?: boolean;
   /** Horizontal glyph-width ratio; tracking and vertical metrics remain independent. */
   readonly horizontalScale?: number | undefined;
+  /** Optional contiguous text span with one target advance across style boundaries. */
+  readonly inlineFit?: {
+    /** Identity local to the current paragraph. */
+    readonly key: string;
+    /** Target inline advance in CSS pixels. */
+    readonly width: number;
+  } | undefined;
   /** Relative multiplier applied after an absolute mark font size is resolved. */
   readonly fontScale?: number;
   /** Inherited glyph-only scale, applied after the absolute font size. */

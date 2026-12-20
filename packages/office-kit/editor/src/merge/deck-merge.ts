@@ -22,6 +22,7 @@ import {
   serializeFragment,
   serializeXml,
   walkElements,
+  type XmlComment,
   type XmlAttr,
   type XmlElement,
 } from '../../../pptx/src/internal/xml/index.ts';
@@ -58,8 +59,10 @@ const PRESENTATION = 'ppt/presentation.xml';
 const SHAPE_TREE_PART =
   /^ppt\/(?:slides|slideLayouts|slideMasters|notesSlides|notesMasters|handoutMasters)\/[^/]+\.xml$/;
 const RELATIONSHIPS_PART = /(?:^|\/)_rels\/[^/]*\.rels$/;
-const SLIDE_RELATIONSHIP = `${NS.officeDocRels}/slide`;
-const NOTES_RELATIONSHIP = `${NS.officeDocRels}/notesSlide`;
+const presentationNamespaces = new Set([NS.pml, 'http://purl.oclc.org/ooxml/presentationml/main']);
+const relationshipNamespaces = new Set([NS.officeDocRels, 'http://purl.oclc.org/ooxml/officeDocument/relationships']);
+const slideRelationships = new Set([...relationshipNamespaces].map(uri => uri + '/slide'));
+const notesRelationships = new Set([...relationshipNamespaces].map(uri => uri + '/notesSlide'));
 // Children of `p:spTree` that describe the tree itself rather than a shape.
 const SHAPE_TREE_PROPERTIES = new Set(['nvGrpSpPr', 'grpSpPr', 'extLst']);
 
@@ -228,11 +231,16 @@ const elementKey = (element: XmlElement) =>
   `${element.name.namespaceURI} ${element.name.localName}`;
 
 /** Keys an element's children, or `null` when they cannot be told apart. */
-function childEntries(element: XmlElement, kind: ContainerKind): Entry<XmlElement>[] | null {
-  const entries: Entry<XmlElement>[] = [];
+function childEntries(element: XmlElement, kind: ContainerKind): Entry<XmlElement | XmlComment>[] | null {
+  const entries: Entry<XmlElement | XmlComment>[] = [];
+  let comments = 0;
   const keys = new Set<string>();
   const occurrences = new Map<string, number>();
   for (const child of element.children) {
+    if (child.kind === 'comment') {
+      entries.push({ key: 'comment ' + comments++, value: child.data, item: child });
+      continue;
+    }
     if (child.kind !== 'element') {
       // Whitespace between elements carries no meaning in these parts.
       if (child.kind === 'text' && !child.data.trim()) continue;
@@ -241,7 +249,7 @@ function childEntries(element: XmlElement, kind: ContainerKind): Entry<XmlElemen
     let key: string;
     if (
       kind === 'spTree' &&
-      !(child.name.namespaceURI === NS.pml && SHAPE_TREE_PROPERTIES.has(child.name.localName))
+      !(presentationNamespaces.has(child.name.namespaceURI) && SHAPE_TREE_PROPERTIES.has(child.name.localName))
     ) {
       const identity = shapeIdentity(child);
       if (!identity) return null;
@@ -274,7 +282,10 @@ function mergeContainer(
   ours: XmlElement,
   theirs: XmlElement,
   kind: ContainerKind,
+  depth = 0,
 ): Outcome<XmlElement> {
+  if (depth > 64 || elementKey(base) !== elementKey(ours) || elementKey(ours) !== elementKey(theirs))
+    return { ok: false, conflicts: [partConflict(context, 'both-changed')] };
   const conflicts: DeckConflict[] = [];
   const [ba, oa, ta] = [base.attrs, ours.attrs, theirs.attrs].map(attributesValue);
   let attrs = theirs.attrs;
@@ -293,15 +304,20 @@ function mergeContainer(
   const nested = NESTED[kind];
   const children = mergeEntries(entries[0]!, entries[1]!, entries[2]!, {
     ordering: kind === 'spTree' ? 'free' : 'schema',
-    refine: (_key, b, o, t) =>
-      nested && t.name.namespaceURI === NS.pml && t.name.localName === nested.localName
-        ? mergeContainer(context, b, o, t, nested.kind)
-        : null,
+    refine: (_key, b, o, t) => {
+      if (b.kind !== 'element' || o.kind !== 'element' || t.kind !== 'element'
+          || !presentationNamespaces.has(t.name.namespaceURI)) return null;
+      // Groups have the same child identity rules as a slide's shape tree.
+      // Keep group geometry atomic while comparing its member shapes by id.
+      const next = kind === 'spTree' && t.name.localName === 'grpSp'
+        ? 'spTree' : nested && t.name.localName === nested.localName ? nested.kind : null;
+      return next ? mergeContainer(context, b, o, t, next, depth + 1) : null;
+    },
     conflict: (key, reason, sample) =>
       partConflict(
         context,
         reason,
-        sample && key.startsWith('shape ') ? shapeIdentity(sample) : null,
+        sample?.kind === 'element' && key.startsWith('shape ') ? shapeIdentity(sample) : null,
       ),
   });
   if (!children.ok) return children;
@@ -395,7 +411,7 @@ function slideNumbers(parts: Map<string, Uint8Array>): Map<string, number> {
   if (!presentation || !presentationRels) return numbers;
   const targets = new Map(
     parseRels(strFromU8(presentationRels))
-      .items.filter((item) => item.type === SLIDE_RELATIONSHIP)
+      .items.filter((item) => slideRelationships.has(item.type))
       .map((item) => [item.id, toZipPath(resolveTarget(fromZipPath(PRESENTATION), item.target))]),
   );
   let number = 0;
@@ -403,7 +419,7 @@ function slideNumbers(parts: Map<string, Uint8Array>): Map<string, number> {
     if (element.name.localName !== 'sldId') return undefined;
     number++;
     const id = element.attrs.find(
-      (item) => item.name.namespaceURI === NS.officeDocRels && item.name.localName === 'id',
+      (item) => relationshipNamespaces.has(item.name.namespaceURI) && item.name.localName === 'id',
     )?.value;
     const slide = id === undefined ? undefined : targets.get(id);
     if (!slide) return false;
@@ -412,7 +428,7 @@ function slideNumbers(parts: Map<string, Uint8Array>): Map<string, number> {
     const rels = parts.get(relsPart);
     if (!rels) return false;
     for (const item of parseRels(strFromU8(rels)).items) {
-      if (item.type !== NOTES_RELATIONSHIP) continue;
+      if (!notesRelationships.has(item.type)) continue;
       const notes = toZipPath(resolveTarget(fromZipPath(slide), item.target));
       numbers.set(notes, number).set(relsName(notes), number);
     }
@@ -464,7 +480,7 @@ function renumberAddedRelationships(
     const document = parseXml(strFromU8(ownerBytes));
     walkElements(document.root, (element) => {
       element.attrs = element.attrs.map((item) =>
-        item.name.namespaceURI === NS.officeDocRels && renamed.has(item.value)
+        relationshipNamespaces.has(item.name.namespaceURI) && renamed.has(item.value)
           ? { name: item.name, value: renamed.get(item.value)! }
           : item,
       );

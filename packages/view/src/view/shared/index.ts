@@ -103,7 +103,6 @@ export {
   addMountedPointerEventListenerToTargets,
   applyMountedPointerRangeSelection,
   clearMountedNativeSelection,
-  createMountedPointerSelectionOptions,
   preventMountedContextMenu,
   projectMountedDragClientPointToSurface,
   resolveMountedPointerRangeEndpointHits,

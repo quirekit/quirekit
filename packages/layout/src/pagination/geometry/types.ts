@@ -1,4 +1,5 @@
-import type { QuireRect } from "@quirekit/renderer";
+import type { QuireAffineTransform, QuireRect } from "@quirekit/renderer";
+import type { QuireWritingModeFrame } from "../../writing-mode/types";
 import type { QuireBorderBoxEdge, QuireBorderBoxStroke } from "../../block-flow/border-box";
 
 /** Optional body rectangles selected by physical page position. */
@@ -48,6 +49,8 @@ export interface QuirePageGeometry {
    * content already placed on that page. Only narrows page zero's body and columns.
    */
   readonly firstPageBodyTop?: number | undefined;
+  /** Space after the content preceding the flow elsewhere, which the flow's leading space before collapses with. */
+  readonly precedingSpacingAfter?: number | undefined;
   /**
    * Document-space bottom of the first page's body when the page bottom already
    * holds notes of an earlier section sharing the page. Only narrows page zero.
@@ -63,6 +66,11 @@ export interface QuirePageGeometry {
   readonly lastPageShared?: boolean | undefined;
   /** Whether a single-column page's notes follow its last body line instead of sitting at the page bottom. */
   readonly notesBeneathText?: boolean | undefined;
+  /**
+   * Vertical body text: body, column and variant rectangles are then logical, sharing the
+   * physical body's top-left with width and height swapped, and each page turns a quarter.
+   */
+  readonly writingMode?: "vertical-rl" | undefined;
 }
 
 /**
@@ -111,6 +119,8 @@ export interface QuireResolvedPageGeometry {
   readonly borders?: QuirePagePaintedBorders | undefined;
   /** Whether single-column notes follow the last body line. */
   readonly notesBeneathText?: boolean | undefined;
+  /** Vertical body text; the body rectangle is then logical. */
+  readonly writingMode?: "vertical-rl" | undefined;
 }
 
 
@@ -126,4 +136,99 @@ export interface QuirePaginationGeometryKeyOptions {
   readonly collectSourceFragments?: boolean | undefined;
   /** Normalized projection clips controlling source-context collection. */
   readonly projectionClipRects?: readonly QuireRect[] | undefined;
+}
+
+/** Page facts needed to turn its vertical body content. */
+export interface QuirePageTurnPage {
+  /** Zero-based page index. */
+  readonly pageIndex: number;
+  /** Physical page rectangle. */
+  readonly pageRect: QuireRect;
+  /** Logical body rectangle when the page has vertical text. */
+  readonly bodyRect: QuireRect;
+  /** Vertical body text, or undefined for a horizontal page. */
+  readonly writingMode?: "vertical-rl" | undefined;
+  /** Content on a vertical page that keeps its physical orientation. */
+  readonly upright?: readonly QuirePageTurnUpright[] | undefined;
+  /** Document ranges of the header and footer stories, which stay physical on a vertical page. */
+  readonly bands?: readonly { readonly from: number; readonly to: number }[] | undefined;
+  /** Stories on the page laid out horizontally and painted a quarter turn, such as vertical text boxes. */
+  readonly stories?: readonly QuirePageTurnStory[] | undefined;
+}
+
+/** Story laid out horizontally in its own frame and painted a quarter turn. */
+export interface QuirePageTurnStory {
+  /** Layout rectangle of the story. */
+  readonly rect: QuireRect;
+  /** Document range of the story. */
+  readonly range: { readonly from: number; readonly to: number };
+  /** Maps story points onto the page. */
+  readonly toPhysical: QuireAffineTransform;
+  /** Maps page points into the story. */
+  readonly toLogical: QuireAffineTransform;
+  /** Turned rectangle of the story on the page. */
+  readonly bounds: QuireRect;
+  /** Whether the selection lies in the story, so that points on it reach its text. */
+  readonly active?: boolean | undefined;
+}
+
+/** Content laid out in a vertical page's logical body that stays upright on the physical page. */
+export interface QuirePageTurnUpright {
+  /** Visual rectangle in logical coordinates, kept clear of the body's lines. */
+  readonly rect: QuireRect;
+  /** Turned box the content occupies in the logical body; its turned center is the content's center on the page. */
+  readonly box: QuireRect;
+  /** Document range of the content. */
+  readonly range: { readonly from: number; readonly to: number };
+}
+
+/** Layout node that may stay upright on a vertical page. */
+export interface QuirePageTurnUprightCandidate {
+  /** Layout rectangle; a zero-height flow anchor for an upright table. */
+  readonly rect: QuireRect;
+  /** Document range of the node. */
+  readonly range: { readonly from: number; readonly to: number };
+  /** Table product, when the node is a table. */
+  readonly table?: { readonly rect: QuireRect; readonly floating?: { readonly upright?: boolean | undefined } | null | undefined } | undefined;
+  /** Story occurrence owning the node. */
+  readonly layoutOwner?: { readonly region: { readonly kind: string } } | undefined;
+  /** Paint transform of a story painted turned. */
+  readonly paintTransform?: QuireAffineTransform | undefined;
+  /** Child nodes. */
+  readonly children?: readonly QuirePageTurnUprightCandidate[] | undefined;
+}
+
+/** Body content of one vertical page, ready to paint inside its quarter turn. */
+export interface QuirePageTurnGroup<Node> {
+  /** Page owning the content. */
+  readonly pageIndex: number;
+  /** Physical page rectangle, the outer clip. */
+  readonly pageRect: QuireRect;
+  /** The page rectangle in logical coordinates, the inner clip. */
+  readonly logicalPageRect: QuireRect;
+  /** Quarter turn of the page body. */
+  readonly frame: QuireWritingModeFrame;
+  /** Content nodes in logical coordinates, upright clusters split out. */
+  readonly nodes: readonly Node[];
+  /** Story clip turning the nodes onto the physical page, upright clusters stood back up. */
+  readonly clip: {
+    /** Stable clip id. */
+    readonly id: string;
+    /** Inner clip in logical coordinates. */
+    readonly rect: QuireRect;
+    /** Quarter turn onto the physical page. */
+    readonly transform: QuireAffineTransform;
+    /** Physical bounds after the turn. */
+    readonly visualBounds: QuireRect;
+    /** Untransformed outer page clip. */
+    readonly pageRect: QuireRect;
+    /** Glyph paint standing upright clusters back up; absent for content that stays upright as a whole. */
+    readonly glyphs?: { readonly kind: "upright" } | undefined;
+  };
+}
+
+/** Object carrying one page rectangle in document space. */
+export interface QuirePageRectHolder {
+  /** Page rectangle in document space. */
+  readonly pageRect: QuireRect;
 }

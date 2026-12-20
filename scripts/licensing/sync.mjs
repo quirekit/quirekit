@@ -24,10 +24,13 @@ for (const entry of entries) {
       : source.replace(/^(\s*"version"\s*:\s*"[^"\n]+",)$/mu,
         `$1\n  "license": ${JSON.stringify(expected.metadata)},`);
   }
-  if (carriesAuthorship(policy, entry)) {
-    // Authorship sits right after the license line; stale lines are replaced in place.
+  const authored = JSON.stringify([entry.manifest.author, entry.manifest.contributors])
+    === JSON.stringify([policy.authorship.author, policy.authorship.contributors]);
+  if (carriesAuthorship(policy, entry) && !authored) {
+    // Authorship sits right after the license line. A stale value may span several lines;
+    // its closing bracket sits at the key's indentation.
     const lines = authorshipLines(policy);
-    source = source.replace(/^\s*"(?:author|contributors)"\s*:.*\n/gmu, "")
+    source = source.replace(/^(\s*)"(?:author|contributors)"\s*:\s*(?:[{[]\s*\n[\s\S]*?\n\1[}\]],?|.*)\n/gmu, "")
       .replace(/^(\s*)("license"\s*:\s*"[^"\n]*",)$/mu, `$1$2\n$1${lines.author}\n$1${lines.contributors}`);
   }
   if (Array.isArray(entry.manifest.files)) {

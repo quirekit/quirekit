@@ -25,7 +25,7 @@ interface Props {
   readonly orientation?: QuireKitAccordionOrientation;
   /** 触发器高度与排版尺寸。 */
   readonly size?: QuireKitAccordionSize;
-  /** outline 保留外框与分隔线；plain 通过间距组织条目。 */
+  /** outline 同时显示外框和分隔线，divided 仅显示分隔线，plain 用间距分组。 */
   readonly variant?: QuireKitAccordionVariant;
   /** 是否禁止整个 Accordion 的交互。 */
   readonly disabled?: boolean;
@@ -102,12 +102,16 @@ function updateValue(value: string[]): void {
     :disabled="disabled"
     :lazy-mount="lazyMount"
     :unmount-on-exit="unmountOnExit"
-    :class="['qk-accordion', `qk-accordion--${orientation}`, { 'qk-accordion--plain': variant === 'plain' }]"
+    :class="['qk-accordion', `qk-accordion--${orientation}`, {
+      'qk-accordion--divided': variant === 'divided',
+      'qk-accordion--plain': variant === 'plain'
+    }]"
     @update:model-value="updateValue"
   >
     <Accordion.Item
       v-for="item in items"
       :key="item.value"
+      :role="$attrs.role === 'list' ? 'listitem' : undefined"
       :value="item.value"
       :disabled="item.disabled"
       :class="['qk-accordion__item', { 'qk-accordion__item--plain': variant === 'plain' }]"

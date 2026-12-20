@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Slider } from "@ark-ui/vue/slider";
 import { computed } from "vue";
+import { widestSliderText } from "../../components/steady-value";
 import type { QuireKitSliderOrientation, QuireKitSliderOrigin } from "../../components/slider";
 
 /** Vue Slider 的公开属性。 */
@@ -94,7 +95,8 @@ function updateValues(nextValues: number[]): void {
   >
     <div v-if="!hideLabel || showValue" class="qk-slider__header">
       <span :class="['qk-slider__label', hideLabel && 'sr-only']">{{ label }}</span>
-      <Slider.ValueText v-if="showValue" class="qk-slider__value">
+      <Slider.ValueText v-if="showValue" class="qk-slider__value qk-steady-value"
+        :data-widest="widestSliderText({ min, max, step, count: currentValues.length, unit })">
         {{ currentValues.join(" – ") }}{{ unit }}
       </Slider.ValueText>
     </div>

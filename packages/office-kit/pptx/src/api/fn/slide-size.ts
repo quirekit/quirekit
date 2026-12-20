@@ -1,5 +1,6 @@
 // Slide size.
 
+import { openTimingChoice } from '../../internal/presentationml/timing/branches.ts';
 import { boundedInt, oneOf } from '../../internal/bounds.ts';
 import { SLIDE_SIZE_TYPES } from '../../internal/enum-values.ts';
 import type { Emu } from '../units.ts';
@@ -154,6 +155,7 @@ export const setSlideSize = (
   for (const slide of slides) {
     const changed = byName.get(slide[SLIDE_PART_NAME]);
     if (changed) {
+      openTimingChoice(changed);
       slide[SLIDE_DOCUMENT] = changed;
       refreshSlideData(slide);
     }

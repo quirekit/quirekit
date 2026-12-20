@@ -4,7 +4,7 @@ import { createApp, h, nextTick, ref } from 'vue';
 import type { VNode } from 'vue';
 import type { QuireKitTerminalOutputChunk } from '../../components/terminal-output';
 import QuireTerminalOutput from './terminal-output.vue';
-import { parseTerminalOutput } from './parse';
+import { parseTerminalOutput } from '../../components/terminal-output/parse';
 import QuireLocaleProvider from '../locale-provider/locale-provider.vue';
 
 const cleanups: Array<() => void> = [];

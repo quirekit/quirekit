@@ -16,7 +16,7 @@ import { type PartName, partName, resolveTarget } from '../../internal/opc/index
 import type { OpcPackage, Part } from '../../internal/parts/index.ts';
 import { REL_TYPES } from '../../internal/presentationml/index.ts';
 import { INTERNAL_PACKAGE, type PresentationData } from '../_internal-symbols.ts';
-import { ATTR_R_ID, NAME_SLD_MASTER_ID_LST, PRES_PART_NAME, decode, encode } from './_helpers.ts';
+import { allocatePartNames, relativeTarget, ATTR_R_ID, NAME_SLD_MASTER_ID_LST, PRES_PART_NAME, decode, encode } from './_helpers.ts';
 
 // ---------------------------------------------------------------------------
 // Theme.
@@ -96,12 +96,11 @@ const readSchemeSlot = (parent: XmlElement, local: string): string => {
  * package usually holds more themes than that — notes and handout
  * masters carry their own, and Google Slides exports name the notes
  * theme `theme1.xml` ahead of the slide theme `theme2.xml` — so the
- * slide master relationship decides, not the part name. Multi-master
- * decks surface the first master's theme only; per-master theme lookup
- * will land if a concrete user need shows up.
+ * slide master relationship decides, not the part name. An explicit master
+ * selects its own theme for slide rendering or master view.
  */
-export const getPresentationTheme = (pres: PresentationData): PresentationTheme | null =>
-  themeFromPackage(pres[INTERNAL_PACKAGE]);
+export const getPresentationTheme = (pres: PresentationData, master?: string): PresentationTheme | null =>
+  themeFromPackage(pres[INTERNAL_PACKAGE], master ? partName(master) : undefined);
 
 // Readers share parsed immutable part bytes; writers parse their own document.
 // Replacing a part's bytes naturally invalidates the weakly held snapshot.
@@ -127,6 +126,51 @@ const themePartRelatedTo = (pkg: OpcPackage, from: PartName): Part | null => {
   const part = pkg.getPart(resolveRelTarget(from, rel.target));
   return part !== null && part.contentType === THEME_CONTENT_TYPE ? part : null;
 };
+
+/** @param pkg - Source parts. @param master - Optional explicit scope. @returns The writable theme, never another master's fallback. */
+function selectedTheme(pkg: OpcPackage, master?: string): Part | undefined {
+  if (master === undefined) return deckThemePart(pkg);
+  const owner = partName(master);
+  const declared = pkg.getRels(PRES_PART_NAME)?.items.some(rel =>
+    rel.type === REL_TYPES.slideMaster && rel.targetMode === 'Internal' && resolveRelTarget(PRES_PART_NAME, rel.target) === owner);
+  if (!declared) throw new Error('Unknown slide master.');
+  return themePartRelatedTo(pkg, owner) ?? undefined;
+}
+
+/**
+ * Split themes shared by masters only after a successful edit. Preserve the relationship
+ * id on the owning master and resolve any linked theme resources from their original directory.
+ * @param pkg - Package to change.
+ * @param master - Explicit owner or the default first master.
+ * @param bytes - Validated replacement markup.
+ * @internal
+ */
+export function commitTheme(pkg: OpcPackage, master: string | undefined, bytes: Uint8Array): void {
+  const part = selectedTheme(pkg, master);
+  if (!part) throw new Error('Missing slide master theme.');
+  const owner = master === undefined ? firstSlideMasterPartName(pkg) : partName(master);
+  const shared = owner && pkg.getRels(PRES_PART_NAME)?.items.some(rel => {
+    if (rel.type !== REL_TYPES.slideMaster || rel.targetMode !== 'Internal') return false;
+    const other = resolveRelTarget(PRES_PART_NAME, rel.target);
+    return other !== owner && themePartRelatedTo(pkg, other) === part;
+  });
+  if (!owner || !shared) {
+    part.data = bytes;
+    return;
+  }
+  const rels = pkg.getRels(owner);
+  if (!rels || themePartRelatedTo(pkg, owner) !== part) throw new Error('Cannot isolate the master theme.');
+  const name = allocatePartNames(pkg, '/ppt/theme/theme', 1)[0]!;
+  const links = pkg.getRels(part.name);
+  if (links) links.items = links.items.map(link => link.targetMode !== 'Internal' ? link : {
+    ...link, target: relativeTarget(name, resolveRelTarget(part.name, link.target)),
+  });
+  rels.items = rels.items.map(rel => rel.type !== REL_TYPES.theme || rel.targetMode !== 'Internal'
+    ? rel : { ...rel, target: relativeTarget(owner, name) });
+  pkg.addPart(name, part.contentType, bytes);
+  if (links) pkg.setRels(name, links);
+  pkg.setRels(owner, rels);
+}
 
 /** The first slide master's part name, in `<p:sldMasterIdLst>` order. */
 const firstSlideMasterPartName = (pkg: OpcPackage): PartName | null => {
@@ -243,12 +287,8 @@ const readTypeface = (parent: XmlElement | null, local: string): string | null =
  * carries no theme. This is the presentation-level fallback; shape text
  * resolution uses `fontsFromThemeRoot` with the shape's owning master theme.
  */
-export const getPresentationFonts = (pres: PresentationData): PresentationFonts | null => {
-  const pkg = pres[INTERNAL_PACKAGE];
-  const themePart = deckThemePart(pkg);
-  if (!themePart) return null;
-  return fontsFromThemeRoot(readRoot(themePart.data));
-};
+export const getPresentationFonts = (pres: PresentationData, master?: string): PresentationFonts | null =>
+  fontsFromThemeRoot(themeRootFromPackage(pres[INTERNAL_PACKAGE], master ? partName(master) : undefined));
 
 /**
  * Overwrites the named slots of the deck theme's color
@@ -257,8 +297,7 @@ export const getPresentationFonts = (pres: PresentationData): PresentationFonts 
  * `srgbClr`/`sysClr` slot is normalized to a plain `<a:srgbClr>` on
  * write, since a theme slot is never a scheme-color reference.
  *
- * As with `getPresentationTheme`, multi-master decks are branded via
- * their first slide master's theme only.
+ * Pass a master part name to scope the edit. Defaults to the first master.
  *
  * Throws if the presentation has no theme part, or if a provided color
  * isn't a valid `#RRGGBB` string.
@@ -266,9 +305,10 @@ export const getPresentationFonts = (pres: PresentationData): PresentationFonts 
 export const setPresentationTheme = (
   pres: PresentationData,
   theme: Partial<Omit<PresentationTheme, 'name'>> & { name?: string },
+  master?: string,
 ): void => {
   const pkg = pres[INTERNAL_PACKAGE];
-  const themePart = deckThemePart(pkg);
+  const themePart = selectedTheme(pkg, master);
   if (!themePart) throw new Error('setPresentationTheme: presentation has no theme part');
   const doc = parseXml(decode(themePart.data));
   const themeElements = firstChildElement(doc.root, NAME_THEME_ELEMENTS);
@@ -302,7 +342,7 @@ export const setPresentationTheme = (
     });
   }
 
-  themePart.data = encode(serializeXml(doc));
+  commitTheme(pkg, master, encode(serializeXml(doc)));
 };
 
 /**
@@ -331,17 +371,17 @@ const setTypeface = (fontCollection: XmlElement, local: string, typeface: string
 /**
  * Overwrites the named typefaces of the deck theme's font scheme
  * (major = headings, minor = body), leaving unset fields untouched. As
- * with `setPresentationTheme`, only the first slide master's theme is
- * branded.
+ * with `setPresentationTheme`, pass a master part name to scope the edit.
  *
  * Throws if the presentation has no theme part.
  */
 export const setPresentationFonts = (
   pres: PresentationData,
   fonts: PresentationFontsInput,
+  master?: string,
 ): void => {
   const pkg = pres[INTERNAL_PACKAGE];
-  const themePart = deckThemePart(pkg);
+  const themePart = selectedTheme(pkg, master);
   if (!themePart) throw new Error('setPresentationFonts: presentation has no theme part');
   const doc = parseXml(decode(themePart.data));
   const themeElements = firstChildElement(doc.root, NAME_THEME_ELEMENTS);
@@ -362,5 +402,5 @@ export const setPresentationFonts = (
   if (fonts.minorComplexScript !== undefined)
     setTypeface(minorFont, 'cs', fonts.minorComplexScript);
 
-  themePart.data = encode(serializeXml(doc));
+  commitTheme(pkg, master, encode(serializeXml(doc)));
 };

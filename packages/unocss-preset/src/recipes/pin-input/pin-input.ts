@@ -7,7 +7,7 @@ export const pinInputShortcuts = [
   ...controlSizeShortcuts('qk-pin-input', 'content'),
   ['qk-pin-input__control', 'inline-flex max-w-full items-center gap-qk-inline overflow-x-auto', { layer: 'qk-recipes' }],
   ['qk-pin-input__input', [
-    'box-border shrink-0 appearance-none border border-solid border-qk-border-default bg-qk-surface-page p-0 text-center text-inherit outline-0 shadow-none placeholder:text-qk-text-placeholder placeholder:opacity-100',
+    'box-border shrink-0 appearance-none border border-solid border-qk-border-control bg-qk-surface-page p-0 text-center text-inherit outline-0 shadow-none placeholder:text-qk-text-placeholder placeholder:opacity-100',
     'hover:border-qk-border-strong focus:border-qk-border-focus',
     'data-[invalid]:border-qk-danger-border data-[invalid]:focus:border-qk-danger-text',
     'disabled:cursor-not-allowed disabled:border-qk-border-disabled disabled:bg-qk-surface-disabled disabled:text-qk-text-disabled disabled:placeholder:text-qk-text-disabled',

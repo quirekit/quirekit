@@ -27,7 +27,7 @@ const items = computed<readonly QuireKitToolbarEntry[]>(() => [
     { value: "align:left", label: "左对齐", icon: "alignLeft" }, { value: "align:center", label: "居中", icon: "alignCenter" }, { value: "align:right", label: "右对齐", icon: "alignRight" }
   ] },
   { value: "color", label: "分隔线颜色", icon: "textColor", iconAccentColor: target.value?.node.attrs.color, kind: "custom", renderer: "color", popup: "dialog" },
-  { value: "delete", label: "删除分隔线", icon: "trash2" }
+  { value: "delete", label: "删除分隔线", icon: "trash" }
 ]);
 /** @param event - Public menu lifecycle; freeze the exact source before native focus moves. */
 function opened(event: QuireKitToolbarOpenChangeEvent): void { if (event.expanded) source = target.value; }

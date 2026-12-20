@@ -9,7 +9,7 @@ import { blockLabels } from "./labels";
 export function blockFormatRows(controls: SourceBlockControls, locale: MdEditorLocale): readonly QuireKitToolbarRow[] {
   const text = mdEditorMessages[locale], { editor, block, target } = controls;
   const kinds = ["paragraph", "h1", "h2", "h3", "h4", "h5", "h6", "bullet", "ordered", "task", "quote", "code"] as const;
-  const icons: Record<string, string> = { paragraph: "type", bullet: "listBullet", ordered: "listNumbered", task: "listTodo", quote: "textQuote", code: "codeXml" };
+  const icons: Record<string, string> = { paragraph: "paragraph", bullet: "listBullet", ordered: "listNumbered", task: "listTask", quote: "textQuote", code: "code" };
   const task = block.name === "BulletList" && /^\s*[-+*]\s+\[[ xX]\]/u.test(editor.state.sliceDoc(block.from, Math.min(block.to, block.from + 64)));
   const current = /^(ATXHeading[1-6]|SetextHeading[12])$/u.test(block.name) ? `h${block.name.slice(-1)}` : task ? "task"
     : ({ Paragraph: "paragraph", Blockquote: "quote", BulletList: "bullet", OrderedList: "ordered", FencedCode: "code" } as Record<string, string>)[block.name];

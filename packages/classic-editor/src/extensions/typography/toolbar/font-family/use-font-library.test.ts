@@ -123,6 +123,42 @@ it.each(["latin", "complexScript"])("does not apply a downloaded font after the 
   expect(second.editor.state.doc.toJSON()).toEqual(secondBefore);
 });
 
+it("does not probe or download individual device families or rebuild their menu on ordinary typing", async () => {
+  const fixture = mountLibrary();
+  const resolveFontFamily = vi.fn().mockResolvedValue({ status: "available" });
+  const queryLocalFonts = vi.fn(async () => Array.from({ length: 500 }, (_, n) => ({ family: "Device " + n })));
+  const permission = Object.assign(new EventTarget(), { state: "granted" });
+  const ownerDocument = { defaultView: {
+    isSecureContext: true, queryLocalFonts, navigator: { permissions: { query: async () => permission } }
+  } } as unknown as Document;
+  fixture.state.context = { ...fixture.state.context, ownerDocument,
+    instance: Object.assign({}, fixture.state.context.instance, { resolveFontFamily }) };
+  const { pickerOpen, fontPickerOptions, selectFontOption } = fixture.controller;
+  await nextTick();
+  const before = fontPickerOptions.value.length;
+  await nextTick();
+  const probes = resolveFontFamily.mock.calls.length;
+  expect(queryLocalFonts).not.toHaveBeenCalled();
+  pickerOpen.value = true;
+  await vi.waitFor(() => expect(fontPickerOptions.value).toHaveLength(before + 500));
+  expect(resolveFontFamily).toHaveBeenCalledTimes(probes);
+  await selectFontOption(fontPickerOptions.value.find(item => item.family === "Device 430")!.value);
+  expect(fixture.install).not.toHaveBeenCalled();
+  expect(fixture.editor.getAttributes("textStyle").fontFamily).toBe("Device 430");
+  fixture.state.context = { ...fixture.state.context };
+  await nextTick();
+  expect(fontPickerOptions.value.length).toBeLessThan(20);
+  fixture.editor.commands.setTextSelection(2);
+  for (const letter of "example") {
+    fixture.editor.commands.insertContent(letter);
+    fixture.state.context = { ...fixture.state.context };
+    expect(fontPickerOptions.value.length).toBeLessThan(20);
+  }
+  pickerOpen.value = true;
+  expect(fontPickerOptions.value.filter(row => row.family === "Device 430")).toHaveLength(1);
+  expect(queryLocalFonts).toHaveBeenCalledTimes(1);
+});
+
 it("does not notify the picker or target menu for equal font facts while typing", () => {
   const fixture = mountLibrary();
   const changed = vi.fn();
@@ -230,15 +266,15 @@ it("shows mounted font-pack families without importing them and hides an empty r
     option.family === "Noto Sans SC" || option.family === "LXGW WenKai"
   ));
   expect(mounted).toMatchObject([
-    { label: "Noto 黑体（简体中文）", group: "Recommended fonts" },
-    { label: "霞鹜文楷", group: "Recommended fonts" }
+    { label: "Noto 黑体（简体中文）", group: "Common fonts" },
+    { label: "霞鹜文楷", group: "Common fonts" }
   ]);
   expect(fixture.controller.fontPickerOptions.value.some((option) => option.group === "Recent fonts"))
     .toBe(false);
 
   await fixture.controller.selectFontOption(mounted[1]!.value);
   expect(fixture.install).not.toHaveBeenCalledWith("LXGW WenKai");
-  expect(fixture.controller.fontPickerOptions.value[0]).toMatchObject({
+  expect(fixture.controller.fontPickerOptions.value.find(item => item.group === "Recent fonts")).toMatchObject({
     family: "LXGW WenKai",
     group: "Recent fonts"
   });

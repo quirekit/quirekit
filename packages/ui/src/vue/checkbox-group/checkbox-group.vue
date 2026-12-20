@@ -1,12 +1,13 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { computed, shallowRef, useId } from "vue";
 import { Checkbox } from "@ark-ui/vue/checkbox";
 import type { QuireKitCheckboxGroupContext, QuireKitCheckboxGroupItem, QuireKitCheckboxGroupProps } from "../../components/checkbox-group";
 import { QuireCheckbox } from "../checkbox";
 import { assertChoiceValues, useChoiceState } from "../shared/choice-state/model";
 import ChoiceFieldItem from "../shared/choice-state/field-item.vue";
-import { checkboxAllState, checkboxToggleAll } from "./model";
-const props = withDefaults(defineProps<QuireKitCheckboxGroupProps>(), { size: "sm", orientation: "vertical", hideLabel: false, disabled: false, readOnly: false, invalid: false });
+import { checkboxAllState, checkboxToggleAll } from "../../components/checkbox-group/model";
+const props = withDefaults(defineProps<QuireKitCheckboxGroupProps>(), { size: defaultControlSize, orientation: "vertical", hideLabel: false, disabled: false, readOnly: false, invalid: false });
 const emit = defineEmits<{
   /** Requested next array; controlled props remain owned by the host. */
   "update:modelValue": [value: string[]];

@@ -1,10 +1,9 @@
 import { canonical } from "@quirekit/collab-service";
 import { WorkbookError, type WorkbookEdit, type WorkbookReceipt, type WorkbookSession } from "@quirekit/workbook";
-import { workbookRoomBytes } from "../room/log";
-import { assertWorkbookRoomRequestSize } from "../room/request";
-import type { WorkbookRoomCursor, WorkbookRoomFillMode, WorkbookRoomHistoryMove, WorkbookRoomOperation } from "../room/types";
+import type { WorkbookRoomCursor, WorkbookRoomFillMode, WorkbookRoomHistoryMove } from "../room/types";
 import { createWorkbookRoomDraftClient } from "./staging";
 import { createWorkbookRoomReplica } from "./replica";
+import { createWorkbookRoomSubmissions } from "./submission";
 import type { WorkbookRoomClient, WorkbookRoomClientOptions, WorkbookRoomTransport } from "./types";
 
 /** @param transport - Authorized room protocol. @param options - Replica calculation and display basis.
@@ -15,31 +14,27 @@ export async function connectWorkbookRoom(transport: WorkbookRoomTransport, opti
   catch (error) { await replica.close(); throw error; }
   const local = replica.workbook();
   const candidates = new Map<string, { request: WorkbookEdit; basis: WorkbookRoomCursor }>();
-  const receipts = new Map<string, { kind: WorkbookRoomOperation["kind"]; sequence: number; receipt: WorkbookReceipt }>();
+  const receipts = createWorkbookRoomSubmissions(transport, replica);
+  const { submit } = receipts;
   const historyRequests = new Map<string, WorkbookRoomHistoryMove>();
   const fillRequests = new Map<string, WorkbookRoomFillMode>();
   const staging = transport.stage && transport.supportsStages?.() !== false
     ? createWorkbookRoomDraftClient(replica, request => transport.stage!(request), submit) : undefined;
 
-  /** @param operation - Authored room operation. @returns Native receipt after the local view has installed it. */
-  async function submit(operation: WorkbookRoomOperation): Promise<WorkbookReceipt> {
-    assertWorkbookRoomRequestSize(workbookRoomBytes(operation));
-    const response = await transport.submit(operation);
-    await replica.refresh();
-    if (replica.state().cursor.sequence < response.sequence) throw new WorkbookError("stale-revision", "The workbook receipt has not reached this replica.");
-    const receipt = Object.freeze({ ...response.receipt, operationId: operation.operationId });
-    receipts.set(operation.operationId, { kind: operation.kind, sequence: response.sequence, receipt });
-    return receipt;
-  }
-
-  /** @param kind - Author history direction. @param operationId - Stable retry identity. @returns Local history receipt or null. */
-  async function history(kind: "undo" | "redo", operationId: string): Promise<WorkbookReceipt | null> {
+  /** @param kind - Author history direction. @param operationId - Stable retry identity.
+   * @param expectedRevision - Room revision observed when requesting a new history move.
+   * @returns Local history receipt or null. */
+  async function history(kind: "undo" | "redo", operationId: string, expectedRevision?: number): Promise<WorkbookReceipt | null> {
     const state = replica.state();
     const done = receipts.get(operationId);
     const pending = historyRequests.get(operationId);
     if (staging?.owns(operationId) || fillRequests.has(operationId) || done && done.kind !== kind || pending && pending.kind !== kind) throw new WorkbookError("operation-conflict", "This operation identity already belongs to a different action.");
-    if (done) return done.receipt;
+    if (done) {
+      historyRequests.delete(operationId);
+      return done.receipt;
+    }
     if (!state.writable || !pending && !state.history[kind]) return null;
+    if (!pending && expectedRevision !== undefined && state.cursor.revision !== expectedRevision) return null;
     const request = pending ?? { kind, operationId, basis: state.cursor };
     historyRequests.set(operationId, request);
     const receipt = await submit(request);
@@ -104,7 +99,7 @@ export async function connectWorkbookRoom(transport: WorkbookRoomTransport, opti
       const candidate = candidates.get(id);
       if (!candidate) throw new WorkbookError("unknown-candidate", "The workbook client no longer has this candidate.");
       const receipt = await submit({ kind: "edit", basis: candidate.basis, operationId: candidate.request.operationId, commands: candidate.request.commands,
-        ...(settings.acceptValidationWarnings && { acceptValidationWarnings: true }), ...(settings.rebaseLiterals && { rebaseLiterals: true }) });
+        ...(settings.acceptValidationWarnings && { acceptValidationWarnings: true }), ...(settings.rebaseLiterals && { rebaseLiterals: true }) }, id);
       local.cancel(id);
       return receipt;
     },
@@ -114,8 +109,8 @@ export async function connectWorkbookRoom(transport: WorkbookRoomTransport, opti
       return local.cancel(id) || captured;
     },
     getReceipt: operationId => receipts.get(operationId)?.receipt,
-    undo: operationId => history("undo", operationId),
-    redo: operationId => history("redo", operationId),
+    undo: (operationId, revision) => history("undo", operationId, revision),
+    redo: (operationId, revision) => history("redo", operationId, revision),
     close() {
       staging?.close();
       return replica.close();
@@ -123,7 +118,7 @@ export async function connectWorkbookRoom(transport: WorkbookRoomTransport, opti
   };
   if (staging) local.onClose(staging.close);
   return {
-    workbook: Object.freeze(workbook), state: replica.state, subscribe: replica.subscribe, refresh: replica.refresh,
+    workbook: Object.freeze(workbook), state: replica.state, subscribe: replica.subscribe, refresh: receipts.refresh,
     select: replica.select, subscribeSelections: replica.subscribeSelections,
     async restore(operationId, sequence, basis) {
       if (!replica.state().writable) throw new WorkbookError("permission-denied", "当前成员无法编辑此工作簿。");

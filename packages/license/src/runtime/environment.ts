@@ -1,5 +1,5 @@
-/** Build date injected by the package build; absent when running from source. */
-declare const __QUIREKIT_RELEASE_DATE__: string | undefined;
+/** First release date of the built version's major.minor line; absent when running from source. */
+declare const __QUIREKIT_LINE_DATE__: string | undefined;
 
 /** Location facts the license check reads. */
 export interface LicenseLocation {
@@ -12,11 +12,12 @@ export interface LicenseLocation {
 const packagedHosts = new Set(["tauri.localhost"]);
 
 /**
- * Reads the release date of the license package build.
+ * Reads the date the running major.minor line was first released; later patches of a line a
+ * key covers stay licensed.
  * @returns `YYYY-MM-DD`, or undefined when running unbuilt source.
  */
 export function releaseDate(): string | undefined {
-  return typeof __QUIREKIT_RELEASE_DATE__ === "string" ? __QUIREKIT_RELEASE_DATE__ : undefined;
+  return typeof __QUIREKIT_LINE_DATE__ === "string" ? __QUIREKIT_LINE_DATE__ : undefined;
 }
 
 /**

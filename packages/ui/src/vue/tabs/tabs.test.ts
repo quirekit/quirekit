@@ -3,6 +3,25 @@ import { createApp, h, nextTick } from "vue";
 import { expect, it } from "vitest";
 import Tabs from "./tabs.vue";
 
+it("allows explicit activation of a selected wrapped tab without an underline spanning rows", async () => {
+  const clicks: string[] = [];
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({ render: () => h(Tabs, {
+    label: "Products", wrap: true, modelValue: "first", activationMode: "manual",
+    items: [{ value: "first", label: "First" }, { value: "next", label: "Next", disabled: true }],
+    onTriggerClick: value => { clicks.push(value); }
+  }) });
+  app.mount(host);
+  try {
+    await nextTick();
+    const list = host.querySelector(".qk-tabs__list--wrap")!;
+    expect(list.querySelector(".qk-tabs__indicator")).toBeNull();
+    list.querySelectorAll<HTMLButtonElement>('[role="tab"]').forEach(button => button.click());
+    expect(clicks).toEqual(["first"]);
+  } finally { app.unmount(); host.remove(); }
+});
+
 it("links external panels without rendering duplicate content containers", async () => {
   const host = document.createElement("div");
   document.body.append(host);

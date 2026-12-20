@@ -1,3 +1,4 @@
+import { eastAsianNumber } from './east-asian-numbers.ts';
 import type { BulletStyle } from '@quirekit/office-kit-pptx';
 
 // Maps a `BulletStyle` value to the underlying `ST_TextAutoNumberScheme`
@@ -91,11 +92,14 @@ const formatAutoNum = (token: string, n: number): string => {
     case 'alphaLcParenBoth':
       return `(${toAlpha(n).toLowerCase()})`;
     default:
-      return `${arabic}.`;
+      return eastAsianNumber(token, n) ?? `${arabic}.`;
   }
 };
 
-/** Resolve list numbering consistently for rendered slides and editing surfaces. */
+/** Resolve list numbering consistently for rendered slides and editing surfaces.
+ * @param paraData - Markers in text order.
+ * @returns One label per paragraph, null for unnumbered paragraphs.
+ */
 export const paragraphNumberLabels = (
   paraData: ReadonlyArray<{ bulletStyle: BulletStyle | null; level: number }>,
 ): Array<string | null> => {
@@ -108,6 +112,7 @@ export const paragraphNumberLabels = (
   const numberLabels: Array<string | null> = Array.from({ length: paraData.length }, () => null);
   {
     const counters: number[] = [];
+    const bases: number[] = [];
     const types: Array<string | null> = [];
     for (let i = 0; i < paraData.length; i++) {
       const para = paraData[i]!;
@@ -118,8 +123,12 @@ export const paragraphNumberLabels = (
         types[l] = null;
       }
       if (num === null) continue;
-      if (types[level] !== num) {
-        counters[level] = 1;
+      const style = para.bulletStyle;
+      const start = style && typeof style === 'object' && 'autoNum' in style ? style.startAt : undefined;
+      // PowerPoint files repeat startAt on a list. A change of base starts another run.
+      if (bases[level] !== (start ?? 1) || types[level] !== num) {
+        bases[level] = start ?? 1;
+        counters[level] = start ?? 1;
         types[level] = num;
       } else {
         counters[level] = (counters[level] ?? 0) + 1;

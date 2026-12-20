@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
 import type { QuireKitBadgeColor, QuireKitBadgeSize, QuireKitBadgeVariant } from "../../components/badge";
-import { badgeCount } from "./count";
+import { badgeCount } from "../../components/badge/count";
 import { useQuireKitMessages } from "../locale-provider/context";
 /** Noninteractive count or dot, optionally attached to a host element. */
 interface Props {

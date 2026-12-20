@@ -22,6 +22,19 @@ function stored() {
 }
 
 describe("stored conversations", () => {
+  it.each(["request-approval", "full-access"] as const)("honors the saved %s policy while opening the conversation list", async mode => {
+    const { fixture, conversations } = stored();
+    const controller = createAiChatController({
+      ...fixture.options, documentKey: "document", defaultAuthorizationMode: "full-access",
+      conversations: { ...conversations, list: async () => { await tick(); return []; } },
+      authorizationModeStore: { loadAuthorizationMode: async () => mode, saveAuthorizationMode: vi.fn() }
+    });
+    expect(controller.getSnapshot().authorizationMode).toBe("request-approval");
+    await vi.waitFor(() => expect(controller.getSnapshot().pending).toBe(false));
+    expect(controller.getSnapshot().authorizationMode).toBe(mode);
+    await controller.destroy();
+  });
+
   it("saves every answered conversation, switches between them and continues the model's own session", async () => {
     const { fixture, conversations, opened } = stored();
     const controller = createAiChatController({ ...fixture.options, conversations, documentKey: "deck.pptx" });

@@ -12,16 +12,26 @@ export function createWorkbookReviews(emit: QuireDocumentSdkEnginePorts["emit"])
     /**
      * @param preview - Detached before and after state.
      * @param signal - Invocation cancellation.
+     * @param assertCurrent - Revalidate the proposed records before displaying an approval.
      * @returns Explicit approval outcome.
      */
-    wait(preview: QuireDocumentPreview, signal: AbortSignal): Promise<QuireAiEditPreviewDecision> {
+    wait(preview: QuireDocumentPreview, signal: AbortSignal, assertCurrent: () => void): Promise<QuireAiEditPreviewDecision> {
       signal.throwIfAborted();
       return new Promise((resolve, reject) => {
         /** Detaches the pending preview when its invocation is cancelled. */
         const abort = () => { pending.get(preview.id)?.("cancelled"); };
+        /** @param decision - Explicit user decision or a cancelled preview. */
         const finish = (decision: QuireAiEditPreviewDecision | "cancelled") => {
           pending.delete(preview.id);
           signal.removeEventListener("abort", abort);
+          if (decision === "approved") {
+            try { assertCurrent(); }
+            catch (error) {
+              emit({ type: "preview-settled", previewId: preview.id, decision: "cancelled" });
+              reject(error);
+              return;
+            }
+          }
           if (decision === "cancelled") reject(signal.reason ?? new DOMException("Workbook review cancelled.", "AbortError"));
           else resolve(decision);
           emit({ type: "preview-settled", previewId: preview.id, decision });

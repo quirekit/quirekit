@@ -72,10 +72,12 @@ export function sameUiState(previous: ClassicEditorUiState, state: ClassicEditor
     && previous.leftSidebar.activePanelId === state.leftSidebar.activePanelId
     && previous.leftSidebar.targetId === state.leftSidebar.targetId
     && previous.leftSidebar.navigationRevision === state.leftSidebar.navigationRevision
+    && previous.leftSidebar.focusRevision === state.leftSidebar.focusRevision
     && previous.rightSidebar.visible === state.rightSidebar.visible
     && previous.rightSidebar.activePanelId === state.rightSidebar.activePanelId
     && previous.rightSidebar.targetId === state.rightSidebar.targetId
     && previous.rightSidebar.navigationRevision === state.rightSidebar.navigationRevision
+    && previous.rightSidebar.focusRevision === state.rightSidebar.focusRevision
     && !semanticChanged && haveSameClassicEditorSemanticFreshness(previous.semantic, state.semantic);
 }
 

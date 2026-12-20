@@ -16,11 +16,17 @@ const presentations = new WeakMap<WorkbookRasterAsset, WorkbookCellImageAsset>()
 
 /** @param data - Known base64 media payload. @returns Owned raster bytes. */
 function decode(data: string): Uint8Array<ArrayBuffer> {
-  return Uint8Array.from(atob(data), code => code.charCodeAt(0));
+  if ("fromBase64" in Uint8Array && typeof Uint8Array.fromBase64 === "function") return Uint8Array.fromBase64(data);
+  // Iterating a large string through Uint8Array.from can materialize an intermediate array of characters.
+  const binary = atob(data);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+  return bytes;
 }
 
 /** @param bytes - Validated raster input. @returns Padded, portable base64. */
 function encode(bytes: Uint8Array): string {
+  if ("toBase64" in bytes && typeof bytes.toBase64 === "function") return bytes.toBase64();
   const pieces: string[] = [];
   const step = 0x8000;
   for (let offset = 0; offset < bytes.length; offset += step) {

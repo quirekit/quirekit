@@ -17,6 +17,8 @@
   "sourceDigest": "SHA-256 of `git ls-tree -r <commit> -- <upstreamFiles>`: mode, blob hash and path of each upstream source file taken.",
   "licenseSha256": "04c19e133e48dab0970673da2ae83eed4ebbd7b511a5ff380fc184b8d8368ba0",
   "localChanges": [
+    "Merge nested groups by member ID, handle Strict relationships and preserve interleaved XML comments.",
+    "Expose the existing package comparison for duplicate revision suppression.",
     "Package name @quirekit/office-kit-pptx-editor; only the merge and internal/animation-player entries are maintained, without the Svelte editor. Imports of @office-kit/pptx are rewritten to @quirekit/office-kit-pptx, and deck-merge.ts reaches the core's OPC/XML internals in ../pptx/src instead of the upstream repository root."
   ],
   "sourceEntry": "src/merge.ts"

@@ -56,6 +56,12 @@ describe("parallel helpers", () => {
     const coordinator = createQuireAiPiCoordinator({ ...runtime, systemPrompt: "Test", maxHelpers: 3 });
     const result = await coordinator.run(createRunRequest(sdk.document, { id: "parallel" }));
     expect(result.content).toBe("All parts are drawn.");
+    expect(result.requests?.filter(request => !request.helper).map(request => request.tools)).toEqual([["delegate"], []]);
+    for (const helper of [1, 2]) {
+      expect(result.requests?.filter(request => request.helper === helper)).toMatchObject([
+        { tools: ["delegate"], toolFailures: 1 }, { tools: ["document_edit"] }, { tools: [] }
+      ]);
+    }
     expect(sdk.invoke.mock.calls.map(([call]) => [call.toolName, call.requestId])).toEqual([["document_edit", "request-1"], ["document_edit", "request-1"]]);
     const transcript = await coordinator.getTranscript();
     expect(transcript.map(message => message.role)).toEqual(["user", "assistant", "toolResult", "assistant"]);

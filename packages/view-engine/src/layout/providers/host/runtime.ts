@@ -25,6 +25,9 @@ import type {
   QuireLayoutSourceRef
 } from "@quirekit/layout/identity";
 
+/** Box installed from each accepted provider result; installation reads nothing else. */
+const installedResults = new WeakMap<object, QuireLayoutBox>();
+
 /** Error raised when provider output cannot enter canonical block flow. */
 export class QuireLayoutProviderHostError extends Error {
   /** Explicit provider gaps that prevented canonical installation. */
@@ -107,10 +110,10 @@ export function executeQuireLayoutProviderHost(
     execution.result.continuation
   );
 
-  return installQuireLayoutProviderProducts(
-    execution.result.layout,
-    execution.result.products
-  );
+  const { result } = execution;
+  let installed = installedResults.get(result);
+  if (installed === undefined) installedResults.set(result, installed = installQuireLayoutProviderProducts(result.layout, result.products));
+  return installed;
 }
 
 /**

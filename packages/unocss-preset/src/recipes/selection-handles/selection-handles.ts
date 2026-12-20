@@ -6,7 +6,7 @@ export const selectionHandlesShortcuts = [
   ['qk-selection-handles', 'absolute inset-0 pointer-events-none select-none overflow-visible', { layer: 'qk-recipes' }],
   ['qk-selection-handles__endpoint', 'absolute w-0 pointer-events-none', { layer: 'qk-recipes' }],
   ['qk-selection-handles__stem', 'absolute top-0 h-full pointer-events-none', { layer: 'qk-recipes' }],
-  ['qk-selection-handles__grip', 'absolute flex items-center justify-center m-0 p-0 border-0 bg-transparent rounded-full pointer-events-auto touch-none select-none cursor-grab disabled:cursor-default', { layer: 'qk-recipes' }],
+  ['qk-selection-handles__grip', 'absolute flex items-center justify-center m-0 p-0 border-0 bg-transparent rounded-full pointer-events-auto touch-none select-none cursor-grab disabled:cursor-not-allowed', { layer: 'qk-recipes' }],
   ['qk-selection-handles__knob', 'block rounded-full pointer-events-none', { layer: 'qk-recipes' }]
 ] satisfies UserShortcuts;
 

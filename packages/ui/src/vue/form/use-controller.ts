@@ -2,7 +2,7 @@ import { computed, nextTick, readonly, ref } from "vue";
 import type { Ref } from "vue";
 import { useForm } from "vee-validate";
 import type { QuireKitFormContext, QuireKitFormProps, QuireKitFormValues } from "./types";
-import { focusFormError } from "./focus";
+import { focusFormError } from "../../components/form/focus";
 import { provideFormLifecycle } from "./lifecycle";
 import { useQuireKitMessages } from "../locale-provider/context";
 

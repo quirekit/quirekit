@@ -2,13 +2,14 @@
 import { computed, nextTick, shallowRef, watch } from "vue";
 import type { MsfeEditor, MsfeTarget } from "@quirekit/msfe-core";
 import { openLinkDestination } from "@quirekit/msfe-link";
-import { QuirePopoverAnchor, QuirePopoverContent, QuirePopoverRoot, QuireToolbar } from "@quirekit/ui/vue";
+import { useClipboardAction, QuireButton, QuirePopoverAnchor, QuirePopoverContent, QuirePopoverRoot, QuireToolbar } from "@quirekit/ui/vue";
 import type { QuireKitToolbarEntry, QuireKitToolbarExecuteEvent } from "@quirekit/ui";
 import { removeMdLink } from "../../commands/destination";
 import { useMdOverlayTarget } from "../overlays/context";
 import { mdEditorMessages } from "../messages";
 import type { MdEditorLocale } from "../types";
 import { useMdLinkContext } from "./context";
+import "./card.css";
 
 const props = defineProps<{
   /** Source owner and navigation policy. */ editor: MsfeEditor;
@@ -22,10 +23,11 @@ const emit = defineEmits<{
 }>();
 const portal = useMdOverlayTarget(), text = computed(() => mdEditorMessages[props.locale]);
 const { current, close } = useMdLinkContext(() => props.editor, () => props.enabled);
-const feedback = shallowRef(""), copying = shallowRef(false);
+const feedback = shallowRef("");
 // Destinations are normalized with non-ASCII characters percent-encoded; the card shows them as written.
 const displayUrl = computed(() => { const url = current.value?.url ?? ""; try { return decodeURI(url); } catch { return url; } });
-watch(current, value => { feedback.value = ""; copying.value = false; emit("update:open", !!value); }, { flush: "sync" });
+watch(current, value => { feedback.value = ""; emit("update:open", !!value); }, { flush: "sync" });
+const { copy: writeAddress, copying } = useClipboardAction(() => current.value);
 const entries = computed<QuireKitToolbarEntry[]>(() => {
   // Permission changes close the card; reopening must read the new editor state.
   void current.value;
@@ -47,16 +49,12 @@ function open(): void {
 }
 /** Copies the address and reports failures without changing document or selection. */
 async function copy(): Promise<void> {
-  const source = current.value;
-  if (!source?.anchor.target() || copying.value) return;
-  copying.value = true;
-  try {
-    const clipboard = props.editor.element.ownerDocument.defaultView?.navigator.clipboard;
-    if (!clipboard) throw new Error("Clipboard unavailable");
-    await clipboard.writeText(source.url);
-    if (current.value === source) feedback.value = text.value.linkCopied;
-  } catch { if (current.value === source) feedback.value = text.value.copyLinkFailed; }
-  finally { if (current.value === source) copying.value = false; }
+  if (!current.value?.anchor.target()) return;
+  await writeAddress({
+    ownerDocument: props.editor.element.ownerDocument, readValue: () => current.value?.url ?? "", timeout: 2000,
+    onSuccess: () => { feedback.value = text.value.linkCopied; },
+    onError: () => { feedback.value = text.value.copyLinkFailed; }
+  });
 }
 /** @param event - Public toolbar action targeting the captured occurrence. */
 async function execute(event: QuireKitToolbarExecuteEvent): Promise<void> {
@@ -80,24 +78,15 @@ async function execute(event: QuireKitToolbarExecuteEvent): Promise<void> {
     <QuirePopoverAnchor><span class="md-link-context__anchor" :style="current?.position" /></QuirePopoverAnchor>
     <QuirePopoverContent v-if="current" :portal-target="portal ?? 'body'" padding="none"
       width="min(400px, calc(100vw - 32px))" data-md-link-context :aria-label="text.link">
-      <div class="md-link-context">
-        <button type="button" class="md-link-context__url" :title="displayUrl" :aria-label="`${text.openTextLink}: ${displayUrl}`"
-          @pointerdown.prevent @click="open">{{ displayUrl }}</button>
+      <div class="md-link-context qk-layout-row">
+        <QuireButton variant="text" class="md-link-context__url qk-layout-grow" :title="displayUrl" :aria-label="`${text.openTextLink}: ${displayUrl}`"
+          @pointerdown.prevent @click="open">
+          <span class="qk-layout-truncate">{{ displayUrl }}</span>
+        </QuireButton>
         <QuireToolbar class="md-link-context__actions" :items="entries" :label="text.link" variant="plain" :mode="narrow ? 'mobile' : 'desktop'"
           overflow="visible" align="start" preserve-focus @execute="execute" />
       </div>
-      <p v-if="feedback" role="status" class="md-link-context__feedback">{{ feedback }}</p>
+      <p v-if="feedback" role="status" class="md-link-context__feedback qk-layout-caption">{{ feedback }}</p>
     </QuirePopoverContent>
   </QuirePopoverRoot>
 </template>
-
-<style scoped>
-.md-link-context__anchor { position: fixed; width: 1px; height: 1px; pointer-events: none; }
-.md-link-context { display: flex; align-items: center; gap: var(--qk-space-inline); padding: calc(var(--qk-space-inline) / 2); min-width: 0; }
-.md-link-context__url { flex: 1; min-width: 0; margin-inline-start: var(--qk-space-inline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  border: 0; padding: var(--qk-space-inline) 0; background: transparent; color: var(--qk-color-text-primary); font: inherit; font-size: var(--qk-type-helper-font-size); text-align: start; cursor: pointer; }
-.md-link-context__url:hover { text-decoration: underline; }
-.md-link-context__url:focus-visible { outline: 2px solid var(--qk-color-action-primary); outline-offset: 2px; }
-.md-link-context__actions { flex: none; width: max-content; }
-.md-link-context__feedback { margin: 0; padding: 0 var(--qk-space-group) var(--qk-space-inline); color: var(--qk-color-text-secondary); font-size: var(--qk-type-helper-font-size); }
-</style>

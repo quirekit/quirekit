@@ -61,7 +61,7 @@ export interface ArchiveFinding {
 
 /** Standard drawing evidence that the archive rules inspect. */
 export interface ArchiveGraphics {
-  /** Parts with a native clipping container. */
+  /** Parts with unproved or still redundant clipping. */
   readonly clips: readonly string[];
   /** Parts with a native text object. */
   readonly text: readonly string[];

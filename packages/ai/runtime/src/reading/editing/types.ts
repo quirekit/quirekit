@@ -45,6 +45,10 @@ export interface QuireAiPageEditingSource {
   current(): boolean;
   /** @param page Zero-based physical page. @param signal Lifetime of this page read. @returns Exact readable text. */
   readPage(page: number, signal: AbortSignal): Promise<string>;
+  /** @param page - Zero-based physical page. @param signal - Lifetime of this read.
+   * @returns A PNG from this revision, without the selection or editor controls.
+   */
+  readonly picturePage?: ((page: number, signal: AbortSignal) => Promise<Uint8Array>) | undefined;
   /** @param page Zero-based physical page. @param occurrence Optional one-based occurrence.
    * @returns A localized description of the location for the review card.
    */

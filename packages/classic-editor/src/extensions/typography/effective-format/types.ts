@@ -54,3 +54,11 @@ export interface ClassicEffectiveFormatMixed {
 export type ClassicEffectiveFormatState<Value> =
   | ClassicEffectiveFormatSingle<Value>
   | ClassicEffectiveFormatMixed;
+
+/** Document range whose text is hidden by direct or inherited formatting. */
+export interface ClassicHiddenTextRange {
+  /** Absolute start position. */
+  readonly from: number;
+  /** Absolute end position. */
+  readonly to: number;
+}

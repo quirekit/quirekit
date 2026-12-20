@@ -1,9 +1,9 @@
 <script setup lang="ts" generic="Range extends boolean = false">
 import { computed } from 'vue';
-import type { QuireKitDatePickerProps, QuireKitDateSinglePickerProps, QuireKitPickerValue, QuireKitPickerRange } from './types';
-import type { QuireKitDateRangePickerProps } from '../date-range-picker/types';
-import type { QuireKitDateTimePickerProps } from '../date-time-picker/types';
-import type { QuireKitDateTimeRangePickerProps } from '../date-time-range-picker/types';
+import type { QuireKitDatePickerProps, QuireKitDateSinglePickerProps, QuireKitPickerValue, QuireKitPickerRange } from '../../components/date-picker/types';
+import type { QuireKitDateRangePickerProps } from '../../components/date-range-picker/types';
+import type { QuireKitDateTimePickerProps } from '../../components/date-time-picker/types';
+import type { QuireKitDateTimeRangePickerProps } from '../../components/date-time-range-picker/types';
 import Single from './single.vue';
 import DateRange from '../date-range-picker/date-range-picker.vue';
 import DateTime from '../date-time-picker/date-time-picker.vue';

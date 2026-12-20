@@ -8,7 +8,7 @@ export function tableToolbarItems(editor: Editor, target: BlockTableTarget): rea
   /** @param value - Existing canonical operation. @param label - Accessible name. @param icon - Shared table icon. @returns Admitted toolbar action. */
   const action = (value: BlockTableAction, label: string, icon: string) => ({ value, label, icon, disabled: !executeTableAction(editor, target, value, true) });
   return [
-    { value: "styles", label: "表格风格", icon: "tableStyle", kind: "disclosure", contentRenderer: "styles", overlayProps: { width: "auto" } },
+    { value: "styles", label: "表格样式", icon: "tableProperties", kind: "disclosure", contentRenderer: "styles", overlayProps: { width: "auto" } },
     { value: "appearance", kind: "separator", label: "" },
     { value: "rows", label: "行操作", icon: "tableSelectRow", kind: "menu", trigger: "disclosure", items: [
       action("rowBefore", "在上方插入行", "tableInsertRowAbove"), action("rowAfter", "在下方插入行", "tableInsertRowBelow"), action("selectRow", "选择整行", "tableSelectRow"), action("deleteRows", "删除选中行", "tableDeleteRow")
@@ -24,7 +24,7 @@ export function tableToolbarItems(editor: Editor, target: BlockTableTarget): rea
       { value: "distributeRows", label: "平均分布各行", icon: "tableDistributeRows", disabled: target.map.height < 2 },
       { value: "distributeColumns", label: "平均分布各列", icon: "tableDistributeColumns", disabled: target.map.width < 2 },
       action("selectTable", "选择整表", "table"), action("clearFormat", "清除单元格格式", "clearFormatting"), action("clear", "清空单元格", "listX"),
-      { ...action("deleteTable", "删除表格", "trash"), tone: "danger" }
+      { ...action("deleteTable", "删除表格", "tableDelete"), tone: "danger" }
     ] }
   ];
 }

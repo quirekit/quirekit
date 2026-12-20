@@ -37,7 +37,7 @@ function apply(): void {
 }
 </script>
 <template>
-  <QuireSpace orientation="vertical" gap="surfaceCompact" style="width: 280px" :aria-label="t('段落设置')">
+  <QuireSpace orientation="vertical" gap="surfaceCompact" class="qk-block-paragraph-settings" :aria-label="t('段落设置')">
     <QuireField v-for="item in fields" :key="item.field" :label="t(item.label)">
       <QuireInputNumber :label="t(item.label)" :model-value="draft[item.field] ?? ''" :placeholder="t('继承或混合值')" width="100%"
         :min="item.min" :max="item.field === 'line' ? 10 : 1000 * 4 / 3" :step="item.field === 'line' ? 0.25 : 1"

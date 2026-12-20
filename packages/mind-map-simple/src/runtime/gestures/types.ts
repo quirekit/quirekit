@@ -42,7 +42,8 @@ export type MindMapDropTarget =
 
 /** Instance-owned gesture callbacks. */
 export interface MindMapGestureOptions {
-  /** @returns Whether IME or readonly currently forbids authoring. */ blocked(): boolean;
+  /** @returns Whether closing, IME composition or a pending mutation forbids every gesture. */ blocked(): boolean;
+  /** @returns Whether the map is read-only; any drag then pans the view. */ readOnly(): boolean;
   /** @returns Whether dragging empty canvas draws a marquee instead of panning. */ marquee(): boolean;
   /** @param drop - Resolved atomic change. @returns Completion of persisted move. */ drop(drop: MindMapDrop): Promise<void>;
   /** @param point - Root-relative position. @returns Completion of adding a topic. */ add(point: MindMapPoint): Promise<void>;

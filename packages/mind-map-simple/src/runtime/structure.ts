@@ -49,6 +49,21 @@ export function createMindMapStructure(instance: SimpleInstance, base: MindMapDo
       const source = current(), next = readMindMapDocument({ ...document, revision: base.revision });
       if (serializeMindMap(source) !== serializeMindMap(next)) await commit(next, [next.root.id]);
     },
+    /** @param document - Version saved elsewhere. @returns Completion of showing it as the new history baseline. */
+    async accept(document: MindMapDocument): Promise<void> {
+      const next = readMindMapDocument({ ...document, revision: base.revision });
+      if (serializeMindMap(fromSimpleTree(instance.getData(), base)) === serializeMindMap(next)) return;
+      const ids = instance.renderer.activeNodeList.map(node => String(node.getData("uid")));
+      await prepareMindMapImages(next); assertActive();
+      setMindMapSelection(instance, [], false);
+      instance.updateData(toSimpleTree(next, kindLabel));
+      await settleMindMapLayout(instance); assertActive();
+      // Older snapshots predate the other author's work; undoing into them would silently drop it.
+      instance.command.clearHistory(); instance.command.originAddHistory();
+      const after = ids.flatMap(id => { const node = instance.renderer.findNodeByUid(id); return node ? [node] : []; });
+      if (after.length) setMindMapSelection(instance, after);
+      else if (ids.length) instance.emit("node_active", null, []);
+    },
     /** @param ids - Captured target identities. @param patch - Explicit content fields. @returns One atomic detail mutation. */
     async details(ids: readonly string[], patch: MindMapDetailsPatch | null): Promise<void> {
       const source = current(), next = setMindMapTopicDetails(source, ids, patch);

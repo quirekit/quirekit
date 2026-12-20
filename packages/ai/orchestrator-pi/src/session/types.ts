@@ -8,6 +8,8 @@ export interface PiSessionState {
   readonly session: Session;
   /** Pi's sole operation driver. */
   readonly harness: AgentHarness<undefined>;
+  /** @returns Selected capacity for run-local restoration. */
+  contextWindow(): number;
   /** The conversation's single foreground lane. */
   readonly lane: AgentLane;
 }
@@ -26,7 +28,7 @@ export interface PiSessionController {
   /** @returns Whether the model currently configured takes image input. */
   seesImages(): boolean;
   /** @returns The provider registry, model and instruction a helper of the current run works with. */
-  helperBase(): { readonly models: Models; readonly runtime: QuireAiPiModelRuntime; readonly systemPrompt: string };
+  helperBase(): { readonly models: Models; readonly runtime: QuireAiPiModelRuntime; readonly systemPrompt: string; readonly autoCompactWindow?: number | undefined };
   /** @returns Settlement after closing the old conversation handle. */
   reset(): Promise<void>;
   /** @returns Settlement after closing all owned session resources. */

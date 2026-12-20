@@ -18,10 +18,10 @@ async function content(props: Record<string, unknown>): Promise<HTMLElement> {
 it("shows a chord after the explanation and hides it behind a disabled reason", async () => {
   const mac = await content({ content: "Bold", shortcut: ["⇧", "⌘", "B"] });
   expect(mac.textContent).toContain("Bold");
-  expect(mac.querySelector("kbd.qk-tooltip__shortcut")?.textContent).toBe("⇧⌘B");
+  expect(mac.querySelector("kbd.qk-tooltip__shortcut")?.textContent).toBe("⇧ + ⌘ + B");
   expect(mac.querySelector("kbd")?.getAttribute("aria-label")).toBe("Shift + Command + B");
   const other = await content({ content: "Bold", shortcut: ["Ctrl", "B"] });
-  expect(other.querySelector("kbd")?.textContent).toBe("Ctrl+B");
+  expect(other.querySelector("kbd")?.textContent).toBe("Ctrl + B");
   const disabled = await content({ content: "Bold", shortcut: ["Ctrl", "B"], subjectDisabled: true, disabledReason: "Select text" });
   expect(disabled.querySelector("kbd")).toBeNull();
 });

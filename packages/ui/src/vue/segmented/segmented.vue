@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { SegmentGroup } from "@ark-ui/vue/segment-group";
 import { computed } from "vue";
-import { guardRadioReadOnlyKey } from "../radio-group/keyboard";
+import { guardRadioReadOnlyKey } from "../../components/radio-group/keyboard";
 import type {
   QuireKitSegmentedItem,
   QuireKitSegmentedOrientation,
@@ -23,7 +24,7 @@ interface Props {
   readonly form?: string;
   /** 同步约束高度、排版、间距和图标盒的公开尺寸。 */
   readonly size?: QuireKitSegmentedSize;
-  /** rounded 使用主题控件圆角；pill 使轨道与选中片两端呈半圆；square 为直角。 */
+  /** rounded 使用主题控件圆角；pill 使轨道与选中片两端呈半圆。 */
   readonly shape?: QuireKitSegmentedShape;
   /** 选项排列和可访问方向；方向键遵循原生 radio 行为。 */
   readonly orientation?: QuireKitSegmentedOrientation;
@@ -55,7 +56,7 @@ const {
   defaultValue,
   name,
   form,
-  size = "sm",
+  size = defaultControlSize,
   shape = "rounded",
   orientation = "horizontal",
   equal = false,
@@ -72,11 +73,14 @@ const optionalRootProps = computed(() => ({
   ...(name === undefined ? {} : { name }),
   ...(form === undefined ? {} : { form })
 }));
+// The indicator is measured from the selected item; a new item set remounts the group so it is measured again.
+const itemSetKey = computed(() => items.map((item) => item.value).join("\u0000"));
 defineSlots<Slots>();
 </script>
 
 <template>
   <SegmentGroup.Root
+    :key="itemSetKey"
     v-bind="optionalRootProps"
     :orientation="orientation"
     :disabled="disabled"

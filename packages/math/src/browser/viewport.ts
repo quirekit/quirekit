@@ -19,3 +19,18 @@ export function revealMathCaret(surface: HTMLElement, caret: MathSurfaceRect): v
   if (nextLeft !== left) surface.scrollLeft = Math.max(0, nextLeft);
   if (nextTop !== top) surface.scrollTop = Math.max(0, nextTop);
 }
+
+/**
+ * Reads the scale ancestors apply to a surface, such as a dialog's entrance animation,
+ * so viewport pixels convert back to the surface's own layout pixels.
+ * @param surface - Laid-out surface.
+ * @param rect - Current viewport rectangle of the surface.
+ * @returns Horizontal and vertical scale; a difference below one pixel is layout rounding and counts as none.
+ */
+export function readMathSurfaceScale(surface: HTMLElement, rect: DOMRect): { readonly x: number; readonly y: number } {
+  const { offsetWidth, offsetHeight } = surface;
+  return {
+    x: offsetWidth > 0 && Math.abs(rect.width - offsetWidth) >= 1 ? rect.width / offsetWidth : 1,
+    y: offsetHeight > 0 && Math.abs(rect.height - offsetHeight) >= 1 ? rect.height / offsetHeight : 1
+  };
+}

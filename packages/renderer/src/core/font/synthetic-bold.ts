@@ -81,9 +81,22 @@ export function resolveQuireSyntheticBold(font: string, probe: QuireSyntheticBol
     needed = Math.abs(bold.advance - target.advance) < 0.01 * pixelRatio
       && bold.coverage < target.coverage * designedBoldInkRatio;
     // A family that is still loading measures its fallback; probe again later.
-    if (probe.ownerDocument?.fonts?.check?.(font, probeText) !== false && cache.size < cacheLimit) cache.set(key, needed);
+    if (isFontSettled(probe.ownerDocument, font) && cache.size < cacheLimit) cache.set(key, needed);
   }
   return needed ? { font: regular, lineWidth: resolveQuireSyntheticBoldLineWidth(size) } : undefined;
+}
+
+/**
+ * @param ownerDocument - Document whose font set is consulted.
+ * @param font - CSS font shorthand.
+ * @returns Whether the faces are loaded; a shorthand the font set cannot parse counts as settled.
+ */
+function isFontSettled(ownerDocument: Document | undefined, font: string): boolean {
+  try {
+    return ownerDocument?.fonts?.check?.(font, probeText) !== false;
+  } catch {
+    return true;
+  }
 }
 
 /** What one probe paint covers. */

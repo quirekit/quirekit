@@ -1,6 +1,6 @@
 import type { QuireBlockLayoutInput } from "../../../layout/engine/block-types";
 import type { QuireContainerInputRecord } from "../../../layout/cache/block/sequence";
-import type { QuireChildSpanList } from "../../../layout/spans";
+import { dependsOnQuireSpacingNeighbours, type QuireChildSpanList } from "@quirekit/layout/block-flow";
 import type { QuireContainerCollection, QuireContainerInputReuse } from "./types";
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
 import { quireNeutralDocumentProfile } from "../../../document-profile/defaults";
@@ -28,7 +28,7 @@ export function readQuireNeighbourFormatting(node: ProseMirrorNode | null, optio
  */
 export function dependsOnQuireNeighbours(node: ProseMirrorNode | null, options: QuireProseMirrorBlockInputOptions): boolean {
   const formatting = readQuireNeighbourFormatting(node, options);
-  return formatting?.decoration?.groupKey !== undefined || formatting?.spacingContext?.contextual === true;
+  return formatting?.decoration?.groupKey !== undefined || dependsOnQuireSpacingNeighbours(formatting?.spacingContext);
 }
 
 /**

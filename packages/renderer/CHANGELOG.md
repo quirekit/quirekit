@@ -1,5 +1,37 @@
 # @quirekit/renderer
 
+## 0.4.0
+
+### Patch Changes
+
+- Classic keeps text with a shared DOCX width on one line across formatting changes, including compressed headings with extra spacing after the last character. Changing the character scale releases the shared width and applies the new percentage to the selection. Undo restores the original width.
+
+  Classic 导入 DOCX 时，同一组“调整宽度”的文字会整组排版，即使字距或颜色不同，压缩标题的末字也不会单独换行。手动修改字符缩放时会解除该组定宽，只改变选中文字的比例。撤销可恢复原来的定宽。
+
+- Documents whose font names are not plain identifiers, such as the `仿宋_GB2312;仿宋` lists LibreOffice writes, now open and lay out instead of failing with "Could not resolve … as a font"; text and list numbers in such fonts keep their font size and weight.
+
+  字体名不是普通标识符的文档（例如 LibreOffice 写出的“仿宋\_GB2312;仿宋”）现在可以正常打开和排版，不再报“Could not resolve … as a font”；使用这类字体的正文和列表编号也保留字号与粗细。
+
+- On a document line grid with multiple line spacing, a line made taller by an inline picture or other tall content now takes whole grid pitches, as in Word, so the lines after it, and the columns of vertical text, sit where Word puts them.
+
+  在设置了行网格且使用倍数行距的文档中，被行内图片等高内容撑高的行与 Word 一样取整数个网格行距，其后的行以及竖排正文的各列都与 Word 位置一致。
+
+- Pictures that carry a Word online video now show a play button over their poster in both Canvas and SVG views.
+
+  带 Word 在线视频的图片现在会在封面上显示播放键，Canvas 与 SVG 渲染一致。
+
+- Word documents now keep the first paragraph's space before at the top of the document and of each new section, fit a body line at the page end by its text so multiple line spacing may run into the bottom margin, and size lines as Word does: spaces and the paragraph mark no longer enlarge a line with text, and an image-only line ends at the image's bottom. Headers holding only a picture no longer push the body down, and pages break where Word breaks them.
+
+  Word 文档的文档开头和每节开头首段保留段前距；正文行在页尾按文字底判断能否放下，多倍行距的额外空白可以伸进下边距；行高按 Word 计算：有文字的行不再被空格和段落标记撑高，只有图片的行在图片底部结束。只有图片的页眉不再把正文往下推，分页位置与 Word 一致。
+
+- Right-aligned and centred lines in Word documents no longer count the spaces at their end, as in Word, so text followed by a run of spaces stays against the right margin or in the centre instead of being pushed inwards.
+
+  Word 文档中右对齐和居中的行与 Word 一样不再计入行尾空格，后面跟着一串空格的文字会贴着右边界或保持居中，不再被推向中间。
+
+- Classic, the slide editor and qo now preserve transparent intersections in warped WordArt by filling overlapping outlines together within each line and paint style. Canvas, SVG, PDF and OFD retain the same even-odd fill rule.
+
+  Classic、演示编辑器和 qo 现在会一同填充同一行内样式一致且相交的艺术字轮廓，让交叉处透出背景。Canvas、SVG、PDF 和 OFD 均保留对应的奇偶填充规则。
+
 ## 0.3.3
 
 ### Patch Changes

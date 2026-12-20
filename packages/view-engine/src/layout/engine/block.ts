@@ -2,10 +2,7 @@ import {
   layoutQuireBlockFlowContainer,
   layoutQuireBlockFlowInputUncached
 } from "@quirekit/layout/block-flow";
-import type {
-  QuireBlockContainerLayoutOptions,
-  QuireBlockLayoutInput
-} from "./block-types";
+import type { QuireBlockContainerLayoutOptions } from "./block-types";
 import type {
   QuireLayoutBox,
   QuireLayoutContainer,

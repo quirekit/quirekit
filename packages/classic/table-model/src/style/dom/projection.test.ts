@@ -58,7 +58,7 @@ describe("table style HTML projection", () => {
     expect(at(1, 0)).toContain("padding: 0pt 5.4pt 0pt 5.4pt");
   });
 
-  it("decorates cells only for styled tables", () => {
+  it("decorates a plain table's cells with the built-in Normal Table margins only", () => {
     const styled = createTableEditor({ tableStyle: "TableGrid" });
     const plain = createTableEditor({});
     const decorations = (editor: ReturnType<typeof createTableEditor>) => {
@@ -72,7 +72,8 @@ describe("table style HTML projection", () => {
     };
     // Six cells plus their six paragraphs, which receive Table Grid's compact spacing.
     expect(decorations(styled)).toBe(12);
-    expect(decorations(plain)).toBe(0);
+    // A table without a style still takes Normal Table's cell margins, and no paragraph spacing.
+    expect(decorations(plain)).toBe(6);
   });
 
   it("builds cell decorations only when a DOM view reads them, once per document", () => {

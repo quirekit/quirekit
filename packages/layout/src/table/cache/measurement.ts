@@ -37,6 +37,9 @@ export class QuireTableMeasurementCache<
       readonly height: number;
     }>
   >();
+  private readonly revisions = new Map<string, number>();
+  private revision = 0;
+  private clearedRevision = 0;
   private environment: QuireTableMeasurementEnvironment | undefined;
   private cellHits = 0;
   private cellMisses = 0;
@@ -58,6 +61,22 @@ export class QuireTableMeasurementCache<
     this.cellContentByTable.clear();
     this.inlineMetricsByTable.clear();
     this.rowHeightsByTable.clear();
+    this.revisions.clear();
+    this.clearedRevision = ++this.revision;
+  }
+
+  /**
+   * Reads the revision of one table's products.
+   *
+   * It changes whenever a product of the table is measured, projected or
+   * removed, and when the environment clears every product, so an unchanged
+   * revision means every earlier read would return the same entry again.
+   *
+   * @param tableId - Exact retained table identity.
+   * @returns Revision number, unique across the cache's lifetime.
+   */
+  readRevision(tableId: string): number {
+    return this.revisions.get(tableId) ?? this.clearedRevision;
   }
 
   /**
@@ -89,6 +108,7 @@ export class QuireTableMeasurementCache<
       sourceIdentity: request.key.sourceIdentity,
       metrics
     });
+    this.revisions.set(request.key.tableId, ++this.revision);
     this.inlineMetricMisses += 1;
     return metrics;
   }
@@ -115,6 +135,7 @@ export class QuireTableMeasurementCache<
         ? retained.layout
         : request.project?.(retained.layout, retained.sourceRange, key.sourceRange);
       if (layout !== undefined) {
+        if (layout !== retained.layout) this.revisions.set(key.tableId, ++this.revision);
         this.cellHits += 1;
         return layout;
       }
@@ -132,6 +153,7 @@ export class QuireTableMeasurementCache<
       blockHeight: key.blockHeight,
       layout
     });
+    this.revisions.set(key.tableId, ++this.revision);
     this.cellMisses += 1;
     return layout;
   }
@@ -159,6 +181,7 @@ export class QuireTableMeasurementCache<
       dependencySignature: request.dependencySignature,
       height
     });
+    this.revisions.set(request.tableId, ++this.revision);
     this.rowMisses += 1;
     return height;
   }
@@ -173,6 +196,7 @@ export class QuireTableMeasurementCache<
     const removedCells = this.cellContentByTable.delete(tableId);
     const removedInlineMetrics = this.inlineMetricsByTable.delete(tableId);
     const removedRows = this.rowHeightsByTable.delete(tableId);
+    this.revisions.set(tableId, ++this.revision);
     return removedCells || removedInlineMetrics || removedRows;
   }
 

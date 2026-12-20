@@ -25,11 +25,11 @@ describe("shared product toolbar", () => {
     const editor = { history: { canUndo: false, canRedo: false }, state: EditorState.create({ extensions: [EditorState.readOnly.of(true)] }), storage: {}, querySource: () => ({ matches: [] }) } as unknown as MsfeEditor;
     const none = leaves(toolbarItems(editor, 'zh-CN', false).find(item => item.value === 'files')!.items!);
     expect(none.some(item => item.value.startsWith('export:'))).toBe(false);
-    const items = leaves(toolbarItems(editor, 'zh-CN', false, 'Chosen', [{ id: 'pdf', format: 'PDF' }, { id: 'ofd', format: 'OFD' }]).find(item => item.value === 'files')!.items!);
+    const items = leaves(toolbarItems(editor, 'zh-CN', false, 'Chosen', [{ id: 'pdf', format: 'PDF', extension: 'pdf' }, { id: 'ofd', format: 'OFD', extension: 'ofd' }]).find(item => item.value === 'files')!.items!);
     expect(items.filter(item => item.value.startsWith('export:')).map(item => [item.value, item.label, !!item.disabled]))
-      .toEqual([['export:pdf', '导出 PDF', false], ['export:ofd', '导出 OFD', false]]);
+      .toEqual([['export:pdf', 'PDF 文档…', false], ['export:ofd', 'OFD 文档…', false]]);
     expect(items.find(item => item.value === 'wordExport')).toBeUndefined();
-    expect(items.find(item => item.value === 'exportTemplate')).toMatchObject({ label: '导出样式设置', icon: 'slidersHorizontal' });
+    expect(items.find(item => item.value === 'exportTemplate')).toMatchObject({ label: '导出样式设置…', icon: 'slidersHorizontal' });
   });
   it("reduces the floating selection toolbar to text style, primary inline formats and link", () => {
     const editor = { history: { canUndo: false, canRedo: false }, state: EditorState.create(), storage: {}, querySource: () => ({ matches: [] }) } as unknown as MsfeEditor;

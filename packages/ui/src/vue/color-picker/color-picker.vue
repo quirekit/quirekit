@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import QuireIcon from "../icon/icon.vue";
+import { defaultControlSize } from "../../components/control";
 import { useQuireOverlayHost } from "../overlay-provider";
 import QuireThemePortal from "../theme-provider/portal.vue";
 import { ColorPicker } from "@ark-ui/vue/color-picker";
 import { Popover } from "@ark-ui/vue/popover";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, ref, shallowRef, watch, type ComponentPublicInstance } from "vue";
+import { useAdaptivePresentation } from "../shared/task/presentation/use-adaptive-presentation";
+import QuireColorPickerSheet from "./sheet.vue";
 import type {
   QuireKitColorPickerProps
 } from "../../components/color-picker";
@@ -11,7 +15,7 @@ import QuireColorEditor from "./color-editor.vue";
 import QuireColorPalette from "./color-palette.vue";
 import QuireColorPickerRoot from "./color-picker-root.vue";
 import { useColorResetState } from "./use-reset-state";
-import { useModalPortal } from "../shared/surface/use-modal-portal";
+import { useModalPortal } from "../shared/surface/modal/portal";
 import { useQuireKitMessages } from "../locale-provider/context";
 
 /** 开箱即用 Color Picker 的公开事件。 */
@@ -44,7 +48,7 @@ const props = withDefaults(defineProps<QuireKitColorPickerProps>(), {
   resetActive: undefined,
   defaultValue: "#1677FF",
   defaultOpen: false,
-  size: "sm",
+  size: defaultControlSize,
   placement: "bottom-start",
   recentColors: () => [],
   allowReset: true,
@@ -64,22 +68,47 @@ const accessibleLabel = computed(() => props.label ?? text.value.label);
 
 const editorOpen = ref(false);
 const internalOpen = ref(props.defaultOpen);
-watch(() => props.open ?? internalOpen.value, open => {
-  if (!open) editorOpen.value = false;
+const visible = computed(() => props.open ?? internalOpen.value);
+const control = shallowRef<ComponentPublicInstance>();
+const owner = computed<HTMLElement | undefined>(() => control.value?.$el);
+const surface = useAdaptivePresentation(owner, () => "auto");
+const bottom = computed(() => surface.resolved.value === "bottom");
+const sheetMounted = computed(() => bottom.value && surface.phase.value !== "closed");
+const { hasModalOwner, disabled: portalDisabled } = useModalPortal(() => props.portalled, () => visible.value);
+
+// Keep the accepted surface through keyboard resizes and the drawer's exit.
+watch([visible, surface.ready], ([open]) => {
+  if (open) {
+    // A quick reopen can reuse the drawer before its previous exit finishes.
+    editorOpen.value = false;
+    surface.open();
+  } else {
+    surface.close();
+    if (!bottom.value) surface.completeExit("desktop", surface.epoch.value);
+  }
 });
-const { hasModalOwner, disabled: portalDisabled } = useModalPortal(() => props.portalled, () => props.open ?? internalOpen.value);
-// Hydrate beside the trigger before joining the shared target; sibling async
-// boundaries must not consume this color panel's server portal in another order.
-const mounted = ref(false);
-onMounted(() => { mounted.value = true; });
+watch([visible, sheetMounted], ([open, mounted]) => {
+  if (!open && !mounted) editorOpen.value = false;
+});
 const { resetActive, setResetActive } = useColorResetState(() => props.resetActive, value => emit("update:resetActive", value));
 const internalValue = ref(props.modelValue ?? props.defaultValue);
 const optionalRootBindings = computed(() => ({
-  ...(props.open === undefined ? {} : { open: props.open }),
   ...(props.name === undefined ? {} : { name: props.name })
 }));
-const optionalPaletteBindings = computed(() => ({
-  ...(props.colors === undefined ? {} : { colors: props.colors })
+const palette = computed(() => ({
+  ...(props.colors === undefined ? {} : { colors: props.colors }),
+  recentColors: props.recentColors,
+  resetLabel: props.resetLabel,
+  allowReset: props.allowReset,
+  showMore: props.showMore,
+  resetActive: resetActive.value
+}));
+const editor = computed(() => ({
+  showAlpha: props.showAlpha,
+  showEyedropper: props.showEyedropper,
+  inputFormats: props.inputFormats,
+  defaultInputFormat: props.defaultInputFormat,
+  formatContentAttributes: props.formatContentAttributes
 }));
 
 // 面板宽度跟随最宽一行色板，固定小色板不留空白。
@@ -114,13 +143,17 @@ watch(() => props.modelValue, (value, previousValue) => {
  */
 function updateOpen(open: boolean): void {
   internalOpen.value = open;
-  if (!open) editorOpen.value = false;
   emit("update:open", open);
 }
 
 /** 从精确颜色编辑器返回快捷色板。 */
 function closeEditor(): void {
   editorOpen.value = false;
+}
+
+/** @returns The actual trigger, including one supplied by the host toolbar. */
+function trigger(): HTMLElement | null {
+  return owner.value?.querySelector<HTMLElement>('[data-part="trigger"]') ?? null;
 }
 
 /** 表达无颜色语义并同步外层触发器的可见状态。 */
@@ -141,7 +174,8 @@ function commitPaletteColor(value: string): void {
     v-bind="optionalRootBindings"
     :model-value="props.modelValue === undefined ? internalValue : props.modelValue"
     :default-value="props.defaultValue"
-    :default-open="props.defaultOpen"
+    :open="surface.ready.value && visible"
+    :inline="sheetMounted && visible"
     :placement="props.placement"
     :disabled="props.disabled"
     @update:model-value="updateValue"
@@ -149,7 +183,7 @@ function commitPaletteColor(value: string): void {
     @value-change="emit('valueChange', $event)"
     @value-change-end="emit('valueChangeEnd', $event); emit('commit', $event)"
   >
-    <ColorPicker.Control>
+    <ColorPicker.Control ref="control">
       <slot
         v-if="$slots.trigger"
         name="trigger"
@@ -172,7 +206,29 @@ function commitPaletteColor(value: string): void {
       <ColorPicker.HiddenInput />
     </ColorPicker.Control>
 
-    <Teleport :to="portal.target.value" :disabled="portalDisabled || !mounted">
+    <QuireColorPickerSheet
+      v-if="sheetMounted"
+      :open="visible" :editor="editorOpen" :anchor-el="trigger" :title="accessibleLabel"
+      :portal-target="portal.target.value" :portalled="props.portalled"
+      @back="closeEditor" @update:open="updateOpen"
+      @exit-complete="surface.completeExit('bottom', surface.epoch.value)"
+    >
+      <!-- Only the drawer owns visibility and exit. ColorPicker.Content would
+           register the inner element as the drawer's animation target. -->
+      <ColorPicker.Context v-slot="api">
+        <div
+          v-bind="{ ...api.getContentProps(), ...props.contentAttributes, hidden: false, role: undefined }"
+          :data-editor-open="String(editorOpen)" :style="contentStyle"
+        >
+          <QuireColorEditor v-if="editorOpen" v-bind="editor" />
+          <QuireColorPalette
+            v-else v-bind="palette" :close-on-commit="false"
+            @more="editorOpen = true" @commit="commitPaletteColor($event); updateOpen(false)" @reset="resetValue(); updateOpen(false)"
+          />
+        </div>
+      </ColorPicker.Context>
+    </QuireColorPickerSheet>
+    <Teleport v-else-if="!bottom" :to="portal.target.value" :disabled="portalDisabled || !surface.ready.value">
       <QuireThemePortal>
         <ColorPicker.Positioner :class="['qk-color-picker__positioner', hasModalOwner && 'qk-color-picker__positioner--modal']">
           <ColorPicker.Content
@@ -197,12 +253,7 @@ function commitPaletteColor(value: string): void {
             >
               <Popover.Anchor as-child>
                 <QuireColorPalette
-                  v-bind="optionalPaletteBindings"
-                  :recent-colors="props.recentColors"
-                  :reset-label="props.resetLabel"
-                  :allow-reset="props.allowReset"
-                  :show-more="props.showMore"
-                  :reset-active="resetActive"
+                  v-bind="palette"
                   :close-on-commit="true"
                   @commit="commitPaletteColor"
                   @reset="resetValue"
@@ -210,9 +261,7 @@ function commitPaletteColor(value: string): void {
                   <template #more="{ disabled }">
                     <Popover.Trigger class="qk-color-picker__more" :disabled="disabled">
                       <span>{{ text.more }}</span>
-                      <svg class="qk-color-picker__more-icon" viewBox="0 0 16 16" aria-hidden="true">
-                        <path d="m6 3.5 4 4.5-4 4.5" />
-                      </svg>
+                      <QuireIcon class="qk-color-picker__more-icon" name="chevronRight" />
                     </Popover.Trigger>
                   </template>
                 </QuireColorPalette>
@@ -220,10 +269,7 @@ function commitPaletteColor(value: string): void {
               <Popover.Positioner class="qk-color-picker__editor-positioner">
                 <Popover.Content class="qk-color-picker__editor-panel" :aria-label="text.more">
                   <QuireColorEditor
-                    :show-alpha="props.showAlpha"
-                    :show-eyedropper="props.showEyedropper"
-                    :input-formats="props.inputFormats"
-                    :default-input-format="props.defaultInputFormat"
+                    v-bind="editor"
                     show-back
                     @back="closeEditor"
                   />

@@ -45,10 +45,6 @@ const groups = computed(() => [
 ].filter(group => group.items.length));
 /** @param id - Retained item identity, used only for matching. @returns The exact installed definition. */
 function definition(id: string): ClassicEditorInsertItemContribution | undefined { return definitions.value.find(item => item.id === id); }
-/** @param item - Feature definition. @returns Theme-owned accent. */
-function color(item: ClassicEditorInsertItemContribution): string {
-  return item.color === "primary" ? "var(--qk-color-action-text)" : `var(--qk-color-${item.color ?? "info"}-text)`;
-}
 /** @param value - Existing typed action or paragraph preset selected by the user. */
 async function insert(value: string): Promise<void> {
   const context = model.value.context;
@@ -69,9 +65,9 @@ async function insert(value: string): Promise<void> {
     <QuireMenuGroup v-for="group in groups" :key="group.id" :label="group.label">
       <template v-for="item in group.items" :key="item.definition.id">
         <Picker v-if="definition(item.definition.id)?.toolbar" :definition="definition(item.definition.id)!" :model="model"
-          :label="item.label" :color="color(definition(item.definition.id)!)" :disabled="busy || !item.canExecute" :parent-id="parentId" :portal-target="portalTarget" />
+          :label="item.label" :disabled="busy || !item.canExecute" :parent-id="parentId" :portal-target="portalTarget" />
         <QuireMenuItem v-else :value="item.definition.id" :disabled="busy || !item.canExecute" :close-on-select="false" @select="insert(item.definition.id)">
-          <template #leading><QuireIcon :name="item.definition.action.icon" :style="{ color: color(definition(item.definition.id)!) }" /></template>{{ item.label }}
+          <template #leading><QuireIcon :name="item.definition.action.icon" /></template>{{ item.label }}
         </QuireMenuItem>
       </template>
     </QuireMenuGroup>

@@ -1,9 +1,9 @@
 export { OFDDocument } from "./document";
 export { OFDCompositeGraphicUnit } from "./composite-graphic-unit";
 export { OFDLayer } from "./layer";
-export { OFDPage } from "./page";
-export { OFDPageImage, OFDPageResources } from "./page-resources";
-export { OFDPageBlock } from "./page-block";
+export { OFDPage } from "./page/read";
+export { OFDPageImage, OFDPageResources } from "./page/resources";
+export { OFDPageBlock } from "./page/block";
 export { OFDTemplatePage } from "./template-page";
 export { OFDAnnotation, OFDAnnotationAppearance } from "../annotation";
 export { OFDValidationError } from "./types";

@@ -2,7 +2,7 @@
 import { useBlockLocale } from "../localization/use-locale";
 import { computed, ref, toRef, watch } from "vue";
 import type { Node as PMNode } from "@quirekit/pm";
-import { QuireButton, QuireIcon } from "@quirekit/ui/vue";
+import { useClipboardAction, QuireButton, QuireIcon } from "@quirekit/ui/vue";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type { RichContentSurface } from "../../rich-content/types";
 import { openRichContent } from "../../rich-content/tasks";
@@ -27,12 +27,13 @@ const generation = ref(0), failed = ref(false), feedback = ref("");
 const frame = ref<HTMLIFrameElement>();
 useWebPreviewActivation(props.surface, frame);
 const resize = useWebPreviewResize(props.surface, toRef(props, "node"), toRef(props, "editable"));
+const { copy: writeAddress, copying } = useClipboardAction(() => props.node);
 const tools = computed<readonly QuireKitToolbarEntry[]>(() => {
   const position = props.surface.position(), editor = props.surface.editor;
   return [
     ...(props.editable ? [webLinkViewMenu(mode.value, view => position !== undefined && editor.can().setBlockWebCardView(position, props.node, view)),
       { value: "edit", label: mode.value === "preview" ? "编辑网页嵌入" : "编辑网页卡片", icon: "edit" }] : []),
-    { value: "copy", label: feedback.value || "复制链接", icon: feedback.value === "链接已复制" ? "check" : "copy" },
+    { value: "copy", disabled: copying.value, label: feedback.value || "复制链接", icon: feedback.value === "链接已复制" ? "check" : "copy" },
     { value: "open", label: "打开原网页", icon: "externalLink" },
     ...(mode.value === "preview" ? [{ value: "reload", label: "重新加载预览", icon: "refreshCw" }] : []),
     ...(props.editable ? [{ value: "delete", label: "删除网页", icon: "trash" }] : [])
@@ -43,9 +44,11 @@ watch(() => [props.node.attrs.url, props.node.attrs.mode], () => { failed.value 
 function open(): void { props.surface.dom.ownerDocument.defaultView?.open(metadata.value.url, "_blank", "noopener,noreferrer"); }
 /** Copies one captured address, without reporting completion on a later resource. */
 async function copy(): Promise<void> {
-  const source = props.node;
-  try { await props.surface.dom.ownerDocument.defaultView!.navigator.clipboard.writeText(metadata.value.url); if (source === props.node) feedback.value = "链接已复制"; }
-  catch { if (source === props.node) feedback.value = "复制失败，请重试"; }
+  await writeAddress({
+    ownerDocument: props.surface.dom.ownerDocument, readValue: () => metadata.value.url, timeout: 2000,
+    onSuccess: () => { feedback.value = "链接已复制"; },
+    onError: () => { feedback.value = "复制失败，请重试"; }
+  });
 }
 /** @param value - Intent from the common link toolbar. */
 function execute(value: string): void {

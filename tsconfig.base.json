@@ -208,6 +208,33 @@
       "@quirekit/seal/browser": [
         "packages/seal/src/browser.ts"
       ],
+      "@quirekit/storage": [
+        "packages/storage/core/src/index.ts"
+      ],
+      "@quirekit/storage/http": [
+        "packages/storage/core/src/http/index.ts"
+      ],
+      "@quirekit/storage/testing": [
+        "packages/storage/core/src/testing/index.ts"
+      ],
+      "@quirekit/storage-local": [
+        "packages/storage/local/src/index.ts"
+      ],
+      "@quirekit/storage-webdav": [
+        "packages/storage/webdav/src/index.ts"
+      ],
+      "@quirekit/storage-s3": [
+        "packages/storage/s3/src/index.ts"
+      ],
+      "@quirekit/storage-relay": [
+        "packages/storage/relay/src/index.ts"
+      ],
+      "@quirekit/storage-relay/server": [
+        "packages/storage/relay/src/server/index.ts"
+      ],
+      "@quirekit/storage-vue": [
+        "packages/storage/vue/src/index.ts"
+      ],
       "@quirekit/field-formula": [
         "packages/field-formula/src/index.ts"
       ],
@@ -231,6 +258,9 @@
       ],
       "@quirekit/block-editor": [
         "packages/block-editor/src/index.ts"
+      ],
+      "@quirekit/block-editor/ai": [
+        "packages/block-editor/src/ai/index.ts"
       ],
       "@quirekit/block-editor/vue": [
         "packages/block-editor/src/vue/index.ts"
@@ -301,6 +331,9 @@
       "@quirekit/ai-runtime": [
         "packages/ai/runtime/src/index.ts"
       ],
+      "@quirekit/ai-runtime/blocks": [
+        "packages/ai/runtime/src/blocks/index.ts"
+      ],
       "@quirekit/ai-runtime/workbook": [
         "packages/ai/runtime/src/workbook/index.ts"
       ],
@@ -324,6 +357,9 @@
       ],
       "@quirekit/ai-orchestrator-pi/worker-client": [
         "packages/ai/orchestrator-pi/dist/worker-client.d.mts"
+      ],
+      "@quirekit/ai-assistant": [
+        "packages/ai/assistant/src/index.ts"
       ],
       "@quirekit/ai-chat": [
         "packages/ai/chat/src/index.ts"
@@ -369,6 +405,12 @@
       ],
       "@quirekit/editor-ui": [
         "packages/editor-ui/src/index.ts"
+      ],
+      "@quirekit/editor-ui/workspace": [
+        "packages/editor-ui/src/workspace/index.ts"
+      ],
+      "@quirekit/editor-ui/vue/workspace": [
+        "packages/editor-ui/src/vue/workspace/index.ts"
       ],
       "@quirekit/editor-ui/vue/formatting": [
         "packages/editor-ui/src/vue/formatting/index.ts"
@@ -600,6 +642,12 @@
       ],
       "@quirekit/ui": [
         "packages/ui/src/index.ts"
+      ],
+      "@quirekit/ui/shared": [
+        "packages/ui/src/shared/index.ts"
+      ],
+      "@quirekit/ui-react": [
+        "packages/ui-react/src/index.ts"
       ],
       "@quirekit/ui/vue": [
         "packages/ui/src/vue/index.ts"

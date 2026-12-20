@@ -11,11 +11,13 @@ import type { QuireLineBreakerPolicy } from "./line-breaker";
 import { markQuireTextFragmentsSortedByLineTop } from "../text";
 import type { QuireInlineLayoutOptions, QuireInlineTextRun } from "./types";
 import { buildVisualRunFragment } from "./visual-run-fragment";
-import { parseQuireFontPixelSize } from "../shaping/font-size";
-import { measureInlineNaturalLineMetrics } from "./line-metrics";
-import { extendInlineRunMetricsForLineExtentShift } from "./line-extent-shift";
+import { parseQuireFontPixelSize, resolveQuireFontPixelSize } from "../shaping/font-size";
+import { quireIdeographicCenterRaise } from "../writing-mode/paint";
+import { measureInlineNaturalLineMetrics } from "./line/metrics";
+import { extendInlineRunMetricsForLineExtentShift } from "./line/extent-shift";
 import { resolveQuireLineTextAlignment } from "./text-alignment";
 import { resolveQuireInlineRunPosition } from "./run-slice";
+import { fitInlineWidthGroups } from "./width-group";
 import { applyQuireSyntheticBoldAdvance } from "./synthetic-bold";
 
 const longNativeMetricTextThreshold = 2048;
@@ -65,8 +67,8 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
   // phase. Keeping it out of the run stream prevents invisible source from
   // influencing BiDi, break opportunities, shaping, metrics, and pagination.
   const collapsedRuns = options.runs.filter((run) => run.hiddenText === "collapsed");
-  const visibleRuns = options.runs.filter((run) => run.hiddenText !== "collapsed")
-    .map((run) => applyQuireSyntheticBoldAdvance(run, options.textMeasurer));
+  const visibleRuns = fitInlineWidthGroups(options.runs.filter((run) => run.hiddenText !== "collapsed")
+    .map((run) => applyQuireSyntheticBoldAdvance(run, options.textMeasurer)), options.textMeasurer);
   const sourceRuns = (
     options.forceNativeMetricLayout === true ||
     options.textMeasurer.shapeRun === undefined
@@ -91,7 +93,10 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
   const layoutRuns = traceStage("layout:collect:inline:prepare-runs", () =>
     sourceRuns.map((run) => {
       if (run.replacement !== undefined) {
-        const baselineOffset = run.replacement.baselineOffset;
+        const { blockSize } = run.replacement;
+        // A centered item puts its middle where an ideographic em box has its middle.
+        const baselineOffset = run.replacement.centered === true
+          ? Math.min(blockSize, blockSize / 2 + quireIdeographicCenterRaise * resolveQuireFontPixelSize(run.font)) : run.replacement.baselineOffset;
         return {
           text: run.text,
           font: run.font,
@@ -120,6 +125,7 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
             ? {}
             : { baselineShift: run.baselineShift }),
           ...(run.horizontalScale === undefined ? {} : { horizontalScale: run.horizontalScale }),
+          ...(run.inlineFit === undefined ? {} : { inlineFit: run.inlineFit }),
           ...(run.letterSpacing === undefined
             ? {}
             : { letterSpacing: run.letterSpacing })
@@ -144,6 +150,7 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
           ? {}
           : { baselineShift: run.baselineShift }),
         ...(run.horizontalScale === undefined ? {} : { horizontalScale: run.horizontalScale }),
+        ...(run.inlineFit === undefined ? {} : { inlineFit: run.inlineFit }),
         ...(run.letterSpacing === undefined
           ? {}
           : { letterSpacing: run.letterSpacing })

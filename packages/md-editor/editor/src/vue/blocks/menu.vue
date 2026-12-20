@@ -29,13 +29,13 @@ const error = ref("");
 const previous = computed(() => sourceBlockSibling(props.controls.editor.state, props.controls.block, -1));
 const next = computed(() => sourceBlockSibling(props.controls.editor.state, props.controls.block, 1));
 const actions = computed(() => page.value ? mobileActionDirectory(blockInsertionItems(props.controls.editor, props.locale, props.mentions)) : [
-  { kind: "command" as const, value: "before", label: text.value.before, icon: "moveUp" },
-  { kind: "command" as const, value: "after", label: text.value.after, icon: "moveDown" },
+  { kind: "command" as const, value: "before", label: text.value.before, icon: "blockInsertAbove" },
+  { kind: "command" as const, value: "after", label: text.value.after, icon: "blockInsertBelow" },
   { kind: "command" as const, value: "up", label: text.value.up, icon: "moveUp", disabled: !previous.value },
   { kind: "command" as const, value: "down", label: text.value.down, icon: "moveDown", disabled: !next.value },
-  { kind: "command" as const, value: "copy", label: text.value.copy, icon: "copy" },
   { kind: "command" as const, value: "cut", label: text.value.cut, icon: "scissors" },
-  { kind: "command" as const, value: "duplicate", label: text.value.duplicate, icon: "copy" },
+  { kind: "command" as const, value: "copy", label: text.value.copy, icon: "copy" },
+  { kind: "command" as const, value: "duplicate", label: text.value.duplicate, icon: "files" },
   { kind: "command" as const, value: "delete", label: text.value.remove, icon: "trash", danger: true },
 ]);
 /** @param value - Current bottom page command, rechecked by existing guarded source controls. */
@@ -83,7 +83,7 @@ async function copy(cut = false): Promise<void> {
     <Format :controls="controls" :locale="locale" @close="emit('close')" />
     <HighlightColors :controls="controls" :locale="locale" @close="emit('close')" />
     <QuireMenuSubmenu v-for="side in (['before', 'after'] as const)" :key="side" width="224px">
-      <template #leading><QuireIcon :name="side === 'before' ? 'tableInsertRowAbove' : 'tableInsertRowBelow'" /></template>
+      <template #leading><QuireIcon :name="side === 'before' ? 'blockInsertAbove' : 'blockInsertBelow'" /></template>
       <template #trigger>{{ text[side] }}</template>
       <InsertList :target="{ controls, side }" :locale="locale" :mentions="mentions" @select="insert(side, $event)" />
     </QuireMenuSubmenu>
@@ -91,8 +91,8 @@ async function copy(cut = false): Promise<void> {
     <QuireMenuItem value="up" :disabled="!previous" @select="previous && execute(withSourceOperation(moveSourceBlock(controls.block, previous, 'before'), { kind: 'block.move' }))"><template #leading><QuireIcon name="moveUp" /></template>{{ text.up }}</QuireMenuItem>
     <QuireMenuItem value="down" :disabled="!next" @select="next && execute(withSourceOperation(moveSourceBlock(controls.block, next, 'after'), { kind: 'block.move' }))"><template #leading><QuireIcon name="moveDown" /></template>{{ text.down }}</QuireMenuItem>
     <QuireMenuSeparator />
-    <QuireMenuItem value="copy" @select="copy()"><template #leading><QuireIcon name="copy" /></template>{{ text.copy }}</QuireMenuItem>
     <QuireMenuItem value="cut" @select="copy(true)"><template #leading><QuireIcon name="scissors" /></template>{{ text.cut }}</QuireMenuItem>
+    <QuireMenuItem value="copy" @select="copy()"><template #leading><QuireIcon name="copy" /></template>{{ text.copy }}</QuireMenuItem>
     <QuireMenuItem value="duplicate" @select="execute(withSourceOperation(insertSourceBlock(controls.block, 'after', controls.editor.state.sliceDoc(controls.block.from, controls.block.to)), { kind: 'block.duplicate' }))"><template #leading><QuireIcon name="files" /></template>{{ text.duplicate }}</QuireMenuItem>
     <QuireMenuItem value="delete" tone="danger" @select="execute(withSourceOperation(removeSourceBlock(controls.block), { kind: 'block.remove' }))"><template #leading><QuireIcon name="trash" /></template>{{ text.remove }}</QuireMenuItem>
     <p v-if="error" role="status" class="m-0 p-qk-inline qk-type-helper text-qk-text-secondary">{{ error }}</p>

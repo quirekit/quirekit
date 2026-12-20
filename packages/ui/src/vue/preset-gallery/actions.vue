@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue';
+import { navigatePresetGallery } from '../../components/preset-gallery/navigation';
 import type { QuireKitPresetGalleryItem, QuireKitPresetGalleryItemSlotProps } from '../../components/preset-gallery';
 import type { PresetActionCardsProps, PresetActionCardsSlots } from './types';
 import QuireIcon from '../icon/icon.vue';
@@ -9,6 +10,7 @@ const props = defineProps<PresetActionCardsProps>();
 const emit = defineEmits<{
   /** Submit a card without activating any of its actions. */ select: [value: string];
   /** Track the focused candidate without selecting it. */ highlight: [value: string];
+  /** A draggable card started a native drag; the host fills its data transfer. */ dragstart: [event: DragEvent, value: string];
 }>();
 defineSlots<PresetActionCardsSlots>();
 const text = useQuireKitMessages('presetGallery');
@@ -24,28 +26,17 @@ function select(event: MouseEvent, item: QuireKitPresetGalleryItem): void {
 }
 /** @param event - Key on the selection button, never on an action. @param index - Source card index. */
 function navigate(event: KeyboardEvent, index: number): void {
-  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || props.disabled) return;
-  if (event.key === 'Enter' || event.key === ' ') { if (event.repeat) event.preventDefault(); return; }
-  const buttons = [...(root.value?.querySelectorAll<HTMLButtonElement>('.qk-preset-gallery__select') ?? [])];
-  const rtl = getComputedStyle(root.value!).direction === 'rtl';
-  const step = event.key === 'ArrowRight' ? (rtl ? -1 : 1) : event.key === 'ArrowLeft' ? (rtl ? 1 : -1)
-    : event.key === 'ArrowDown' ? props.columns : event.key === 'ArrowUp' ? -props.columns : 0;
-  let next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : index + step;
-  if (!step && event.key !== 'Home' && event.key !== 'End') return;
-  event.preventDefault();
-  // Native buttons own activation and Tab order; arrows only browse enabled cards.
-  const stride = step || (event.key === 'Home' ? 1 : -1);
-  while (next >= 0 && next < buttons.length && buttons[next]?.disabled) next += stride;
-  buttons[next]?.focus();
+  if (root.value) navigatePresetGallery(event, root.value, index, props.columns, props.disabled);
 }
 </script>
 <template>
   <div ref="root" role="group" :aria-labelledby="`${id}-label`" class="qk-preset-gallery__management">
     <p :id="`${id}-label`" :class="['qk-preset-gallery__heading', hideLabel && 'qk-listbox__visually-hidden']">{{ label }}</p>
-    <div class="qk-preset-gallery__grid qk-preset-gallery__grid--actions">
+    <div class="qk-preset-gallery__grid qk-preset-gallery__grid--actions" :style="maxHeight ? { maxHeight, overflowY: 'auto' } : undefined">
       <div v-for="(item, index) in items" :key="item.value" class="qk-preset-gallery__card">
         <button type="button" class="qk-preset-gallery__select" :aria-label="item.label" :aria-pressed="value === item.value"
           :aria-describedby="item.description ? `${id}-${index}-description` : undefined" :disabled="context(item).disabled"
+          :draggable="draggable && !context(item).disabled ? 'true' : undefined" @dragstart="emit('dragstart', $event, item.value)"
           @click="select($event, item)" @focus="emit('highlight', item.value)" @keydown="navigate($event, index)">
           <span class="qk-preset-gallery__card-heading">
             <QuireIcon name="check" class="qk-preset-gallery__check" :data-selected="value === item.value ? '' : undefined" />

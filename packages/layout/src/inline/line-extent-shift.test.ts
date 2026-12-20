@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extendInlineRunMetricsForLineExtentShift } from "./line-extent-shift";
+import { extendInlineRunMetricsForLineExtentShift } from "./line/extent-shift";
 import { resolveQuireTextMetricStyle } from "../text/style/metrics";
 import type { QuireInlineTextRun } from "./types";
 

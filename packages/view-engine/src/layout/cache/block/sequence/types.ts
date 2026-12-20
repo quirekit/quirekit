@@ -1,5 +1,5 @@
 import type { QuireBlockLayoutInput } from "../../../engine/block-types";
-import type { QuireChildSpanList, QuireChildSpanPlacement, QuireChildSpanWork } from "../../../spans";
+import type { QuireChildSpanList, QuireChildSpanPlacement, QuireChildSpanWork } from "@quirekit/layout/block-flow";
 
 /** Child inputs collected for one wide container, kept for the next collection pass. */
 export interface QuireContainerInputRecord {

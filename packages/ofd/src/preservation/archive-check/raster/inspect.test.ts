@@ -22,12 +22,13 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
  * Encodes a red and a blue pixel with an independent zlib implementation.
  * @param extras - Optional chunks inserted before the image data.
  * @param stream - Optional alternative to the valid default zlib stream.
+ * @param header - Optional override for indexed images.
  * @returns Complete static PNG bytes with the zlib stream split across IDATs.
  */
-function png(extras: readonly Uint8Array[] = [], stream: Uint8Array = deflateSync(pixels)): Uint8Array {
+function png(extras: readonly Uint8Array[] = [], stream: Uint8Array = deflateSync(pixels), header = ihdr): Uint8Array {
   return new Uint8Array(Buffer.concat([
     Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a),
-    chunk("IHDR", ihdr), ...extras, chunk("IDAT", stream.subarray(0, 1)),
+    chunk("IHDR", header), ...extras, chunk("IDAT", stream.subarray(0, 1)),
     chunk("IDAT", stream.subarray(1)), chunk("IEND", new Uint8Array())
   ]));
 }
@@ -54,6 +55,27 @@ describe("GB/T 42133 raster archive evidence", () => {
     expect(source.readEntry(imagePath)).toEqual(raster);
     expect(readOFDScene(source).pages[0]?.graphics[0]).toMatchObject({ kind: "image", mime: "image/png", data: raster });
     expect(source.save()).toEqual(bytes);
+  });
+
+  it("checks a short palette against reconstructed pixels for all five row filters", () => {
+    const header = Uint8Array.of(0, 0, 0, 3, 0, 0, 0, 5, 8, 3, 0, 0, 0);
+    const palette = [chunk("PLTE", Uint8Array.of(0, 0, 0, 255, 0, 0, 0, 0, 255))];
+    // The final Paeth predictor selects the upper-left value (1). A residual of 2 would require a fourth colour.
+    const rows = Uint8Array.of(0, 1, 2, 1, 1, 2, 255, 255, 2, 255, 255, 2, 3, 2, 0, 1, 4, 0, 255, 0);
+    expect(evidence(png(palette, deflateSync(rows), header)).format?.status).toBe("pass");
+    rows[rows.length - 1] = 2;
+    expect(evidence(png(palette, deflateSync(rows), header)).format?.status).toBe("unverified");
+  });
+
+  it.each([
+    { depth: 1, count: 1, valid: [0x1f], invalid: [0x20] },
+    { depth: 2, count: 3, valid: [0x67], invalid: [0x6c] },
+    { depth: 4, count: 3, valid: [0x12, 0x1f], invalid: [0x12, 0x30] }
+  ])("checks $depth-bit palette indices without interpreting padding as pixels", ({ depth, count, valid, invalid }) => {
+    const header = Uint8Array.of(0, 0, 0, 3, 0, 0, 0, 1, depth, 3, 0, 0, 0);
+    const palette = [chunk("PLTE", new Uint8Array(count * 3))];
+    expect(evidence(png(palette, deflateSync(Uint8Array.of(0, ...valid)), header)).format?.status).toBe("pass");
+    expect(evidence(png(palette, deflateSync(Uint8Array.of(0, ...invalid)), header)).format?.status).toBe("unverified");
   });
 
   it("fails the custom-data rule for verified private PNG chunks", () => {
@@ -97,5 +119,10 @@ describe("GB/T 42133 raster archive evidence", () => {
     expect(evidence(gif).format).toMatchObject({ status: "fail" });
     expect(evidence(Uint8Array.of(0xff, 0xd8)).format).toMatchObject({ status: "unverified" });
     expect(evidence(Uint8Array.of(0xff, 0xd8)).custom).toMatchObject({ status: "unverified" });
+  });
+
+  it("accepts a standard RGB background only within the IHDR sample range", () => {
+    expect(evidence(png([chunk("bKGD", Uint8Array.of(0, 230, 0, 250, 0, 255))])).custom?.status).toBe("pass");
+    expect(evidence(png([chunk("bKGD", Uint8Array.of(1, 0, 0, 0, 0, 0))])).format?.status).toBe("unverified");
   });
 });

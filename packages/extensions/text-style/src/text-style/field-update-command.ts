@@ -1,4 +1,5 @@
 import { isTextScale, writeTextScale } from "../text-scale/value";
+import { releaseEditedWidthGroups } from "../text-scale/release-width";
 import { isTextPosition, writeTextPosition } from "../text-position/value";
 import {
   setQuireTransactionOrigin,
@@ -25,6 +26,8 @@ export function createApplyTextStyleFieldUpdatesCommand(): CommandSpec {
       || context.state.doc.textBetween(first.from, first.to, "\n", "\n")
         !== first.expectedText) return false;
     const updates = new Map(value.map(item => [item.field, item.value]));
+    const scale = updates.get("textScale");
+    if (scale === null || isTextScale(scale)) releaseEditedWidthGroups(context.tr, first.from, first.to, scale);
     let changed = false;
 
     // Apply the complete field tuple before the one root transaction dispatches.

@@ -13,8 +13,9 @@ import type {
   QuireKitListboxSelectionMode,
   QuireKitListboxValueChangeDetails
 } from "../../components/listbox";
-import { createListboxCollection, filterListboxSelection, groupListboxItems } from "./collection";
-import { guardListboxActivation } from "./keyboard";
+import { createListboxCollection } from "./collection";
+import { filterListboxSelection, groupListboxItems } from "../../components/listbox/selection";
+import { guardListboxActivation } from "../../components/listbox/keyboard";
 import ListboxItem from "./item.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
 
@@ -36,6 +37,8 @@ interface Props {
   readonly layout?: QuireKitListboxLayout;
   /** 网格布局和二维导航使用的正整数列数。 */
   readonly columnCount?: number;
+  /** Maximum CSS height of the scrolling choices, excluding the label. */
+  readonly maxHeight?: string | undefined;
   /** 是否禁止整个列表的选择和键盘导航。 */
   readonly disabled?: boolean;
   /** 方向键到达边界后是否循环；网格上下导航沿同列循环。 */
@@ -100,7 +103,7 @@ const currentValue = computed(() => value.value ?? internalValue.value);
 const groups = computed(() => groupListboxItems(props.items));
 const orderedItems = computed(() => groups.value.flatMap(group => group.items));
 const collection = computed(() => createListboxCollection(orderedItems.value, props.layout, props.columnCount, props.loopFocus));
-const contentStyle = computed(() => ({ "--qk-listbox-columns": props.columnCount }));
+const contentStyle = computed(() => ({ "--qk-listbox-columns": props.columnCount, maxHeight: props.maxHeight }));
 const highlightProps = computed(() => {
   if (highlightedValue.value !== undefined) return { highlightedValue: highlightedValue.value };
   const initial = props.defaultHighlightedValue ?? currentValue.value.find(value => (
@@ -155,14 +158,8 @@ function changeHighlight(details: ListboxHighlightChangeDetails<QuireKitListboxI
 function guardActivation(event: KeyboardEvent): void {
   const item = collection.value.find(listbox.value.highlightedValue);
   const itemDisabled = item !== null && collection.value.getItemDisabled(item);
-  const activationKey = event.key === "Enter" || event.key === " " || event.key === "Spacebar";
-  const accepted = activationKey && !props.disabled && !itemDisabled && item !== null
-    && !event.defaultPrevented && !event.isComposing && event.keyCode !== 229;
-  guardListboxActivation(event, props.disabled, itemDisabled);
-  if (!accepted || props.selectionMode !== "single") return;
-  // Explicit single-value submission uses the machine's public selection command.
-  // Owning this one keyboard dispatch lets repeated submissions stay observable,
-  // while stopping the later key handler prevents a second selection operation.
+  const accepted = guardListboxActivation(event, props.disabled, itemDisabled);
+  if (!accepted || item === null || props.selectionMode !== "single") return;
   event.preventDefault();
   event.stopImmediatePropagation();
   listbox.value.selectValue(item.value);

@@ -6,7 +6,7 @@ import { QuireProsePreview } from "../prose/preview";
 import { useQuireKitMessages } from "../locale-provider/context";
 import { useHtmlSandboxRuntime } from "./use-runtime";
 import type { HtmlSandboxDiagnostic, HtmlSandboxState } from "@quirekit/html-sandbox";
-import type { QuireKitHtmlSandboxProps, QuireKitHtmlSandboxExpose } from "./types";
+import type { QuireKitHtmlSandboxProps, QuireKitHtmlSandboxExpose } from "../../components/html-sandbox/types";
 
 const props = withDefaults(defineProps<QuireKitHtmlSandboxProps>(), { complete: true, interactionGated: false });
 defineOptions({ inheritAttrs: false });

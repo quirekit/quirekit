@@ -5,4 +5,4 @@ export { default as QuireCommentRail } from "./rail.vue";
 export type {
   QuireKitCommentAuthor, QuireKitCommentDraftProps, QuireKitCommentMention, QuireKitCommentMentionSource, QuireKitCommentMessage, QuireKitCommentPosition, QuireKitCommentQuoteState, QuireKitCommentRailItem, QuireKitCommentVariant,
   QuireKitCommentRailProps, QuireKitCommentThreadProps,
-} from "./types";
+} from "../../components/comment/types";

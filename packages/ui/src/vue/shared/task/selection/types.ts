@@ -1,17 +1,7 @@
+import type { TaskSelectionItem } from "../../../../components/task/types";
+export type { TaskSelectionItem } from "../../../../components/task/types";
 import type { QuireKitTaskCancelReason, QuireKitTaskCloseRequest, QuireKitTaskPresentation, QuireKitTaskRequestContext, QuireKitTaskSearchRequest } from "../../../../components/task/types";
 import type { TaskRequests } from "../session/request-types";
-
-/** Structural candidate shared by choice and preview tasks. */
-export interface TaskSelectionItem {
-  /** Stable candidate identity. */
-  readonly value: string;
-  /** Accessible candidate label. */
-  readonly label: string;
-  /** Prevents adding an unavailable candidate. */
-  readonly disabled?: boolean;
-  /** Optional additional local search terms. */
-  readonly keywords?: readonly string[];
-}
 
 /** Shared immutable business submission shape. */
 export interface TaskSelectionRequest extends QuireKitTaskRequestContext {

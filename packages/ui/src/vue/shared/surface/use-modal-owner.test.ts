@@ -3,7 +3,7 @@ import { Drawer } from "@ark-ui/vue/drawer";
 import { createSSRApp, defineComponent, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { describe, expect, it } from "vitest";
-import { useModalSurfaceOwner } from "./use-modal-owner";
+import { useModalSurfaceOwner } from "./modal/owner";
 
 const Probe = defineComponent({
   setup() {

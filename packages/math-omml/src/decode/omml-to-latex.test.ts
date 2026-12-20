@@ -108,4 +108,18 @@ describe("strict OMML to LaTeX", () => {
       latex: "\\begin{gathered}\\text{a\\&b}\\end{gathered}"
     });
   });
+
+  it("keeps spacing, vertical-bar matrices and unusual function names editable", () => {
+    const decode = (xml: string) => ommlToLatex(parser.parse(`<m:oMath>${xml}</m:oMath>`)[0] as OmmlElement);
+    expect(decode("<m:r><m:t>a\u2004b</m:t></m:r>")).toEqual({ ok: true, latex: "a\\;b" });
+    for (const environment of ["vmatrix", "Vmatrix", "pmatrix", "bmatrix", "Bmatrix"]) {
+      const omml = latexToOmml(`\\begin{${environment}}a&b\\\\c&d\\end{${environment}}`);
+      if (!omml.ok) throw new Error(environment);
+      expect(ommlToLatex(omml.element)).toMatchObject({ ok: true, latex: expect.stringContaining(`\\begin{${environment}}`) });
+    }
+    for (const name of ["constructor", "toString"]) {
+      expect(decode(`<m:func><m:fName><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>${name}</m:t></m:r></m:fName><m:e><m:r><m:t>x</m:t></m:r></m:e></m:func>`))
+        .toEqual({ ok: true, latex: `\\operatorname{${name}}{x}` });
+    }
+  });
 });

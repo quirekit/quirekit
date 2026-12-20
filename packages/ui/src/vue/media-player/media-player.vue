@@ -38,7 +38,7 @@ watch(() => ({...state}), value => emit("stateChange",value));
           <Action v-if="kind==='video'&&fullscreen.available.value" class="qk-media-player__fullscreen" :label="fullscreen.active.value?text.exitFullscreen:text.fullscreen" :icon="fullscreen.active.value?'minimize':'maximize'" @click="fullscreen.toggle" />
         </div>
         <div v-if="state.error||state.pending||state.waiting||fullscreen.failed.value" class="qk-media-player__status" role="status">
-          <template v-if="state.error"><QuireIcon name="info" /><span>{{state.error==='blocked'?text.blocked:text.failed}}</span><QuireButton variant="outline" size="xs" @click="player.retry">{{text.retry}}</QuireButton></template>
+          <template v-if="state.error"><QuireIcon name="circleInfo" /><span>{{state.error==='blocked'?text.blocked:text.failed}}</span><QuireButton variant="outline" size="xs" @click="player.retry">{{text.retry}}</QuireButton></template>
           <template v-else-if="fullscreen.failed.value">{{text.fullscreenFailed}}</template>
           <template v-else>{{text.loading}}</template>
         </div>

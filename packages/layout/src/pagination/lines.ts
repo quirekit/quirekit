@@ -12,6 +12,8 @@ export interface QuireTextLineGroup {
   readonly top: number;
   /** Bottom coordinate in infinite-flow view space. */
   readonly bottom: number;
+  /** Lowest text bottom (baseline plus run descent) on the line, when the fragments report it. */
+  readonly textBottom?: number | undefined;
 }
 
 /**
@@ -115,7 +117,8 @@ function createTextLineGroup(fragment: QuireTextFragment): QuireTextLineGroup {
     from: fragment.range.from,
     to: fragment.range.to,
     top: fragment.rect.y,
-    bottom: fragment.rect.y + fragment.lineHeight
+    bottom: fragment.rect.y + fragment.lineHeight,
+    ...(fragment.runDescent === undefined ? {} : { textBottom: fragment.baseline + fragment.runDescent })
   };
 }
 
@@ -135,6 +138,8 @@ function appendFragmentToLine(
     from: Math.min(line.from, fragment.range.from),
     to: Math.max(line.to, fragment.range.to),
     top: Math.min(line.top, fragment.rect.y),
-    bottom: Math.max(line.bottom, fragment.rect.y + fragment.lineHeight)
+    bottom: Math.max(line.bottom, fragment.rect.y + fragment.lineHeight),
+    ...(fragment.runDescent === undefined ? line.textBottom === undefined ? {} : { textBottom: line.textBottom }
+      : { textBottom: Math.max(line.textBottom ?? -Infinity, fragment.baseline + fragment.runDescent) })
   };
 }

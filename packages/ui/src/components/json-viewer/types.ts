@@ -22,3 +22,8 @@ export interface QuireKitJsonViewerProps {
   /** Height of the scrollable reading area in CSS pixels. */
   readonly maxHeight?: number;
 }
+
+/** A successful JSON parse or an explicit raw-source fallback reason. */
+export type JsonParseResult =
+  | { readonly kind: 'tree'; readonly value: unknown }
+  | { readonly kind: 'invalid' | 'large' };

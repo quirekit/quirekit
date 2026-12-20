@@ -33,7 +33,7 @@ async function execute(): Promise<void> {
   <template v-if="item">
     <QuireMenuSeparator />
     <QuireMenuItem value="comment" :disabled="disabled" @select="execute">
-      <template #leading><QuireIcon :name="item.icon ?? 'messageSquarePlus'" style="color: var(--qk-color-info-text)" /></template>{{ text(item.label) }}
+      <template #leading><QuireIcon :name="item.icon ?? 'messageSquarePlus'" /></template>{{ text(item.label) }}
     </QuireMenuItem>
   </template>
 </template>

@@ -2,6 +2,7 @@
 import { relationMarkerPath } from "@quirekit/flowchart-x6";
 import type { FlowchartArrow } from "@quirekit/flowchart";
 import type { FlowStyleOption } from "../../ui/formatting/types";
+import "./styles.css";
 defineProps<{
   /** Local SVG sample; it never reads canvas geometry. */ option: FlowStyleOption;
 }>();
@@ -20,7 +21,3 @@ function path(value: FlowchartArrow): string {
     </g>
   </svg>
 </template>
-
-<style scoped>
-.qk-flow-style-preview { display: block; width: 80px; height: 24px; flex: none; }
-</style>

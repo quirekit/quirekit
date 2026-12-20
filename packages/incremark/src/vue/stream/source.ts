@@ -2,7 +2,7 @@ import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import type { EditorState } from "@quirekit/cm-state";
 import type { MarkdownStream } from "../../parse/session";
 import type { MarkdownReadingError } from "../../types";
-import type { MarkdownSourceInput } from "../types";
+import type { MarkdownSourceInput, MarkdownSourceRefs } from "../types";
 
 /**
  * Owns one cancellable parser; source and transport status have separate lifetimes.
@@ -13,7 +13,7 @@ import type { MarkdownSourceInput } from "../types";
  * @returns Accepted snapshot, pending coverage and resource generation.
  */
 export function useMarkdownSource(props: MarkdownSourceInput, report: (failure: MarkdownReadingError) => void,
-  create: () => MarkdownStream, owner = "incremark") {
+  create: () => MarkdownStream, owner = "incremark"): MarkdownSourceRefs {
   const state = shallowRef<EditorState | undefined>(props.content === undefined ? props.state : undefined);
   const pending = ref(false), generation = ref(0);
   let mounted = false, initialized = false, stream: MarkdownStream | undefined, timer: ReturnType<typeof setTimeout> | undefined;

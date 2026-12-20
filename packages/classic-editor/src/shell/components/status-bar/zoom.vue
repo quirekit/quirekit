@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { QuireButton, QuireSelect } from "@quirekit/ui/vue";
+import { EditorUIZoomControl } from "@quirekit/editor-ui/vue/workspace";
 import type { ClassicEditorShellModel } from "../../types";
 import { useClassicEditorOverlay } from "../../overlays/registry";
 
@@ -16,12 +16,10 @@ const value = computed(() => mode.value === "manual" ? String(zoom.value) : mode
 const locale = computed(() => props.model.context?.locale ?? props.model.locale);
 const english = computed(() => locale.value === "en");
 const label = computed(() => english.value ? "Zoom" : "缩放");
-const items = computed(() => [
-  { value: "fit-content", label: `${english.value ? "Fit text" : "适应正文"}${mode.value === "fit-content" ? ` · ${zoom.value}%` : ""}` },
-  { value: "fit-width", label: `${english.value ? "Fit width" : "适应页宽"}${mode.value === "fit-width" ? ` · ${zoom.value}%` : ""}` },
-  { value: "fit-page", label: `${english.value ? "Fit page" : "整页"}${mode.value === "fit-page" ? ` · ${zoom.value}%` : ""}` },
-  ...[...new Set([25, 50, 60, 75, 100, 125, 150, 200, 300, 400, zoom.value])]
-    .sort((a, b) => a - b).map(value => ({ value: String(value), label: `${value}%` }))
+const modes = computed(() => [
+  { value: "fit-content", label: english.value ? "Fit text" : "适应正文" },
+  { value: "fit-width", label: english.value ? "Fit width" : "适应页宽" },
+  { value: "fit-page", label: english.value ? "Fit page" : "整页" }
 ]);
 const overlay = useClassicEditorOverlay("zoom-select", undefined, undefined, undefined, {
   dismissOnOutsidePointer: () => false, dismissOnEscape: () => false
@@ -37,14 +35,8 @@ function select(value: string | undefined): void {
 </script>
 
 <template>
-  <div class="qk-classic-editor__zoom" role="group" :aria-label="label">
-    <QuireButton variant="ghost" size="sm" :aria-label="english ? 'Zoom out' : '缩小'"
-      :disabled="zoom <= 25" @pointerdown.prevent @click="model.context?.ui.setZoom(zoom - 10)">−</QuireButton>
-    <QuireSelect v-bind="overlay.ownerAttributes" :model-value="value" :items="items" :label="label"
-      size="sm" variant="text" :width="mode === 'manual' ? '80px' : '160px'" content-width="184px" placement="top-end" :open="overlay.isVisible()"
-      :content-props="contentProps" @update:model-value="select"
-      @update:open="overlay.setVisible($event === true)" />
-    <QuireButton variant="ghost" size="sm" :aria-label="english ? 'Zoom in' : '放大'"
-      :disabled="zoom >= 400" @pointerdown.prevent @click="model.context?.ui.setZoom(zoom + 10)">+</QuireButton>
-  </div>
+  <EditorUIZoomControl class="qk-classic-editor__zoom" :label="label" :out-label="english ? 'Zoom out' : '缩小'"
+    :in-label="english ? 'Zoom in' : '放大'" :value="value" :modes="modes" :percent="zoom" :step="10" include-effective
+    :trigger-props="overlay.ownerAttributes" :content-props="contentProps" :open="overlay.isVisible()"
+    @update:open="overlay.setVisible($event === true)" @select="select" @zoom="model.context?.ui.setZoom($event)" />
 </template>

@@ -29,8 +29,14 @@ interface Props {
   readonly disabled?: boolean;
   /** 最大列数。 */
   readonly maxColumns?: number;
+  /** Maximum CSS height of the scrolling choices, excluding the label. */
+  readonly maxHeight?: string | undefined;
+  /** 当预设少于一行时保留空列，切换分组时卡片不随数量拉伸。 */
+  readonly reserveColumns?: boolean;
   /** 理想最小项宽度，默认 spacing.major × 3（144px）；窄容器中可继续收窄。 */
   readonly minItemWidth?: string;
+  /** 带操作的卡片可被拖出图库，例如把图样拖到页面上；由 itemDragstart 写入拖动数据。 */
+  readonly itemDraggable?: boolean;
 }
 
 /** 预设选择事件。 */
@@ -41,6 +47,8 @@ interface Emits {
   "update:modelValue": [value: string | null];
   /** 当前预设值发生变化后触发；再次提交相同值不触发。 */
   valueChange: [value: string | null];
+  /** 可拖动的卡片开始原生拖动，宿主在此写入拖动数据。 */
+  itemDragstart: [event: DragEvent, value: string];
 }
 
 /** 图库的内容插槽。 */
@@ -69,8 +77,9 @@ const localValue = ref(props.defaultValue ?? null);
 const value = computed(() => props.modelValue === undefined ? localValue.value : props.modelValue);
 const values = computed(() => value.value === null ? [] : [value.value]);
 const minimumWidth = computed(() => props.minItemWidth ?? (props.presentation === "icons" ? "28px" : presetGalleryMinimumWidth));
-const columns = useGalleryColumns(host, () => [props.items.length, props.maxColumns, minimumWidth.value]);
+const columns = useGalleryColumns(host, () => [props.items.length, props.maxColumns, minimumWidth.value, props.presentation, props.reserveColumns]);
 const style = computed(() => ({
+  "--qk-preset-gallery-repeat": props.reserveColumns ? "auto-fill" : undefined,
   "--qk-preset-gallery-min-width": minimumWidth.value,
   "--qk-preset-gallery-max-columns": normalizePresetGalleryColumns(props.maxColumns)
 }));
@@ -97,7 +106,8 @@ function selectCard(next: string): void {
 <template>
   <div ref="host" :class="['qk-preset-gallery', presentation === 'icons' && 'qk-preset-gallery--icons']" :style="style">
     <PresetActionCards v-if="$slots.actions && presentation === 'cards'" :label="label" :hide-label="hideLabel" :items="items" :value="value"
-      :highlighted="highlightedValue ?? null" :disabled="disabled" :columns="columns" @select="selectCard" @highlight="highlightedValue = $event">
+      :highlighted="highlightedValue ?? null" :disabled="disabled" :columns="columns" :max-height="maxHeight" :draggable="itemDraggable"
+      @select="selectCard" @highlight="highlightedValue = $event" @dragstart="(event, item) => emit('itemDragstart', event, item)">
       <template v-if="$slots.preview" #preview="context"><slot name="preview" v-bind="context" /></template>
       <template #actions="context"><slot name="actions" v-bind="context" /></template>
       <template v-if="$slots.empty" #empty><slot name="empty" /></template>
@@ -105,7 +115,7 @@ function selectCard(next: string): void {
     <QuireListbox
       v-else
       :label="label" :hide-label="hideLabel" :items="items" :model-value="values" :disabled="disabled"
-      v-model:highlighted-value="highlightedValue" layout="grid" :column-count="columns"
+      v-model:highlighted-value="highlightedValue" layout="grid" :column-count="columns" :max-height="maxHeight"
       content-class="qk-preset-gallery__grid"
       :item-class="presentation === 'icons' ? 'qk-preset-gallery__item qk-preset-gallery__item--icon' : 'qk-preset-gallery__item'"
       @update:model-value="updateValue"

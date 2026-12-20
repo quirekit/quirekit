@@ -1,3 +1,4 @@
+import type { NumericRow } from "./numeric";
 import type { WorkbookWorksheetSorts } from "../../data/sort/types";
 import type { WorkbookAutoFilter } from "../../data/types";
 import type { WorkbookWorksheetDimensions } from "../../presentation/dimensions/types";
@@ -10,7 +11,7 @@ export interface StoredSheet {
   /** Stable worksheet directory record. */
   identity: WorkbookWorksheetIdentity;
   /** Nonempty rows and cells. */
-  readonly rows: Map<number, Map<number, WorkbookCell>>;
+  readonly rows: Map<number, Map<number, WorkbookCell> | NumericRow>;
   /** Rectangle for the last directory read of this sheet. */
   bounds: WorkbookRange | null | undefined;
   /** Active filter on the authoritative worksheet. */
@@ -21,4 +22,12 @@ export interface StoredSheet {
   view: WorkbookWorksheetView;
   /** Current sparse dimensions on top of imported defaults. */
   dimensions: WorkbookWorksheetDimensions;
+}
+
+/** Minimal positional lookup shared by packed rows and sparse worksheet indexes. */
+export interface StoredEntries<T> extends Iterable<[number, T]> {
+  /** Number of occupied keys. */
+  readonly size: number;
+  /** @param position - Worksheet axis position. @returns Value at that index if occupied. */
+  get(position: number): T | undefined;
 }

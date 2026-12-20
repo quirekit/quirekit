@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
-import { hierarchyEntries, prepareHierarchy } from './data';
-import type { QuireKitHierarchyPickerProps } from './types';
+import { hierarchyEntries, prepareHierarchy } from '../../components/hierarchy-picker/data';
+import type { QuireKitHierarchyPickerProps } from '../../components/hierarchy-picker/types';
 
 /** Shared field state; browsing and search never write the committed selection.
  * @param props - Reactive public field props.

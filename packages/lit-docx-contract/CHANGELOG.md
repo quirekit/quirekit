@@ -1,5 +1,21 @@
 # @quirekit/lit-docx-contract
 
+## 0.4.0
+
+### Patch Changes
+
+- Exported documents no longer trigger Word's "unreadable content" prompt when a content control holds something its type does not allow, such as a picture control whose picture was replaced by text. Such a control is written as a rich-text control with its content, title, tag, lock and data binding unchanged, and the export report names it.
+
+  内容控件里的内容与类型不符时（例如图片控件里的图片换成了文字），导出的文档不再被 Word 提示“发现无法读取的内容”。这类控件改为富文本控件写出，内容、标题、标签、锁定和数据绑定不变，导出报告会指出是哪个控件。
+
+- Types now describe picture watermarks and the attributes of phonetic-guide nodes. Text watermark fields that a document may leave out, such as opacity and rotation, are optional.
+
+  类型声明补上了图片水印和拼音节点的属性。文字水印中文档可能省略的字段（如不透明度、旋转角度）改为可选。
+
+- Pictures now read and write Word online video properties (`webVideoPr` on the picture), so online videos inserted in Word survive opening and saving.
+
+  图片现在会读写 Word 联机视频属性（图片上的 `webVideoPr`），在 Word 中插入的联机视频打开再保存后不再丢失。
+
 ## 0.3.3
 
 ## 0.3.2

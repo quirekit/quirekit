@@ -66,7 +66,7 @@ defineExpose({ requestClose: task.lifecycle.requestClose });
 
 <template>
   <TaskTrigger :id="task.triggerId" :disabled="disabled" :prepare="task.prepare" :get-bindings="task.getBindings" @element="task.setTrigger">
-    <slot name="trigger" :open="task.lifecycle.open.value" :disabled="disabled" :summary="task.selection.summary.value" :presentation="task.presentation.resolved.value"><QuireButton>{{ task.selection.summary.value || title }}</QuireButton></slot>
+    <slot name="trigger" :open="task.lifecycle.open.value" :disabled="disabled" :summary="task.selection.summary.value" :presentation="task.presentation.resolved.value"><QuireButton variant="soft">{{ task.selection.summary.value || title }}</QuireButton></slot>
   </TaskTrigger>
   <Popover.RootProvider :value="task.popover.api.value" lazy-mount unmount-on-exit @exit-complete="task.presentation.completeExit('desktop', task.presentation.epoch.value)">
     <Content v-if="task.presentation.resolved.value === 'desktop' && task.presentation.phase.value !== 'closed'" presentation="desktop"

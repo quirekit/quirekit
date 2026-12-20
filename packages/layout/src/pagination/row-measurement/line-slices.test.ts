@@ -22,6 +22,13 @@ describe("measured row line slices", () => {
     ]);
   });
 
+  it("keeps lines apart when realigned cells leave them touching within rounding error", () => {
+    const first = { from: 12, to: 16, top: 20, bottom: 31.2 + 1e-13 };
+    const second = { from: 22, to: 26, top: 31.2, bottom: 42.4 };
+
+    expect(createQuireMeasuredRowLineSlices(row, [first, second]).map(slice => slice.lines)).toEqual([[first], [second]]);
+  });
+
   it("retains framework bounds only on the first and last slices", () => {
     const first = { from: 12, to: 16, top: 20, bottom: 32 };
     const last = { from: 42, to: 46, top: 40, bottom: 52 };

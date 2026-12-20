@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { transferItems, transferMove, transferFilter, transferToggleAll } from './model';
+import { transferItems, transferMove, transferFilter, transferToggleAll } from '../../components/transfer/model';
 
 const items = [
   { value: 'a', label: '林溪', description: '产品设计' },

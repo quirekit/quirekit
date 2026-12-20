@@ -1,6 +1,6 @@
 import { doQuireRectsIntersect } from "@quirekit/renderer";
 import type { QuireLayoutOwnerFacts } from "@quirekit/layout/products";
-import { findQuirePageCandidateEnd, findQuirePageCandidateStart } from "../layout/geometry/page-rect-order";
+import { findQuirePageCandidateEnd, findQuirePageCandidateStart, unionQuireRects } from "@quirekit/layout/pagination";
 import type {
   QuireRetainedDisplayOwner,
   QuireRetainedDisplayOwnerKind,
@@ -97,15 +97,7 @@ function readSinglePageIndexes(pageIndex: number): readonly number[] {
 export function unionQuireDisplayOwnerRects(
   rects: readonly QuireRetainedDisplayOwner["rect"][]
 ): QuireRetainedDisplayOwner["rect"] {
-  let left = Number.POSITIVE_INFINITY;
-  let top = Number.POSITIVE_INFINITY;
-  let right = Number.NEGATIVE_INFINITY;
-  let bottom = Number.NEGATIVE_INFINITY;
-  for (const rect of rects) {
-    left = Math.min(left, rect.x);
-    top = Math.min(top, rect.y);
-    right = Math.max(right, rect.x + rect.width);
-    bottom = Math.max(bottom, rect.y + rect.height);
-  }
-  return { x: left, y: top, width: right - left, height: bottom - top };
+  const bounds = unionQuireRects(rects);
+  if (!bounds) throw new RangeError("A display owner requires at least one visual.");
+  return bounds;
 }

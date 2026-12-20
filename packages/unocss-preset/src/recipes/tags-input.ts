@@ -43,21 +43,28 @@ export const tagsInputShortcuts = [
   ["qk-tags-input__meta", "shrink-0 text-qk-helper tabular-nums text-qk-text-tertiary", { layer: "qk-recipes" }],
   [
     "qk-tags-input__control",
-    ["flex min-w-0 flex-wrap items-center gap-qk-inline-tight rounded-qk-control border border-qk-border-default bg-qk-surface-page px-qk-inline-tight py-[var(--qk-border-width-focus)] outline-none transition-colors focus-within:border-qk-border-focus data-[disabled]:cursor-not-allowed data-[disabled]:border-qk-border-disabled data-[disabled]:bg-qk-surface-disabled", controlFocusWithin, { "--qk-tags-input-item-height": "calc(var(--qk-control-size-height) - 2 * var(--qk-border-width-default) - 2 * var(--qk-border-width-focus))" }],
+    ["relative flex min-w-0 cursor-text flex-wrap items-center gap-qk-inline-tight rounded-qk-control border border-qk-border-control bg-qk-surface-page px-qk-inline-tight py-[var(--qk-border-width-focus)] outline-none transition-colors focus-within:border-qk-border-focus data-[disabled]:cursor-not-allowed data-[disabled]:border-qk-border-disabled data-[disabled]:bg-qk-surface-disabled", controlFocusWithin, { "--qk-tags-input-item-height": "calc(var(--qk-control-size-height) - 2 * var(--qk-border-width-default) - 2 * var(--qk-border-width-focus))" }],
     { layer: "qk-recipes" }
   ],
   // A flex item must not add an anonymous text line box around the fixed-height chip.
   ["qk-tags-input__item", "flex min-w-0 data-[highlighted]:z-1", { layer: "qk-recipes" }],
   [
     "qk-tags-input__item-preview",
-    "inline-flex h-[var(--qk-tags-input-item-height)] max-w-full items-center gap-1 rounded-qk-control bg-qk-surface-selected px-2 text-inherit leading-inherit text-qk-text-primary data-[highlighted]:bg-qk-action-soft data-[highlighted]:text-qk-action-text data-[disabled]:text-qk-text-disabled",
+    "inline-flex h-[var(--qk-tags-input-item-height)] max-w-full cursor-default items-center gap-1 rounded-qk-control bg-qk-surface-selected px-2 text-inherit leading-inherit text-qk-text-primary data-[highlighted]:bg-qk-action-soft data-[highlighted]:text-qk-action-text data-[disabled]:cursor-not-allowed data-[disabled]:text-qk-text-disabled",
     { layer: "qk-recipes" }
   ],
   ["qk-tags-input__item-text", "max-w-40 truncate", { layer: "qk-recipes" }],
   ["qk-tags-input__item-input", "h-[var(--qk-tags-input-item-height)] min-w-16 max-w-40 rounded-qk-control border border-qk-border-focus bg-qk-surface-page px-1.5 text-inherit outline-none", { layer: "qk-recipes" }],
-  ["qk-tags-input__delete", "grid size-4 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-qk-icon-secondary hover:bg-qk-surface-hover hover:text-qk-icon-primary focus-visible:bg-qk-surface-hover focus-visible:outline-none", { layer: "qk-recipes" }],
-  ["qk-tags-input__input", "h-[var(--qk-tags-input-item-height)] min-w-28 flex-1 border-0 bg-transparent px-1 text-inherit text-qk-text-primary outline-none placeholder:text-qk-text-placeholder placeholder:opacity-100 disabled:placeholder:text-qk-text-disabled disabled:cursor-not-allowed disabled:text-qk-text-disabled", { layer: "qk-recipes" }],
-  ["qk-tags-input__clear", "grid h-[var(--qk-tags-input-item-height)] aspect-square shrink-0 cursor-pointer place-items-center rounded-qk-control border-0 bg-transparent p-0 text-qk-icon-secondary hover:bg-qk-surface-hover hover:text-qk-icon-primary focus-visible:bg-qk-surface-hover focus-visible:outline-none disabled:cursor-not-allowed disabled:text-qk-icon-disabled", { layer: "qk-recipes" }],
+  ["qk-tags-input__delete", "[--qk-field-action-size:1rem]", { layer: "qk-recipes" }],
+  ["qk-tags-input__input", "h-[var(--qk-tags-input-item-height)] min-w-[min(100%,5rem)] flex-1 border-0 bg-transparent px-1 text-inherit text-qk-text-primary outline-none placeholder:text-qk-text-placeholder placeholder:opacity-100 disabled:placeholder:text-qk-text-disabled disabled:cursor-not-allowed disabled:text-qk-text-disabled", { layer: "qk-recipes" }],
+  ["qk-tags-input__clear", "absolute end-qk-inline-tight bottom-[var(--qk-border-width-focus)] [--qk-field-action-size:var(--qk-tags-input-item-height)]", { layer: "qk-recipes" }],
   ["qk-tags-input__message", "m-0 text-qk-helper leading-qk-helper text-qk-text-tertiary", { layer: "qk-recipes" }],
   ["qk-tags-input__message--error", "text-qk-danger-foreground", { layer: "qk-recipes" }]
 ] satisfies UserShortcuts;
+
+/** Clear belongs to the input line, even when a tag wraps. Its room is kept before the first tag appears. */
+export const tagsInputStaticCss = `
+.qk-tags-input__control[data-clearable] {
+  padding-inline-end: calc(var(--qk-tags-input-item-height) + 2 * var(--qk-space-inline-tight));
+}
+`;

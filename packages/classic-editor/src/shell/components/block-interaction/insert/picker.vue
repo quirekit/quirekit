@@ -17,8 +17,6 @@ const props = defineProps<{
   model: ClassicEditorShellModel;
   /** Localized directory label. */
   label: string;
-  /** Theme semantic icon color. */
-  color: string;
   /** Current insertion applicability. */
   disabled: boolean;
   /** Parent insertion panel ownership. */
@@ -55,11 +53,11 @@ const contentProps = computed(() => ({ ...entry.value?.overlayProps?.contentAttr
 
 <template>
   <QuireMenuItem v-if="disabled" :value="definition.id" disabled>
-    <template #leading><QuireIcon :name="definition.action.icon" :style="{ color }" /></template>{{ label }}
+    <template #leading><QuireIcon :name="definition.action.icon" /></template>{{ label }}
   </QuireMenuItem>
-  <QuireMenuSubmenu v-else :open="entry?.expanded ?? false" width="auto"
+  <QuireMenuSubmenu content-class="qk-layout-picker-menu" v-else :open="entry?.expanded ?? false" width="auto"
     :content-props="contentProps" @update:open="setExpanded($event === true)">
-    <template #leading><QuireIcon :name="definition.action.icon" :style="{ color }" /></template>
+    <template #leading><QuireIcon :name="definition.action.icon" /></template>
     <template #trigger>{{ label }}</template>
     <div @keydown.stop>
       <component :is="classicToolbarRenderers[entry.contentRenderer]" v-if="scope && entry?.contentRenderer" :scope="scope" />

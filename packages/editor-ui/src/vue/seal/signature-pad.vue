@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from "vue";
 import type { SealStroke } from "@quirekit/seal";
 import { paintSignatureStrokes } from "@quirekit/seal/browser";
+import "./styles.css";
 
 const props = defineProps<{
   /** Strokes in millimetres. */ modelValue: readonly SealStroke[];
@@ -63,8 +64,3 @@ watch(() => [props.modelValue, props.color], paint);
 <template>
   <canvas ref="canvas" class="qk-editor-signature-pad" role="img" :aria-label="label" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="cancel" />
 </template>
-
-<style>
-.qk-editor-signature-pad { display: block; width: 100%; aspect-ratio: 120 / 45; border: 1px dashed var(--qk-color-border-default);
-  border-radius: var(--qk-radius-control); background: #fff; touch-action: none; cursor: crosshair; }
-</style>

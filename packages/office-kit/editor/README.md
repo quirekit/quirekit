@@ -4,8 +4,6 @@ Maintained source of the three-way deck merge and animation player from Office K
 
 This is a QuireKit-maintained fork of [`@office-kit/pptx-editor`](https://www.npmjs.com/package/@office-kit/pptx-editor) 0.3.2. It keeps the upstream API and license; QuireKit packages depend on it so every editor shares one module identity.
 
-> **Alpha.** Published as `0.x` pre-releases; the API may change before 1.0.
-
 ## Install
 
 ```bash

@@ -45,6 +45,8 @@ export interface QuireAiSlidesCommandInfo {
 export interface QuireAiSlidesSlideDesign {
   /** Role and element kinds of a slide the editor composed, such as `content:title+bigNumber`; absent otherwise. */
   readonly composition?: string | undefined;
+  /** Body geometry of repeated text panels, independent of their titles, word count and colours. */
+  readonly cardLayout?: "panel-left" | "panel-right" | "grid" | undefined;
   /** Measured facts past the editor's thresholds. */
   readonly facts: readonly QuireAiSlidesDesignFact[];
 }
@@ -60,6 +62,10 @@ export type QuireAiSlidesDesignFact =
   | { readonly kind: "small-text"; readonly shape: number; readonly size: number; readonly minimum: number }
   /** A title hardly larger than the body text, sizes in points. */
   | { readonly kind: "weak-hierarchy"; readonly shape: number; readonly size: number; readonly body: number }
+  /** Large figures of different units sharing the highest type size. */
+  | { readonly kind: "competing-metrics"; readonly shapes: readonly number[] }
+  /** Text cards whose contents occupy less than half their height. */
+  | { readonly kind: "sparse-cards"; readonly shapes: readonly number[] }
   /** Text whose contrast with what is behind it is below the WCAG ratio it needs. */
   | { readonly kind: "low-contrast"; readonly shape: number; readonly ratio: number; readonly needed: number }
   /** Two left edges that almost line up, off by `offset` EMU. */
@@ -90,6 +96,18 @@ export type QuireAiSlidesDesignFact =
   | { readonly kind: "type-levels"; readonly sizes: readonly number[]; readonly limit: number }
   /** A content slide's title sits `offset` EMU away from where the deck's other content titles sit. */
   | { readonly kind: "header-drift"; readonly shape: number; readonly offset: number }
+  /** Effective title point size differs from the majority on comparable pages. */
+  | { readonly kind: "title-size"; readonly shape: number; readonly size: number; readonly expected: number }
+  /** Title alignment or data-label choices differ from the majority in this family. */
+  | { readonly kind: "title-align" | "chart-labels"; readonly shape: number; readonly actual: string; readonly expected: string }
+  /** Space from the title to the first matching body block, in EMU. */
+  | { readonly kind: "body-gap"; readonly shape: number; readonly gap: number; readonly expected: number }
+  /** A possible drafting remnant, identified without sending the surrounding content twice. */
+  | { readonly kind: "draft-text"; readonly shape: number; readonly marker: string }
+  /** A measured line break separates a number from its unit. */
+  | { readonly kind: "split-unit"; readonly shape: number; readonly value: string }
+  /** The specified font appears unavailable for the rendered Chinese text on this device. */
+  | { readonly kind: "font-fallback"; readonly shape: number; readonly font: string }
   /** A filled box that holds nothing. */
   | { readonly kind: "empty-box"; readonly shape: number };
 

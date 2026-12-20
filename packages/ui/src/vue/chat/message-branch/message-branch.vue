@@ -40,7 +40,7 @@ function move(direction: -1 | 1): void {
 <template>
   <div v-if="branch.ids.length > 1" ref="root" class="qk-chat-branch">
     <QuireChatMessageAction :action="{ id: 'previous', label: labels.previousBranch, icon: 'chevronLeft', disabled: disabled || !valid || index === 0 }" :tooltip="false" @action="move(-1)" />
-    <span ref="position" class="qk-chat-branch__position" tabindex="-1" aria-live="polite" :dir="valid ? 'ltr' : undefined">{{ valid ? labels.branchPosition(index + 1, branch.ids.length) : labels.branchUnavailable }}</span>
+    <span ref="position" class="qk-chat-branch__position qk-steady-value" :data-widest="valid ? labels.branchPosition(branch.ids.length, branch.ids.length) : undefined" tabindex="-1" aria-live="polite" :dir="valid ? 'ltr' : undefined">{{ valid ? labels.branchPosition(index + 1, branch.ids.length) : labels.branchUnavailable }}</span>
     <QuireChatMessageAction :action="{ id: 'next', label: labels.nextBranch, icon: 'chevronRight', disabled: disabled || !valid || index === branch.ids.length - 1 }" :tooltip="false" @action="move(1)" />
   </div>
 </template>

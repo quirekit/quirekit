@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contextMenuKeyboardPoint, isContextMenuKey } from "./keyboard";
+import { contextMenuKeyboardPoint, isContextMenuKey } from "../../../components/menu/context/keyboard";
 
 const keyEvent = {
   key: "F10", shiftKey: true, altKey: false, ctrlKey: false, metaKey: false,

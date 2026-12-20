@@ -17,7 +17,7 @@ import type {
  */
 export function projectMountedTableChromeModel(
   model: QuireTableChromeModel,
-  authority: QuireViewCoordinateAuthority
+  authority: Pick<QuireViewCoordinateAuthority, "clientRectFromDocument">
 ): QuireMountedTableChromeModel {
   return {
     ...model,
@@ -53,7 +53,7 @@ export function projectMountedTableChromeModel(
  */
 function projectAnchor(
   anchor: QuireTableChromeAnchor,
-  authority: QuireViewCoordinateAuthority
+  authority: Pick<QuireViewCoordinateAuthority, "clientRectFromDocument">
 ): QuireMountedTableChromeAnchor {
   return {
     ...anchor,

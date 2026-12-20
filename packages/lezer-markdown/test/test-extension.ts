@@ -82,6 +82,11 @@ describe("Extension", () => {
 {q:>}
 {q:>} {P:Okay}}`)
 
+  test("Tables (space after the delimiter row)", `
+{TB:{TH:{tb:|} {TC:a} {tb:|} {TC:b} {tb:|}}
+{tb:| - | - | }
+{TR:{tb:|} {TC:c} {tb:|} {TC:d} {tb:|}}}`)
+
   test("Tables (empty header)", `
 {TB:{TH:{tb:|} {tb:|} {tb:|}}
 {tb:| :-: | :-: |}

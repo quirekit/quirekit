@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { resolveQuireKitCommandListFocus } from "./navigation";
-import type { QuireKitCommandListItem } from "./types";
+import { resolveQuireKitCommandListFocus } from "../../components/command-list/navigation";
+import type { QuireKitCommandListItem } from "../../components/command-list/types";
 
 const items: readonly QuireKitCommandListItem[] = [
   { key: "one", label: "One" },

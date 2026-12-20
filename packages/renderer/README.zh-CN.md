@@ -44,7 +44,7 @@
 
 ## 安装 Install
 
-当前是 alpha 开发者预览。仓库内运行 `pnpm render:preview`，会在
+通过 `pnpm add @quirekit/renderer` 安装。要在仓库外独立验证，可在仓库内运行 `pnpm render:preview`，会在
 `outputs/quire-render-preview/` 生成实际安装包、独立示例、锁文件与可重建源码。
 它会在仓库外安装并验证 Canvas/SVG 输出，不执行公开发布。
 
@@ -100,7 +100,7 @@ if (context) {
 `glyphRunPainter` 传入，把源文本 cluster 绘制到 shaped offset 上。这只是验证 shaped
 placement 的可选过渡桥，不是完整的 glyph-id 或 glyph-outline backend。
 
-如果要做 exact paint 实验，可以传入 `createCanvasPathGlyphRunPainter(source)`。
+需要按字形轮廓精确绘制时，可以传入 `createCanvasPathGlyphRunPainter(source)`。
 `source` 会把 `{ glyphId, fontId?, fontFamily? }` 解析成 glyph-local CSS-pixel
 path segments。这个 painter 只会接管 `glyphCoverage` 为 `"complete"` 的 run；coverage
 partial、缺少 outline 或缺少 Canvas path API 时都会回落到原生 `fillText`，因此它可以先于
@@ -345,13 +345,13 @@ qkView.paragraphPreview({
 
 ## 稳定性 Stability
 
-这个包仍处于实验阶段。优先从 package root 导入：
+优先从 package root 导入：
 
 ```ts
 import { qkView, renderCanvasDisplayList } from "@quirekit/renderer";
 ```
 
-当前不承诺 subpath imports 的稳定性。QuireKit 会优先维护根导出的兼容性。
+公开接口包括根导出与 `package.json` 中 `exports` 声明的子路径入口；内部源码路径不属于公开接口。
 
 ## 独立文字间距入口
 

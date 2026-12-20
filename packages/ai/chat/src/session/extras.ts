@@ -1,3 +1,5 @@
+import { storedMessages } from "../attachments/library";
+import type { AiChatContextUsage } from "../conversations/types";
 import type { AiChatWorkspaceOptions } from "../types";
 import { createChatId, publish, updateChatMessage } from "./state";
 import type { ChatState } from "./types";
@@ -7,29 +9,31 @@ import type { ChatState } from "./types";
  * model reads them, and the draft empties.
  * @param state - Controller internals.
  * @param options - Workspace options with the responder.
+ * @param guidance - Optional plan adjustment, independent of the draft.
  * @returns Whether the running request took the draft.
  */
-export async function steerRunningTurn(state: ChatState, options: AiChatWorkspaceOptions): Promise<boolean> {
+export async function steerRunningTurn(state: ChatState, options: AiChatWorkspaceOptions, guidance?: string): Promise<boolean> {
   const active = state.active;
-  const text = state.snapshot.draft.trim();
+  const text = (guidance ?? state.snapshot.draft).trim();
   if (!active || !text || state.destroyed || options.responder.steer === undefined) return false;
   const taken = await options.responder.steer(text).catch(() => false);
   if (!taken || state.active !== active) return false;
   const message = state.snapshot.messages.find(item => item.id === active.messageId);
   updateChatMessage(state, active.messageId, { parts: [...message?.parts ?? [], { id: createChatId("steer"), kind: "steer", content: text }] });
-  publish(state, { draft: "" });
+  if (guidance === undefined && state.snapshot.draft.trim() === text) publish(state, { draft: "" });
+  state.milestone?.();
   return true;
 }
 
 /**
- * Marks where the conversation was compacted, after the latest answer, and forgets the context share measured before
- * it; the next answer reports the new one. The stored conversation keeps the mark.
+ * Marks a successful compaction without carrying the old window size into the next turn.
  * @param state - Controller internals.
+ * @param context - Post-compaction estimate when available.
  */
-export function markCompacted(state: ChatState): void {
+export function markCompacted(state: ChatState, context?: AiChatContextUsage): void {
   const answer = [...state.snapshot.messages].reverse().find(message => message.role === "assistant");
   if (answer !== undefined) updateChatMessage(state, answer.id, { parts: [...answer.parts ?? [], { id: createChatId("compaction"), kind: "compaction" }] });
-  publish(state, { context: undefined });
+  publish(state, { context });
   state.onTurnSettled?.();
 }
 
@@ -53,11 +57,18 @@ export async function branchFromAnswer(state: ChatState, options: AiChatWorkspac
   }
   const kept = messages.slice(0, index + 1);
   const ids = new Set(kept.map(message => message.id));
+  const reviews = state.snapshot.reviews.filter(review => ids.has(review.messageId));
+  const previews = new Set(reviews.map(review => review.preview.id));
   return {
     sessionId: copied,
-    messages: kept,
-    reviews: state.snapshot.reviews.filter(review => ids.has(review.messageId)),
-    documentEvents: state.snapshot.documentEvents,
+    messages: storedMessages(kept),
+    reviews,
+    documentEvents: state.snapshot.documentEvents.filter(event => {
+      if (event.type === "preview-settled") return previews.has(event.previewId);
+      const operation = event.type === "operation" ? event.operation.id : event.type === "preview" ? event.preview.operationId
+        : "operationId" in event ? event.operationId : undefined;
+      return operation !== undefined && ids.has(state.snapshot.operationMessageIds[operation] ?? "");
+    }),
     operationMessageIds: Object.fromEntries(Object.entries(state.snapshot.operationMessageIds).filter(([, id]) => ids.has(id)))
   };
 }

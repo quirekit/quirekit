@@ -5,6 +5,7 @@ import type { WorkbookAddress, WorkbookCell, WorkbookCellChange, WorkbookRange, 
 import { sameWorkbookCellFormat } from "../presentation/format";
 import type { WorkbookCellFormat } from "../presentation/types";
 import { sameWorkbookHyperlink } from "../presentation/hyperlink/model";
+import type { WorkbookHyperlink } from "../presentation/hyperlink/types";
 import type { WorkbookWorksheetIdentity } from "../structure/types";
 import type { WorkbookDraftCell, WorkbookDraftSource } from "./types";
 
@@ -82,6 +83,22 @@ export function createWorkbookOverlay(source: WorkbookDraftSource, onInputChange
     /** @returns All sparse updates against the published base, independent of command order. */
     changes(): WorkbookCellChange[] {
       return [...sheets.values()].flatMap(sheet => [...sheet.values()]);
+    },
+    /** @param matches - Link predicate. @returns Matching anchors in the current draft before any rewrites. */
+    *hyperlinkAddresses(matches: (link: WorkbookHyperlink) => boolean): Iterable<WorkbookAddress> {
+      const active = new Set((order ?? source.worksheetList()).map(sheet => sheet.id));
+      // Snapshot pending anchors before a caller changes committed links in place, so each link moves once.
+      const pending: WorkbookAddress[] = [];
+      for (const [id, cells] of sheets) {
+        if (!active.has(id)) continue;
+        for (const { address, hyperlink } of cells.values()) {
+          if (hyperlink?.after && matches(hyperlink.after)) pending.push(address);
+        }
+      }
+      for (const address of source.hyperlinkAddresses(matches)) {
+        if (active.has(address.sheetId) && !sheets.get(address.sheetId)?.get(draftCellKey(address))?.hyperlink) yield address;
+      }
+      yield* pending;
     },
     /** @param range - Search rectangle in the draft coordinate space. @returns Nonempty inputs after earlier commands. */
     *inputsInRange(range: WorkbookRange): IterableIterator<WorkbookStoredCell> {

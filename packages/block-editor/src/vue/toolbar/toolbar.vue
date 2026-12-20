@@ -50,7 +50,7 @@ function execute(event: QuireKitToolbarExecuteEvent): void {
 </script>
 
 <template>
-  <QuireToolbar :label="t(selection ? t('文字快捷操作') : t('文档格式'))" variant="elevated" v-bind="selection ? { rows: localize(rows) } : { items: localize(items) }" :renderers="renderers" :context="props"
+  <QuireToolbar :label="t(selection ? t('文字快捷操作') : t('文档格式'))" :variant="selection ? 'elevated' : 'outlined'" v-bind="selection ? { rows: localize(rows) } : { items: localize(items) }" :renderers="renderers" :context="props"
     :sizing="selection ? 'units' : 'natural'" :align="selection ? 'start' : 'center'" preserve-focus :class="!selection && 'qk-block-editor__format-toolbar'" @execute="execute">
     <template #content="scope">
       <BlockListGallery v-if="scope.item.value === 'bulletList' || scope.item.value === 'orderedList'" :editor="editor"

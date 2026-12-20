@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import type { DateTimePanelProps } from './types';
-import { normalizeCivilDateTime } from './value';
-import { currentCivilDateTime, dateTimeDraft, draftDateTime } from './draft';
-import { dateTimeError, dateTimeTimeRules } from './rules';
-import { availableTimes, draftTime } from '../time-picker/value';
+import type { DateTimePanelProps } from '../../components/date-time-picker/types';
+import { normalizeCivilDateTime } from '../../components/date-time-picker/value';
+import { currentCivilDateTime, dateTimeDraft, draftDateTime } from '../../components/date-time-picker/draft';
+import { dateTimeError, dateTimeTimeRules } from '../../components/date-time-picker/rules';
+import { availableTimes, draftTime } from '../../components/time-picker/value';
 import DateTimeEditor from './editor.vue';
 import QuireButton from '../button/button.vue';
 import { useQuireKitMessages } from '../locale-provider/context';
@@ -41,7 +41,7 @@ function confirm(): void { if (complete.value && !dateTimeError(complete.value, 
     <div class="qk-time-picker__footer">
       <QuireButton size="sm" variant="text" @click="now">{{ pickerText.now }}</QuireButton>
       <span class="qk-time-picker__spacer" />
-      <QuireButton size="sm" variant="text" @click="emit('cancel')">{{ pickerText.cancel }}</QuireButton>
+      <QuireButton size="sm" variant="soft" @click="emit('cancel')">{{ pickerText.cancel }}</QuireButton>
       <QuireButton size="sm" variant="solid" color="primary" :disabled="!complete || Boolean(error)" @click="confirm">{{ pickerText.confirm }}</QuireButton>
     </div>
   </div>

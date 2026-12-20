@@ -58,6 +58,8 @@ export interface QuireInlineSourceExtent {
   readonly blockSize: number;
   /** Optional distance from block start to the shared inline text baseline. */
   readonly baselineOffset?: number | undefined;
+  /** Whether the object centers on the middle of the ideographic em box, as upright objects in vertical text do. */
+  readonly centered?: boolean | undefined;
 }
 
 /** Clearance added around rectangular flow exclusion geometry. */
@@ -165,4 +167,9 @@ export interface QuireInlineSourcePlacementDeclaration {
   readonly lockAspectRatio: boolean;
   /** Optional independently editable story identity. */
   readonly storyId: string | null;
+  /**
+   * Set when the object stands upright on a page whose text turns a quarter (vertical-rl): its offsets
+   * and alignments are authored on the physical page, and the extent is its turned footprint.
+   */
+  readonly pageTurn?: "vertical-rl" | undefined;
 }

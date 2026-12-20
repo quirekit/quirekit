@@ -2,7 +2,15 @@ import { Type } from "typebox";
 import { WorkbookError } from "../model/error";
 import { supportsWorkbookIndent } from "../presentation/alignment/indent";
 import { workbookBorderSides, workbookCellBorderSchema, workbookCellFormatSchema } from "../presentation/format";
+import type { WorkbookCellFormat } from "../presentation/types";
 import { defineWorkbookCommand } from "./definition";
+
+/** @param patch - Validated direct format, applied to a rectangle or a disjoint selection. */
+export function checkWorkbookFormatAlignment(patch: WorkbookCellFormat): void {
+  if (patch.indent && patch.horizontal !== undefined && !supportsWorkbookIndent(patch.horizontal)) {
+    throw new WorkbookError("invalid-input", "Use left, right, or distributed alignment with positive indentation.");
+  }
+}
 
 /** Range formatting surfaced in the common workbook command catalog. */
 export const setCellFormat = defineWorkbookCommand({
@@ -11,9 +19,7 @@ export const setCellFormat = defineWorkbookCommand({
   category: "Format",
   params: workbookCellFormatSchema,
   run({ target, format }, patch) {
-    if (patch.indent && patch.horizontal !== undefined && !supportsWorkbookIndent(patch.horizontal)) {
-      throw new WorkbookError("invalid-input", "Use left, right, or distributed alignment with positive indentation.");
-    }
+    checkWorkbookFormatAlignment(patch);
     for (let row = target.startRow; row <= target.endRow; row++) {
       for (let column = target.startColumn; column <= target.endColumn; column++) format(row, column, patch);
     }

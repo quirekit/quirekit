@@ -1,2 +1,2 @@
 export { default as QuireRating } from './rating.vue';
-export type { QuireKitRatingProps, QuireKitRatingSize, QuireKitRatingSlots, QuireKitRatingValueSlotProps } from './types';
+export type { QuireKitRatingProps, QuireKitRatingSize, QuireKitRatingSlots, QuireKitRatingValueSlotProps } from '../../components/rating/types';

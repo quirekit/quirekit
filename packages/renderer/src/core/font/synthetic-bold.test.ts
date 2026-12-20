@@ -32,6 +32,12 @@ describe("synthetic bold", () => {
     expect(fonts).toHaveLength(4);
   });
 
+  it("treats a shorthand the font set cannot parse as settled instead of throwing", () => {
+    const document = probeDocument({ bold: 1.04, outlined: 1.3 });
+    (document as unknown as { fonts: { check: () => boolean } }).fonts.check = () => { throw new SyntaxError("Could not resolve font"); };
+    expect(resolveQuireSyntheticBold("bold 14px 仿宋_probe_j;仿宋", { ownerDocument: document, pixelRatio: 1 })?.font).toBe("14px 仿宋_probe_j;仿宋");
+  });
+
   it("matches Word's outline width from its PDF output", () => {
     // 10.5pt and 36pt bold SimSun: Word strokes 0.33pt and 0.84pt.
     expect(resolveQuireSyntheticBoldLineWidth(14) * 0.75).toBeCloseTo(0.33, 2);

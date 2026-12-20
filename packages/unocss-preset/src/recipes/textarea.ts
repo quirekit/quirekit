@@ -28,7 +28,7 @@ export const textareaShortcuts = [
   [
     "qk-textarea",
     [
-      "relative inline-grid min-w-0 max-w-full overflow-hidden border border-solid border-qk-border-default bg-qk-surface-page text-qk-text-primary focus-within:border-qk-border-strong",
+      "relative inline-grid min-w-0 max-w-full overflow-hidden border border-solid border-qk-border-control bg-qk-surface-page text-qk-text-primary focus-within:border-qk-border-strong",
       controlFocusWithin,
       { ...resetInteractive, "border-radius": "var(--qk-radius-control)" }
     ],
@@ -41,14 +41,19 @@ export const textareaShortcuts = [
   [
     "qk-textarea__field",
     [
-      "block min-h-[72px] min-w-0 appearance-none overflow-auto border-0 bg-transparent px-qk-inline py-1.5 text-inherit placeholder:text-qk-text-placeholder placeholder:opacity-100 disabled:placeholder:text-qk-text-disabled disabled:cursor-not-allowed",
-      resetInteractive
+      "block min-w-0 appearance-none overflow-auto border-0 bg-transparent px-[var(--qk-field-inset)] pt-qk-inline text-inherit placeholder:text-qk-text-placeholder placeholder:opacity-100 disabled:placeholder:text-qk-text-disabled disabled:cursor-not-allowed",
+      // Native rows set the initial height. Manual resizing still leaves one complete line.
+      {
+        ...resetInteractive,
+        "padding-bottom": "var(--qk-textarea-end-inset, var(--qk-space-inline))",
+        "min-height": "calc(1lh + var(--qk-space-inline) + var(--qk-textarea-end-inset, var(--qk-space-inline)))"
+      }
     ],
     { layer: "qk-recipes" }
   ],
   ["qk-textarea__field--resize-none", "resize-none", { layer: "qk-recipes" }],
   ["qk-textarea__field--resize-vertical", "resize-y", { layer: "qk-recipes" }],
   ["qk-textarea__field--resize-both", "resize", { layer: "qk-recipes" }],
-  ["qk-textarea__field--counted", "pb-6", { layer: "qk-recipes" }],
+  ["qk-textarea__field--counted", [{ "--qk-textarea-end-inset": "1.5rem" }], { layer: "qk-recipes" }],
   ["qk-textarea__count", "pointer-events-none absolute bottom-1.5 right-2 text-qk-helper leading-qk-helper text-qk-text-tertiary", { layer: "qk-recipes" }]
 ] satisfies UserShortcuts;

@@ -1,3 +1,4 @@
+import { isLayoutContainer } from "./container";
 import {
   cloneQuireTextFragmentWithLazyCaretStops,
   type QuireTextFragment
@@ -399,14 +400,4 @@ function translateRect(
   dy: number
 ): QuireLayoutBox["rect"] {
   return { ...rect, x: rect.x + dx, y: rect.y + dy };
-}
-
-/**
- * Reports whether one layout box owns recursive children.
- *
- * @param box - Layout box to inspect.
- * @returns Whether the box is a recursive layout container.
- */
-function isLayoutContainer(box: QuireLayoutBox): box is QuireLayoutContainer {
-  return Array.isArray((box as Partial<QuireLayoutContainer>).children);
 }

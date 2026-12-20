@@ -4,6 +4,22 @@ import { resolveQuireCanvasFontSize } from "@quirekit/layout/text";
 import { resolveQuireDocumentFontFamily } from "../document-font-theme";
 import type { QuireNodeTextMetrics } from "./types";
 
+/** Family lists the document heading theme put into node styles. */
+const themeHeadingFamilies = new Set<string>();
+
+/**
+ * Drops a node style's theme heading family, which names every script's face at
+ * once; the heading font set itemizes such text per script instead.
+ *
+ * @param style - Inherited node style.
+ * @returns The style without a theme heading family.
+ */
+export function omitQuireThemeHeadingFamily<T extends QuireNodeCanvasTextStyle | null | undefined>(style: T): T {
+  if (style?.fontFamily === undefined || !themeHeadingFamilies.has(style.fontFamily)) return style;
+  const { fontFamily: _family, ...rest } = style;
+  return rest as T;
+}
+
 /**
  * Builds a node base canvas-style resolver from the editor's extensions.
  *
@@ -20,23 +36,16 @@ export function createQuireNodeTextStyleResolver(
   const headingFamily = applyDocumentTheme && inheritedFont !== undefined
     ? resolveQuireDocumentFontFamily(state.doc, inheritedFont, "heading")
     : null;
+  if (headingFamily !== null) themeHeadingFamilies.add(headingFamily);
   return (node) => {
     for (const extension of state.extensions) {
       const resolve = extension.canvasTextStyle?.[node.type.name];
-
-      if (resolve) {
-        const style = resolve(node);
-        return resolveQuireDocumentFontRole(node.type.name, style) === "heading"
-          && headingFamily !== null
-          && style?.fontFamily === undefined
-          ? { ...(style ?? {}), fontFamily: headingFamily }
-          : style;
-      }
+      if (!resolve) continue;
+      const style = resolve(node);
+      return resolveQuireDocumentFontRole(node.type.name, style) === "heading" && headingFamily !== null
+        && style?.fontFamily === undefined ? { ...(style ?? {}), fontFamily: headingFamily } : style;
     }
-
-    return node.type.name === "heading" && headingFamily !== null
-      ? { documentFontRole: "heading", fontFamily: headingFamily }
-      : null;
+    return node.type.name === "heading" && headingFamily !== null ? { documentFontRole: "heading", fontFamily: headingFamily } : null;
   };
 }
 
@@ -55,8 +64,7 @@ export function resolveQuireDocumentFontRole(
   nodeTypeName: string,
   nodeStyle: QuireNodeCanvasTextStyle | null
 ): "body" | "heading" {
-  return nodeStyle?.documentFontRole
-    ?? (nodeTypeName === "heading" ? "heading" : "body");
+  return nodeStyle?.documentFontRole ?? (nodeTypeName === "heading" ? "heading" : "body");
 }
 
 /**
@@ -78,14 +86,7 @@ export function applyQuireNodeTextMetrics(
   baseBaselineOffset: number,
   nodeStyle: QuireNodeCanvasTextStyle | null
 ): QuireNodeTextMetrics {
-  if (!nodeStyle) {
-    return {
-      font: baseFont,
-      lineHeight: baseLineHeight,
-      baselineOffset: baseBaselineOffset,
-      lineHeightMode: "minimum"
-    };
-  }
+  if (!nodeStyle) return { font: baseFont, lineHeight: baseLineHeight, baselineOffset: baseBaselineOffset, lineHeightMode: "minimum" };
 
   const absolute = nodeStyle.fontSize === undefined ? null : resolveQuireCanvasFontSize(nodeStyle.fontSize);
   const baseSize = parseQuireFontPixelSize(baseFont);
@@ -96,12 +97,7 @@ export function applyQuireNodeTextMetrics(
     ? Number.parseFloat(absolute) / baseSize
     : nodeStyle.lineHeightScale ?? nodeStyle.fontScale ?? 1;
 
-  return {
-    font: baseFont,
-    lineHeight: baseLineHeight * lineScale,
-    baselineOffset: baseBaselineOffset * lineScale,
-    lineHeightMode: "minimum"
-  };
+  return { font: baseFont, lineHeight: baseLineHeight * lineScale, baselineOffset: baseBaselineOffset * lineScale, lineHeightMode: "minimum" };
 }
 
 /**
@@ -121,12 +117,8 @@ export function createQuireMarkStyleResolver(
   return (mark, context) => {
     for (const extension of state.extensions) {
       const resolve = extension.canvasStyle?.[mark.type.name];
-
-      if (resolve) {
-        return resolve(mark, context === undefined ? undefined : { ...context, document: state.doc });
-      }
+      if (resolve) return resolve(mark, context === undefined ? undefined : { ...context, document: state.doc });
     }
-
     return null;
   };
 }

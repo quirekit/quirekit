@@ -4,7 +4,7 @@
 
 QuireKit 站点与产品共用的 3D 水墨背景：一条 WebGL2 管线，加上可替换的“题材”。
 
-> **Alpha。** 以 `0.x` 预发布版本发布，1.0 之前 API 可能变化。按 MIT 许可开源。风格规则见 [TASTE.md](TASTE.md)。
+> 按 MIT 许可开源。风格规则见 [TASTE.md](TASTE.md)。
 
 ## 安装
 

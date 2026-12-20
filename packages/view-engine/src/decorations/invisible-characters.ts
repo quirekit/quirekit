@@ -1,4 +1,5 @@
 import { doesQuireRectIntersectAny } from "@quirekit/renderer";
+import { addQuirePageTurnClipRects } from "@quirekit/layout/pagination";
 import type { QuireLayoutNode } from "../layout";
 import type { QuireTextFragment } from "@quirekit/layout/text";
 import type { QuireDecorationLaneOptions, QuireInvisibleCharacterVisual } from "./types";
@@ -17,14 +18,14 @@ export function collectInvisibleCharacterVisuals(options: QuireDecorationLaneOpt
   const result: QuireInvisibleCharacterVisual[] = [];
   const seen = new Set<string>();
   const doc = options.snapshot.state.pm.doc;
+  const clips = addQuirePageTurnClipRects(options.clipRects, options.snapshot.pages ?? []);
 
   /** @param node - Accepted layout occurrence, possibly clipped to one page. */
   function visit(node: QuireLayoutNode): void {
-    if (options.clipRects?.length && !doesQuireRectIntersectAny(node.rect, options.clipRects)) return;
+    if (clips?.length && !doesQuireRectIntersectAny(node.rect, clips)) return;
     for (const fragment of node.textFragments ?? []) {
       if (fragment.hiddenText === "collapsed") continue;
-      if (options.clipRects?.length && !doesQuireRectIntersectAny(
-        { ...fragment.rect, width: Math.max(1, fragment.rect.width) }, options.clipRects)) continue;
+      if (clips?.length && !doesQuireRectIntersectAny({ ...fragment.rect, width: Math.max(1, fragment.rect.width) }, clips)) continue;
       const from = Math.max(0, fragment.range.from);
       const to = Math.min(doc.content.size, fragment.range.to);
       if (from > to) continue;
@@ -62,8 +63,7 @@ export function collectInvisibleCharacterVisuals(options: QuireDecorationLaneOpt
     const caret = fragment.caretStops.find(stop => stop.position.pos === pos);
     if (!caret) return;
     const id = `invisible:${node.id}:${pos}:${text}`;
-    if (seen.has(id)) return;
-    seen.add(id);
+    if (seen.has(id)) return; seen.add(id);
     const x = fragment.rect.x + caret.localX;
     const size = Number.parseFloat(/([\d.]+)px/.exec(fragment.font)?.[1] ?? "16");
     // Hints annotate source geometry; they must not inherit heading emphasis

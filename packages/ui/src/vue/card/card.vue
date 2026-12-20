@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import QuireTypography from "../typography/typography.vue";
 import { useId } from 'vue';
-import type { QuireKitCardProps } from './types';
+import type { QuireKitCardProps } from '../../components/card/types';
 withDefaults(defineProps<QuireKitCardProps>(), {
   as: 'div', titleAs: 'h3', variant: 'outline', density: 'comfortable', divided: false
 });

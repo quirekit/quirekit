@@ -7,6 +7,7 @@ import {
   ref,
   watch
 } from "vue";
+import { QuireButton, QuireIcon, QuireIconButton, QuireInput, QuireKbd } from "@quirekit/ui/vue";
 import { useClassicEditorOverlay } from "../../overlays/registry";
 import {
   classicEditorInsertGroups,
@@ -48,7 +49,7 @@ const selectedGroup = ref<ClassicEditorInsertGroupId | "recent" | null>(null);
 const announcement = ref("");
 const busyItemId = ref<string | null>(null);
 const recentRevision = ref(0);
-const search = ref<HTMLInputElement>();
+const searchLabel = ref<HTMLLabelElement>();
 const surface = ref<HTMLElement>();
 const compact = useClassicEditorInsertCompactLayout(() => props.state.context.root);
 let trigger: HTMLElement | null = null;
@@ -114,6 +115,7 @@ const resultHeading = computed(() => {
 function open(nextTrigger: HTMLElement | null): void {
   trigger = nextTrigger;
   restoreOnDismiss = true;
+  composing.value = false;
   draftQuery.value = "";
   committedQuery.value = "";
   announcement.value = "";
@@ -123,7 +125,7 @@ function open(nextTrigger: HTMLElement | null): void {
       ? "recent"
       : "inline";
   overlay.setVisible(true);
-  void nextTick(() => search.value?.focus());
+  void nextTick(() => searchLabel.value?.control?.focus());
 }
 
 /**
@@ -139,7 +141,7 @@ function close(restoreFocus = true): void {
 /** Returns to the narrow-screen category home without closing the Sheet. */
 function back(): void {
   selectedGroup.value = null;
-  void nextTick(() => search.value?.focus());
+  void nextTick(() => searchLabel.value?.control?.focus());
 }
 
 /**
@@ -155,17 +157,17 @@ function selectGroup(group: ClassicEditorInsertGroupId | "recent"): void {
 /**
  * Commits search changes only while IME does not own preedit text.
  *
- * @param event - Native input event from the search field.
+ * @param value - Search text, including any uncommitted IME preview.
  */
-function updateSearch(event: Event): void {
-  draftQuery.value = (event.target as HTMLInputElement).value;
-  if (!composing.value) committedQuery.value = draftQuery.value;
+function updateSearch(value: string): void {
+  draftQuery.value = value;
+  if (!composing.value) committedQuery.value = value;
 }
 
-/** Commits the completed IME composition as one searchable query. */
-function finishComposition(): void {
+/** @param event - Completed text, even when the final input event is still pending. */
+function finishComposition(event: CompositionEvent): void {
   composing.value = false;
-  committedQuery.value = draftQuery.value;
+  updateSearch((event.target as HTMLInputElement).value);
 }
 
 /**
@@ -185,7 +187,7 @@ function focusResult(index: number): void {
  * @param event - Search keydown event.
  */
 function navigateFromSearch(event: KeyboardEvent): void {
-  if (event.isComposing || event.key !== "ArrowDown") return;
+  if (composing.value || event.isComposing || event.keyCode === 229 || event.key !== "ArrowDown") return;
   event.preventDefault();
   focusResult(0);
 }
@@ -279,47 +281,45 @@ onBeforeUnmount(() => props.registerHandle(null));
       @keydown="navigateResults"
     >
       <header class="qk-classic-insert-surface__header">
-        <button
+        <QuireIconButton
           v-if="compact && selectedGroup !== null && !isSearching"
-          type="button"
-          class="qk-classic-insert-surface__back"
-          :aria-label="getClassicEditorInsertMessage(locale, 'back')"
+          variant="text"
+          :label="getClassicEditorInsertMessage(locale, 'back')"
           @click="back"
         >
-          ←
-        </button>
+          <QuireIcon name="chevronLeft" :size="20" />
+        </QuireIconButton>
         <span class="qk-classic-insert-surface__title-block">
           <strong>{{ getClassicEditorInsertMessage(locale, "title") }}</strong>
           <span>{{ getClassicEditorInsertMessage(locale, "subtitle") }}</span>
         </span>
-        <button
-          type="button"
-          class="qk-classic-insert-surface__close"
-          :aria-label="getClassicEditorInsertMessage(locale, 'close')"
+        <QuireIconButton
+          inline class="qk-panel-close"
+          :label="getClassicEditorInsertMessage(locale, 'close')"
           @click="close(true)"
         >
-          ×
-        </button>
+          <QuireIcon name="close" />
+        </QuireIconButton>
       </header>
 
-      <label class="qk-classic-insert-search">
-        <span class="qk-classic-editor__sr-only">
-          {{ getClassicEditorInsertMessage(locale, "search") }}
-        </span>
-        <span aria-hidden="true">⌕</span>
-        <input
-          ref="search"
+      <label ref="searchLabel" class="qk-classic-insert-search">
+        <QuireInput
           type="search"
-          :value="draftQuery"
+          size="lg"
+          width="100%"
+          :model-value="draftQuery"
+          :aria-label="getClassicEditorInsertMessage(locale, 'search')"
           :placeholder="getClassicEditorInsertMessage(locale, 'searchPlaceholder')"
           aria-autocomplete="list"
           :aria-controls="resultsId"
-          @input="updateSearch"
+          @update:model-value="updateSearch"
           @compositionstart="composing = true"
           @compositionend="finishComposition"
           @keydown="navigateFromSearch"
-        />
-        <kbd v-if="!compact">Esc</kbd>
+        >
+          <template #leading><QuireIcon name="search" /></template>
+          <template v-if="!compact" #trailing><QuireKbd :keys="['Esc']" size="xs" /></template>
+        </QuireInput>
       </label>
 
       <div v-if="showNarrowHome" class="qk-classic-insert-home">
@@ -338,7 +338,7 @@ onBeforeUnmount(() => props.registerHandle(null));
         </section>
         <section class="qk-classic-insert-home__groups">
           <h2>{{ getClassicEditorInsertMessage(locale, "allGroups") }}</h2>
-          <button
+          <QuireButton layout="content"
             v-for="group in classicEditorInsertGroups"
             :key="group.id"
             type="button"
@@ -351,7 +351,7 @@ onBeforeUnmount(() => props.registerHandle(null));
               <small>{{ localizeClassicEditorInsertText(group.description, locale) }}</small>
             </span>
             <span>{{ groupCounts[group.id] }} ›</span>
-          </button>
+          </QuireButton>
         </section>
       </div>
 
@@ -365,11 +365,14 @@ onBeforeUnmount(() => props.registerHandle(null));
           :locale="locale"
           :selected="selectedGroup ?? 'inline'"
           :has-recent="recentItems.length > 0"
+          :panel-id="resultsId"
           :counts="groupCounts"
           @select="selectGroup"
         />
         <main
           :id="resultsId"
+          :role="!compact && !isSearching ? 'tabpanel' : undefined"
+          :aria-label="resultHeading"
           class="qk-classic-insert-results"
           aria-live="polite"
         >

@@ -260,6 +260,7 @@ export interface QuireKitBaseSizeTokens {
   /** Sixteen-pixel size. */ readonly 16: "16px";
   /** Twenty-pixel size. */ readonly 20: "20px";
   /** Twenty-four-pixel size. */ readonly 24: "24px";
+  /** Intermediate height for a compact single-line control. */ readonly 26?: "26px";
   /** Twenty-eight-pixel size. */ readonly 28: "28px";
   /** Thirty-two-pixel size. */ readonly 32: "32px";
   /** Thirty-six-pixel size. */ readonly 36: "36px";

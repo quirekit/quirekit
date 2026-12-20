@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { createTheme, quireIconRegistry, type QuireKitToolbarEntry, type QuireKitToolbarExecuteEvent } from "@quirekit/ui";
-import { QuireButton, QuireIcon, QuireIconProvider, QuireThemeProvider, QuireToolbar } from "@quirekit/ui/vue";
+import { QuireButton, QuireIcon, QuireMenu, QuireIconButton, QuireIconProvider, QuireThemeProvider, QuireToolbar } from "@quirekit/ui/vue";
 import { createExcalidrawWhiteboard, type WhiteboardEditor, type WhiteboardEditorState } from "@quirekit/whiteboard-excalidraw";
 import type { WhiteboardEditorEmits, WhiteboardEditorHandle, WhiteboardEditorProps, WhiteboardEditorSlots } from "./types";
 import { downloadWhiteboardFile } from "../ui/download";
@@ -24,13 +24,22 @@ const readOnly = computed(() => !!props.readOnly || draft.blocked.value);
 let releaseLeave: (() => void) | undefined;
 const state = shallowRef<WhiteboardEditorState>({ tool: "selection", zoom: 1, composing: false });
 let generation = 0, abort: AbortController | undefined;
-const toolbar = computed<readonly QuireKitToolbarEntry[]>(() => [
-  { value: "import", label: text.value.importFile, text: text.value.import, icon: "folderOpen", disabled: readOnly.value || !runtime.value || busy.value },
-  { value: "source", label: text.value.exportSource, text: text.value.source, icon: "download", disabled: !runtime.value || busy.value },
-  { value: "png", label: text.value.exportPng, text: text.value.image, icon: "image", disabled: !runtime.value || busy.value },
-]);
+// The two layouts share both action identity and the live permission checks.
+const files = computed(() => {
+  const unavailable = !runtime.value ? text.value.notReady : busy.value ? text.value.processing : undefined;
+  const blocked = unavailable ?? (draft.blocked.value ? text.value.recoveryRequired : readOnly.value ? text.value.boardReadonly : undefined);
+  return [
+    { value: "import", label: text.value.importFile, text: text.value.import, icon: "fileInput", reason: blocked },
+    { value: "source", label: text.value.exportSource, text: text.value.source, icon: "download", suffix: ".excalidraw", reason: unavailable },
+    { value: "png", label: text.value.exportPng, text: text.value.image, fileKind: "image" as const, suffix: ".png", reason: unavailable }
+  ];
+});
+const toolbar = computed<readonly QuireKitToolbarEntry[]>(() => files.value.map(({ reason, ...item }) => ({
+  ...item, ...(reason ? { disabled: true, disabledReason: reason } : {})
+})));
+const directory = computed(() => files.value.map(item => ({ ...item, disabled: !!item.reason })));
 const viewport = computed<readonly QuireKitToolbarEntry[]>(() => [
-  { value: "fit", label: text.value.fit, text: text.value.fit, disabled: !runtime.value },
+  { value: "fit", label: text.value.fit, text: text.value.fit, icon: "maximize", disabled: !runtime.value },
 ]);
 /** @param reason - Current action error. */
 function report(reason: unknown): void { error.value = reason; emit("error", reason); }
@@ -58,9 +67,9 @@ async function mount(): Promise<void> {
   finally { if (ticket === generation) loading.value = false; }
 }
 /** @param action - Shared toolbar intent. @returns Completion of export or view operation. */
-async function execute(action: QuireKitToolbarExecuteEvent): Promise<void> {
+async function execute(action: Pick<QuireKitToolbarExecuteEvent, "value">): Promise<void> {
   const editor = runtime.value; if (!editor || busy.value) return;
-  if (action.value === "import") { input.value?.click(); return; }
+  if (action.value === "import") { if (!readOnly.value) input.value?.click(); return; }
   if (action.value === "fit") { editor.fit(); return; }
   if (action.value === "in" || action.value === "out") { editor.zoom(action.value === "in" ? 1.2 : 1 / 1.2); return; }
   busy.value = true; error.value = "";
@@ -119,9 +128,16 @@ onBeforeUnmount(() => { generation++; draft.stop(); releaseLeave?.(); abort?.abo
 
 <template>
   <QuireThemeProvider :theme="theme"><QuireIconProvider :registry="quireIconRegistry">
-    <section class="qk-whiteboard-editor" :lang="locale" :aria-label="text.workspace" :aria-busy="loading || busy">
+    <section class="qk-whiteboard-editor qk-scrollbars" :data-embedded="embedded || undefined" :lang="locale" :aria-label="text.workspace" :aria-busy="loading || busy">
       <header class="qk-whiteboard-editor__header">
-        <div v-if="!embedded" class="qk-whiteboard-editor__identity"><QuireIcon name="edit" :size="20" /><h1>{{ document.title }}</h1></div>
+        <div class="qk-whiteboard-editor__files">
+          <QuireMenu :items="directory" :aria-label="text.fileMenu" @select="execute({ value: $event })">
+            <template #trigger>
+              <QuireIconButton variant="ghost" :label="text.fileMenu"><QuireIcon name="file" /></QuireIconButton>
+            </template>
+          </QuireMenu>
+        </div>
+        <div v-if="!embedded" class="qk-whiteboard-editor__identity"><QuireIcon name="whiteboard" :size="20" /><h1>{{ document.title }}</h1></div>
         <div class="qk-whiteboard-editor__toolbar"><QuireToolbar :label="text.files" :items="toolbar" variant="plain" align="start" overflow="scroll" preserve-focus @execute="execute" /></div>
         <div v-if="!embedded || $slots.actions" class="qk-whiteboard-editor__actions">
           <span v-if="!embedded && ($slots.status || readOnly || dirty)" class="qk-whiteboard-editor__status" role="status"><slot name="status">{{ readOnly ? text.readOnly : text.unsaved }}</slot></span>

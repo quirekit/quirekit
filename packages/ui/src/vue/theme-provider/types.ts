@@ -1,9 +1,11 @@
-import type { QuireKitTheme } from "../../theme/types";
+import type { QuireKitTheme, QuireKitThemeOverrides } from "../../theme/types";
 
 /** Properties for an editor-independent, inheritable UI theme scope. */
 export interface QuireKitThemeProviderProps {
-  /** Complete immutable theme; replace this object to change the scope's theme. */
-  readonly theme: QuireKitTheme;
+  /** Complete replacement. Omit to inherit the nearest theme or the default. */
+  readonly theme?: QuireKitTheme | undefined;
+  /** Partial semantic roles and component defaults for this subtree. */
+  readonly overrides?: QuireKitThemeOverrides | undefined;
   /** Whether this provider also creates a CSS-variable surface around its slot. */
   readonly surface?: boolean | undefined;
 }

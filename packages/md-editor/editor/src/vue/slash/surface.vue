@@ -9,6 +9,7 @@ import { blockInsertionCommand } from "../blocks/insertion/command";
 import { blockToneStyle } from "../blocks/tones";
 import { searchBlockInsertions } from "../blocks/insertion/search";
 import type { MdBlockInsertionRequest, MdBlockInsertionTarget } from "../blocks/insertion/types";
+import "./surface.css";
 const props = defineProps<{
   /** Measured native query and versioned replacement intent. */ session: MdSlashSession;
   /** Product language. */ locale: MdEditorLocale;
@@ -63,8 +64,3 @@ defineExpose({ handleKeydown });
     </QuireScrollArea>
   </div>
 </template>
-<style scoped>
-/* Above the other surfaces of the layer; the layer itself ignores the pointer. Pressing the menu keeps focus in the editor. */
-.md-slash-menu { position: absolute; z-index: 7; width: 256px; max-width: calc(100% - 16px); padding: 0; gap: 0; pointer-events: auto; }
-:deep(.md-slash-viewport) { height: auto; max-height: var(--md-caret-popup-height, min(360px, 55dvh)); }
-</style>

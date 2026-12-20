@@ -8,6 +8,6 @@ export const blockDataViewMenu: EditorBlockMenuProvider = {
   getItems({ editor, block }) {
     if (block.node.type.name !== "dataView") return [];
     const open = (editor.extensions.find(extension => extension.name === "dataView")?.options as DataViewOptions | undefined)?.open;
-    return open ? [{ value: "edit", label: "编辑多维表格", icon: "table", run: () => openDataView(editor, open, block.from) }] : [];
+    return open ? [{ value: "edit", label: "编辑多维表格", icon: "database", run: () => openDataView(editor, open, block.from) }] : [];
   }
 };

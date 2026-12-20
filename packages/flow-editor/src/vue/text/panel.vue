@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
-import { QuireButton, QuireColorPicker, QuireDialogContent, QuireField, QuireIcon, QuireInput, QuireInputNumber, QuireTextarea } from "@quirekit/ui/vue";
+import { QuireButton, QuireColorPicker, QuireDialogContent, QuireField, QuireIcon, QuireInput, QuireInputNumber, QuireTextarea, QuireToggleGroup } from "@quirekit/ui/vue";
 import { normalizeHexColor } from "@quirekit/ui";
 import { applyFlowchartTextFormat, replaceFlowchartText, readFlowchartTextLink, type FlowchartTextFormat, type FlowchartTextPatch, type FlowchartTextSpan } from "@quirekit/flowchart";
 import { useFlowMessages } from "../messages";
 import type { FlowTextRequest } from "./types";
+import "./panel.css";
 
 const props = defineProps<{ /** Captured owner and node. */ request: FlowTextRequest; /** Atomic source confirmation. */ apply: (text: string, spans: readonly FlowchartTextSpan[]) => void }>();
 const emit = defineEmits<{ close: [] }>(), { t, failure } = useFlowMessages();
@@ -12,6 +13,20 @@ const draft = ref(props.request.node), error = ref(""), composing = ref(false), 
 const size = ref(String(props.request.node.style.fontSize ?? 14)), color = ref(props.request.node.style.color ?? "#2563eb"), link = ref("");
 let nativeInput: HTMLTextAreaElement | undefined;
 const selected = computed(() => selection.value.to > selection.value.from), active = computed(() => draft.value.textSpans?.find(span => span.from <= selection.value.from && span.to >= selection.value.to));
+const formats = computed(() => [
+  { value: "bold", label: t("加粗"), pressed: active.value?.bold ?? draft.value.style.bold ?? false },
+  { value: "italic", label: t("斜体"), pressed: !!active.value?.italic },
+  { value: "underline", label: t("下划线"), pressed: active.value?.underline ?? !!active.value?.link },
+  { value: "strike", label: t("删除线"), pressed: !!active.value?.strike }
+] as const);
+const pressed = computed(() => formats.value.filter(item => item.pressed).map(item => item.value));
+
+/** @param next - The toggle group changes only one attribute of the frozen range. */
+function toggle(next: string[]): void {
+  const change = formats.value.find(item => item.pressed !== next.includes(item.value));
+  if (change) void format({ [change.value]: !change.pressed });
+}
+
 const preview = computed(() => {
   const result: { text: string; format: FlowchartTextFormat }[] = []; let position = 0;
   for (const span of draft.value.textSpans ?? []) { if (span.from > position) result.push({ text: draft.value.text.slice(position, span.from), format: {} }); result.push({ text: draft.value.text.slice(span.from, span.to), format: span }); position = span.to; }
@@ -57,31 +72,23 @@ function save(): void { if (composing.value) return; try { props.apply(draft.val
 </script>
 <template>
   <QuireDialogContent :title="t('局部文字格式')" :description="t('选择一段文字，设置字体样式、字号、颜色或链接。')" size="large" :error-text="failure(error)">
-    <div class="qk-flow-rich" @compositionstart="composing = true" @compositionend="composing = false">
+    <div class="qk-flow-rich qk-layout-section" @compositionstart="composing = true" @compositionend="composing = false">
       <QuireField :label="t('节点文字')" width="100%" v-slot="{ controlProps }"><QuireTextarea v-bind="controlProps" :model-value="draft.text" :maxlength="10000" :rows="4" width="100%" @update:model-value="edit" @focus="capture" @select="capture" @keyup="capture" @mouseup="capture" /></QuireField>
-      <span class="qk-flow-rich__selection" role="status">{{ t(selected ? '选择了一段文字' : '请先选择文字') }}</span>
+      <span class="qk-flow-rich__selection qk-layout-caption" role="status">{{ t(selected ? '选择了一段文字' : '请先选择文字') }}</span>
       <div class="qk-flow-rich__controls">
-        <QuireButton variant="outline" :aria-pressed="active?.bold ?? false" :disabled="!selected || composing" @click="format({ bold: !(active?.bold ?? draft.style.bold ?? false) })"><QuireIcon name="bold" />{{ t('加粗') }}</QuireButton>
-        <QuireButton variant="outline" :aria-pressed="active?.italic ?? false" :disabled="!selected || composing" @click="format({ italic: !active?.italic })"><QuireIcon name="italic" />{{ t('斜体') }}</QuireButton>
-        <QuireButton variant="outline" :aria-pressed="active?.underline ?? !!active?.link" :disabled="!selected || composing" @click="format({ underline: !(active?.underline ?? !!active?.link) })"><QuireIcon name="underline" />{{ t('下划线') }}</QuireButton>
-        <QuireButton variant="outline" :aria-pressed="active?.strike ?? false" :disabled="!selected || composing" @click="format({ strike: !active?.strike })"><QuireIcon name="strike" />{{ t('删除线') }}</QuireButton>
+        <QuireToggleGroup :items="formats" :label="t('局部文字格式')" :model-value="pressed" multiple
+          variant="outline" :disabled="!selected || composing" @update:model-value="toggle">
+          <template #item="{ item }"><QuireIcon :name="item.value" />{{ item.label }}</template>
+        </QuireToggleGroup>
         <QuireInputNumber v-model="size" :label="t('字号')" :min="10" :max="72" :disabled="composing" width="100px" />
         <QuireButton variant="outline" :disabled="!selected || composing || Number(size) < 10 || Number(size) > 72 || !size" @click="format({ fontSize: Number(size) })">{{ t('应用字号') }}</QuireButton>
         <QuireColorPicker v-model="color" :label="t('局部文字颜色')" :show-alpha="false" :allow-reset="false" />
         <QuireButton variant="outline" :disabled="!selected || composing" @click="format({ color: normalizeHexColor(color) ?? '#2563eb' })">{{ t('应用颜色') }}</QuireButton>
       </div>
       <div class="qk-flow-rich__link"><QuireField :label="t('链接地址')" width="100%" v-slot="{ controlProps }"><QuireInput v-bind="controlProps" v-model="link" :maxlength="2048" placeholder="https://" width="100%" /></QuireField><QuireButton variant="outline" :disabled="!selected || composing || !link" @click="applyLink">{{ t('应用链接') }}</QuireButton><QuireButton variant="ghost" :disabled="!selected || composing" @click="format({ link: null })">{{ t('移除链接') }}</QuireButton></div>
-      <div class="qk-flow-rich__preview" :aria-label="t('文字预览')" :style="{ fontSize: `${draft.style.fontSize ?? 14}px`, fontWeight: draft.style.bold ? 600 : 400, color: draft.style.color }"><span v-for="(run, index) in preview" :key="index" :style="{ fontWeight: run.format.bold === undefined ? undefined : run.format.bold ? 600 : 400, fontStyle: run.format.italic ? 'italic' : 'normal', fontSize: run.format.fontSize ? `${run.format.fontSize}px` : undefined, color: run.format.color, textDecoration: [run.format.underline ?? !!run.format.link ? 'underline' : '', run.format.strike ? 'line-through' : ''].filter(Boolean).join(' ') || 'none' }">{{ run.text }}</span></div>
-      <div class="qk-flow-rich__secondary"><QuireButton variant="text" :disabled="!selected || composing" @click="format({ bold: null, italic: null, underline: null, strike: null, fontSize: null, color: null, link: null })">{{ t('清除局部格式') }}</QuireButton><QuireButton v-if="active?.link" variant="text" @click="openLink">{{ t('打开链接') }}<QuireIcon name="externalLink" /></QuireButton></div>
+      <div class="qk-flow-rich__preview qk-layout-break" :aria-label="t('文字预览')" :style="{ fontSize: `${draft.style.fontSize ?? 14}px`, fontWeight: draft.style.bold ? 600 : 400, color: draft.style.color }"><span v-for="(run, index) in preview" :key="index" :style="{ fontWeight: run.format.bold === undefined ? undefined : run.format.bold ? 600 : 400, fontStyle: run.format.italic ? 'italic' : 'normal', fontSize: run.format.fontSize ? `${run.format.fontSize}px` : undefined, color: run.format.color, textDecoration: [run.format.underline ?? !!run.format.link ? 'underline' : '', run.format.strike ? 'line-through' : ''].filter(Boolean).join(' ') || 'none' }">{{ run.text }}</span></div>
+      <div class="qk-flow-rich__secondary"><QuireButton variant="text" :disabled="!selected || composing" @click="format({ bold: null, italic: null, underline: null, strike: null, fontSize: null, color: null, link: null })">{{ t('清除局部格式') }}</QuireButton><QuireButton v-if="active?.link" variant="text" @click="openLink">{{ t('打开链接') }}<template #trailing><QuireIcon name="externalLink" /></template></QuireButton></div>
     </div>
     <template #footer><QuireButton variant="outline" @click="emit('close')">{{ t('取消') }}</QuireButton><QuireButton variant="solid" color="primary" :disabled="composing" @click="save">{{ t('应用文字') }}</QuireButton></template>
   </QuireDialogContent>
 </template>
-<style scoped>
-.qk-flow-rich { display: grid; gap: var(--qk-space-group); }
-.qk-flow-rich__selection { color: var(--qk-color-text-secondary); font-size: 12px; }
-.qk-flow-rich__controls, .qk-flow-rich__link, .qk-flow-rich__secondary { display: flex; align-items: center; gap: var(--qk-space-inline); flex-wrap: wrap; }
-.qk-flow-rich__link { align-items: end; flex-wrap: nowrap; }
-.qk-flow-rich__preview { padding: 16px; min-height: 80px; max-height: 220px; overflow: auto; border: 1px solid var(--qk-color-border-subtle); border-radius: var(--qk-radius-control); background: var(--qk-color-surface-page); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
-@media (max-width: 640px) { .qk-flow-rich__link { flex-wrap: wrap; } }
-</style>

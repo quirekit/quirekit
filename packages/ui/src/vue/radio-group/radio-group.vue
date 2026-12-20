@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { RadioGroup } from "@ark-ui/vue/radio-group";
 import { computed, useId } from "vue";
-import { guardRadioReadOnlyKey } from "./keyboard";
+import { guardRadioReadOnlyKey } from "../../components/radio-group/keyboard";
 import type {
   QuireKitRadioGroupItem,
   QuireKitRadioGroupOrientation,
@@ -54,7 +55,7 @@ const props = withDefaults(defineProps<Props>(), {
   defaultValue: null,
   hideLabel: false,
   orientation: "vertical",
-  size: "sm",
+  size: defaultControlSize,
   disabled: false,
   readOnly: false,
   required: false,

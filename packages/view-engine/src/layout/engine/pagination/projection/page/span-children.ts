@@ -1,4 +1,4 @@
-import { createQuireSpanOriginIndex, type QuireChildSpanList } from "../../../../spans";
+import { createQuireSpanOriginIndex, type QuireChildSpanList } from "@quirekit/layout/block-flow";
 import type { QuireLayoutBox } from "../../../types";
 import { readQuireSubLayoutFragments } from "../../../sub-layout";
 import { createQuireProjectionSourceFlowClip, hasQuireMeasuredSourceFlowClip } from "@quirekit/layout/pagination";

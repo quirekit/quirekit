@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { EditorUISearchResults } from "./types";
+import "./styles.css";
 
 const props = defineProps<{
   /** Committed results read lazily. */ readonly results: EditorUISearchResults;
@@ -61,17 +62,3 @@ watch([viewport, () => props.results.activeIndex], ([element, index]) => {
     </div>
   </div>
 </template>
-
-<style scoped>
-.qk-editor-search-results { overflow-y: auto; border: 1px solid var(--qk-color-border-subtle); border-radius: var(--qk-radius-control, 6px); }
-.qk-editor-search-results__row {
-  position: absolute; inset-inline: 0; display: block; padding: 0 var(--qk-space-inline);
-  overflow: hidden; border: 0; background: transparent; color: var(--qk-color-text-primary);
-  font: inherit; font-size: var(--qk-type-helper-font-size); line-height: 28px; text-align: start;
-  white-space: nowrap; text-overflow: ellipsis; cursor: pointer;
-}
-.qk-editor-search-results__row:hover { background: var(--qk-color-surface-hover); }
-.qk-editor-search-results__row[aria-selected="true"] { background: var(--qk-color-surface-selected); }
-.qk-editor-search-results__location { margin-inline-end: var(--qk-space-inline); color: var(--qk-color-text-secondary); }
-.qk-editor-search-results__row mark { background: rgba(255, 196, 0, 0.35); color: inherit; }
-</style>

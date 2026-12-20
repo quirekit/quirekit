@@ -2,14 +2,14 @@ import { computed, onMounted, shallowRef, useId, watch } from "vue";
 import type { QuireKitTaskPanelProps } from "../../components/task-panel";
 import type { QuireKitTaskCloseReason, QuireKitTaskCloseRequest } from "../../components/task";
 import { useAdaptivePresentation } from "../shared/task/presentation/use-adaptive-presentation";
-import { useModalSurfaceOwner } from "../shared/surface/use-modal-owner";
+import { useModalSurfaceOwner } from "../shared/surface/modal/owner";
 import { createTaskRequests } from "../shared/task/session/requests";
 import { useTaskLifecycle } from "../shared/task/session/lifecycle";
 import type { TaskLifecycleEvents } from "../shared/task/session/types";
 import { usePopoverRuntime } from "../popover/use-runtime";
 import { useDrawerRuntime } from "../drawer/use-runtime";
 import { useTaskPanelViewport } from "./viewport";
-import { trackContextMenuRegion } from "../menu/context/anchor";
+import { trackContextMenuRegion } from "../../components/menu/context/anchor";
 
 /** @param props - Reactive public shell settings. @param events - Sole session notifications. @returns Stable entry and mutually exclusive providers. */
 export function useTaskPanel(props: QuireKitTaskPanelProps, events: TaskLifecycleEvents) {

@@ -11,7 +11,7 @@ import {
   qname,
   serializeXml,
 } from '../../internal/xml/index.ts';
-import { INTERNAL_PACKAGE, type SlideData } from '../_internal-symbols.ts';
+import { INTERNAL_PACKAGE, type SlideData, type SlideLayoutData } from '../_internal-symbols.ts';
 import { NAME_CSLD, decode, encode } from './_helpers.ts';
 import { getSlideMasterPartName } from './shape-read-base.ts';
 import { readBackgroundStyle } from './background-style-read.ts';
@@ -27,7 +27,7 @@ import { themeRootFromPackage } from './theme.ts';
  * style. Existing slide and layout background overrides remain in place.
  * The theme must provide the referenced background fill style.
  */
-export const setSlideMasterBackgroundStyle = (slide: SlideData, style: number): void => {
+export const setSlideMasterBackgroundStyle = (slide: SlideData | SlideLayoutData, style: number): void => {
   const columns = 4;
   const styleCount = 12;
   if (!Number.isInteger(style) || style < 1 || style > styleCount)

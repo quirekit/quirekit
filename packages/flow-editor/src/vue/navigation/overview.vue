@@ -14,7 +14,7 @@ onBeforeUnmount(() => stop());
 </script>
 <template>
   <section class="qk-flow-navigation qk-flow-overview" :aria-label="t('画布缩略图')" @keydown.esc.stop.prevent="emit('close')">
-    <header><strong>{{ t('缩略图') }}</strong><QuireIconButton :label="t('关闭缩略图')" variant="ghost" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
+    <header><strong>{{ t('缩略图') }}</strong><QuireIconButton inline class="qk-panel-close" :label="t('关闭缩略图')" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
     <div ref="mount" class="qk-flow-overview__surface"></div>
     <p class="qk-flow-navigation__hint">{{ t('单击定位 · 方向键平移') }}</p>
   </section>

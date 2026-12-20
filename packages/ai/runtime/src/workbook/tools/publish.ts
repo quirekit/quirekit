@@ -47,7 +47,8 @@ export function createWorkbookEditPublisher(
     const review = async () => {
       const directory = workbook.directory();
       const names = new Map(directory.sheets.map(sheet => [sheet.id, sheet.name]));
-      const preview = presentWorkbookCandidate(workbook.id, names, candidate, authoredComments, workbook.dateSystem, directory.definedNames, directory.shapes);
+      const preview = presentWorkbookCandidate(workbook.id, names, candidate, authoredComments, workbook.dateSystem,
+        directory.definedNames, directory.shapes, options);
       const caller = { signal: context.signal, authorize: options.authorizeRead };
       const changes = options.task?.kind === "analysis" ? [
         ...presentWorkbookAnalysisCharts(workbook, candidate),
@@ -57,23 +58,29 @@ export function createWorkbookEditPublisher(
       for (const change of candidate.worksheetChanges ?? []) if (change.after) names.set(change.sheetId, change.after.name);
       return { preview: changes ? { ...preview, changes } : preview, names };
     };
-    requireCurrentWorkbook(workbook, request);
+    /** A private sort can change while a review is open without advancing the workbook revision. */
+    const assertCurrent = () => requireCurrentWorkbook(workbook, request);
+    assertCurrent();
     requireWorkbookTaskCandidate(options.task, candidate);
     if (hasChanges && (validationWarning || candidate.risk === "policy" || options.task !== undefined || options.authorizationMode?.() === "request-approval")) {
       const { preview, names } = await review();
-      const decision = await reviews.wait(validationWarning ? presentWorkbookValidationWarning(preview, validationWarning, names) : preview, context.signal);
+      const decision = await reviews.wait(validationWarning ? presentWorkbookValidationWarning(preview, validationWarning, names) : preview, context.signal, assertCurrent);
       if (decision === "rejected") return { value: { status: "rejected" }, summary: "The workbook changes were rejected." };
     }
-    const commitOptions = { signal: context.signal, authorize: options.authorizeRead,
+    /** @returns Whether both the read grant and any private selection are still current at the write boundary. */
+    const authorize = () => options.authorizeRead?.() !== false && (request.view?.isCurrent() ?? true);
+    assertCurrent();
+    const commitOptions = { signal: context.signal, authorize,
       ...(validationWarning && { acceptValidationWarnings: true }) };
     let committed: WorkbookReceipt;
     try { committed = await workbook.commit(candidate.id, commitOptions); }
     catch (error) {
       if (!(error instanceof WorkbookValidationError) || error.code !== "validation-warning") throw error;
-      requireCurrentWorkbook(workbook, request);
+      assertCurrent();
       const { preview, names } = await review();
-      const decision = await reviews.wait(presentWorkbookValidationWarning(preview, error, names), context.signal);
+      const decision = await reviews.wait(presentWorkbookValidationWarning(preview, error, names), context.signal, assertCurrent);
       if (decision === "rejected") return { value: { status: "rejected" }, summary: "The user declined the data validation warning." };
+      assertCurrent();
       committed = await workbook.commit(candidate.id, { ...commitOptions, acceptValidationWarnings: true });
     }
     const changed = committed.revision !== committed.baseRevision;

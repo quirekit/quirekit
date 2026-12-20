@@ -2,7 +2,7 @@ import { computed, shallowRef, useId } from "vue";
 import type { QuireKitTaskCloseReason, QuireKitTaskCloseRequest } from "../../../../components/task/types";
 import { useDrawerRuntime } from "../../../drawer/use-runtime";
 import { usePopoverRuntime } from "../../../popover/use-runtime";
-import { useModalSurfaceOwner } from "../../surface/use-modal-owner";
+import { useModalSurfaceOwner } from "../../surface/modal/owner";
 import { useAdaptivePresentation } from "../presentation/use-adaptive-presentation";
 import { useTaskLifecycle } from "../session/lifecycle";
 import { createTaskRequests } from "../session/requests";

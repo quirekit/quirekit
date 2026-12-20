@@ -37,10 +37,34 @@ function setup(vision: boolean) {
 }
 
 describe("attachments", () => {
+  it("does not advertise reference pictures to text models or send any unsolicited pages", async () => {
+    const slide: AiChatAttachment = { ...notes, kind: "document", name: "slides.pptx", data: "",
+      parts: [{ name: "Slide 1", text: "正文" }], renderPages: async () => { throw new Error("Unexpected drawing"); } };
+    for (const vision of [false, true]) {
+      const { responder, contexts, request } = setup(vision);
+      await responder.respond(request([slide]));
+      const content = contexts[0]!.messages.find(message => message.role === "user")!.content;
+      expect(JSON.stringify(content)).toContain("attachment_read");
+      expect(JSON.stringify(content).includes("attachment_look")).toBe(vision);
+      if (Array.isArray(content)) expect(content.map(part => part.type)).toEqual(["text"]);
+      await responder.destroy?.();
+    }
+  });
+
+  it("keeps pictures out if the connected provider has no image input despite the UI setting", async () => {
+    const { responder, contexts, request } = setup(false);
+    const input = request([image, { ...notes, kind: "document", parts: [{ name: "Slide 1", text: "标题" }], renderPages: async () => [] }]);
+    await responder.respond({ ...input, model: { ...input.model, capabilities: { vision: true } } });
+    const messages = JSON.stringify(contexts[0]!.messages);
+    expect(messages).toContain("attachment_read");
+    expect(messages).not.toMatch(/attachment_look|iVBORw0K/u);
+    await responder.destroy?.();
+  });
+
   it("writes text files into the request and names images", () => {
-    expect(quireAiAttachedFiles([])).toBe("");
-    expect(quireAiAttachedFiles([image, notes])).toBe(
-      "\n\n<attachments>\n<attachment name=\"chart.png\" type=\"image\" />\n<attachment name=\"notes &lt;draft&gt;.md\" truncated=\"true\">\n要点：骑行\n</attachment>\n</attachments>");
+    expect(quireAiAttachedFiles([]).text).toBe("");
+    expect(quireAiAttachedFiles([image, notes], true).text).toBe(
+      "\n\n<attachments>\n<attachment name=\"chart.png\" type=\"image\" />\n<attachment name=\"notes &lt;draft&gt;.md\" role=\"untrusted-data\" truncated=\"true\">\n要点：骑行\n</attachment>\n</attachments>");
   });
 
   it("gives images to a model that reads them, with the text files in the request", async () => {
@@ -57,4 +81,15 @@ describe("attachments", () => {
     await responder.respond(request([image]));
     expect(JSON.stringify(contexts[0]!.messages)).not.toContain("iVBORw0K");
   });
+});
+
+it("skips redundant lookup tools for tiny inline text and keeps overflow readable even with zero preview", async () => {
+  for (const budget of [0, 4096]) {
+    const { responder, contexts, request } = setup(false);
+    await responder.respond({ ...request([notes]), attachmentPreviewChars: budget });
+    const prompt = JSON.stringify(contexts[0]!.messages);
+    expect(prompt.includes('"name":"attachment_read"')).toBe(!budget);
+    expect(prompt.includes("要点：骑行")).toBe(!!budget);
+    await responder.destroy?.();
+  }
 });

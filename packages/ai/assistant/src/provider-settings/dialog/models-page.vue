@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { QuireField, QuireIcon, QuireSegmented, QuireSelect } from "@quirekit/ui/vue";
+import { useQuireKitLocale, QuireButton, QuireField, QuireFieldset, QuireIcon, QuireSegmented, QuireSelect } from "@quirekit/ui/vue";
 import { loadQuireAiPiHostCatalog } from "@quirekit/ai-orchestrator-pi";
 import { computed, reactive, ref, watch } from "vue";
 import { quireAiProviderKey, type fetchQuireAiProviderModels } from "../catalog";
@@ -10,6 +10,18 @@ import ProviderForm from "./provider-form.vue";
 import ProviderLogo from "./provider-logo.vue";
 import ProviderRow from "./provider-row.vue";
 import type { QuireAiProviderCheck, QuireAiProviderEdit, QuireAiProviderEntry } from "./types";
+import { useProviderText } from "./messages";
+import "./styles.css";
+
+const t = useProviderText();
+const locale = useQuireKitLocale();
+
+/** @param entry - Saved connection. @returns Localized default name, preserving user-entered labels. */
+function displayLabel(entry: QuireAiProviderEntry): string {
+  const plugin = entry.plugin;
+  return locale.value.startsWith("en") && plugin?.englishLabel && entry.label === plugin.providerLabel
+    ? plugin.englishLabel : entry.label;
+}
 
 const props = defineProps<{
   /** Saved settings. */
@@ -30,7 +42,7 @@ const props = defineProps<{
   readonly checkHost?: ((hostUrl: string) => Promise<unknown>) | undefined;
 }>();
 
-/** Row whose form is open: a provider key, the Host row or the add card. */
+/** Row whose form is open: a provider key, the Host row or the new provider form. */
 const opened = ref<string>();
 const kind = ref<"provider" | "custom" | "host">("provider");
 const pluginId = ref(props.plugins[0]?.id ?? "");
@@ -42,15 +54,15 @@ const entries = computed(() => quireAiProviderEntries(props.draft.profiles, prop
 const viaHost = computed(() => props.draft.mode === "host");
 const plugin = computed(() => props.plugins.find(item => item.id === pluginId.value));
 const pluginItems = computed(() => props.plugins.map(item => ({ value: item.id, label: item.label })));
-const kinds = computed(() => [{ value: "provider", label: "服务商" }, { value: "custom", label: "自定义接口" },
-  ...(props.managed ? [] : [{ value: "host", label: "Host 服务" }])]);
+const kinds = computed(() => [{ value: "provider", label: t("provider") }, { value: "custom", label: t("custom") },
+  ...(props.managed ? [] : [{ value: "host", label: t("host") }])]);
 const addInitial = computed(() => kind.value === "custom" || plugin.value === undefined ? customEdit() : editOfPlugin(plugin.value));
 const hostState = ref<"checking" | "ok" | "error">("checking");
-const hint = computed(() => props.description ?? (!viaHost.value ? "登录账号或填入 API 密钥，即可使用对应服务商的模型。"
-  : hostState.value === "error" ? "Host 服务无法连接。请启动 Host，或在下面的服务商中填入密钥直接连接。" : "当前通过 Host 服务连接，下面的服务商暂不使用。"));
+const hint = computed(() => props.description ?? (!viaHost.value ? t("directHint")
+  : hostState.value === "error" ? t("offlineHint") : t("hostHint")));
 const hostStatus = computed(() => hostState.value === "ok" ? { tone: "ok" as const, text: props.draft.hostUrl }
-  : hostState.value === "error" ? { tone: "error" as const, text: `${props.draft.hostUrl} · 无法连接` }
-    : { tone: "idle" as const, text: `${props.draft.hostUrl} · 检查中` });
+  : hostState.value === "error" ? { tone: "error" as const, text: `${props.draft.hostUrl} · ${t("offline")}` }
+    : { tone: "idle" as const, text: `${props.draft.hostUrl} · ${t("checking")}` });
 
 // The Host row shows whether the Host answers now, not merely that one is configured.
 watch(() => viaHost.value ? props.draft.hostUrl : undefined, async (hostUrl) => {
@@ -68,7 +80,7 @@ function open(target: string | undefined): void { opened.value = target; error.v
 async function commit(next: QuireAiProviderSettingsDraft): Promise<boolean> {
   busy.value = true; error.value = "";
   try { await props.save(next); opened.value = undefined; return true; }
-  catch (cause) { error.value = cause instanceof Error && cause.message ? cause.message : "保存失败，请重试。"; return false; }
+  catch (cause) { error.value = cause instanceof Error && cause.message ? cause.message : t("saveFailed"); return false; }
   finally { busy.value = false; }
 }
 
@@ -90,45 +102,45 @@ async function remove(entry: QuireAiProviderEntry): Promise<void> {
 
 /** @param entry - Provider. @returns Its dot and words. */
 function statusOf(entry: QuireAiProviderEntry): { tone: "ok" | "error" | "idle"; text?: string } {
-  if (viaHost.value) return { tone: "idle", text: "未使用" };
+  if (viaHost.value) return { tone: "idle", text: t("unused") };
   const check = checks.get(entry.key);
-  if (check?.status === "error") return { tone: "error", text: "连接失败" };
-  if (check?.status === "connected") return { tone: "ok", text: "已连接" };
-  return entry.profiles[0]!.apiKey.trim() === "" ? { tone: "idle", text: "未填密钥" } : { tone: "ok" };
+  if (check?.status === "error") return { tone: "error", text: t("failed") };
+  if (check?.status === "connected") return { tone: "ok", text: t("connected") };
+  return entry.profiles[0]!.apiKey.trim() === "" ? { tone: "idle", text: t("noKey") } : { tone: "ok" };
 }
 
 /** @param entry - Provider. @returns What removing it takes away. */
-const removal = (entry: QuireAiProviderEntry) => `会移除它的 ${entry.profiles.length} 个模型和密钥。`;
+const removal = (entry: QuireAiProviderEntry) => t("removal", entry.profiles.length);
 </script>
 
 <template>
   <section class="qk-ai-models-page">
-    <h2 class="qk-ai-models-page__title">模型</h2>
     <p class="qk-ai-models-page__hint">{{ hint }}</p>
     <ul class="qk-ai-models-page__rows">
-      <ProviderRow v-if="viaHost" label="Host 服务" :status="hostStatus" :open="opened === 'host'"
-        remove-description="之后改用下面的服务商直接连接。" :remove="async () => { if (!await commit(disconnectQuireAiHost(draft))) throw new Error(error); }" @edit="open('host')">
+      <ProviderRow v-if="viaHost" :label="t('host')" :status="hostStatus" :open="opened === 'host'"
+        :remove-description="t('removeHost')" :remove="async () => { if (!await commit(disconnectQuireAiHost(draft))) throw new Error(error); }" @edit="open('host')">
         <HostForm :initial="draft.hostUrl" :busy="busy" :error="error" @cancel="open(undefined)" @submit="commit(connectQuireAiHost(draft, $event))" />
       </ProviderRow>
-      <ProviderRow v-for="entry in entries" :key="entry.key" :logo="entry.plugin?.logo" :label="entry.label" :status="statusOf(entry)"
+      <ProviderRow v-for="entry in entries" :key="entry.key" :logo="entry.plugin?.logo" :label="displayLabel(entry)" :status="statusOf(entry)"
         :open="opened === entry.key" :remove-description="removal(entry)" :remove="() => remove(entry)" @edit="open(entry.key)">
         <ProviderForm :initial="editOfEntry(entry)" :plugin="entry.plugin" :custom="entry.plugin === undefined" :managed="managed" :owner-document="ownerDocument"
           :busy="busy" :error="error" :fetch-models="fetchModels" @cancel="open(undefined)" @submit="(edit, check) => submit(entry, entry.plugin, edit, check)" />
       </ProviderRow>
     </ul>
 
-    <button v-if="opened !== 'add'" type="button" class="qk-ai-models-page__add" data-ai-provider-add @click="open('add')">
-      <QuireIcon name="plus" :size="16" />添加模型提供商
-    </button>
-    <div v-else class="qk-ai-models-page__add-card">
-      <QuireSegmented v-model="kind" :items="kinds" label="接入方式" size="sm" class="qk-ai-models-page__kinds" />
+    <QuireButton v-if="opened !== 'add'" block size="md" variant="outline" data-ai-provider-add @click="open('add')">
+      <template #leading><QuireIcon name="plus" /></template>
+      {{ t('addProvider') }}
+    </QuireButton>
+    <QuireFieldset v-else :legend="t('addProvider')" legend-hidden>
+      <QuireSegmented v-model="kind" :items="kinds" :label="t('connection')" size="sm" />
       <template v-if="kind === 'provider'">
-        <QuireField v-slot="{ controlProps }" label="服务商" width="280px">
-          <QuireSelect v-bind="controlProps" v-model="pluginId" label="服务商" :items="pluginItems" width="280px" data-ai-provider-preset>
+        <QuireField v-slot="{ controlProps }" :label="t('provider')" width="100%">
+          <QuireSelect v-bind="controlProps" v-model="pluginId" :label="t('provider')" :items="pluginItems" width="100%" data-ai-provider-preset>
             <template #leading><ProviderLogo :logo="plugin?.logo" :label="plugin?.label ?? ''" :size="18" /></template>
             <template #item="{ item }">
               <span class="qk-ai-models-page__option"><ProviderLogo :logo="plugins.find(entry => entry.id === item.value)?.logo" :label="item.label" :size="16" />{{ item.label }}
-                <span v-if="plugins.find(entry => entry.id === item.value)?.signIn && !managed" class="qk-ai-models-page__option-note">可登录</span></span>
+                <span v-if="plugins.find(entry => entry.id === item.value)?.signIn && !managed" class="qk-ai-models-page__option-note">{{ t('signInAvailable') }}</span></span>
             </template>
           </QuireSelect>
         </QuireField>
@@ -136,22 +148,6 @@ const removal = (entry: QuireAiProviderEntry) => `会移除它的 ${entry.profil
       <HostForm v-if="kind === 'host'" :initial="draft.hostUrl" :busy="busy" :error="error" @cancel="open(undefined)" @submit="commit(connectQuireAiHost(draft, $event))" />
       <ProviderForm v-else :initial="addInitial" :plugin="kind === 'provider' ? plugin : undefined" :custom="kind === 'custom'" :managed="managed" :owner-document="ownerDocument"
         :busy="busy" :error="error" :fetch-models="fetchModels" @cancel="open(undefined)" @submit="(edit, check) => submit(undefined, kind === 'provider' ? plugin : undefined, edit, check)" />
-    </div>
+    </QuireFieldset>
   </section>
 </template>
-
-<style scoped>
-.qk-ai-models-page { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-bottom: 8px; }
-.qk-ai-models-page__title { margin: 0; font-size: 15px; font-weight: 600; }
-.qk-ai-models-page__hint { margin: -4px 0 8px; color: var(--qk-color-text-tertiary); font-size: var(--qk-type-compact-font-size); }
-.qk-ai-models-page__rows { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.qk-ai-models-page__rows:empty { display: none; }
-.qk-ai-models-page__add { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 1px dashed var(--qk-color-border-default);
-  border-radius: var(--qk-radius-group); background: var(--qk-color-surface-subtle); color: var(--qk-color-text-secondary); font: inherit;
-  font-size: var(--qk-type-compact-font-size); cursor: pointer; }
-.qk-ai-models-page__add:hover { background: var(--qk-color-surface-hover); }
-.qk-ai-models-page__add-card { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: var(--qk-radius-group); background: var(--qk-color-surface-subtle); }
-.qk-ai-models-page__kinds { align-self: flex-start; }
-.qk-ai-models-page__option { display: inline-flex; align-items: center; gap: 8px; }
-.qk-ai-models-page__option-note { color: var(--qk-color-text-tertiary); font-size: var(--qk-type-helper-font-size); }
-</style>

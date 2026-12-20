@@ -1,6 +1,7 @@
 import { createGenerator } from "@unocss/core";
 import presetWind3 from "@unocss/preset-wind3";
 import { describe, expect, it } from "vitest";
+import { defineQuireKitUnoConfig } from "../preset/config";
 import {
   accordionRecipeCatalog,
   accordionShortcuts
@@ -32,13 +33,14 @@ describe("Accordion recipe", () => {
     expect(result.css).toContain("cursor:not-allowed");
   });
 
-  it("keeps expanded content away from every item edge", async () => {
-    const generator = await createGenerator({
-      presets: [presetWind3()],
-      shortcuts: accordionShortcuts
-    });
-    const result = await generator.generate("qk-accordion__content-inner");
+  it("aligns the expanded text with the trigger and keeps it close to the heading", async () => {
+    const generator = await createGenerator(defineQuireKitUnoConfig());
+    const result = await generator.generate("qk-accordion__content-inner", { preflights: true });
+    const rule = result.css.match(/\.qk-accordion__content-inner(?:,[^{]+)?\{([^}]+)\}/)?.[1];
 
-    expect(result.css).toContain("padding:0.75rem");
+    expect(rule).toContain("padding-left:var(--qk-space-surface-compact)");
+    expect(rule).toContain("padding-right:var(--qk-space-surface-compact)");
+    expect(rule).toContain("padding-top:var(--qk-space-inline)");
+    expect(rule).toContain("padding-bottom:0.5rem");
   });
 });

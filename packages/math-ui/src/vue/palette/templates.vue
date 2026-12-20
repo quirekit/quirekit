@@ -10,6 +10,7 @@ import { formulaChoices, formulaGroups, matchesFormula } from './catalog';
 import type { TemplatePaletteProps } from './types';
 import { moveFormulaChoice } from './navigation';
 import { useMathUiText } from '../locale';
+import './styles.css';
 const props = defineProps<TemplatePaletteProps>();
 defineSlots<{ /** Compact category artwork supplied by the shared toolbar. */ default?: () => unknown }>();
 const emit = defineEmits<{ /** Complete admitted template. */ insert: [template: MathTemplate]; /** Literal admitted symbol. */ symbol: [text: string]; /** Owned chooser focus. */ openChange: [open: boolean]; /** Explicit dismissal restores the retained formula input. */ cancel: [] }>();
@@ -67,8 +68,8 @@ const popupTarget = useMathPopupTarget();
       </QuireToolbarDisclosure></QuirePopoverTrigger>
     </span></QuirePopoverAnchor>
     <QuirePopoverContent :portal-target="popupTarget()" width="min(480px, calc(100vw - 32px))" class="qk-math-gallery">
-      <div ref="content" class="qk-math-gallery__body">
-      <div class="qk-math-gallery__header">
+      <div ref="content" class="qk-math-gallery__body qk-layout-column">
+      <div class="qk-math-gallery__header qk-layout-row">
         <QuireInput v-model="query" :aria-label="text.messages.searchTemplates" :placeholder="text.messages.searchTemplatesPlaceholder" size="sm" width="100%" @keydown="keydown" />
         <QuireSelect v-if="!query.trim()" v-model="group" :items="groups" :label="text.messages.category" :portalled="false" :layer-offset="1" size="sm" width="152px" content-width="min(240px, calc(100vw - 32px))" />
         <span v-else class="qk-math-gallery__caption">{{ text.messages.allCategories }}</span>
@@ -79,12 +80,3 @@ const popupTarget = useMathPopupTarget();
     </QuirePopoverContent>
   </QuirePopoverRoot>
 </template>
-<style>
-.qk-math-gallery__glyph { font-family:math;font-size:18px;line-height:1;white-space:nowrap; }
-.qk-math-gallery__anchor { display:inline-flex; }
-.qk-math-gallery { display:flex;flex-direction:column;overflow:hidden; }
-.qk-math-gallery__body { display:flex;flex-direction:column;min-height:0; }
-.qk-math-gallery__header { display:flex;flex:none;align-items:center;gap:var(--qk-space-inline);margin-bottom:var(--qk-space-surface-compact); }
-.qk-math-gallery__caption { color:var(--qk-color-text-tertiary);font-size:var(--qk-type-helper-font-size);white-space:nowrap; }
-@media (max-width:440px) { .qk-math-gallery__header { flex-wrap:wrap; } }
-</style>

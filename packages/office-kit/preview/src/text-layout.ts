@@ -65,6 +65,12 @@ export interface RenderSlideOptions {
    *  mode, since CSS cannot represent tab alignment and only the SVG engine
    *  lays out equations. The harness opts into 'svg'. */
   readonly textLayout?: TextLayoutMode;
+  /** Finish WordArt in the same pass when the host does not run editor post-processing. */
+  readonly wordArt?: boolean;
+  /** Optional per-frame measurements of WordArt endpoints in a known producer. */
+  readonly wordArtProfile?: import("./warp/types.ts").PptxWarpProfile;
+  /** Host-provided outlines for the clusters of envelope-shaped WordArt. */
+  readonly wordArtOutline?: import("@quirekit/drawing-geometry").DrawingWarpInkSource;
   /** `false` paints only the slide's own shapes on a transparent surface:
    *  no background fill and no master or layout graphics. Defaults to `true`. */
   readonly background?: boolean;

@@ -3,6 +3,7 @@ import { createWorkbookValidationReader } from "../../data/validation/evaluation
 import { retainWorkbookFormulaResults } from "../../formula/results/cache";
 import { workbookLiteralResult } from "../../model/cell";
 import { workbookConditionalUsesFormula } from "../../presentation/conditional/formulas";
+import { workbookFillUndo } from "../structure/refill";
 import { assertWorkbookSourceTableSpills } from "../structure/tables";
 import { createWorkbookStore } from "../../model/store";
 import type { WorkbookAddress, WorkbookCellChange, WorkbookCellResult, WorkbookRange } from "../../model/types";
@@ -30,7 +31,7 @@ export function createWorkbookPublisher(context: WorkbookPublicationContext) {
    * @param operationId - Logical operation identity.
    * @param draft - Validated input patch.
    * @param recheck - Last-minute candidate and cancellation checks.
-   * @param record - Records the receipt and exact patch in the same publication.
+   * @param record - Records the receipt and the reversible patch, including the original basis of a replaced fill.
    * @param policy - Trust boundary for either local validation and persistence or confirmed replay.
    * @returns Receipt for the new state or a no-op on the same revision.
    */
@@ -64,13 +65,22 @@ export function createWorkbookPublisher(context: WorkbookPublicationContext) {
     // A bounded circular calculation starts from the same inputs on a live replica and on a reopened checkpoint.
     const restartIteration = !manual && nextCalculationSettings.iterativeCalculation && inputChanges.length > 0;
     const rebindManualFormulas = manual && inputChanges.some(({ before, after }) => before?.kind === "formula" || after?.kind === "formula");
-    const replacesResults = formulaResultsChange && (nextValues || !inputChanges.length);
+    // Only local, nonstructural literal changes can leave the existing immutable spill index intact.
+    const retained = models.formulaResults;
+    const identity = retained?.spills.entries.length && !rebuildForInputs && !manual && !restartIteration
+      && !policy.replay && !policy.fill && !recalculation && !draft.calculationSettingsChange && !draft.worksheetDelta
+      && !draft.positionEdits?.length && !conditionalFormatChanges?.length && inputChanges.length
+      && inputChanges.every(({ before, after }) => (!before || before.kind === "value") && (!after || after.kind === "value"))
+      ? calculation.resultIdentity() : undefined;
+    const stableHistory = identity !== undefined && (kind === "undo" || kind === "redo")
+      && nextValues === retained!.entries && formulaResultsChange?.before === nextValues;
+    const replacesResults = !stableHistory && formulaResultsChange && (nextValues || !inputChanges.length);
     const snapshot = (rebuildForInputs || restartIteration || replacesResults || rebindManualFormulas)
       ? { ...nextInputs(),
         ...(nextValues && { formulaResults: nextValues }),
         ...(pendingRevision !== undefined && { formulaPendingRevision: pendingRevision }) }
       : undefined;
-    let nextFormulaResults = formulaResultsChange ? (snapshot ? retainWorkbookFormulaResults(snapshot) : undefined) : models.formulaResults;
+    let nextFormulaResults = formulaResultsChange && !stableHistory ? (snapshot ? retainWorkbookFormulaResults(snapshot) : undefined) : retained;
     const nextStore = snapshot && structuralDirectory && createWorkbookStore(snapshot);
     const nextFormats = snapshot && structuralDirectory && createWorkbookFormatStore(snapshot, models.structure.appearance);
 
@@ -82,7 +92,8 @@ export function createWorkbookPublisher(context: WorkbookPublicationContext) {
       if (!policy.replay && !manual && !draft.formulaResultsChange && !recalculation && affectsCalculation
         && (spills.length || currentArrays?.entries.length)) {
         // Journal the same dependents even when this calculation retires the last array.
-        nextFormulaResults = retainWorkbookSpillCalculation(nextInputs(), result, spills);
+        nextFormulaResults = identity !== undefined && calculation.resultIdentity() === identity
+          ? retained! : retainWorkbookSpillCalculation(nextInputs(), result, spills);
         recordedDraft = { ...recordedDraft, formulaResultsChange: {
           before: models.formulaResults?.entries ?? null, after: nextFormulaResults.entries
         } };
@@ -115,18 +126,26 @@ export function createWorkbookPublisher(context: WorkbookPublicationContext) {
       // A predicate can await the engine. Check the candidate's lifetime and grants at the last synchronous boundary.
       recheck();
       authorizeDraft();
+      // The published transition and the undo entry have different starting points after a fill mode change.
+      const fillUndo = policy.fill && workbookFillUndo(policy.fill.previous, policy.fill.desired, recordedDraft);
       const event = installWorkbookPublication(state, kind, operationId, draft, plan, {
-        recordedDraft, nextStore, nextFormats, nextFormulaResults, pendingRevision
+        recordedDraft, fillUndo, nextStore, nextFormats, nextFormulaResults, pendingRevision
       }, policy);
-      record(event, recordedDraft);
+      record(event, fillUndo ?? recordedDraft);
       return event;
+    }
+
+    /** @returns Recorded results for a diverging inverse, including volatile formulas, before any values become visible. */
+    function restoreHistory() {
+      if (calculation.resultIdentity() !== identity) return { ...nextInputs(), formulaResults: retained!.entries };
+      return undefined;
     }
 
     // Keep formula-driven style results at the same revision as the input or rule changes.
     const formulaRules = conditionalFormatChanges?.filter(({ before, after }) =>
       before.some(rule => workbookConditionalUsesFormula(rule.predicate)) || after.some(rule => workbookConditionalUsesFormula(rule.predicate)));
     const event = snapshot ? await calculation.replace(snapshot, install, position ? nextAppearance ?? { styles: [], sheets: new Map() } : undefined, prepare)
-      : await calculation.apply(inputChanges, install, prepare, formulaRules);
+      : await calculation.apply(inputChanges, install, prepare, formulaRules, stableHistory ? restoreHistory : undefined);
     if (plan.changed) notify(event);
     return event.receipt;
   };

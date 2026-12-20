@@ -1,11 +1,11 @@
 import { v4 as uuidv4 } from "uuid";
 import { WorkbookError } from "../../../model/error";
-import { workbookRangesOverlap } from "../../../model/range";
+import { workbookRangeContains, workbookRangesOverlap } from "../../../model/range";
 import type { WorkbookRange } from "../../../model/types";
 import {
   copyWorkbookChart, maximumWorkbookCharts, sameWorkbookChart, workbookChartAnchorRange, workbookChartDataRanges
 } from "../../../presentation/chart/model";
-import { duplicateWorkbookChart, relocateWorkbookChart } from "../../../presentation/chart/relocate";
+import { duplicateWorkbookChart, relocateWorkbookChart, transferWorkbookChartBindings } from "../../../presentation/chart/relocate";
 import type { WorkbookChart, WorkbookChartAction, WorkbookChartChange } from "../../../presentation/chart/types";
 import type { WorkbookAxisMove, WorkbookAxisSplice } from "../../../structure/types";
 import type { WorkbookDraftSource } from "../../types";
@@ -67,6 +67,14 @@ export function createWorkbookChartDraft(source: WorkbookDraftSource, checkSheet
         throw new WorkbookError("invalid-input", "A chart's anchor must remain on its owning worksheet.");
       }
       stage(before, action.kind === "delete" ? null : copyWorkbookChart({ ...before, ...action.patch }));
+    },
+    /** @param from - Source cells. @param to - Destination cells. */
+    transferBindings(from: WorkbookRange, to: WorkbookRange): void {
+      for (const chart of draft ?? original) {
+        if (workbookChartDataRanges(chart).some(range => workbookRangeContains(from, range))) {
+          stage(chart, transferWorkbookChartBindings(chart, from, to));
+        }
+      }
     },
     /** @param edit - Axis operation about to move data and drawing markers.
      * @param replace - Whether overwriting destination cells was confirmed. */

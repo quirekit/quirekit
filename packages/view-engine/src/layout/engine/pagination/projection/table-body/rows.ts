@@ -6,7 +6,7 @@ import {
   hasQuireMeasuredSourceFlowClip,
   type QuireSourceFlowClip
 } from "@quirekit/layout/pagination";
-import { createQuireSplitTablePartId } from "../table/part-ids";
+import { createQuireSplitTablePartId } from "@quirekit/layout/table";
 import type { QuirePageBodyProjection } from "../types";
 import { resolveQuireProjectionOccurrence } from "../occurrence";
 

@@ -30,3 +30,4 @@ export { drawingFrameRotation, projectDrawingInkBounds, rotatedDrawingBounds, tr
 export type { DrawingFrame, DrawingFrameMatrix, DrawingFramePoint, DrawingFrameRect, DrawingOutsideOutline, DrawingOverflow, DrawingResizeHandle } from "./frame";
 export { createDrawingAnchorMovementPlacement, deriveDrawingAnchorMovement, resolveDrawingOffsetPlacement } from "./model/placement";
 export type { DrawingOffsetPlacement, DrawingPlacementOrigin, DrawingPlacementReferenceChoice, DrawingPlacementReferences } from "./model/placement";
+export * from "./text-warp";

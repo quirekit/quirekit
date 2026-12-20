@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import {
+  _internalPackageOf,
+  hasStackedBarPlot,
   addSlide,
   addSlideChart,
   findSlideLayout,
@@ -11,12 +13,25 @@ import {
 import { renderSlideToSvg } from '../../preview/src/index.ts';
 import { attrsOf } from './lib/svg-query.ts';
 
+/**
+ * @param spec - Label placement to preview, including legacy positions no longer authored.
+ * @returns Rendered slide.
+ */
 async function render(spec: ChartSpec) {
   const pres = await loadPresentation(
     await readFile(new URL('./fixtures/minimal/blank.pptx', import.meta.url)),
   );
   const slide = addSlide(pres, { layout: findSlideLayout(pres, 'Blank')! });
-  addSlideChart(slide, { x: inches(1), y: inches(1), w: inches(8), h: inches(5), spec });
+  const legacy = hasStackedBarPlot(spec) && spec.dataLabels?.position === 'outEnd';
+  const bounds = { x: inches(1), y: inches(1), w: inches(8), h: inches(5) };
+  if (legacy) {
+    // Imported files may still use this position. Preserve the renderer's legacy geometry coverage.
+    addSlideChart(slide, { ...bounds, spec: { ...spec, dataLabels: { ...spec.dataLabels!, position: 'inEnd' } } });
+    const chart = _internalPackageOf(pres).parts.find(part => part.name.endsWith('/chart1.xml'))!;
+    chart.data = new TextEncoder().encode(new TextDecoder().decode(chart.data).replace('val="inEnd"', 'val="outEnd"'));
+  } else {
+    addSlideChart(slide, { ...bounds, spec });
+  }
   return renderSlideToSvg(pres, slide);
 }
 describe.each(['column', 'bar', 'line', 'area'] as const)('%s labels', (kind) => {

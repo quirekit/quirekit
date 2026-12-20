@@ -10,3 +10,9 @@ it('renders standalone without an IconProvider, decoratively or with an explicit
   const named = await renderToString(createSSRApp({ render: () => h(FileIcon, { name: 'video.mp4', label: '视频文件', size: 24 }) }));
   expect(named).toContain('role="img"'); expect(named).toContain('aria-label="视频文件"'); expect(named).toContain('height="30"');
 });
+
+it('renders an OFD badge when an attachment has no extension', async () => {
+  const icon = await renderToString(createSSRApp({ render: () => h(FileIcon, { name: '电子公文', mediaType: 'application/ofd' }) }));
+  expect(icon).toContain('data-kind="ofd"');
+  expect(icon).toContain('>OFD</text>');
+});

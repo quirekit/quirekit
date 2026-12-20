@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useId } from 'vue';
-import type { QuireKitDescriptionItem, QuireKitDescriptionsProps } from './types';
+import type { QuireKitDescriptionItem, QuireKitDescriptionsProps } from '../../components/descriptions/types';
 withDefaults(defineProps<QuireKitDescriptionsProps>(), {
   titleAs: 'h3', columns: 2, orientation: 'horizontal', variant: 'plain',
   density: 'regular', labelWidth: '8em', emptyValue: '—'

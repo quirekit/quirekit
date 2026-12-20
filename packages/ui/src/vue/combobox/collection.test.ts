@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { groupComboboxItems } from "./collection";
+import { groupComboboxItems } from "../../components/combobox/collection";
 
 it("groups filtered candidates in the same stable order used by navigation", () => {
   const groups = groupComboboxItems([

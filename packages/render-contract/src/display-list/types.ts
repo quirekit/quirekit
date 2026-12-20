@@ -239,6 +239,8 @@ export type QuirePathSegment =
 
 /** Display command for a filled or stroked path. */
 export interface QuirePathCommand extends QuireDisplayCommandBase {
+  /** How subpaths determine the painted interior. Defaults to nonzero winding. */
+  readonly fillRule?: "evenodd" | "nonzero";
   /** Discriminator for path commands. */
   readonly kind: "path";
   /** Approximate path paint bounds in canvas coordinate space. */

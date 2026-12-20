@@ -24,6 +24,7 @@ export const toolbarRecipeCatalog = Object.freeze([
   "qk-toolbar__slot",
   "qk-toolbar--wrap",
   "qk-toolbar--collapse",
+  "qk-toolbar__overflow-popover",
   "qk-toolbar--overflow-panel",
   "qk-toolbar__unit",
   "qk-toolbar__scroll-button",
@@ -52,13 +53,14 @@ const variable = toolbarVariableReferences;
 export const toolbarShortcuts = [
   ["qk-toolbar--mobile", [{
     [toolbarCssVariableNames.geometry.itemHeight]: "44px",
+    [toolbarCssVariableNames.geometry.splitDisclosureWidth]: "44px",
     [toolbarCssVariableNames.geometry.iconSize]: "20px",
     [toolbarCssVariableNames.geometry.itemPaddingInline]: "8px"
   }, "[&_[data-qk-toolbar-item]]:min-w-44px"], { layer: "qk-recipes" }],
-  ["qk-toolbar--overflow-sheet", "w-full [&_[data-qk-toolbar-item]]:justify-start [&_.qk-toolbar\\_\\_group]:items-stretch", { layer: "qk-recipes" }],
+  ["qk-toolbar--overflow-sheet", "w-full [&_[data-qk-toolbar-item]]:justify-start [&_[data-qk-toolbar-item]]:min-h-[44px] [&_[data-qk-toolbar-item]]:h-auto [&_[data-qk-toolbar-item]]:py-2 [&_[data-qk-toolbar-item]]:text-start [&_.qk-toolbar\\_\\_label]:whitespace-normal [&_.qk-toolbar\\_\\_label]:[overflow-wrap:anywhere] [&_.qk-toolbar\\_\\_group]:items-stretch", { layer: "qk-recipes" }],
   ["qk-toolbar--plain", "[&.qk-toolbar]:bg-transparent", { layer: "qk-recipes" }],
-  ["qk-toolbar--outlined", "rounded-qk-overlay border border-solid border-qk-border-subtle bg-qk-surface-page p-qk-inline", { layer: "qk-recipes" }],
-  ["qk-toolbar--elevated", "rounded-qk-overlay border-0 p-qk-inline [&.qk-toolbar]:bg-qk-surface-overlay [&.qk-toolbar]:[box-shadow:0_0_0_1px_var(--qk-color-border-subtle),var(--qk-elevation-raised)]", { layer: "qk-recipes" }],
+  ["qk-toolbar--outlined", "rounded-qk-overlay border border-solid border-qk-border-default bg-qk-surface-page p-qk-inline", { layer: "qk-recipes" }],
+  ["qk-toolbar--elevated", "rounded-qk-overlay border border-solid border-qk-border-default p-qk-inline [&.qk-toolbar]:bg-qk-surface-overlay [&.qk-toolbar]:[box-shadow:var(--qk-elevation-raised)]", { layer: "qk-recipes" }],
   [
     "qk-toolbar",
     [
@@ -100,6 +102,7 @@ export const toolbarShortcuts = [
   // Collapse measures against the full container width, so the root fills it instead of hugging content.
   ["qk-toolbar--collapse", "w-full overflow-hidden", { layer: "qk-recipes" }],
   // A group wider than the panel wraps inside itself instead of overflowing the panel edge.
+  ["qk-toolbar__overflow-popover", [{ "--qk-popover-padding": "var(--qk-space-inline)" }], { layer: "qk-recipes" }],
   ["qk-toolbar--overflow-panel", "flex-wrap max-w-[min(90vw,30rem)] [&.qk-toolbar]:bg-transparent [&_.qk-toolbar\\_\\_group]:flex-wrap [&_.qk-toolbar\\_\\_group]:max-w-full", { layer: "qk-recipes" }],
   ["qk-toolbar__unit", "inline-flex shrink-0 items-center self-stretch [&>.qk-toolbar\\_\\_separator]:self-stretch", { layer: "qk-recipes" }],
   ["qk-toolbar__scroll-button", ["shrink-0 [&&]:p-0", { width: variable.geometry.splitDisclosureWidth, "min-width": variable.geometry.splitDisclosureWidth }], { layer: "qk-recipes" }],
@@ -115,7 +118,7 @@ export const toolbarShortcuts = [
   [
     "qk-toolbar__item",
     [
-      "inline-flex shrink-0 cursor-pointer select-none items-center justify-center whitespace-nowrap [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [touch-action:manipulation] border-solid border-transparent bg-transparent font-inherit text-inherit transition-colors [@media(hover:hover)]:hover:bg-[var(--qk-toolbar-hover-background)] [@media(hover:hover)]:active:bg-[var(--qk-toolbar-active-background)] focus-visible:bg-[var(--qk-toolbar-hover-background)] data-[state=on]:bg-[var(--qk-toolbar-selected-background)] data-[state=open]:bg-[var(--qk-toolbar-selected-background)] aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:text-[var(--qk-toolbar-disabled-foreground)] aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent data-[kind=selector]:border-qk-border-default data-[kind=selector]:data-[state=open]:border-qk-border-strong data-[kind=selector]:aria-disabled:border-qk-border-disabled data-[kind=selector]:aria-disabled:bg-qk-surface-disabled data-[kind=selector]:justify-between data-[kind=selector]:bg-qk-surface-page data-[kind=selector]:hover:bg-qk-surface-hover data-[kind=selector]:data-[state=open]:bg-qk-surface-page [&[data-kind=selector]>.qk-toolbar\\_\\_label]:flex-1 [&[data-kind=selector]>.qk-toolbar\\_\\_label]:min-w-0 [&[data-kind=selector]>.qk-toolbar\\_\\_label]:text-start disabled:cursor-not-allowed disabled:bg-transparent disabled:text-[var(--qk-toolbar-disabled-foreground)] motion-reduce:transition-none",
+      "inline-flex shrink-0 cursor-pointer select-none items-center justify-center whitespace-nowrap [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [touch-action:manipulation] border-solid border-transparent bg-transparent font-inherit text-inherit transition-colors [@media(hover:hover)]:hover:bg-[var(--qk-toolbar-hover-background)] [@media(hover:hover)]:active:bg-[var(--qk-toolbar-active-background)] focus-visible:bg-[var(--qk-toolbar-hover-background)] data-[state=on]:bg-[var(--qk-toolbar-selected-background)] data-[state=open]:bg-[var(--qk-toolbar-selected-background)] aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:text-[var(--qk-toolbar-disabled-foreground)] aria-disabled:hover:bg-transparent aria-disabled:active:bg-transparent data-[kind=selector]:border-qk-border-control data-[kind=selector]:data-[state=open]:border-qk-border-strong data-[kind=selector]:aria-disabled:border-qk-border-disabled data-[kind=selector]:aria-disabled:bg-qk-surface-disabled data-[kind=selector]:justify-between data-[kind=selector]:pe-0 data-[kind=selector]:bg-qk-surface-page data-[kind=selector]:hover:bg-qk-surface-hover data-[kind=selector]:data-[state=open]:bg-qk-surface-page [&[data-kind=selector]>.qk-toolbar\\_\\_label]:flex-1 [&[data-kind=selector]>.qk-toolbar\\_\\_label]:min-w-0 [&[data-kind=selector]>.qk-toolbar\\_\\_label]:text-start disabled:cursor-not-allowed disabled:bg-transparent disabled:text-[var(--qk-toolbar-disabled-foreground)] motion-reduce:transition-none",
       {
         "box-sizing": "border-box",
         height: variable.geometry.itemHeight,
@@ -149,15 +152,17 @@ export const toolbarShortcuts = [
   [
     "qk-toolbar__indicator",
     [
+      "[[data-kind=selector]>&]:w-[24px] [[data-kind=selector]>&>*]:w-[16px] [[data-kind=selector]>&>*]:h-[16px]",
       "pointer-events-none inline-flex shrink-0 items-center justify-center [&>*]:size-full",
       { width: variable.geometry.iconSize, height: variable.geometry.iconSize }
     ],
     { layer: "qk-recipes" }
   ],
+  // One control with two targets: no seam or divider at rest, and only the half under the pointer reacts.
   [
     "qk-toolbar__split",
     [
-      "inline-flex shrink-0 items-center gap-0 overflow-hidden bg-transparent transition-colors [@media(hover:hover)]:hover:bg-[var(--qk-toolbar-hover-background)] data-[state=open]:bg-[var(--qk-toolbar-hover-background)] data-[pressed]:bg-[var(--qk-toolbar-selected-background)] motion-reduce:transition-none",
+      "inline-flex shrink-0 items-center gap-0 overflow-hidden bg-transparent transition-colors data-[pressed]:bg-[var(--qk-toolbar-selected-background)] motion-reduce:transition-none",
       {
         "border-radius": variable.geometry.itemRadius,
         "transition-duration": variable.feedbackDuration,
@@ -170,7 +175,7 @@ export const toolbarShortcuts = [
   [
     "qk-toolbar__split-target",
     [
-      "min-w-0 !rounded-e-none [@media(hover:hover)]:hover:bg-[var(--qk-toolbar-active-background)]",
+      "min-w-0 !rounded-e-none [@media(hover:hover)]:[[data-kind=split-button][data-pressed]_&]:hover:bg-[var(--qk-toolbar-active-background)]",
       {
         width: "auto",
         "min-width": variable.geometry.itemHeight,
@@ -186,7 +191,7 @@ export const toolbarShortcuts = [
   [
     "qk-toolbar__split-disclosure",
     [
-      "!rounded-s-none [&&]:p-0 [@media(hover:hover)]:hover:bg-[var(--qk-toolbar-active-background)] data-[state=open]:bg-[var(--qk-toolbar-active-background)]",
+      "!rounded-s-none [&&]:p-0 [@media(hover:hover)]:[[data-kind=split-button][data-pressed]_&]:hover:bg-[var(--qk-toolbar-active-background)]",
       {
         width: variable.geometry.splitDisclosureWidth,
         "min-width": variable.geometry.splitDisclosureWidth,

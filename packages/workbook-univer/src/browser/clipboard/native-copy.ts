@@ -1,5 +1,8 @@
 import { v4 as uuid } from "uuid";
 import { gridClipboardLimit } from "./payload";
+import { writeClipboardTable } from "./html/write";
+import { isGridClipboardImage, preferGridClipboardImage } from "./image";
+import type { GridClipboardContent, GridClipboardWrite } from "./types";
 
 /** Typed workbook payload for trusted native events. */
 export const workbookGridClipboardMime = "application/x-quirekit-workbook";
@@ -9,8 +12,8 @@ const nativeCopies = new WeakMap<Document, { readonly id: string; readonly data:
 
 /** @param owner - Clipboard event owner. @param clipboard - Synchronous browser clipboard transfer.
  * @param payload - Already captured typed selection and its plain text. */
-export function rememberGridNativeCopy(owner: Document, clipboard: DataTransfer, payload: { readonly text: string; readonly data: string }): void {
-  if (!owner.defaultView?.navigator.clipboard?.read) return;
+export function rememberGridNativeCopy(owner: Document, clipboard: DataTransfer, payload: GridClipboardWrite): void {
+  if (!payload.displayed && !owner.defaultView?.navigator.clipboard?.read) return;
   clipboard.setData("text/html", markGridNativeClipboard(owner, payload));
 }
 
@@ -23,23 +26,37 @@ export function usesGridInputClipboard(event: ClipboardEvent, editing: boolean):
 
 /** @param owner - Document holding the notebook clipboard reference. @param event - Trusted or synthetic native request.
  * @param payload - Typed data alongside its plain text representation. */
-export function writeGridClipboardEvent(owner: Document, event: ClipboardEvent, payload: { data: string; text: string }): void {
+export function writeGridClipboardEvent(owner: Document, event: ClipboardEvent, payload: GridClipboardWrite): void {
   const clipboard = event.clipboardData!;
   clipboard.setData("text/plain", payload.text);
   clipboard.setData(workbookGridClipboardMime, payload.data);
   if (event.isTrusted) rememberGridNativeCopy(owner, clipboard, payload);
 }
 
+/** @param owner - Document owning the workbook. @param clipboard - Live native paste data.
+ * @param allowImage - Whether the selected paste mode accepts a raster.
+ * @returns Clipboard data captured before the browser revokes access at the end of the gesture. */
+export function readGridClipboardEvent(owner: Document, clipboard: DataTransfer, allowImage: boolean): GridClipboardContent {
+  const text = clipboard.getData("text/plain"), typed = clipboard.getData(workbookGridClipboardMime);
+  const html = typed ? "" : clipboard.getData("text/html");
+  const data = typed || readGridNativeCopy(owner, html, text);
+  const image = allowImage && clipboard.files.length && preferGridClipboardImage(data, text, html)
+    ? Array.from(clipboard.files).find(file => isGridClipboardImage(file.type)) : undefined;
+  return { data, text, html, ...(image && { image }) };
+}
+
 /** @param owner - Originating clipboard document. @param payload - The exact typed selection.
  * @returns A normal HTML fragment carrying the identity of this transfer. */
-export function markGridNativeClipboard(owner: Document, payload: { readonly text: string; readonly data: string }): string {
+export function markGridNativeClipboard(owner: Document, payload: GridClipboardWrite): string {
   const id = uuid();
+  // Keep the typed data local. Retain only two strings, without pinning the temporary matrix in memory.
+  nativeCopies.set(owner, { id, text: payload.text, data: payload.data });
+  const table = payload.displayed && writeClipboardTable(payload.displayed, id);
+  if (table) return table;
   const fragment = owner.createElement("span");
   fragment.setAttribute("data-quirekit-copy", id);
   fragment.style.whiteSpace = "pre-wrap";
   fragment.textContent = payload.text;
-  // Chromium exposes standard HTML to asynchronous clipboard reads. Keep workbook metadata in this document and prove the exact copy with its marker.
-  nativeCopies.set(owner, { id, ...payload });
   return fragment.outerHTML;
 }
 
@@ -49,12 +66,4 @@ export function readGridNativeCopy(owner: Document, html: string, text: string):
   const previous = nativeCopies.get(owner);
   return previous && html.length <= gridClipboardLimit && text.replaceAll("\r\n", "\n") === previous.text.replaceAll("\r\n", "\n")
     && html.includes('data-quirekit-copy="' + previous.id + '"') ? previous.data : "";
-}
-
-/** @param owner - Current clipboard document. @param item - One asynchronous browser clipboard item.
- * @param text - Plain text from the same item. @returns Typed data retained from the corresponding native copy, when available. */
-export async function readGridNativeClipboardItem(owner: Document, item: ClipboardItem, text: string): Promise<string> {
-  if (!nativeCopies.has(owner) || !item.types.includes("text/html")) return "";
-  const html = await item.getType("text/html");
-  return html.size <= gridClipboardLimit ? readGridNativeCopy(owner, await html.text(), text) : "";
 }

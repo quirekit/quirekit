@@ -8,7 +8,7 @@ async function arrange(page: Page, label: string): Promise<void> {
   await page.getByRole("button", { name: label, exact: true }).click();
 }
 test("alignment panel moves rendered shapes, preserves undo and saves dimensions", async ({ page }, info) => {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(() => {
     const editor = window.flowFixture.editor();
     editor.replaceDocument({ format: "quirekit-flowchart", version: 1, revision: 0, nodes: [
@@ -35,12 +35,12 @@ test("alignment panel moves rendered shapes, preserves undo and saves dimensions
   await page.getByRole("button", { name: "适应画布", exact: true }).click();
   await page.screenshot({ path: info.outputPath("arranged.png") });
   await page.getByRole("button", { name: "保存到本机" }).click(); await page.reload();
-  await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   expect((await page.evaluate(() => window.flowFixture.editor().getDocument())).nodes).toEqual(after.nodes);
 });
 
 test("container alignment preserves child offsets and both internal and external connectors", async ({ page }) => {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(() => {
     const editor = window.flowFixture.editor();
     editor.replaceDocument({ format: "quirekit-flowchart", version: 1, revision: 0, nodes: [
@@ -65,7 +65,7 @@ test("container alignment preserves child offsets and both internal and external
 });
 
 test("alignment actions are directly reachable by keyboard in light and narrow dark layouts", async ({ page }, info) => {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(async () => {
     const editor = window.flowFixture.editor(), source = await editor.getDocument();
     editor.select(source.nodes.slice(0, 3).map(node => node.id));
@@ -98,7 +98,7 @@ test("alignment actions are directly reachable by keyboard in light and narrow d
 });
 
 test("alignment popup closes when its selection, source or permission changes", async ({ page }) => {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   const ids = await page.evaluate(async () => (await window.flowFixture.editor().getDocument()).nodes.slice(0, 3).map(node => node.id));
   /** @returns Completion of selecting the original three shapes through the fixture controller. */
   const select = () => page.evaluate(ids => window.flowFixture.editor().select(ids), ids);

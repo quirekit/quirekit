@@ -2,14 +2,39 @@
 
 English | [简体中文](README.zh-CN.md)
 
-**Canvas-first, Tiptap-compatible document editor framework & open-core web office platform (Word/DOCX, PPTX, Excel, Markdown, OFD).**
+[![npm](https://img.shields.io/npm/v/@quirekit/core?label=npm&color=4b67f2)](https://www.npmjs.com/package/@quirekit/core) [![License: MIT core](https://img.shields.io/badge/core-MIT-4b67f2)](#licensing) [![Try online](https://img.shields.io/badge/try-app.quirekit.com-4b67f2)](https://app.quirekit.com) [![DOCX benchmark](https://img.shields.io/badge/DOCX-public%20benchmark-4b67f2)](https://quirekit.github.io/docx-bench/en/) [![X](https://img.shields.io/badge/X-%40quirekit-4b67f2)](https://x.com/quirekit)
 
-[Website](https://quirekit.com) · [Documentation](https://docs.quirekit.com/en/) · [Live Demos](https://quirekit.com/#try-classic) · [Streaming Markdown (Incremark)](https://markdown.quirekit.com/en/) · [Source-First Markdown (MSFE)](https://msfe.quirekit.com/en/) · [OFD](https://ofd.quirekit.com/en/) · [Text Diagrams](https://text-diagram.quirekit.com/en/) · [X (@quirekit)](https://x.com/quirekit)
+**A document editor framework with its own layout engine that draws to Canvas and SVG, plus ready-made web editors for DOCX, spreadsheets, PPTX, OFD and Markdown.**
 
-QuireKit is an open-core family of TypeScript document and office editing packages built on a vendored ProseMirror core and CodeMirror 6. Use the MIT packages for real paginated Canvas/SVG documents, block documents, source-first Markdown (**MSFE**), streaming AI Markdown (**Incremark**), **Quire Render** (Canvas 2D / SVG display list engine), **headless LaTeX/OMML math**, **text diagrams**, and **OFD authoring** — or pair them with QuireKit's commercial office suite for **Word/DOCX**, **Web PPTX**, **Excel/Spreadsheets**, **PDF/OFD export**, and **AI assistants**.
+[Website](https://quirekit.com) · [Try It Online](https://app.quirekit.com) · [Documentation](https://docs.quirekit.com/en/) · [DOCX Compatibility Benchmark](https://quirekit.github.io/docx-bench/) · [Streaming Markdown (Incremark)](https://markdown.quirekit.com/en/) · [Source-First Markdown (MSFE)](https://msfe.quirekit.com/en/) · [OFD](https://ofd.quirekit.com/en/) · [Text Diagrams](https://text-diagram.quirekit.com/en/) · [X (@quirekit)](https://x.com/quirekit)
 
-> **Status: alpha.** Packages are published as `0.x` pre-releases. APIs may change between
-> versions until 1.0.
+**Versioning:** released continuously under semantic versioning, every release with English and Chinese release notes. See [Releases](https://github.com/quirekit/quirekit/releases).
+
+QuireKit has two parts of equal weight: an editor framework for building your own editors, and ready-made editors you can embed as they are.
+
+### Editor framework
+
+- **Its own layout engine.** Line breaking, pagination, caret and selection are computed by the engine. Canvas and SVG draw the same layout result, so the pages on screen are the pages you print and export.
+- **ProseMirror semantics, Tiptap-style extensions.** Documents, transactions, commands, history, input rules and collaboration keep ProseMirror semantics on a vendored core, and extensions are written the Tiptap way.
+- **A standalone input engine for Chinese.** `@quirekit/ime` handles IME composition the same way for Canvas, SVG and DOM views.
+- **MIT building blocks.** Collaboration, the AI runtime, the UI component library, formulas, flowcharts, mind maps, whiteboards and text diagrams are all MIT.
+- **Front end only.** Layout runs in the browser; no layout server is required.
+
+### Ready-made editors
+
+| Editor | What it does |
+| --- | --- |
+| **Classic Docx** | Opens and edits DOCX and legacy `.doc` files, saves DOCX, exports PDF and OFD, and reviews documents with tracked changes and comments. |
+| **QuireKit Sheets** | Edits XLSX in the browser with formulas, filters, charts and pivot tables; exports PDF, OFD and Word. |
+| **PPTX Editor** | Opens, edits, presents and saves PPTX; its AI assistant builds decks slide by slide from an outline. |
+| **OFD Editor** | Opens original OFD files to edit content, fill templates and inspect seals, then prints or exports PDF and Word in the original layout. |
+| **MD Editor** | Edits Markdown visually while still saving the original Markdown, with comments and an AI assistant. |
+| **Incremark** | Renders streaming AI Markdown incrementally in Vue 3 and React 19. |
+| **Block Editor** | Combines text, code, tables and diagrams as blocks in a continuous layout. |
+
+MD Editor, Incremark and Block Editor are MIT. Classic Docx's Word features, QuireKit Sheets, PPTX Editor and OFD Editor are commercial and follow **free to develop, license to ship** (see [Licensing](#licensing)).
+
+Anyone can use these editors directly at [app.quirekit.com](https://app.quirekit.com): no sign-up, and files stay on your own machine. The public [DOCX compatibility benchmark](https://quirekit.github.io/docx-bench/) compares how different editors handle the same DOCX files, with a screenshot and the reason behind every result.
 
 ## Why QuireKit
 
@@ -76,7 +101,7 @@ Every package in this repository is **MIT** and free for any project — includi
 Vendored ProseMirror, CodeMirror, and Lezer packages keep their upstream license files, and
 third-party notices ship with every package in `THIRD_PARTY_NOTICES.md`.
 
-QuireKit also offers separately licensed commercial office components (DOCX import/export via `lit-docx`, Word document compatibility features, Web PPTX presentation editor, Web Excel / spreadsheet editor, PDF/OFD export, templates, AI assistants, and collaboration services). Development and evaluation are free with no time limit; production use requires a license key, with free keys available for education, non-profits, and OSI-licensed open-source projects. They are not part of this repository.
+QuireKit also offers separately licensed commercial components (DOCX import/export via `lit-docx`, the Word document feature stack, the PPTX, spreadsheet and OFD editors, PDF/OFD export, templates, the Classic AI assistant, and collaboration services). They are not part of this repository and follow **free to develop, license to ship**: install them and every feature works, with no time limit. Without a license key, the interface corner and exported files carry a "QuireKit Developer Edition" mark; production use requires a purchased license, and setting the license key removes the mark. Education, non-profit and non-commercial open-source projects can apply for a free license key.
 
 ## Development
 

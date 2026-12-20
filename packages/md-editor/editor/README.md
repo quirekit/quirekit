@@ -2,6 +2,8 @@
 
 English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages/md-editor/editor/README.zh-CN.md)
 
+[![npm](https://img.shields.io/npm/v/@quirekit/md-editor?label=npm&color=4b67f2)](https://www.npmjs.com/package/@quirekit/md-editor) [![License: MIT](https://img.shields.io/badge/license-MIT-4b67f2)](./LICENSE.md) [![Docs](https://img.shields.io/badge/docs-msfe.quirekit.com%2Fen%2Fguide%2Fmd--editor-4b67f2)](https://msfe.quirekit.com/en/guide/md-editor)
+
 [MD Editor Live Demo](https://msfe.quirekit.com/en/md-editor/) · [MSFE Documentation](https://msfe.quirekit.com/en/) · [QuireKit](https://quirekit.com) · [GitHub](https://github.com/quirekit/quirekit)
 
 A Markdown editor with a toolbar. Switch between live editing and source editing while keeping Markdown text as the saved document. Useful for articles, notes and AI-generated content.

@@ -1,51 +1,22 @@
 import type { Element } from "@xmldom/xmldom";
-import { assertWorkbookDrawingGroups, assertWorkbookShapeConnectionGraph, copyWorkbookFloatingShape, type WorkbookDrawingAnchor,
-  type WorkbookDrawingPoint } from "@quirekit/workbook";
+import { assertWorkbookDrawingGroups, assertWorkbookShapeConnectionGraph, copyWorkbookFloatingShape, type WorkbookDrawingAnchor } from "@quirekit/workbook";
 import { v4 as uuidv4 } from "uuid";
 import type { XlsxImageAssetReader } from "../image/types";
-import type { PackageRelationship } from "../opc/types";
-import { child, children, parsePart, readIndex, relationshipNs, rootOf } from "../opc/xml";
+import { chartLink, chartMarker, readChartFrame } from "./frame";
+import { child, children, parsePart, rootOf } from "../opc/xml";
 import { readXlsxChartDefinition } from "./definition/read";
 import { readEditableXlsxGroup } from "./group/editable";
 import type { XlsxEditableGroupMember } from "./group/types";
-import { chartNamespace, drawingMainNamespace, drawingNamespace } from "./namespaces";
-import { readDrawingMarker } from "./placement/marker";
+import { chartNamespace, drawingNamespace } from "./namespaces";
 import { drawingPartRelationships } from "./read";
 import { hasKnownAttributes, hasKnownChildren } from "../opc/shape";
 import { readEditableXlsxPicture } from "./editable-picture";
 import { readWorksheetShape } from "./shapes/read";
 import type { XlsxWorksheetShapeTheme } from "./shapes/types";
-import { drawingCreationId } from "./identity";
 import { readXlsxSlicerFrame } from "./slicer/read";
 import type { XlsxSlicerFrame } from "./slicer/types";
 import type { XlsxDrawingLayout } from "./placement/types";
 import type { XlsxDrawingGraph, XlsxChartPart, XlsxPicturePart, XlsxShapePart } from "./types";
-
-/** @param node - Native cell corner. @returns Coordinates if all marker data can be preserved. */
-function chartMarker(node: Element | undefined): WorkbookDrawingPoint | null {
-  if (!node || !hasKnownAttributes(node, []) || !hasKnownChildren(node, ["col", "colOff", "row", "rowOff"])
-    || children(node).some(part => !hasKnownAttributes(part, []) || !hasKnownChildren(part, []))) return null;
-  return readDrawingMarker(node);
-}
-
-/** @param node - Drawing or chart reference. @param links - Its OPC relationships. @param kind - Native relationship type.
- * @returns Identity and path of a known internal target. */
-function chartLink(node: Element, links: ReadonlyMap<string, PackageRelationship>, kind: "drawing" | "chart") {
-  const link = links.get(node.getAttributeNS(relationshipNs, "id") ?? "");
-  return link?.path && link.type === `${relationshipNs}/${kind}` && hasKnownAttributes(node, [], true) && hasKnownChildren(node, [])
-    && hasKnownAttributes(link.element, ["Id", "Type", "Target", "TargetMode"]) && hasKnownChildren(link.element, [])
-    && ["", "Internal"].includes(link.element.getAttribute("TargetMode") ?? "")
-    ? { id: link.id, path: link.path }
-    : undefined;
-}
-
-/** @param node - Frame transform. @returns Whether rectangular placement is fully expressed by its anchors. */
-function isAnchorTransform(node: Element): boolean {
-  if (!hasKnownAttributes(node, []) || !hasKnownChildren(node, ["off", "ext"], drawingMainNamespace)) return false;
-  return children(node).every(part => hasKnownChildren(part, [])
-    && hasKnownAttributes(part, part.localName === "off" ? ["x", "y"] : ["cx", "cy"])
-    && Array.from(part.attributes).filter(attr => !attr.namespaceURI).every(attr => attr.value === "0"));
-}
 
 /**
  * @param parts - Local OPC archive.
@@ -170,20 +141,10 @@ export function readXlsxDrawingGraph(parts: Readonly<Record<string, Uint8Array>>
         if (!addObject(node, object, order)) return;
         continue;
       }
-      const frame = child(node, "graphicFrame"), nonvisual = frame && child(frame, "nvGraphicFramePr"), props = nonvisual && child(nonvisual, "cNvPr");
-      const xfrm = frame && child(frame, "xfrm");
-      const frameProps = nonvisual && child(nonvisual, "cNvGraphicFramePr");
-      const graphic = frame && child(frame, "graphic"), data = graphic && child(graphic, "graphicData"), target = data && child(data, "chart");
-      if (!frame || !nonvisual || !props || !xfrm || !frameProps || !graphic || !data || !target
-        || !hasKnownAttributes(frame, ["macro"]) || frame.getAttribute("macro")
-        || !hasKnownChildren(frame, ["nvGraphicFramePr", "xfrm", "graphic"], drawingNamespace, { graphic: drawingMainNamespace })
-        || !hasKnownAttributes(nonvisual, []) || !hasKnownChildren(nonvisual, ["cNvPr", "cNvGraphicFramePr"])
-        || !hasKnownAttributes(frameProps, []) || !hasKnownChildren(frameProps, []) || !isAnchorTransform(xfrm)
-        || !hasKnownAttributes(graphic, []) || !hasKnownChildren(graphic, ["graphicData"])
-        || data.getAttribute("uri") !== chartNamespace || !hasKnownAttributes(data, ["uri"]) || !hasKnownChildren(data, ["chart"], chartNamespace)) return;
-      const frameId = readIndex(props, "id"), frameName = props.getAttribute("name") ?? "";
-      const id = drawingCreationId(props, ["id", "name"]), link = chartLink(target, relations, "chart");
-      if (!frameId || id === null || !link || unique.has(link.path) || unique.has(frameId)
+      const frame = readChartFrame(node, relations);
+      if (!frame) return;
+      const { id, link, frameId, frameName } = frame;
+      if (unique.has(link.path) || unique.has(frameId)
         || (id !== undefined && unique.has(id)) || drawingPartRelationships(parts, link.path).size) return;
       const space = rootOf(parsePart(parts[link.path], link.path), chartNamespace, "chartSpace");
       const chart = readXlsxChartDefinition(space, id ?? uuidv4(), { sheetId, from, to }, sheets);

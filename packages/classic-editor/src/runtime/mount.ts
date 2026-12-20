@@ -16,8 +16,10 @@ import {
   createClassicEditorShell,
   type ClassicEditorShellElements
 } from "../shell";
+import { createClassicWordArtOutline } from "./document-fonts/wordart";
 import type { ResolvedClassicEditorOptions } from "./options";
-import { collectClassicEditorPluginExtensions } from "../plugin/registry/audience";
+import { assembleClassicEditorExtensions } from "./extensions";
+import { createClassicEditorScrollInset } from "../shell/stage";
 import type { ClassicEditorFitZoomListener } from "../shell/stage/types";
 
 /** Resources owned by one mounted Classic Editor session. */
@@ -79,6 +81,8 @@ export function mountClassicEditorResources(
   try {
     applyClassicEditorTheme(shell.root, options.resolved.theme);
     applyClassicEditorLocale(shell.root, options.resolved.locale);
+    /** @returns A fresh, bounded outline cache for one drawing story in the host document. */
+    const createWordArtOutline = () => createClassicWordArtOutline(shell.workspaceViewport.ownerDocument);
     const presetExtensions = options.resolved.preset.resolveExtensions({
       features: options.resolved.features,
       theme: options.resolved.theme,
@@ -89,6 +93,7 @@ export function mountClassicEditorResources(
         hiddenTextViewMode: options.hiddenTextViewMode ?? options.resolved.canvasRuntime.hiddenTextViewMode,
         deferInitialRender: options.deferInitialRender === true,
         surfaceConfig: {
+          createWordArtOutline,
           ...options.resolved.canvasRuntime.surfaceConfig,
           invisibleCharacters: {
             visible: options.getInvisibleCharactersVisible ?? false,
@@ -111,6 +116,7 @@ export function mountClassicEditorResources(
         hiddenTextViewMode: options.hiddenTextViewMode ?? options.resolved.svgRuntime.hiddenTextViewMode,
         deferInitialRender: options.deferInitialRender === true,
         surfaceConfig: {
+          createWordArtOutline,
           ...options.resolved.svgRuntime.surfaceConfig,
           invisibleCharacters: {
             visible: options.getInvisibleCharactersVisible ?? false,
@@ -136,14 +142,15 @@ export function mountClassicEditorResources(
       editable: options.resolved.editable,
       content: options.document,
       editorProps: {
-        scrollThreshold: { top: 24, right: 20, bottom: 32, left: 20 },
-        scrollMargin: { top: 36, right: 28, bottom: 48, left: 28 }
+        scrollThreshold: createClassicEditorScrollInset(shell.root, { top: 24, right: 20, bottom: 32, left: 20 }),
+        scrollMargin: createClassicEditorScrollInset(shell.root, { top: 36, right: 28, bottom: 48, left: 28 })
       },
-      extensions: [
-        ...presetExtensions,
-        ...options.resolved.extensions,
-        ...collectClassicEditorPluginExtensions(options.resolved.plugins, options.resolved.surfaceMode)
-      ]
+      extensions: assembleClassicEditorExtensions(
+        presetExtensions,
+        options.resolved.extensions,
+        options.resolved.plugins,
+        options.resolved.surfaceMode
+      )
     });
     editor.on("update", options.onEditorUpdate);
     editor.on("selectionUpdate", options.onEditorSelectionUpdate);

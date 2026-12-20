@@ -1,4 +1,4 @@
-import { fitQuireDrawingTextFlow, layoutQuireDrawingText, resolveQuireDrawingTextFlows } from "@quirekit/layout/block-flow";
+import { fitQuireDrawingTextFlow, layoutQuireDrawingText, resolveQuireDrawingTextFlows, resolveQuireDrawingTextSize } from "@quirekit/layout/block-flow";
 import type { QuireAuxiliaryStory } from "../../../document-profile/types";
 import { collectDrawingTextCandidates } from "./candidates";
 import { collectQuireProseMirrorContainerBlockInputs, type QuireProseMirrorBlockContainerSource } from "../../prosemirror";
@@ -62,8 +62,9 @@ function compileFrame(
   options: CompileQuireWordDrawingTextStorySourcesOptions
 ): QuireWordDrawingTextStorySourceLayout {
   const story = sliceStory(author, cursor ?? author.from);
-  const { position, extent, textFrameGrowth, defaultColor, textFlow, ...sourceFields } = candidate;
+  const { position, extent, textFrameGrowth, defaultColor, textFlow, floating, ...sourceFields } = candidate;
   const growth = resolveFrameGrowth(textFrameGrowth, position, options);
+  const autoFit = floating && !textFlow ? growth : undefined;
   const source = {
     sourceId: `${options.pageModel.storyNamespace}:${author.id}`,
     range: { from: story.contentStart, to: author.to }
@@ -84,6 +85,8 @@ function compileFrame(
   const measurement = {
     width: candidate.width,
     height: candidate.height,
+    allowHeightShrink: autoFit !== undefined,
+    preserveInlineExtent: candidate.preserveInlineExtent,
     sizing: candidate.fitFrame ? "fit-frame" : growth ?? "fixed-frame",
     maxWidth: Math.max(1, options.blockInputOptions.width - candidate.insets.left - candidate.insets.right),
     /**
@@ -110,15 +113,12 @@ function compileFrame(
   } as const;
   const layout = cursor === undefined ? layoutQuireDrawingText(measurement)
     : fitQuireDrawingTextFlow(measurement.measure(candidate.width, false), candidate.height, cursor);
-  const frameExtent = growth === undefined ? undefined : {
-    width: layout.rect.width + candidate.insets.left + candidate.insets.right,
-    height: Math.max(extent.height, layout.rect.height + candidate.insets.top + candidate.insets.bottom)
-  };
+  const size = growth && resolveQuireDrawingTextSize(layout, candidate.insets);
   const visibleRoot = cursor === undefined ? viewRoot : { ...viewRoot, source: { ...source, range: layout.range } };
   return {
     ...sourceFields, storyId: author.id,
-    ...(frameExtent !== undefined && (frameExtent.width !== extent.width || frameExtent.height !== extent.height)
-      ? { frameExtent } : {}),
+    ...(autoFit ? { autoFit } : {}),
+    ...(size && (size.frameExtent.width !== extent.width || size.frameExtent.height !== extent.height) ? size : {}),
     ...finalizeQuireStorySourceLayout({ ...layout, viewRoot: visibleRoot }, visibleRoot, viewRegion, "word-drawing-text-source-layout")
   };
 }

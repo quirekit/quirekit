@@ -1,7 +1,10 @@
 // Slide-level queries: enumeration, factories, search, outline, info,
 // visibility, and text replacement.
 
-import { replaceTextInTree, replaceTokensInTree } from '../../internal/drawingml/index.ts';
+import { openTimingChoice, serializeSlideDocument } from '../../internal/presentationml/timing/branches.ts';
+import { replaceDiagramText } from '../diagram/replacements.ts';
+import { replaceTokensInSlide } from './shape-slide-read.ts';
+import { replaceTextInTree } from '../../internal/drawingml/index.ts';
 import { type PartName, resolveTarget } from '../../internal/opc/index.ts';
 import type { OpcPackage } from '../../internal/parts/index.ts';
 import {
@@ -9,7 +12,7 @@ import {
   readSlidePart,
   slideText,
 } from '../../internal/presentationml/index.ts';
-import { attr, getAttrValue, parseXml, qname, serializeXml } from '../../internal/xml/index.ts';
+import { attr, getAttrValue, parseXml, qname } from '../../internal/xml/index.ts';
 import {
   INTERNAL_PACKAGE,
   LAYOUT_PART,
@@ -33,7 +36,6 @@ import {
   SLIDE_LAYOUT_CONTENT_TYPE,
   commitSlideData,
   decode,
-  encode,
   refreshSlideData,
 } from './_helpers.ts';
 import { readSlideTiming } from './_animation-timing.ts';
@@ -50,6 +52,7 @@ export const buildSlideData = (
   bytes: Uint8Array,
 ): SlideData => {
   const doc = parseXml(decode(bytes));
+  openTimingChoice(doc);
   const part = readSlidePart(doc.root);
   const shapes: SlideShapeData[] = [];
   const slide: SlideData = {
@@ -393,7 +396,7 @@ export const getSlidePartName = (slide: SlideData): string => slide[SLIDE_PART_N
  * Do NOT parse this back yourself — round-trip safely through
  * `loadPresentation` / `savePresentation`.
  */
-export const getSlideXmlString = (slide: SlideData): string => serializeXml(slide[SLIDE_DOCUMENT]);
+export const getSlideXmlString = (slide: SlideData): string => serializeSlideDocument(slide[SLIDE_DOCUMENT]);
 
 /**
  * Returns the first slide whose concatenated visible text contains
@@ -622,6 +625,23 @@ export const setSlideHidden = (slide: SlideData, hidden: boolean): void => {
 };
 
 /**
+ * @param pres - Deck with potentially linked native diagrams.
+ * @param change - Slide mutation, using only handles to the staged package.
+ * @returns Number of changed text elements and native labels after every slide validates.
+ */
+function replaceDeckText(pres: PresentationData, change: (slide: SlideData) => number): number {
+  const count = pres[INTERNAL_PACKAGE].stage(draft => {
+    let total = 0;
+    for (const part of draft.parts) {
+      if (part.contentType === SLIDE_CONTENT_TYPE) total += change(buildSlideData(draft, part.name, part.data));
+    }
+    return total;
+  });
+  if (count) pres._slidesCache = null;
+  return count;
+}
+
+/**
  * Replaces `{{key}}` tokens on every slide. Returns the total number of
  * substitutions performed.
  */
@@ -629,25 +649,13 @@ export const replaceTokensInPresentation = (
   pres: PresentationData,
   tokens: Record<string, string>,
 ): number => {
-  const pkg = pres[INTERNAL_PACKAGE];
-  let count = 0;
-  for (const part of pkg.parts) {
-    if (part.contentType !== SLIDE_CONTENT_TYPE) continue;
-    const doc = parseXml(decode(part.data));
-    const n = replaceTokensInTree(doc.root, tokens);
-    if (n > 0) {
-      part.data = encode(serializeXml(doc));
-      count += n;
-    }
-  }
-  pres._slidesCache = null;
-  return count;
+  return replaceDeckText(pres, slide => replaceTokensInSlide(slide, tokens));
 };
 
 /**
  * Replaces every occurrence of `from` in every slide's text with `to`.
  * `from` may be a string (treated as a literal) or a `RegExp`. Returns
- * the number of `<a:t>` elements mutated across the whole deck. Matches can
+ * the number of `<a:t>` elements and native labels mutated across the whole deck. Matches can
  * span formatting runs within a paragraph, but not explicit line breaks.
  * Inserted text inherits the first matched run’s formatting. `to` follows
  * JavaScript replacement-string rules (`$$`, `$&`, capture groups).
@@ -661,19 +669,7 @@ export const replaceTextInPresentation = (
   from: string | RegExp,
   to: string,
 ): number => {
-  const pkg = pres[INTERNAL_PACKAGE];
-  let count = 0;
-  for (const part of pkg.parts) {
-    if (part.contentType !== SLIDE_CONTENT_TYPE) continue;
-    const doc = parseXml(decode(part.data));
-    const n = replaceTextInTree(doc.root, from, to);
-    if (n > 0) {
-      part.data = encode(serializeXml(doc));
-      count += n;
-    }
-  }
-  pres._slidesCache = null;
-  return count;
+  return replaceDeckText(pres, slide => replaceTextInSlide(slide, from, to));
 };
 
 /**
@@ -681,13 +677,14 @@ export const replaceTextInPresentation = (
  * Matches span adjacent formatting runs, bounded by paragraphs and explicit
  * line breaks. Inserted text inherits the first matched run’s formatting;
  * `to` follows JavaScript replacement-string rules. Returns the number of
- * `<a:t>` elements mutated on this slide.
+ * `<a:t>` elements and native labels mutated on this slide.
  */
 export const replaceTextInSlide = (slide: SlideData, from: string | RegExp, to: string): number => {
+  const labels = replaceDiagramText(slide, from, to);
   const n = replaceTextInTree(slide[SLIDE_DOCUMENT].root, from, to);
   if (n > 0) {
     commitSlideData(slide);
     refreshSlideData(slide);
   }
-  return n;
+  return n + labels;
 };

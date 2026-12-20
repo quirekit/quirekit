@@ -1,8 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 import type { ChangeSpec } from "@quirekit/cm-state";
-import { activityKinds, type VersionRecord } from "@quirekit/edit-history";
+import { activityKinds, diffLines, splitLines, type VersionRecord } from "@quirekit/edit-history";
 import { withSourceOperation, type MsfeEditor } from "@quirekit/msfe-core";
-import { diffLines, splitLines } from "./lines";
 import type { MdActivityRecorder } from "./recorder";
 import type { MdActivityOptions, MdVersionRestoreResult } from "./types";
 

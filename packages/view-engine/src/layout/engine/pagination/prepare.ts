@@ -1,5 +1,5 @@
 import { doesQuireRectIntersectAny, normalizeQuirePositiveAreaRects } from "@quirekit/renderer";
-import { driveQuireMeasuredContainerPages, readQuirePreparedPaginationResult } from "@quirekit/layout/pagination";
+import { driveQuireMeasuredContainerPages, readQuirePreparedPaginationResult, startQuireMeasuredContainerAtOrigin } from "@quirekit/layout/pagination";
 import type { QuireLayoutDocument } from "../types";
 import { traceQuireLayoutPhase } from "../trace";
 import { buildQuireBodyMeasuredContainer } from "./measured-source";
@@ -45,11 +45,9 @@ export function prepareQuireLayoutDocumentPagination(
   // Source conversion and page acceptance consume infinite-flow coordinates;
   // no viewport translation may mutate or replace those retained inputs.
   const container = traceQuireLayoutPhase(trace, "layout:paginate:measured-source", () =>
-    attachQuireMeasuredContainerNotes(buildQuireBodyMeasuredContainer(
-      options.document.children,
-      options.measuredSourceCache,
-      options.layoutDirtyRange?.changedRange
-    ), options.notes));
+    attachQuireMeasuredContainerNotes(startQuireMeasuredContainerAtOrigin(buildQuireBodyMeasuredContainer(
+      options.document.children, options.measuredSourceCache, options.layoutDirtyRange?.changedRange
+    ), options.document.rect.y), options.notes));
   const preparedPages = options.paginationCheckpointStore === undefined
     ? undefined
     : readQuirePreparedPaginationResult(

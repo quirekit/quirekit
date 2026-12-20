@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { LocaleProvider } from '@ark-ui/vue/locale';
 import { NavigationMenu } from '@ark-ui/vue/navigation-menu';
 import { computed, ref, watch } from 'vue';
@@ -8,11 +9,11 @@ import PanelTree from './panel-tree.vue';
 import VerticalTree from './vertical-tree.vue';
 import Collapsed from './collapsed.vue';
 import PositionedContent from './positioned-content.vue';
-import { guardHoverClick } from './interaction';
-import { containsCurrent, normalizeExpansion, hasDescription } from './projection';
+import { guardHoverClick } from '../../components/navigation-menu/interaction';
+import { containsCurrent, normalizeExpansion, hasDescription } from '../../components/navigation-menu/projection';
 import { useQuireKitLocale, useQuireKitMessages } from '../locale-provider/context';
-import type { NavigationMenuSlots, QuireKitNavigationMenuProps, QuireKitNavigationMenuLink } from './types';
-const props = withDefaults(defineProps<QuireKitNavigationMenuProps>(), { orientation: 'horizontal', panelLayout: 'list', size: 'sm', density: 'regular', disabled: false, trigger: 'click', highlight: true, collapsed: false, tooltip: true, defaultValue: () => [] });
+import type { NavigationMenuSlots, QuireKitNavigationMenuProps, QuireKitNavigationMenuLink } from '../../components/navigation-menu/types';
+const props = withDefaults(defineProps<QuireKitNavigationMenuProps>(), { orientation: 'horizontal', panelLayout: 'list', size: defaultControlSize, density: 'regular', disabled: false, trigger: 'click', highlight: true, collapsed: false, tooltip: true, defaultValue: () => [] });
 defineOptions({ inheritAttrs: false });
 const locale = useQuireKitLocale();
 const text = useQuireKitMessages('navigationMenu');

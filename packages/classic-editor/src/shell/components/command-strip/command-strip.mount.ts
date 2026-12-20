@@ -110,7 +110,7 @@ describe("Classic Command Strip cutover mount", () => {
     const { host } = await mountShell(false);
 
     expect(host.querySelector('[data-command-renderer="legacy"]')).not.toBeNull();
-    expect(host.querySelector('[role="toolbar"].qk-classic-editor__quick-actions'))
+    expect(host.querySelector('[role="group"].qk-classic-editor__quick-actions'))
       .not.toBeNull();
     expect(host.querySelector('[data-action="test.quick.direct"]')).not.toBeNull();
     expect(host.querySelector('[data-compatibility-widget="true"]')).not.toBeNull();

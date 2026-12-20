@@ -125,6 +125,8 @@ export interface QuireMeasuredContainerItem {
    * gap at a page break collapses — matching mature flow layout. Defaults to 0.
    */
   readonly gapBefore?: number | undefined;
+  /** Height at the item's bottom that may extend past the page end when the page breaks right after the item. */
+  readonly pageEndOverhang?: number | undefined;
   /**
    * Group id (e.g. paragraph id) shared by the items of one splittable block.
    * Contiguous items with the same group are subject to widow/orphan control when

@@ -5,6 +5,9 @@
 // only what you use lets modern bundlers drop the rest. See
 // `test/tree-shake.test.ts` for the CI guard.
 
+// Public authoring clients can validate and list every preset accepted by the engine.
+export { SHAPE_PRESETS as shapePresets, LINE_DASHES as lineDashPresets } from '../internal/enum-values.ts';
+export { precedingListStart } from './fn/paragraph-list.ts';
 export { type Emu, cm, emu, inches, mm, pt } from './units.ts';
 
 // Tree-shakeable free-function API.
@@ -77,6 +80,7 @@ export type {
   StockChartSpec,
   SurfaceChartSpec,
 } from '../internal/chartml/index.ts';
+export { hasStackedBarPlot } from '../internal/chartml/label-position.ts';
 export { isChartSpec } from '../internal/chartml/index.ts';
 export type { ChartData, ChartDataKind, ChartDataSeries, SlideChartData } from './fn.ts';
 export type { ShapeClickAction } from './fn.ts';
@@ -321,6 +325,7 @@ export {
   getCommentFormat,
   getCommentParent,
   getCommentPosition,
+  getCommentPinEmu,
   getCommentSlide,
   getCommentStatus,
   getCommentText,
@@ -455,6 +460,7 @@ export {
   getShapeStrokeColorResolved,
   getShapeStrokeCompound,
   getShapeStrokeDash,
+  getShapeStrokePattern,
   getShapeStrokeJoin,
   getShapeStrokeOpacity,
   getShapeStrokeWidth,
@@ -470,6 +476,7 @@ export {
   getShapeTextColumns,
   getShapeTextDirection,
   getShapeTextMargins,
+  getShapeTextWarp,
   getShapeTextWrap,
   getShapeXmlString,
   getShapeZIndex,
@@ -843,3 +850,30 @@ export {
   getCollapsedOutlineSlides,
   setSlideOutlineCollapsed,
 } from './fn/guides.ts';
+export type { MotionPathGeometry, MotionPathOptions } from '../internal/presentationml/motion/types.ts';
+export { motionPathEndpoint, motionPathGeometry } from '../internal/presentationml/motion/geometry.ts';
+export { setShapeMotionPath } from './fn/shape-animation.ts';
+export { updateMotionPath } from './motion/path.ts';
+export type { AnimationRepeat, EffectTiming, EffectTimingPatch, TextIteration } from './motion/types.ts';
+export { getSlideAnimationDetails, readEffectTiming, writeEffectTiming } from './motion/timing.ts';
+export { withTimingLifted } from './motion/change.ts';
+
+export { getMasterDecorations, editMasterDecoration } from './master/decorations.ts';
+export { getMasterTextStyles, setMasterTextStyle } from './master/styles.ts';
+export { importSlideMaster } from './master/import.ts';
+export type { MasterBounds, MasterDecorationEdit, MasterDecorationPatch, MasterTypography, MasterTextStyle } from './master/types.ts';
+export { animationTextRanges } from './motion/segment.ts';
+export { getSmartArtAnimationPoints } from './motion/build.ts';
+export { graphicAnimationTarget, graphicTargetKey } from './motion/graphic.ts';
+export type { GraphicAnimationTarget } from './motion/types.ts';
+export { getSmartArtBuildIds, getSmartArtPreviewOutline, getSmartArtPrimitives } from './diagram/preview.ts';
+export { getSlideDiagramPartNames } from './diagram/source.ts';
+export { layoutMermaidGraph } from './mermaid/graph/prepare.ts';
+export { prepareSlideMermaid } from './mermaid/native.ts';
+export { MermaidSyntaxError } from './mermaid/validation.ts';
+export type { SlideMermaidOptions, DiagramRoute as MermaidRoute, DiagramPoint as MermaidPoint, Box as MermaidBounds } from './mermaid/types.ts';
+export { addSlideSmartArt } from './diagram/create.ts';
+export { replaceSmartArtText } from './diagram/updates.ts';
+export { editSmartArt, getShapeSmartArt, getSmartArtDrawing } from './diagram/edit.ts';
+export { smartArtLayouts, diagramLayout as layoutSmartArt, layoutHierarchy as layoutSmartArtHierarchy, branches as smartArtBranches, appearance as smartArtAppearance } from '../internal/diagram/index.ts';
+export type { DiagramBox, SmartArtLayout, SmartArtOptions, SmartArtEdit, SmartArtTextEdit, SmartArtModel, SmartArtNode } from '../internal/diagram/index.ts';

@@ -118,6 +118,8 @@ export interface ClassicEditorSidebarPanelContribution extends ClassicEditorCont
   readonly side: "left" | "right";
   /** Visible panel title. */
   readonly label: ClassicEditorText;
+  /** Show a persistent right-side launcher for this panel alongside the document. */
+  readonly showInRail?: boolean | undefined;
   /** Icon catalog name shown by the reveal control while this side is collapsed. */
   readonly icon?: string | undefined;
   /**
@@ -128,8 +130,15 @@ export interface ClassicEditorSidebarPanelContribution extends ClassicEditorCont
    * workspace scroller. Left-side panels always resolve to `panel`.
    */
   readonly scrollOwner?: ClassicEditorSidebarPanelScrollOwner | undefined;
+  /**
+   * Whether a `workspace` panel becomes a 28-pixel strip where the window has no room for it beside the page.
+   * The product root then has `data-companion="marks"`, and the panel shows marks instead of its cards.
+   */
+  readonly marksWhenNarrow?: boolean | undefined;
   /** Panel chrome treatment. Bare panels own their heading, padding, and scrolling. */
   readonly presentation?: "default" | "bare" | undefined;
+  /** A right panel with its own responsive presentation keeps its open state across shell breakpoints. */
+  readonly preserveOnResize?: boolean | undefined;
   /**
    * Renders panel content.
    *

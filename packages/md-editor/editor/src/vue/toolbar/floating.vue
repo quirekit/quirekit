@@ -11,6 +11,7 @@ import { mdScrollportBounds } from "../overlays/scrollport";
 import type { MdEditorLocale, MdSelectionAction } from "../types";
 import { placeMdFloatingToolbar, type MdFloatingAnchor, type MdFloatingSize } from "./floating-placement";
 import Toolbar from "./toolbar.vue";
+import "./floating.css";
 const props = defineProps<{
   /** Canonical source and native layout owner. */ editor: MsfeEditor;
   /** Accepted selection; geometry is read only after it changes. */ state: EditorState;
@@ -120,7 +121,3 @@ watch(() => props.editor, (editor, _old, cleanup) => {
       @edit="(...args) => emit('edit', ...args)" @comment="emit('comment')" @file="(...args) => emit('file', ...args)" @expanded="expanded = $event" />
   </div>
 </template>
-<style scoped>
-/* Above the block and object surfaces of the same layer; the layer itself ignores the pointer. */
-.md-floating-toolbar { position: absolute; z-index: 6; width: max-content; max-width: calc(100% - 16px); pointer-events: auto; }
-</style>

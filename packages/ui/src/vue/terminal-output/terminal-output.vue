@@ -4,7 +4,7 @@ import type { QuireKitTerminalOutputProps } from '../../components/terminal-outp
 import QuireButton from '../button/button.vue';
 import QuireClipboard from '../clipboard/clipboard.vue';
 import QuireCodeBlock from '../code-block/code-block.vue';
-import { parseTerminalOutput } from './parse';
+import { parseTerminalOutput } from '../../components/terminal-output/parse';
 import { useQuireKitMessages } from '../locale-provider/context';
 
 const props = withDefaults(defineProps<QuireKitTerminalOutputProps>(), {

@@ -170,7 +170,7 @@ MSFE parses incrementally and renders only the visible part of the document, so 
 
 ## Current limitations
 
-- `0.x` alpha is an alpha. Public interfaces and support coverage are not stable, and complete visual conformance for every Markdown dialect is not promised.
+- Complete visual conformance for every Markdown dialect is not promised.
 - The default preset does not cover every syntax. Unprojected content falls back to source. Basic display support does not imply complex list/table interactions or arbitrary editable component bodies are supported.
 - Input must be a decoded string with uniform LF or CRLF line endings. Mixed endings and bare CR are rejected.
 - Stale targets are not automatically remapped to new revisions. Extensions cannot be freely hot-installed or removed at runtime.

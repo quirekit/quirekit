@@ -25,7 +25,7 @@ export function createClassicMobileShell(options: ClassicMobileShellOptions): Cl
   /** Applies one breakpoint transition; ordinary selection updates do not rewrite preferences. */
   function reconcile(): void {
     if (!context) return;
-    reconcileClassicMobilePreferences(context.ui, model.compact === true);
+    reconcileClassicMobilePreferences(context.ui, model.compact === true, context.instance.registry.contributions);
     const editor = model.compact ? context.editor : undefined;
     if (editor !== selectionEditor || context.locale !== selectionLocale) {
       releaseSelection?.();

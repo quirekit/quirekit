@@ -52,7 +52,7 @@ async function selectMenu(label: string): Promise<void> {
 it("copies hidden values with a fresh identity and removes only the selected copy", async () => {
   const {root, value} = await mount();
   (await control("button", "记录操作：设计任务")).click();
-  await selectMenu("复制记录");
+  await selectMenu("创建记录副本");
   await expect.poll(() => root.querySelector(".dv-result-count")?.textContent).toBe("2 条记录");
   if (value.value.source.kind !== "inline") throw new Error("Expected inline data");
   const [original, copy] = value.value.source.dataset.records;

@@ -17,7 +17,9 @@ describe("opt-in HTML typography", () => {
     }
     expect(css).toContain('font-weight:var(--qk-type-heading-font-weight)');
     expect(css).toContain('text-decoration-line:line-through');
-    expect(css).toContain('background-color:var(--qk-prose-mark-background, light-dark(rgba(255, 246, 122, 0.8), rgba(255, 214, 0, 0.32)))');
+    expect(css).toContain('background-color:var(--qk-prose-mark-background, var(--qk-mark-fill, light-dark(rgba(255, 246, 122, 0.8), rgba(255, 214, 0, 0.32))))');
+    expect(css).toContain('[data-qk-scheme="light"]{--qk-mark-fill:rgba(255, 246, 122, 0.8);}');
+    expect(css).toContain('[data-qk-scheme="dark"]{--qk-mark-fill:rgba(255, 214, 0, 0.32);}');
   });
 
   it("keeps defaults available without theme values or global tag rules", async () => {

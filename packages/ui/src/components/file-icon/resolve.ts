@@ -19,6 +19,7 @@ const families: ReadonlyArray<readonly [QuireKitFileKind, string, string]> = [
   ['file', 'FILE', '']
 ];
 const byExtension = new Map(families.flatMap(([kind, badge, extensions]) => extensions.split(' ').filter(Boolean).map(extension => [extension, { kind, badge }] as const)));
+const ofdMediaTypes = new Set(['application/ofd', 'application/vnd.ofd', 'application/vnd.china-ofd']);
 
 /** Resolve an explicit family, known extension, then MIME; unknown files remain neutral.
  * @param file - Display metadata, never trusted as a content/security check.
@@ -33,6 +34,7 @@ export function resolveQuireKitFileIdentity(file: QuireKitFileIconProps): QuireK
   if (known) return { ...known };
   const mime = file.mediaType?.toLowerCase().split(';')[0]?.trim() ?? '';
   const kind: QuireKitFileKind = mime.startsWith('image/') ? 'image' : mime.startsWith('video/') ? 'video' : mime.startsWith('audio/') ? 'audio'
+    : ofdMediaTypes.has(mime) ? 'ofd'
     : /pdf$/.test(mime) ? 'pdf' : /word|opendocument.text/.test(mime) ? 'document'
       : /excel|spreadsheet|csv/.test(mime) ? 'spreadsheet' : /powerpoint|presentation/.test(mime) ? 'presentation'
         : /zip|compressed|archive|tar$/.test(mime) ? 'archive' : /html|css/.test(mime) ? 'web'

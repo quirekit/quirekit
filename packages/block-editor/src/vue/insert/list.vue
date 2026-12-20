@@ -62,7 +62,7 @@ async function insertTable(size: QuireTableSize): Promise<void> {
     <template v-else>
       <QuireMenuGroup v-for="group in groups" :key="group.label" :label="t(group.label)">
         <template v-for="item in group.items" :key="item.id">
-          <QuireMenuSubmenu v-if="item.id === 'table'" v-model:open="table" width="auto">
+          <QuireMenuSubmenu content-class="qk-layout-picker-menu" v-if="item.id === 'table'" v-model:open="table" width="auto">
             <template #leading><QuireIcon :name="item.icon" /></template>
             <template #trigger>{{ t(item.label) }}</template>
             <QuireTableSizePicker v-if="table" :labels="labels" :error="t(error)" @select="insertTable" @cancel="table = false" />

@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { resultIcons } from "../../components/display/icons";
 import QuireTypography from "../typography/typography.vue";
 import { computed, useId } from 'vue';
 import { QuireIcon } from '../icon';
 import ResultIllustration from './illustration.vue';
-import type { QuireKitResultProps, QuireKitResultSlots } from './types';
+import type { QuireKitResultProps, QuireKitResultSlots } from '../../components/result/types';
 
 const props = withDefaults(defineProps<QuireKitResultProps>(), {
   status: 'info', size: 'sm', titleAs: 'h3', icon: undefined, illustrated: false,
@@ -13,10 +14,7 @@ const id = `qk-result-${useId()}`;
 const titleId = `${id}-title`;
 const descriptionId = `${id}-description`;
 const accessibleLabel = computed(() => props.label?.trim() || undefined);
-const iconName = computed(() => props.icon === false ? undefined : props.icon ?? ({
-  info: 'circleInfo', success: 'circleCheck', warning: 'triangleAlert',
-  error: 'circleX', forbidden: 'lock', 'not-found': 'fileX',
-}[props.status]));
+const iconName = computed(() => props.icon === false ? undefined : props.icon ?? resultIcons[props.status]);
 </script>
 
 <template>

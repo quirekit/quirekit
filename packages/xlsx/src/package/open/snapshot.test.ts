@@ -1,4 +1,4 @@
-import { openWorkbook, parseWorkbookRange } from "@quirekit/workbook";
+import { createWorkbookImageAsset, openWorkbook, parseWorkbookRange } from "@quirekit/workbook";
 import { expect, it } from "vitest";
 import { createXlsx, openXlsx } from "../../index";
 
@@ -9,6 +9,24 @@ const source = createXlsx({ version: 1, revision: 0, id: "book", name: "Workbook
     { row: 1, column: 0, input: { kind: "value", value: 17 } }
   ] }
 ] });
+
+it("shares frozen image records only on request and keeps repeated placements intact", () => {
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aT4sAAAAASUVORK5CYII=", "base64");
+  const image = createWorkbookImageAsset("logo", png);
+  const bytes = createXlsx({ version: 1, revision: 0, id: "book", name: "Logos", imageAssets: [image],
+    sheets: [{ id: "sheet", name: "Sheet", cells: [0, 1].map(row => ({
+      row, column: 0, input: { kind: "image" as const, assetId: image.id }
+    })) }] });
+  const shared = openXlsx("Shared", bytes, { shareCellInputs: true });
+  const detached = openXlsx("Detached", bytes);
+  expect(shared.snapshot.imageAssets).toHaveLength(1);
+  expect(shared.snapshot.imageAssets![0]!.data).toBe(image.data);
+  expect(Reflect.set(shared.snapshot.imageAssets![0]!, "data", "")).toBe(false);
+  expect(Reflect.set(detached.snapshot.imageAssets![0]!, "data", "")).toBe(true);
+  expect(shared.snapshot.sheets[0]!.cells.map(cell => cell.input)).toEqual(
+    Array(2).fill({ kind: "image", assetId: shared.snapshot.imageAssets![0]!.id }));
+  expect(shared.write(shared.snapshot)).toEqual(bytes);
+});
 
 it("shares only immutable cells with the write baseline and keeps the default import detached", async () => {
   const shared = openXlsx("Shared", source, { shareCellInputs: true });

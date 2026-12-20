@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from "vue";
-import { QuireToolbar, QuireTaskPanel, QuireActionDirectory, QuirePopoverRoot, QuirePopoverAnchor, QuirePopoverContent } from "@quirekit/ui/vue";
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch, type Ref } from "vue";
+import { QuireFileIcon, QuireIcon, QuireToolbar, QuireTaskPanel, QuireActionDirectory, QuireThemeProvider, QuirePopoverRoot, QuirePopoverAnchor, QuirePopoverContent } from "@quirekit/ui/vue";
 import type { QuireKitToolbarEntry, QuireKitToolbarExecuteEvent } from "@quirekit/ui";
-import { sourceInputElement, type MsfeEditor, type SourceAnchor, type MsfeTarget } from "@quirekit/msfe-core";
-import { EditorView } from "@quirekit/cm-view";
+import type { MsfeEditor, SourceAnchor, MsfeTarget } from "@quirekit/msfe-core";
+import { editorInput } from "../toolbar/presentation";
 import type { EditorState } from "@quirekit/cm-state";
 import type { MdEditorLocale } from "../types";
 import type { MdMentionSource } from "../../commands/types";
@@ -20,9 +20,10 @@ import { useMobileViewport } from "./viewport";
 import { useMdOverlayTarget } from "../overlays/context";
 import { mobileSelectionActions, selectMobileRange } from "./ranges";
 import { useMobileTaskContext } from "./context";
-import { mobileFloatingPopoverStyle } from "./controls";
+import { mobileFloatingTheme } from "./controls";
 import Insertion from "./insertion.vue";
 import type { MdBlockInsertionRequest } from "../blocks/insertion/types";
+import "./styles.css";
 const props = defineProps<{
   /** Canonical source owner. */ editor: MsfeEditor;
   /** Accepted current state. */ state: EditorState;
@@ -68,15 +69,35 @@ const headings = computed<readonly QuireKitToolbarEntry[]>(() => {
 });
 const lists = computed(() => entries.value.find(entry => entry.value === "blocks")?.children ?? []);
 const selections = computed(() => { void props.state; return panel.value ? mobileSelectionActions(props.editor, target.value?.target(), props.locale) : []; });
-const files = computed(() => panel.value === "files" ? mobileActionDirectory(entries.value.find(entry => entry.value === "files")?.items ?? []) : []);
+const fileRows = computed(() => panel.value === "files" ? entries.value.find(entry => entry.value === "files")?.items ?? [] : []);
+const fileIcons = computed(() => new Map(fileRows.value.flatMap(row => row.children ?? []).map(row => [row.value, row.fileKind])));
+const filePath = ref("");
+const fileRoot = computed(() => mobileActionDirectory(fileRows.value));
+const fileGroup = computed(() => fileRoot.value.find(row => row.value === filePath.value));
+const files = computed(() => fileGroup.value?.kind === "branch" ? fileGroup.value.children : fileRoot.value);
+watch(panel, () => { filePath.value = ""; });
+/** @param value Branch or leaf in the current file directory. */
+function chooseFile(value: string): void {
+  const row = files.value.find(item => item.value === value);
+  if (!row || row.disabled) return;
+  if (row.kind !== "branch") { select(value); return; }
+  filePath.value = value;
+  void nextTick(() => panelSurface.value?.querySelector<HTMLButtonElement>("button[data-action-value]:enabled")?.focus());
+}
+/** Return to the originating group without releasing the document anchor. */
+function backToFiles(): void {
+  const value = filePath.value;
+  filePath.value = "";
+  void nextTick(() => panelSurface.value?.querySelector<HTMLButtonElement>(`[data-action-value="${value}"]`)?.focus());
+}
 const selectionTools = computed<readonly QuireKitToolbarEntry[]>(() => selections.value.map(action => ({ value: action.value, label: action.label, text: action.label, disabled: !!action.disabled })));
 const dock = computed<readonly QuireKitToolbarEntry[]>(() => { void props.state; void revision.value; return [
+  { value: "files", label: text.value.importExport, icon: "menu" },
   ...(props.visible ? toolbarHistoryItems(props.editor, props.locale).children ?? [] : []),
-  { value: "insert", label: text.value.insert, icon: "plus", disabled: props.state.readOnly },
+  { value: "insert", label: text.value.insert, icon: "insert", disabled: props.state.readOnly },
   { value: "format", label: text.value.heading, icon: "type", disabled: props.state.readOnly },
   { value: "list", label: text.value.blocks, icon: "listBullet", disabled: props.state.readOnly },
-  { value: "files", label: text.value.importExport, icon: "arrowUpDown" },
-  ...(entries.value.some(entry => entry.value === "comments" && !entry.hidden) ? [{ value: "comments", label: text.value.comments, icon: "messageSquare" }] : []),
+  ...(entries.value.some(entry => entry.value === "comments" && !entry.hidden) ? [{ value: "comments", label: text.value.comments, icon: "messageSquareText" }] : []),
   ...mobileTableToolbar(entries.value.find(entry => entry.value === "table-actions")),
 ]; });
 onBeforeUnmount(() => target.value?.release());
@@ -141,8 +162,7 @@ function select(value: string): void {
 }
 /** @returns Accepted formatting restores input; untouched browsing returns to its entry. */
 function finalFocus(): HTMLElement | null {
-  const view = EditorView.findFromDOM(props.editor.element);
-  return changed.value && view ? sourceInputElement(view) : button.value;
+  return changed.value ? editorInput(props.editor) ?? button.value : button.value;
 }
 </script>
 <template>
@@ -150,22 +170,24 @@ function finalFocus(): HTMLElement | null {
     <QuireToolbar :label="text.toolbar" :items="dock" mode="mobile" align="center" variant="plain" preserve-focus :overflow-portal-target="portal ?? 'body'" :overflow-restore-focus="!handoff" @execute="open" @overflow-open-change="overflowChanged" @overflow-content-element-change="overflowMounted" />
   </div>
   <Insertion :editor="editor" :state="state" :locale="locale" :open="insertion" :mentions="mentions" :initial="initial" :anchor-el="() => button" @surface="insertionSurface = $event" @update:open="!$event && close()" @action="action" @insert="emit('insert', $event)" />
-  <QuireTaskPanel :open="!!panel" :title="panel === 'format' ? text.format : text.importExport" presentation="bottom" :anchor-el="() => button" :portal-target="portal ?? 'body'" :restore-focus="!handoff" :final-focus-el="finalFocus" @content-element-change="panelSurface = $event" @update:open="!$event && close()">
+  <QuireTaskPanel :open="!!panel" :title="panel === 'format' ? text.format : fileGroup?.label ?? text.importExport" :can-go-back="!!fileGroup" @back="backToFiles" presentation="bottom" :anchor-el="() => button" :portal-target="portal ?? 'body'" :restore-focus="!handoff" :final-focus-el="finalFocus" @content-element-change="panelSurface = $event" @update:open="!$event && close()">
     <template v-if="panel === 'format'">
       <QuireToolbar :label="text.selection" :items="selectionTools" mode="mobile" variant="plain" overflow="visible" preserve-focus @execute="select($event.value)" />
       <QuireToolbar v-for="(row, i) in [formats.slice(0, 4), formats.slice(4)]" :key="i" :label="`${text.format} ${i + 1}`" :items="row" mode="mobile" variant="plain" align="center" overflow="visible" preserve-focus @execute="format" />
       <QuireToolbar v-for="(row, i) in [headings.slice(0, 4), headings.slice(4)]" :key="`heading-${i}`" :label="`${text.heading} ${i + 1}`" :items="row" mode="mobile" variant="plain" align="center" overflow="visible" preserve-focus @execute="format" />
       <p v-if="feedback" role="status" class="m-0 p-qk-inline qk-type-helper text-qk-text-secondary">{{ feedback }}</p>
     </template>
-    <QuireActionDirectory v-else :actions="files" @activate="select" />
+    <QuireActionDirectory v-else :actions="files" @activate="chooseFile">
+      <template #icon="{ action }">
+        <QuireFileIcon v-if="fileIcons.has(action.value)" :kind="fileIcons.get(action.value)" :size="16" />
+        <QuireIcon v-else-if="action.icon" :name="action.icon" />
+      </template>
+    </QuireActionDirectory>
   </QuireTaskPanel>
-  <QuirePopoverRoot :open="list" placement="top" :restore-focus="false" @update:open="!$event && close()">
-    <QuirePopoverAnchor><span class="md-mobile-list-anchor" :style="listPoint" /></QuirePopoverAnchor>
-    <QuirePopoverContent v-if="list" :portal-target="portal ?? 'body'" :show-arrow="false" width="auto" padding="none" :style="mobileFloatingPopoverStyle"><QuireToolbar :label="text.blocks" :items="lists" mode="mobile" variant="elevated" overflow="visible" preserve-focus @execute="format" /></QuirePopoverContent>
-  </QuirePopoverRoot>
+  <QuireThemeProvider :surface="false" :overrides="mobileFloatingTheme">
+    <QuirePopoverRoot :open="list" placement="top" :restore-focus="false" @update:open="!$event && close()">
+      <QuirePopoverAnchor><span class="md-mobile-list-anchor" :style="listPoint" /></QuirePopoverAnchor>
+      <QuirePopoverContent v-if="list" :portal-target="portal ?? 'body'" :show-arrow="false" width="auto" padding="none" class="md-mobile-toolbar-panel"><QuireToolbar :label="text.blocks" :items="lists" mode="mobile" variant="elevated" overflow="visible" preserve-focus @execute="format" /></QuirePopoverContent>
+    </QuirePopoverRoot>
+  </QuireThemeProvider>
 </template>
-<style scoped>
-.md-mobile-dock { padding: var(--qk-space-inline); padding-bottom: max(var(--qk-space-inline), var(--md-dock-safe-area, env(safe-area-inset-bottom))); background: var(--qk-color-surface-page); box-shadow: 0 -1px 0 var(--qk-color-border-subtle); z-index: var(--qk-layer-chrome); }
-.md-mobile-dock[data-fixed=true] { position: fixed; }
-.md-mobile-list-anchor { position: fixed; width: 44px; height: 1px; pointer-events: none; }
-</style>

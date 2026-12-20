@@ -1,5 +1,21 @@
 import type { SealDesign, SealLibraryItem } from "@quirekit/seal";
 
+/** Certificate state of one library item, as its host knows it. */
+export interface EditorSealBindingState {
+  /** Whether a usable certificate is bound to the appearance. */ readonly bound: boolean;
+  /** Whether that certificate belongs to a test provider. */ readonly test?: boolean | undefined;
+  /** Certificate holder as reported by its provider. */ readonly holder?: string | undefined;
+  /** Display value for the validity end. */ readonly validTo?: string | undefined;
+  /** Whether a binding request for the item is pending. */ readonly busy?: boolean | undefined;
+}
+
+/** A host action offered in the menu of one library item, such as binding a certificate. */
+export interface EditorSealLibraryAction {
+  /** Value emitted with the `action` event. */ readonly value: string;
+  /** Localized menu label. */ readonly label: string;
+  /** Whether the action is unavailable now. */ readonly disabled?: boolean | undefined;
+}
+
 /** One placement awaiting a signature in a fixed-layout document. */
 export interface EditorSealPlacementListItem {
   /** Native identity used for selection and removal. */ readonly id: string;

@@ -2,6 +2,7 @@ import type { QuireListMarker } from "../../../../../document-profile/types";
 import type { QuireTextblockIndentationGeometry } from "../../indentation";
 import type { QuireListMarkerCollisionPolicy } from "../../../../types";
 import type { QuireTextFragment } from "@quirekit/layout/text";
+import type { WordNumberingMarkerFragmentPlan } from "../types";
 
 const minimumTextWidth = 1;
 
@@ -18,19 +19,29 @@ export function alignWordNumberingMarkerToFirstLine(
 ): QuireTextFragment {
   const firstLine = body[0];
   if (firstLine === undefined) return marker;
-  const markerAscent = marker.baseline - marker.rect.y;
-  // Ordinary lines preserve marker hit geometry; exact lines share the body's
-  // vertical clip band even when a larger marker has a different natural strut.
-  return {
-    ...marker,
-    ...(firstLine.clipToLine !== true ? {} : { clipToLine: true, lineHeight: firstLine.lineHeight }),
-    rect: {
-      ...marker.rect,
-      y: firstLine.clipToLine === true ? firstLine.rect.y : firstLine.baseline - baselineShift - markerAscent,
-      ...(firstLine.clipToLine !== true ? {} : { height: firstLine.rect.height })
-    },
-    baseline: firstLine.baseline - baselineShift
-  };
+  const baseline = firstLine.baseline - baselineShift;
+  if (firstLine.clipToLine === true) {
+    return { ...marker, clipToLine: true, lineHeight: firstLine.lineHeight, rect: { ...marker.rect, y: firstLine.rect.y, height: firstLine.rect.height }, baseline };
+  }
+  // The marker box stays inside the first line's box, which already grew for a taller marker: a
+  // paragraph strut box reaching above the line would move the line down at a page top.
+  const lineBottom = firstLine.rect.y + firstLine.lineHeight;
+  const top = Math.min(Math.max(firstLine.rect.y, baseline - (marker.baseline - marker.rect.y)), lineBottom);
+  const height = Math.min(marker.lineHeight, lineBottom - top);
+  return { ...marker, lineHeight: height, rect: { ...marker.rect, y: top, height }, baseline };
+}
+
+/**
+ * Aligns every fragment of a generated marker to the first canonical body line box.
+ * @param plan - Marker fragments created before body shaping.
+ * @param body - Fresh editable body fragments in visual order.
+ * @returns Marker fragments in paint order.
+ */
+export function alignWordNumberingMarkerFragments(
+  plan: Pick<WordNumberingMarkerFragmentPlan, "fragment" | "segments" | "baselineShift">,
+  body: readonly QuireTextFragment[]
+): QuireTextFragment[] {
+  return (plan.segments ?? [plan.fragment]).map((marker) => alignWordNumberingMarkerToFirstLine(marker, body, plan.baselineShift));
 }
 
 /** Inputs used to position a generated marker inside the hanging interval. */

@@ -35,11 +35,11 @@ export function createWorkbookHyperlinkStore(initial: WorkbookSnapshot) {
 
   return {
     get,
-    /** @param names - Retired name IDs. @returns Only sparse source cells whose links refer to these definitions. */
-    *addressesForNames(names: ReadonlySet<string>): Iterable<WorkbookAddress> {
+    /** @param matches - Link predicate. @returns Matching sparse anchors, including links on empty cells. */
+    *addresses(matches: (link: WorkbookHyperlink) => boolean): Iterable<WorkbookAddress> {
       for (const [sheetId, links] of sheets) {
-        for (const [key, { target }] of links) {
-          if (target.kind === "definedName" && names.has(target.nameId)) {
+        for (const [key, link] of links) {
+          if (matches(link)) {
             yield { sheetId, row: Math.floor(key / workbookColumns), column: key % workbookColumns };
           }
         }

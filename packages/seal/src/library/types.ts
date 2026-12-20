@@ -56,3 +56,20 @@ export interface SealLibraryStore {
    */
   update?(id: string, change: (item: SealLibraryItem | undefined) => SealLibraryItem | undefined): Promise<void>;
 }
+
+/** Outcome of asking a signing system to bind a library item: done, or waiting on the system's review or payment. */
+export type SealBindResult =
+  | {
+      /** Completed binding. */
+      readonly status: "bound";
+      /** Platform identity and what users are shown; the library adds the source and appearance. */
+      readonly binding: Omit<SealLibraryBinding, "source" | "appearance">;
+    }
+  | {
+      /** Waiting for a platform decision or payment. */
+      readonly status: "pending" | "payment-required";
+      /** User-facing platform status. */
+      readonly message: string;
+      /** Platform page to continue on. */
+      readonly url?: string;
+    };

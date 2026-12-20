@@ -32,11 +32,11 @@ describe("Classic paper membership", () => {
     const bounds = { x: 0, y: 0, width: 900, height: 2750 };
     const rect = { left: -120, top: -900, width: 450 };
     const mount = { getBoundingClientRect: () => rect } as HTMLElement;
-    expect(readClassicEditorPageRect(pages, bounds, mount, -850)).toEqual({ x: -110, y: -895, width: 400, height: 500 });
-    expect(readClassicEditorPageRect(pages, bounds, mount, -350)).toEqual({ x: -60, y: -385, width: 300, height: 150 });
+    expect(readClassicEditorPageRect(pages, bounds, mount, -850)).toEqual({ pageIndex: 0, x: -110, y: -895, width: 400, height: 500 });
+    expect(readClassicEditorPageRect(pages, bounds, mount, -350)).toEqual({ pageIndex: 1, x: -60, y: -385, width: 300, height: 150 });
     rect.left -= 80;
     rect.top -= 200;
-    expect(readClassicEditorPageRect(pages, bounds, mount, -550)).toEqual({ x: -140, y: -585, width: 300, height: 150 });
+    expect(readClassicEditorPageRect(pages, bounds, mount, -550)).toEqual({ pageIndex: 1, x: -140, y: -585, width: 300, height: 150 });
     expect(readClassicEditorPageRect(pages, bounds, mount, -590)).toBeUndefined();
     expect(readClassicEditorPageRect(pages, undefined, mount, -550)).toBeUndefined();
     expect(readClassicEditorPageRect(undefined, bounds, mount, -550)).toBeUndefined();
@@ -53,7 +53,7 @@ describe("Classic paper membership", () => {
     const bounds = { x: 0, y: 0, width: 800, height: 4096 * 1020 };
     const mount = { getBoundingClientRect: () => ({ left: -40, top: -3000, width: 1000 }) } as HTMLElement;
     expect(readClassicEditorPageRect(pages, bounds, mount, 4095 * 1020 * 1.25 - 2990))
-      .toEqual({ x: -40, y: 4095 * 1020 * 1.25 - 3000, width: 1000, height: 1250 });
+      .toEqual({ pageIndex: 4095, x: -40, y: 4095 * 1020 * 1.25 - 3000, width: 1000, height: 1250 });
     expect(reads).toBeLessThanOrEqual(14);
   });
 });

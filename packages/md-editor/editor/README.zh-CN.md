@@ -2,6 +2,8 @@
 
 [English](./README.md) | 简体中文
 
+[![npm](https://img.shields.io/npm/v/@quirekit/md-editor?label=npm&color=4b67f2)](https://www.npmjs.com/package/@quirekit/md-editor) [![License: MIT](https://img.shields.io/badge/license-MIT-4b67f2)](./LICENSE.md) [![文档](https://img.shields.io/badge/docs-msfe.quirekit.com%2Fguide%2Fmd--editor-4b67f2)](https://msfe.quirekit.com/guide/md-editor)
+
 带工具栏的 Markdown 编辑器。可以在阅读式编辑和源码编辑之间切换，编辑结果仍是 Markdown 文本，适合文章、笔记和 AI 生成内容。
 
 ## 安装

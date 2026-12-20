@@ -24,11 +24,11 @@ function createStage() {
     clientWidth: 1239, clientHeight: 850, scrollWidth: 1239, scrollTop: 1400, scrollLeft: 0,
     dataset: {} as Record<string, string>
   });
-  const root = { dataset: { layout: "desktop" } };
+  const root = { dataset: { layout: "desktop" } as Record<string, string | undefined> };
   const style = { setProperty: vi.fn(), removeProperty: vi.fn() };
   const canvasStyle = { setProperty: vi.fn() };
   const mountRect = { left: 0, top: 0, width: 1000 };
-  const rail = { hidden: true };
+  const rail = { hidden: true, dataset: {} as Record<string, string> };
   const listener = vi.fn();
   const firstStage = vi.fn();
   const controller = createClassicEditorStageController({
@@ -123,6 +123,40 @@ describe("Classic automatic zoom stage lifecycle", () => {
     controller.destroy();
   });
 
+  it("turns a panel without room into marks that add no horizontal scrolling", () => {
+    const { controller, root, viewport, style, rail, bounds, pages, flush, resize } = createStage();
+    const properties = new Map<string, number>();
+    style.setProperty.mockImplementation((name: string, value: string) => { properties.set(name, parseFloat(value)); });
+    rail.hidden = false;
+    rail.dataset.narrow = "marks";
+    viewport.clientWidth = 1272;
+    controller.setDocumentLayout(bounds, pages); flush();
+    expect(root.dataset.companion).toBeUndefined();
+    viewport.clientWidth = 1271;
+    resize(); flush();
+    expect(root.dataset.companion).toBe("marks");
+    expect(properties.get("--qk-classic-right-sidebar-width")).toBe(28);
+    // 1000px paper between 48px gutters; the marks start 4px after it.
+    expect(properties.get("--qk-classic-marks-inset")).toBe(44);
+    viewport.clientWidth = 1060;
+    resize(); flush();
+    expect(root.dataset.companionStrip).toBeUndefined();
+    viewport.clientWidth = 1059;
+    resize(); flush();
+    // The paper and its gutters give way to a strip of 28 pixels.
+    expect(root.dataset.companionStrip).toBe("");
+    expect(properties.get("--qk-classic-stage-width")).toBe(1031);
+    viewport.clientWidth = 800;
+    viewport.scrollWidth = 1028;
+    resize(); flush();
+    // All of the paper can be scrolled into the 772 pixels beside the strip, half of the rest at first.
+    expect(viewport.scrollLeft).toBe(114);
+    controller.setZoom(100, "fit-width"); flush();
+    expect(root.dataset.companion).toBeUndefined();
+    expect(root.dataset.companionStrip).toBeUndefined();
+    controller.destroy();
+  });
+
   it("moves the paper toward the start when a fitting review rail would otherwise overflow", () => {
     const { controller, viewport, style, rail, bounds, pages, flush, resize } = createStage();
     const properties = new Map<string, number>();
@@ -165,7 +199,7 @@ describe("Classic automatic zoom stage lifecycle", () => {
     expect(stage.containsPagePoint(301, 201)).toBe(false);
     expect(stage.readPageRect(201)).toBeUndefined();
     stage.setDocumentLayout(bounds, pages);
-    expect(stage.readPageRect(201)).toEqual({ x: 300, y: -150, width: 500, height: 700 });
+    expect(stage.readPageRect(201)).toEqual({ pageIndex: 0, x: 300, y: -150, width: 500, height: 700 });
     expect(stage.containsPagePoint(301, 201)).toBe(true);
     expect(stage.containsPagePoint(299, 300)).toBe(false);
     expect(stage.containsPagePoint(801, 300)).toBe(false);
@@ -173,7 +207,7 @@ describe("Classic automatic zoom stage lifecycle", () => {
     expect(stage.containsPagePoint(400, 600)).toBe(false);
     expect(stage.containsPagePoint(400, 651)).toBe(true);
     mountRect.top -= 100;
-    expect(stage.readPageRect(551)).toEqual({ x: 300, y: 550, width: 500, height: 700 });
+    expect(stage.readPageRect(551)).toEqual({ pageIndex: 1, x: 300, y: 550, width: 500, height: 700 });
     expect(stage.containsPagePoint(400, 500)).toBe(false);
     expect(stage.containsPagePoint(400, 551)).toBe(true);
     stage.setDocumentLayout(bounds, []);
@@ -184,6 +218,27 @@ describe("Classic automatic zoom stage lifecycle", () => {
     stage.destroy();
     expect(stage.readPageRect(551)).toBeUndefined();
     expect(stage.containsPagePoint(400, 551)).toBe(false);
+  });
+
+  it("reports moved sheets once, after the zoom is in the DOM, and nothing for scrolling", () => {
+    const { controller, bounds, pages, viewport, canvasStyle, flush } = createStage();
+    const listener = vi.fn();
+    const stop = controller.subscribe(listener);
+    controller.setDocumentLayout(bounds, pages); flush();
+    expect(listener).toHaveBeenCalledTimes(1);
+    listener.mockImplementation(() => { expect(canvasStyle.setProperty).toHaveBeenCalledWith("zoom", "0.7"); });
+    controller.setZoom(70, "manual"); flush();
+    expect(listener).toHaveBeenCalledTimes(2);
+    viewport.scrollTop += 300;
+    controller.schedule(); flush();
+    controller.setDocumentLayout(bounds, [...pages]);
+    expect(listener).toHaveBeenCalledTimes(2);
+    controller.setDocumentLayout({ ...bounds }, pages);
+    expect(listener).toHaveBeenCalledTimes(3);
+    stop();
+    controller.setZoom(100, "manual"); flush();
+    expect(listener).toHaveBeenCalledTimes(3);
+    controller.destroy();
   });
 
   it("locks a compact fitted body without adding work to native scrolling and unlocks wider reading", () => {

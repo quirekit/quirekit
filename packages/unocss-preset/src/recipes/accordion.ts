@@ -3,6 +3,7 @@ import type { UserShortcuts } from "@unocss/core";
 /** UnoCSS preset 发布的 Accordion anatomy 类。 */
 export const accordionRecipeCatalog = Object.freeze([
   "qk-accordion",
+  "qk-accordion--divided",
   "qk-accordion--plain",
   "qk-accordion--horizontal",
   "qk-accordion--vertical",
@@ -26,6 +27,7 @@ export const accordionShortcuts = [
     "min-w-0 overflow-hidden rounded-qk-control border border-qk-border-default bg-qk-surface-page text-qk-text-primary",
     { layer: "qk-recipes" }
   ],
+  ["qk-accordion--divided", "!border-0 !rounded-none !bg-transparent", { layer: "qk-recipes" }],
   ["qk-accordion--plain", "!border-0 !bg-transparent gap-qk-inline", { layer: "qk-recipes" }],
   ["qk-accordion--vertical", "grid", { layer: "qk-recipes" }],
   ["qk-accordion--horizontal", "flex items-stretch", { layer: "qk-recipes" }],
@@ -76,7 +78,7 @@ export const accordionShortcuts = [
   ],
   [
     "qk-accordion__content-inner",
-    "min-w-0 p-3 text-qk-compact leading-qk-compact text-qk-text-secondary",
+    "min-w-0 px-qk-surface-compact pt-qk-inline pb-2 text-qk-compact leading-qk-compact text-qk-text-secondary",
     { layer: "qk-recipes" }
   ]
 ] satisfies UserShortcuts;

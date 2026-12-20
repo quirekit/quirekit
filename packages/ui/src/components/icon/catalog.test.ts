@@ -36,6 +36,15 @@ describe("editor icon catalog", () => {
     expect(new Set(geometry).size).toBe(names.length);
   });
 
+  it("distinguishes changing the destination, extracting pages and clearing content from destructive operations", () => {
+    const names = ["blockInsertAbove", "blockInsertBelow", "moveUp", "moveDown", "equation", "dataValidation", "fillSeries", "sigma", "save", "saveAs", "saveAll", "download", "extractPages", "scissors", "trash", "clearContents", "clearFormatting"];
+    const art = names.map(name => {
+      expect(quireIconRegistry.has(name), name).toBe(true);
+      return quireIconRegistry.resolve(name)?.svg;
+    });
+    expect(new Set(art).size).toBe(names.length);
+  });
+
   it("uses the standard broken-chain glyph for linkOff", () => {
     const linkOff = quireKitEditorIconCatalog.find((entry) => entry.name === "linkOff");
 

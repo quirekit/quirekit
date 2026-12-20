@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/suggestion",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "Headless trigger-and-candidate suggestion controller for @-mentions, slash menus and other inline pickers.",
   "license": "MIT",
   "author": {

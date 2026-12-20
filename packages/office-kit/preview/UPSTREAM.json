@@ -29,6 +29,18 @@
   "sourceDigest": "SHA-256 of `git ls-tree -r <commit> -- <upstreamFiles>`: mode, blob hash and path of each upstream source file taken.",
   "licenseSha256": "04c19e133e48dab0970673da2ae83eed4ebbd7b511a5ff380fc184b8d8368ba0",
   "localChanges": [
+    "Scale custom dashes by stroke width, size and anchor line ends on the shaft, and keep chart marker strokes above their fills in SVG.",
+    "Project host-provided glyph contours or local font coverage through the shared DrawingML text geometry, preserving the text fallback.",
+    "Use shared DrawingML paths and arc-length placement for WordArt, including paired and multi-band transforms.",
+    "Label schematic previews of known diagrams without saved drawings and expose the moving node for generated links.",
+    "Preserve chart and diagram animation selectors and expose separate SVG targets for labels, data marks and diagram connectors.",
+    "Share glyph layout for envelopes, arcs and cylindrical WordArt across the editor and headless previews.",
+    "Project verified diagram caches as independent local drawing primitives with text transforms and timing ids.",
+    "Project supported native SmartArt families from the common diagram boxes and connector paths.",
+    "Render Chinese, fullwidth and circled list markers from per-level list bases.",
+    "src/warp groups projected WordArt contours by line and effective paint, preserving separate glyph transforms on single paths.",
+    "src/smartart.ts renders supported hierarchies from their data points using the layout shared with the native drawing writer.",
+    "src/render-slide.ts, src/autofit.ts and src/audit.ts resolve theme colors and fonts from the master of the slide being rendered or measured.",
     "Package name @quirekit/office-kit-pptx-preview and imports of @office-kit/pptx rewritten to @quirekit/office-kit-pptx; only the browser entry is maintained: the Node rasterizer entry (node.ts, measure.ts) and its bundled fonts, resvg and fontkit are not taken.",
     "src/single-line.ts (added), src/text-layout.ts, src/render-slide.ts and src/audit.ts: single line spacing follows each font's own line height (default 1.2 em), resolved through theme font references and the East Asian font for East Asian text; percentage and multiple spacing multiply it, in HTML and SVG text, table cells and empty paragraphs, and autofit line spacing reduction applies to HTML text."
   ],

@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/pm-inputrules",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "QuireKit vendored ProseMirror input rules boundary.",
   "license": "MIT",
   "repository": {

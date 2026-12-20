@@ -32,7 +32,6 @@ export {
   applyMountedPointerRangeSelection,
   resolveMountedPointerRangeEndpointHits
 } from "./range-selection";
-export { createMountedPointerSelectionOptions } from "./selection-options";
 export { bindMountedPointerSession, handleMountedPointerDown } from "./session";
 export type {
   BindMountedPointerSessionOptions,
@@ -44,7 +43,6 @@ export type {
 export type {
   ApplyMountedPointerRangeSelectionOptions,
   MountedPointerRangeEndpointHits,
-  ResolveMountedPointerRangeEndpointHitsBaseOptions,
   ResolveMountedPointerRangeEndpointHitsOptions
 } from "./range-selection";
 export type {

@@ -13,7 +13,7 @@ import {
   refreshQuirePageStackExactOverlayCommands
 } from "../../page-stack";
 import type { QuireViewRenderResult } from "../../../types";
-import { replaceMountedDrawingPreviewCommands } from "./replace";
+import { replaceMountedDrawingPreviewCommands } from "../../display-chunks/replace";
 import type { CreateMountedDrawingPreviewRenderResultOptions } from "./types";
 
 const creationContentPrefix = "mounted-drawing-create-content:";

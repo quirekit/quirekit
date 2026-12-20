@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   readQuireTextFragmentSource,
+  createQuireTextblockTailLineCheckpoints,
   type QuireTextFragment,
   type QuireTextMeasurer
 } from "@quirekit/layout/text";
 import { layoutQuireInlineTextFragmentsFromQuireLayout } from "@quirekit/layout/inline";
 import type { QuireProseMirrorBlockInputOptions } from "../block";
-import { createQuireTextblockTailLineCheckpoints } from "../../../layout/cache/block/checkpoints";
 import {
   areQuireTextblockTailFragmentsNativeMetricOnly,
   createQuireTextblockTailRunSignature,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMindEditorMessages } from "../messages";
 import { computed, ref } from "vue";
-import { QuireButton, QuireIcon, QuireInput, QuireSelect } from "@quirekit/ui/vue";
+import { QuirePresetGallery, QuireEmptyState, QuireIcon, QuireInput, QuireSelect } from "@quirekit/ui/vue";
 import type { MindMapTemplateId } from "@quirekit/mind-map";
 import type { MindEditorGalleryProps } from "./types";
 import TemplatePreview from "./preview.vue";
@@ -13,6 +13,14 @@ const categories = computed(() => [{ value: "all", label: t("allTemplates") }, {
   { value: "work", label: t("workTemplates") }, { value: "life", label: t("lifeTemplates") }, { value: "analysis", label: t("analysisTemplates") }]);
 const filtered = computed(() => props.templates.filter(template => (category.value === "all" || template.category === category.value)
   && `${template.title} ${template.description}`.toLocaleLowerCase().includes(query.value.trim().toLocaleLowerCase())));
+const presets = computed(() => filtered.value.map(({ id, title, description }) => ({ value: id, label: title, description })));
+const byId = computed(() => new Map<string, (typeof filtered.value)[number]>(filtered.value.map(item => [item.id, item])));
+
+/** @param value - Template key selected in the filtered gallery. */
+function choose(value: string): void {
+  const template = byId.value.get(value);
+  if (template) emit("choose", template.id);
+}
 </script>
 
 <template>
@@ -23,15 +31,13 @@ const filtered = computed(() => props.templates.filter(template => (category.val
       <QuireInput v-model="query" :aria-label="t('searchTemplates')" :placeholder="t('searchTemplates')" size="sm" width="100%" clearable><template #leading><QuireIcon name="search" /></template></QuireInput>
     </div>
     <div class="qk-mind-editor__gallery-scroll">
-      <div class="qk-mind-editor__templates">
-        <QuireButton v-for="template in filtered" :key="template.id" :aria-label="template.title" :aria-pressed="selected === template.id" variant="outline" :disabled="disabled" @click="emit('choose', template.id)">
-          <span class="qk-mind-editor__template-card">
-            <TemplatePreview :document="template.document" :renderer="renderer" :theme="theme" />
-            <span class="qk-mind-editor__template-caption"><strong>{{ template.title }}</strong><small>{{ template.description }}</small></span>
-          </span>
-        </QuireButton>
-      </div>
-      <p v-if="!filtered.length" class="qk-mind-editor__gallery-empty">{{ t('noTemplates') }}</p>
+      <QuirePresetGallery :label="t('library')" hide-label :items="presets" :model-value="selected ?? null"
+        min-item-width="165px" max-height="none" reserve-columns :disabled="disabled" @select="choose">
+        <template #preview="{ item }">
+          <TemplatePreview :document="byId.get(item.value)!.document" :renderer="renderer" :theme="theme" />
+        </template>
+        <template #empty><QuireEmptyState size="sm" :title="t('noTemplates')" /></template>
+      </QuirePresetGallery>
     </div>
   </section>
 </template>

@@ -66,17 +66,23 @@ export function createWorkbookSocketTransport(options: WorkbookSocketTransportOp
   /** @param binding - Active socket generation. @param request - Correlated protocol invocation.
    * @returns Response or a failure without changing the logical operation ID. */
   function invoke(binding: WorkbookSocketBinding, request: Exclude<WorkbookSocketRequest, { kind: "selection" }>): Promise<WorkbookSocketResponse> {
+    return send(binding, request.id, JSON.stringify(request));
+  }
+
+  /** @param binding - Authenticated or connecting socket generation. @param id - RPC identity in the encoded frame.
+   * @param frame - Immutable wire request. @returns Only the reply associated with this generation and ID. */
+  function send(binding: WorkbookSocketBinding, id: string, frame: string): Promise<WorkbookSocketResponse> {
     if (binding.socket.readyState !== WebSocket.OPEN || active !== binding) return Promise.reject(unavailable());
     if (binding.pending.size >= 8) return Promise.reject(new WorkbookError("resource-limit", "The workbook transport has too many unfinished requests."));
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
-        binding.pending.delete(request.id);
+        binding.pending.delete(id);
         reject(unavailable());
         binding.socket.close();
       }, timeoutMs);
-      binding.pending.set(request.id, { resolve, reject, timeout });
-      try { binding.socket.send(JSON.stringify(request)); }
-      catch (error) { binding.pending.delete(request.id); clearTimeout(timeout); reject(error); }
+      binding.pending.set(id, { resolve, reject, timeout });
+      try { binding.socket.send(frame); }
+      catch (error) { binding.pending.delete(id); clearTimeout(timeout); reject(error); }
     });
   }
 
@@ -107,12 +113,13 @@ export function createWorkbookSocketTransport(options: WorkbookSocketTransportOp
           binding.presence = Array.isArray(response.peers);
           binding.activity = response.activity === true;
           binding.stages = response.stages === true;
+          binding.receipts = response.receipts === true;
           presence.reset(binding.presence ? response.peers : undefined);
           resolve();
         }).catch(error => { reject(error); socket.close(); });
       }, { once: true });
     });
-    binding = { socket, ready, pending: new Map(), authenticated: false, presence: false, activity: false, stages: false };
+    binding = { socket, ready, pending: new Map(), authenticated: false, presence: false, activity: false, stages: false, receipts: false };
     active = binding;
     socket.addEventListener("message", event => message(binding, event));
     await ready;
@@ -134,9 +141,25 @@ export function createWorkbookSocketTransport(options: WorkbookSocketTransportOp
       return reply.value;
     },
     async submit(operation) {
-      const reply = await invoke(await connect(), { kind: "submit", id: uuidv4(), operation });
-      if (reply.kind !== "accepted") throw unavailable();
-      return reply.value;
+      // Capture the reviewed payload before any await. Decode it only if the reply is lost.
+      const request = { kind: "submit", id: uuidv4(), operation } satisfies WorkbookSocketRequest;
+      const frame = JSON.stringify(request);
+      const binding = await connect();
+      try {
+        const reply = await send(binding, request.id, frame);
+        if (reply.kind !== "accepted") throw unavailable();
+        return reply.value;
+      } catch (error) {
+        // A dropped reply can follow a successful commit. Never repeat a write or override a known rejection.
+        if (error instanceof WorkbookError || !binding.receipts || closed || withdrawn) throw error;
+        const current = await connect();
+        if (!current.receipts) throw error;
+        const original = JSON.parse(frame) as typeof request;
+        const saved = await invoke(current, { kind: "receipt", id: uuidv4(), operation: original.operation });
+        if (saved.kind !== "receipt-result") throw error;
+        if (!saved.value) throw new Error("暂未查到这次操作的保存记录。请核对工作簿后重试。", { cause: error });
+        return saved.value;
+      }
     },
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     select: presence.select,

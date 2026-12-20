@@ -2,6 +2,29 @@ import { describe, expect, it } from "vitest";
 import { createQuireAiPiDirectRuntime } from "./direct";
 
 describe("direct runtime", () => {
+  it("sends the selected DeepSeek effort, including explicit off for a profile with thinking disabled", async () => {
+    const bodies: unknown[] = [];
+    const fetch: typeof globalThis.fetch = async (_input, init) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response("data: [DONE]\n\n", { headers: { "content-type": "text/event-stream" } });
+    };
+    for (const reasoning of [true, false]) {
+      const runtime = createQuireAiPiDirectRuntime({
+        id: "custom", providerName: "DeepSeek", api: "openai-completions", baseUrl: "https://api.deepseek.com/v1",
+        modelId: "deepseek-flash", contextWindow: 64_000, maxTokens: 1000, reasoning, auth: { apiKey: "test" }, maxRetries: 0, fetch
+      });
+      expect(runtime.thinkingLevel).toBe(reasoning ? "high" : "off");
+      for (const options of reasoning ? [{ reasoning: "high" as const }, { reasoning: "max" as const }, {}] : [{}]) {
+        const stream = runtime.streamFn(runtime.model, { messages: [{ role: "user", content: "test", timestamp: 0 }] }, options);
+        for await (const _event of stream) { /* drain */ }
+      }
+    }
+    expect(bodies).toMatchObject([
+      { thinking: { type: "enabled" }, reasoning_effort: "high" }, { thinking: { type: "enabled" }, reasoning_effort: "max" },
+      { thinking: { type: "disabled" } }, { thinking: { type: "disabled" } }
+    ]);
+  });
+
   it("sends the system prompt with the system role through any OpenAI-compatible gateway", async () => {
     const bodies: unknown[] = [];
     const fetch: typeof globalThis.fetch = async (_input, init) => {

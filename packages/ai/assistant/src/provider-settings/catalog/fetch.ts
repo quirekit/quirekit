@@ -2,7 +2,20 @@ import type { QuireAiBrowserModelDraft } from "../types";
 import type { QuireAiProviderModelInfo } from "./types";
 
 /** A model list request that failed, with a sentence people can act on. */
-export class QuireAiProviderModelsError extends Error {}
+export class QuireAiProviderModelsError extends Error {
+  /**
+   * @param message - Default explanation.
+   * @param english - Equivalent explanation for English settings.
+   */
+  constructor(message: string, private readonly english = message) {
+    super(message);
+  }
+
+  /** @param locale - Interface language. @returns The failure and recovery suggestion for this language. */
+  localized(locale: string): string {
+    return locale.startsWith("en") ? this.english : this.message;
+  }
+}
 
 /** @param profile - Model configuration of the provider. @returns The model list address and its headers. */
 function modelsRequest(profile: QuireAiBrowserModelDraft): { url: string; headers: Record<string, string> } {
@@ -35,14 +48,25 @@ export async function fetchQuireAiProviderModels(profile: QuireAiBrowserModelDra
   try {
     response = await fetchImpl(url, { headers, ...(signal ? { signal } : {}) });
   } catch {
-    throw new QuireAiProviderModelsError("无法连接服务商，请检查地址与网络，或该服务商不允许浏览器直接访问。");
+    throw new QuireAiProviderModelsError(
+      "无法连接服务商，请检查地址与网络，或该服务商不允许浏览器直接访问。",
+      "Couldn’t connect. Check the address and network, and make sure this provider allows browser access."
+    );
   }
-  if (response.status === 401 || response.status === 403) throw new QuireAiProviderModelsError(`API Key 无效或没有权限（${response.status}）。`);
-  if (response.status === 404) throw new QuireAiProviderModelsError("该地址没有模型列表接口（404），请检查 API Base URL。");
-  if (!response.ok) throw new QuireAiProviderModelsError(`服务商返回错误（${response.status}）。`);
+  if (response.status === 401 || response.status === 403) throw new QuireAiProviderModelsError(
+    `API Key 无效或没有权限（${response.status}）。`, `Invalid API key or insufficient permissions (${response.status}).`
+  );
+  if (response.status === 404) throw new QuireAiProviderModelsError(
+    "该地址没有模型列表接口（404），请检查 API Base URL。", "Model list unavailable (404). Check the API URL."
+  );
+  if (!response.ok) throw new QuireAiProviderModelsError(
+    `服务商返回错误（${response.status}）。`, `The provider returned an error (${response.status}).`
+  );
   const body = await response.json().catch(() => undefined) as { data?: unknown; models?: unknown } | undefined;
   const entries = Array.isArray(body?.data) ? body.data : Array.isArray(body?.models) ? body.models : undefined;
-  if (entries === undefined) throw new QuireAiProviderModelsError("返回内容不是模型列表。");
+  if (entries === undefined) throw new QuireAiProviderModelsError(
+    "返回内容不是模型列表。", "The provider did not return a model list."
+  );
   const models = new Map<string, QuireAiProviderModelInfo>();
   for (const entry of entries as Record<string, unknown>[]) {
     const id = typeof entry?.id === "string" ? entry.id : typeof entry?.name === "string" ? entry.name : undefined;

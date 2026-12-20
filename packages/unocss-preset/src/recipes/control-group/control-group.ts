@@ -1,4 +1,5 @@
 import type { StaticShortcut } from '@unocss/core';
+import { buttonRecipeCatalog } from '../button';
 
 /** The group owns connection geometry, while children own all control states and typography. */
 export const controlGroupShortcuts: StaticShortcut[] = [
@@ -13,7 +14,12 @@ export const controlGroupRecipeCatalog = Object.freeze(controlGroupShortcuts.map
 
 // Only direct, known control roots participate. Hidden native form controls and nested
 // adornment buttons never enter the edge calculation; v-if leaves no phantom first/last cell.
-const member = ':is(.qk-input,.qk-button,[data-scope="select"][data-part="root"]):not([hidden])';
+const fields = '.qk-input,[data-scope="select"][data-part="root"]';
+const member = `:is(${fields},.qk-button):not([hidden])`;
+// Only fields and outline buttons share a stroke. Overlapping a filled face lets
+// a raised neighbor paint over its edge and intercept the first pixel of clicks.
+const outlines = buttonRecipeCatalog.filter(name => name.endsWith('-outline')).map(name => '.' + name);
+const framed = `:is(${fields},${outlines.join(',')}):not([hidden])`;
 const selectSurface = ' > [data-scope="select"][data-part="control"] > .qk-select__trigger';
 
 /**
@@ -38,7 +44,7 @@ function connectedEdges(orientation: 'horizontal' | 'vertical'): string {
   const startCorners = orientation === 'horizontal' ? ['start-start', 'end-start'] : ['start-start', 'start-end'];
   const endCorners = orientation === 'horizontal' ? ['start-end', 'end-end'] : ['end-start', 'end-end'];
   return [
-    `${after}{margin-${axis}-start:calc(-1 * var(--qk-border-width-default))}`,
+    `${root} > ${framed} + ${framed}{margin-${axis}-start:calc(-1 * var(--qk-border-width-default))}`,
     `${surfaces(after)}{${startCorners.map(corner => `border-${corner}-radius:0`).join(';')}}`,
     `${surfaces(before)}{${endCorners.map(corner => `border-${corner}-radius:0`).join(';')}}`
   ].join('\n');
@@ -47,7 +53,7 @@ function connectedEdges(orientation: 'horizontal' | 'vertical'): string {
 /** One shared seam, logical corners and unobstructed child-owned focus rings and popups. */
 export const controlGroupStaticCss = [
   `.qk-control-group > ${member}{position:relative;min-inline-size:0;max-inline-size:100%}`,
-  `.qk-control-group > ${member}:hover{z-index:1}`,
+  '.qk-control-group > .qk-button:not([hidden]){z-index:1}',
   `.qk-control-group > ${member}:is(:focus-within,:has([data-state="open"])){z-index:2}`,
   '.qk-control-group--block.qk-control-group--horizontal > .qk-input{flex:1 1 0%}',
   `.qk-control-group--vertical > ${member}{inline-size:100%!important}`,

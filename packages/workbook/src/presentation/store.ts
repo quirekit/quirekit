@@ -1,4 +1,4 @@
-import { workbookFilterHidesRows } from "../data/visibility";
+import type { WorkbookSelectionVisibility } from "./selection/types";
 import { WorkbookError } from "../model/error";
 import { validateWorkbookAddress, workbookColumns, workbookRangeSize, workbookRows } from "../model/range";
 import type { WorkbookAddress, WorkbookCellChange, WorkbookRange, WorkbookPresentationMetadata, WorkbookSnapshot } from "../model/types";
@@ -32,13 +32,13 @@ export function createWorkbookFormatStore(snapshot: WorkbookSnapshot, appearance
   let alignment: {
     sheetId: string;
     source: WorkbookAppearance | undefined;
-    filter: readonly number[];
+    view: WorkbookSelectionVisibility;
     read: ReturnType<typeof indexWorkbookAlignment>;
   } | undefined;
   let font: {
     sheetId: string;
     source: WorkbookAppearance | undefined;
-    filter: readonly number[];
+    view: WorkbookSelectionVisibility;
     read: ReturnType<typeof indexWorkbookSelectionFont>;
   } | undefined;
   const lastFormatCells = new Map<string, { source: WorkbookSheetAppearance["cellStyles"] | undefined; cell: WorkbookAddress | null }>();
@@ -81,32 +81,32 @@ export function createWorkbookFormatStore(snapshot: WorkbookSnapshot, appearance
       lastFormatCells.set(sheetId, { source, cell });
       return cell;
     },
-    /** @param range - Verified selection in one worksheet. @param filter - Rows excluded from writes.
+    /** @param range - Verified selection in one worksheet. @param view - Current visible rows and columns.
      * @returns Common modes in both directions, or a mixed result in the differing directions. */
-    readAlignment(range: WorkbookRange, filter: readonly number[]): WorkbookSelectionAlignment {
+    readAlignment(range: WorkbookRange, view: WorkbookSelectionVisibility): WorkbookSelectionAlignment {
       if (workbookRangeSize(range) === 1) {
-        if (workbookFilterHidesRows(range, filter)) return { horizontal: "mixed", vertical: "mixed", indent: "mixed" };
+        if (view.rows.has(range.startRow) || view.columns.has(range.startColumn)) return { horizontal: "mixed", vertical: "mixed", indent: "mixed" };
         return cellAlignment(resolve({ sheetId: range.sheetId, row: range.startRow, column: range.startColumn }));
       }
       const source = appearance();
-      if (alignment?.sheetId !== range.sheetId || alignment.source !== source || alignment.filter !== filter) {
-        const read = indexWorkbookAlignment(range.sheetId, source, sheets.get(range.sheetId), filter);
-        alignment = { sheetId: range.sheetId, source, filter, read };
+      if (alignment?.sheetId !== range.sheetId || alignment.source !== source || alignment.view !== view) {
+        const read = indexWorkbookAlignment(range.sheetId, source, sheets.get(range.sheetId), view);
+        alignment = { sheetId: range.sheetId, source, view, read };
       }
       return alignment.read(range);
     },
-    /** @param range - Verified selection in one sheet. @param filter - Sorted rows skipped by formatting.
-     * @returns Common font and fill properties, or null for an empty filtered selection. */
-    readSelectionFont(range: WorkbookRange, filter: readonly number[]): WorkbookSelectionFont | null {
+    /** @param range - Verified selection in one sheet. @param view - Current visible rows and columns.
+     * @returns Common font and fill properties, or null when no targets are visible. */
+    readSelectionFont(range: WorkbookRange, view: WorkbookSelectionVisibility): WorkbookSelectionFont | null {
       const source = appearance();
       if (workbookRangeSize(range) === 1) {
-        if (workbookFilterHidesRows(range, filter)) return null;
+        if (view.rows.has(range.startRow) || view.columns.has(range.startColumn)) return null;
         const address = { sheetId: range.sheetId, row: range.startRow, column: range.startColumn };
         return workbookCellFont(source?.styles[sourceWorkbookStyleId(source, address)] ?? source?.normal, get(address));
       }
-      if (font?.sheetId !== range.sheetId || font.source !== source || font.filter !== filter) {
-        const read = indexWorkbookSelectionFont(range.sheetId, source, sheets.get(range.sheetId), filter);
-        font = { sheetId: range.sheetId, source, filter, read };
+      if (font?.sheetId !== range.sheetId || font.source !== source || font.view !== view) {
+        const read = indexWorkbookSelectionFont(range.sheetId, source, sheets.get(range.sheetId), view);
+        font = { sheetId: range.sheetId, source, view, read };
       }
       return font.read(range);
     },

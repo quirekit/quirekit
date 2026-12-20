@@ -4,7 +4,7 @@ import { expect, type Page } from "@playwright/test";
 export async function saveEnglishFlowchart(page: Page): Promise<void> {
   const task = page.getByRole("dialog", { name: "Edit diagram", exact: true });
   await expect(task.getByRole("application", { name: "Diagram editor" })).toBeVisible();
-  await task.getByRole("button", { name: "Diagram", exact: true }).click();
+  await task.getByRole("button", { name: "File", exact: true }).click();
   await page.getByRole("menuitem", { name: "Create from template…", exact: true }).click();
   const gallery = page.getByRole("dialog", { name: "Choose a diagram template", exact: true });
   await gallery.getByRole("button", { name: "System architecture", exact: true }).click();
@@ -24,7 +24,7 @@ export async function saveEnglishFlowchart(page: Page): Promise<void> {
   await input.fill("User client"); await input.press("Home"); await input.press("Shift+ArrowRight"); await input.press("Shift+ArrowRight"); await input.press("Shift+ArrowRight"); await input.press("Shift+ArrowRight");
   await text.getByRole("button", { name: "Bold", exact: true }).click(); await text.getByRole("button", { name: "Apply text", exact: true }).click();
   await expect(task.locator('tspan[font-weight="600"]').filter({ hasText: "User" })).toHaveCount(1);
-  await task.getByRole("button", { name: "Diagram", exact: true }).click();
+  await task.getByRole("button", { name: "File", exact: true }).click();
   await page.getByRole("menuitem", { name: "Page setup and print…", exact: true }).click();
   const pages = page.getByRole("dialog", { name: "Page setup and print", exact: true });
   await pages.getByText("A3", { exact: true }).click(); await pages.getByText("Landscape", { exact: true }).click();
@@ -36,7 +36,7 @@ export async function saveEnglishFlowchart(page: Page): Promise<void> {
 /** @param page - Reopened host task. @returns Verification of canonical page settings after the host save boundary. */
 export async function expectEnglishFlowPages(page: Page): Promise<void> {
   const task = page.getByRole("dialog", { name: "Edit diagram", exact: true });
-  await task.getByRole("button", { name: "Diagram", exact: true }).click(); await page.getByRole("menuitem", { name: "Page setup and print…", exact: true }).click();
+  await task.getByRole("button", { name: "File", exact: true }).click(); await page.getByRole("menuitem", { name: "Page setup and print…", exact: true }).click();
   const pages = page.getByRole("dialog", { name: "Page setup and print", exact: true });
   await expect(pages.getByRole("radio", { name: "A3", exact: true })).toBeChecked(); await expect(pages.getByRole("radio", { name: "Landscape", exact: true })).toBeChecked();
   await expect(pages.getByRole("img", { name: "Print page preview", exact: true })).toBeVisible(); await pages.getByRole("contentinfo").getByRole("button", { name: "Close", exact: true }).click();

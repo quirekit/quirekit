@@ -4,7 +4,7 @@ import type {} from "./types";
 
 /** @param page - Isolated preview. @param english - Current host interface language. @returns The public page-and-print dialog. */
 async function openPages(page: Page, english = false) {
-  await page.getByRole("button", { name: english ? "Diagram" : "图表", exact: true }).click();
+  await page.getByRole("button", { name: english ? "File" : "文件", exact: true }).click();
   await page.getByRole("menuitem", { name: english ? "Page setup and print…" : "页面与打印…", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: english ? "Page setup and print" : "页面与打印", exact: true });
   await expect(dialog.getByRole("img", { name: english ? "Print page preview" : "打印页面预览", exact: true })).toBeVisible(); return dialog;

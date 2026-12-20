@@ -20,7 +20,7 @@ Mount it in a browser with `createClassicEditor({ element, preset, plugins })`. 
 
 - Import `@quirekit/classic-editor/styles.css`. Vue components are exported from `@quirekit/classic-editor/vue`.
 - Read the document with the instance’s `getJSON()` and call `destroy()` when finished.
-- Your app supplies persistence, uploads and authentication. Public packages are currently alpha; check API changes when upgrading.
+- Your app supplies persistence, uploads and authentication. Check the release notes when upgrading.
 
 ## Related documentation
 

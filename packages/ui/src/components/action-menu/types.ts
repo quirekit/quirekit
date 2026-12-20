@@ -96,3 +96,30 @@ export interface QuireKitActionDirectoryProps {
 export interface QuireKitActionDirectorySlots {
   /** Decorative icon content, sharing ActionMenu's identity contract. */ readonly icon?: (props: QuireKitActionMenuIconSlotProps) => unknown;
 }
+/** Resolved action location used to recheck live ancestors before execution. */
+export interface ActionMenuLocation {
+  /** Current item object from the host's directory. */
+  readonly action: QuireKitActionMenuEntry;
+  /** Ancestors in root-to-parent order. */
+  readonly path: readonly string[];
+  /** Whether the item or any ancestor is disabled. */
+  readonly disabled: boolean;
+}
+
+/** Closest currently available directory for a requested bottom path. */
+export interface ActionMenuLevel {
+  /** Valid prefix of the requested branch path. */
+  readonly path: readonly string[];
+  /** Current directory actions in host order. */
+  readonly actions: readonly QuireKitActionMenuEntry[];
+  /** Current branch, absent at the root. */
+  readonly branch: QuireKitActionMenuEntry | undefined;
+}
+
+/** Adjacent action group without changing the original directory order. */
+export interface ActionMenuGroup {
+  /** Optional visible group heading. */
+  readonly label: string | undefined;
+  /** Ordered commands and branches in the run. */
+  readonly actions: QuireKitActionMenuEntry[];
+}

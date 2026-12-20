@@ -11,8 +11,10 @@
   "licenseSha256": "54bd812a6d334e0c438b78a43cea74b67e882739fd3450115ddc7c52be5706c1",
   "localChanges": [
     "Package names, imports and build/test configuration use QuireKit workspace identities.",
-    "src/markdown.ts and src/reuse/: optional weakly held proof of committed root-level block reuse; grammar and native reuse decisions unchanged.",
-    "src/markdown.ts FragmentCursor: unchanged anonymous balancing groups are taken whole, so per-edit work no longer grows with the number of blocks."
+    "src/markdown.ts and src/reuse/: optional weakly held proof of committed root-level block reuse.",
+    "src/markdown.ts FragmentCursor: unchanged anonymous balancing groups are taken whole, so per-edit work no longer grows with the number of blocks.",
+    "src/markdown.ts isAtxHeading accepts a tab after the opening sequence, and src/extension.ts accepts whitespace after a table delimiter row.",
+    "src/markdown.ts and src/reuse/reach.ts: blocks record how far their parse read past their end, and reuse requires that text to be unchanged; blocks do not move to or from the document start, reuse only ends at a line end, and BlockContext.parseFresh keeps a line from being reused."
   ],
   "sourceEntry": "src/index.ts"
 }

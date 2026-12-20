@@ -67,9 +67,10 @@ export function paintCanvasShadowed(target: Canvas2DRenderTarget, rect: QuireRec
 function paintCanvasPathLayers(target: Canvas2DRenderTarget, command: QuirePathCommand): void {
   tracePath(target, command.segments);
   if (command.fillStyle !== undefined) {
-    if (command.fillPattern === undefined || !fillCanvasPathPattern(target, command.fillPattern)) {
+    if (command.fillPattern === undefined || !fillCanvasPathPattern(target, command.fillPattern, command.fillRule)) {
       target.fillStyle = createCanvasGradient(target, command.fillGradient) ?? command.fillStyle;
-      target.fill?.();
+      if (command.fillRule) target.fill?.(command.fillRule);
+      else target.fill?.();
     }
   }
   if (command.strokeStyle === undefined) return;

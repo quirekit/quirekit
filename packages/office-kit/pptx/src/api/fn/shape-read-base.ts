@@ -1,7 +1,7 @@
 // Shape reads: identity, geometry, placeholders, bounds, group.
 
 import { setShapePosition } from './shape-fill-stroke.ts';
-import { getSlideLayout } from './shape-slide-read.ts';
+import { getSlideLayout, getSlideLayoutReadOnly } from './shape-slide-read.ts';
 import {
   type CustomGeometry,
   type GeomCommand,
@@ -253,7 +253,7 @@ export const getSlideMasterCount = (pres: PresentationData): number => {
  * fontScheme / clrMap lookups to the correct master.
  */
 export const getSlideMasterPartName = (value: SlideData | SlideLayoutData): string | null => {
-  const layout = LAYOUT_PART_NAME in value ? value : getSlideLayout(value);
+  const layout = LAYOUT_PART_NAME in value ? value : getSlideLayoutReadOnly(value);
   if (!layout) return null;
   const pkg = value[INTERNAL_PACKAGE];
   const layoutPartName = partName(layout[LAYOUT_PART_NAME]);
@@ -261,7 +261,7 @@ export const getSlideMasterPartName = (value: SlideData | SlideLayoutData): stri
   if (!layoutRels) return null;
   const masterRel = layoutRels.items.find((r) => r.type === REL_TYPES.slideMaster);
   if (!masterRel) return null;
-  return resolveTarget(layoutPartName, masterRel.target);
+  return masterRel.target.startsWith('/') ? partName(masterRel.target) : resolveTarget(layoutPartName, masterRel.target);
 };
 
 export const getSlideMasterPartNames = (pres: PresentationData): ReadonlyArray<string> => {

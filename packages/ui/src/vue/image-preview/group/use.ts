@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef, watch } from "vue";
-import type { QuireKitImagePreviewOptions } from "../types";
+import type { QuireKitImagePreviewOptions } from "../../../components/image-preview/types";
 import type { ImagePreviewGroupMember, ImagePreviewGroupState } from "./types";
 
 /**

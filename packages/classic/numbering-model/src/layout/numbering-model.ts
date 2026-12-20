@@ -3,8 +3,8 @@ import { resolveWordParagraphNumbering } from "../model/validation";
 import { resolveWordNumberingMarkers } from "../resolver/markers";
 import { resolveWordNumberingTab } from "../resolver/tabs";
 import type { ResolvedWordNumberingMarker, WordNumberingMarkerEventPayload } from "../types";
-import { resolveWordNumberingMarkerImage } from "./marker-image";
-import { resolveWordNumberingMarkerTypography } from "./marker-typography";
+import { resolveWordNumberingMarkerImage } from "./marker/image";
+import { resolveWordNumberingMarkerTypography } from "./marker/typography";
 import type { WordNumberingModelSemantics } from "./types";
 
 const twipsPerCssPixel = 15;

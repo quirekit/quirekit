@@ -12,7 +12,7 @@ interface Props {
 }
 const props = withDefaults(defineProps<Props>(), {size: "xs"});
 const emit = defineEmits<{apply: [operations: readonly DataOperation[]]}>();
-const items = [{value: "duplicate", label: "复制记录", icon: "copy"}, {value: "delete", label: "删除记录", icon: "trash", tone: "danger" as const}];
+const items = [{value: "duplicate", label: "创建记录副本", icon: "files"}, {value: "delete", label: "删除记录", icon: "trash", tone: "danger" as const}];
 /** @param action - Action selected through the accessible menu. */
 function select(action: string): void {
   if (props.disabled || action !== "delete" && action !== "duplicate") return;

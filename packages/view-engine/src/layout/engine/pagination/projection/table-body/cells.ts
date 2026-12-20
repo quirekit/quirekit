@@ -1,5 +1,9 @@
 import type { QuireDocumentRange } from "@quirekit/renderer";
-import { resolveQuireTableCellAlignmentOffset, resolveQuireTableCellPartShift } from "@quirekit/layout/table";
+import {
+  resolveQuireTableCellAlignmentOffset,
+  resolveQuireTableCellPartShift,
+  createQuireSplitTablePartId
+} from "@quirekit/layout/table";
 import type {
   QuireTableCellFragment,
   QuireTableRowFragment
@@ -7,7 +11,6 @@ import type {
 import type { QuireSourceFlowClip } from "@quirekit/layout/pagination";
 import { createQuireTableBodyCellSourceFlowSlice } from "./cell-slice";
 import { filterQuireTableRowsCoveredByCell } from "../table/row-coverage";
-import { createQuireSplitTablePartId } from "../table/part-ids";
 import type { QuirePageBodyProjection } from "../types";
 import { resolveQuireProjectionOccurrence } from "../occurrence";
 

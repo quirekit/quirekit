@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref, useId } from 'vue';
 import type { MathTemplate } from '@quirekit/math';
-import { QuireButton, QuireCollapsible, QuireTextarea } from '@quirekit/ui/vue';
+import { useQuireNarrowLayout, QuireButton, QuireCollapsible, QuireTextarea } from '@quirekit/ui/vue';
 import type { MathEditorViewProps } from './types';
 import { mathPopupTargetKey } from './popup';
 import { provideMathUiText } from './locale';
@@ -9,10 +9,18 @@ import { useMathEditorSnapshot } from './use-editor';
 import FormulaToolbar from './palette/toolbar.vue';
 import MathVisualInput from './input/input.vue';
 import type { MathVisualInputHandle } from './input/types';
+import './editor.css';
 
 const props = defineProps<MathEditorViewProps>();
 const emit = defineEmits<{ /** Local draft cancelled; host restores focus. */ cancel: []; /** Matching host transaction succeeded. */ committed: [] }>();
 const id = useId(); const visual = ref<MathVisualInputHandle>(); const chooserOpen = ref(false);
+const panel = ref<HTMLElement>();
+const compact = useQuireNarrowLayout(panel, 520);
+/** @param direction - Adjacent structural slot, including nested fractions and scripts. */
+function move(direction: 'previous' | 'next'): void {
+  props.editor.move(direction);
+  visual.value?.focus();
+}
 const state = useMathEditorSnapshot(() => props.editor);
 const historyReady = computed(() => !(state.value.busy || state.value.conflict || state.value.disabled || state.value.disposed || state.value.composing));
 const text = provideMathUiText(() => props.locale);
@@ -54,31 +62,24 @@ function history(direction: 'undo' | 'redo'): void { props.editor[direction](); 
 function cancel(): void { props.editor.cancel(); emit('cancel'); }
 </script>
 <template>
-  <section class="qk-math-panel" :aria-label="text.messages.panel" :aria-busy="state.busy">
+  <section ref="panel" class="qk-math-panel qk-layout-form" :aria-label="text.messages.panel" :aria-busy="state.busy">
     <FormulaToolbar :disabled="!state.canEdit || state.composing" :can-undo="historyReady && state.canUndo" :can-redo="historyReady && state.canRedo"
       @insert="insert" @symbol="insertText" @open-change="chooserOpen = $event" @cancel="visual?.focus()" @undo="history('undo')" @redo="history('redo')" />
     <MathVisualInput ref="visual" :editor="editor" :show-selection="chooserOpen" />
-    <span class="qk-math-panel__hint">{{ text.messages.hint }}</span>
+    <div v-if="compact" class="qk-layout-row">
+      <QuireButton variant="outline" :disabled="!state.canEdit || state.composing" @mousedown.prevent @click="move('previous')">{{ text.messages.previousSlot }}</QuireButton>
+      <QuireButton variant="outline" :disabled="!state.canEdit || state.composing" @mousedown.prevent @click="move('next')">{{ text.messages.nextSlot }}</QuireButton>
+    </div>
+    <span v-else class="qk-math-panel__hint qk-layout-caption">{{ text.messages.hint }}</span>
     <!-- Unsupported host source can only be repaired in source form, so start with it visible. -->
     <QuireCollapsible :title="text.messages.sourceOptional" variant="plain" size="sm" :default-open="!!state.diagnostic">
       <QuireTextarea :id="id" :aria-label="text.messages.source" :model-value="state.draft" :placeholder="text.messages.source" :disabled="state.busy || state.conflict || state.disabled || state.disposed || state.composing" :invalid="!!state.diagnostic" :maxlength="16384" :rows="3" width="100%" :aria-describedby="id + '-feedback'" @update:model-value="editor.setLatex($event)" />
     </QuireCollapsible>
     <p :id="id + '-feedback'" role="status">{{ status }}</p>
-    <div class="qk-math-panel__actions">
+    <div class="qk-math-panel__actions qk-layout-row">
       <QuireButton v-if="state.conflict" size="sm" variant="outline" :disabled="state.busy" @click="editor.reload()">{{ text.messages.reload }}</QuireButton>
       <QuireButton size="sm" variant="text" :disabled="state.busy || state.disposed" @click="cancel">{{ text.messages.cancel }}</QuireButton>
       <QuireButton size="sm" variant="solid" color="primary" :busy="state.busy" :disabled="!state.canCommit" @click="submit">{{ text.messages.confirm }}</QuireButton>
     </div>
   </section>
 </template>
-<style>
-.qk-math-panel { display:grid;gap:var(--qk-space-surface-compact);min-width:0;padding:var(--qk-space-surface);color:var(--qk-color-text-primary);background:var(--qk-color-surface-raised); }
-.qk-math-panel__actions { display:flex;align-items:center;justify-content:flex-end;gap:var(--qk-space-inline);flex-wrap:wrap; }
-.qk-math-panel__hint { font-size:var(--qk-type-helper-font-size);color:var(--qk-color-text-secondary);line-height:var(--qk-type-helper-line-height); }
-.qk-math-panel p { margin:0;font-size:var(--qk-type-helper-font-size);color:var(--qk-color-text-secondary);overflow-wrap:anywhere; }
-/* The status line takes no space, and adds no grid gap, until it has a message. */
-.qk-math-panel p:empty { display:none; }
-/* The source toggle lines up with the formula input and the hint above it. */
-.qk-math-panel > .qk-collapsible > .qk-collapsible__trigger--plain { padding-inline:0 !important; }
-
-</style>

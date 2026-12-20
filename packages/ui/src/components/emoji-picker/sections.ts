@@ -35,6 +35,6 @@ export function createEmojiSections(items: readonly QuireKitEmojiItem[], groups:
     if (members.length) sections.push({ key: `category:${group.value}`, label: group.label, icon: group.icon, items: members });
   }
   const remaining = catalog.filter(item => !admitted.has(item.group));
-  if (remaining.length) sections.push({ key: "ungrouped", label: messages.other, icon: "ellipsis", items: remaining });
+  if (remaining.length) sections.push({ key: "ungrouped", label: messages.other, icon: "moreHorizontal", items: remaining });
   return sections;
 }

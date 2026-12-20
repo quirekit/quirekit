@@ -2,8 +2,7 @@
 import { usePasswordInput, type UsePasswordInputProps } from "@ark-ui/vue/password-input";
 import { computed, useAttrs } from "vue";
 import type { QuireKitInputProps } from "../../components/input";
-import QuireIconButton from "../button/icon-button.vue";
-import QuireIcon from "../icon/icon.vue";
+import FieldAction from "./field-action.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
 
 defineOptions({ inheritAttrs: false });
@@ -49,16 +48,14 @@ function activateWithKeyboard(event: MouseEvent): void {
 
 <template>
   <input v-bind="fieldProps" />
-  <QuireIconButton
+  <FieldAction
     v-if="visibilityToggle"
     v-bind="triggerProps"
     :label="password.visible ? text.hidePassword : text.showPassword"
+    :icon="password.visible ? 'eyeOff' : 'eye'"
+    :size="16"
     :disabled="disabled || readOnly"
     :tabindex="0"
-    size="xs"
-    class="qk-input__action"
     @click="activateWithKeyboard"
-  >
-    <QuireIcon :name="password.visible ? 'eyeOff' : 'eye'" />
-  </QuireIconButton>
+  />
 </template>

@@ -19,10 +19,11 @@ export function archivePageAreaGaps(document: ArchiveDocumentPageAreas): Archive
 /**
  * Picks a most-used complete area, keeping a conforming default when its frequency is tied.
  * @param document - Native page-area evidence for one document.
+ * @param derive - Allow the page-tree mode to supply a missing default during normalization only.
  * @returns Current default or earliest page-tree mode, once all required evidence is known.
  */
-export function mostUsedArchivePageArea(document: ArchiveDocumentPageAreas): ArchivePageArea | undefined {
-  if (!document.declared) return undefined;
+export function mostUsedArchivePageArea(document: ArchiveDocumentPageAreas, derive = false): ArchivePageArea | undefined {
+  if (!document.declared && !derive) return undefined;
   const frequencies = new Map<string, { area: ArchivePageArea; count: number }>();
   for (const { effective } of document.pages) {
     if (!effective) return undefined;
@@ -34,5 +35,5 @@ export function mostUsedArchivePageArea(document: ArchiveDocumentPageAreas): Arc
   for (const group of frequencies.values()) {
     if (!best || group.count > best.count) best = group;
   }
-  return best && (frequencies.get(document.declared.key)?.count === best.count ? document.declared : best.area);
+  return best && (document.declared && frequencies.get(document.declared.key)?.count === best.count ? document.declared : best.area);
 }

@@ -1,0 +1,4 @@
+.md-highlight-colors { padding: var(--qk-space-inline); }
+.md-highlight-colors__title { margin: 0; line-height: var(--qk-type-helper-line-height); }
+.md-highlight-colors__surface { display: block; width: 18px; height: 18px; border-radius: var(--qk-radius-control); border: var(--qk-border-width-default) solid var(--qk-prose-highlight-edge); background: var(--qk-prose-highlight-surface); }
+.md-highlight-colors__ink { font-weight: var(--qk-type-heading-font-weight); }

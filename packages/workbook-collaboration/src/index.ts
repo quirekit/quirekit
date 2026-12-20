@@ -5,6 +5,7 @@ export type { WorkbookRoomProtection, WorkbookRoomProtectedRange, WorkbookRoomPr
 export { isWorkbookRoomWorksheetProtection } from "./room/protection/permission";
 export type { WorkbookRoomFinalizationAction, WorkbookRoomFinalizationState, WorkbookRoomFinalizationMark, WorkbookRoomFinalizationConfirmation,
   WorkbookRoomFinalizationPage, WorkbookRoomFinalizationQuery } from "./room/finalization/types";
+export { fitsWorkbookRoomBaseline } from "./room/log";
 export { openWorkbookRoom } from "./room/authority";
 export type * from "./room/collection/types";
 export { WorkbookCollectionAnswerError, workbookCollectionAnswerLimit } from "./room/collection/answers";

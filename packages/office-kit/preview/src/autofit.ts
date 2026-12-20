@@ -8,6 +8,8 @@
 
 import {
   getPresentationTheme,
+  getShapeSlide,
+  getSlideMasterPartName,
   getShapeBoundsResolved,
   getShapePlaceholderType,
   type PresentationData,
@@ -55,7 +57,7 @@ export function shapeAutoFitScale(
     pres,
     shape,
     { x: bounds.x as number, y: bounds.y as number, w: bounds.w as number, h: bounds.h as number },
-    getPresentationTheme(pres),
+    getPresentationTheme(pres, getSlideMasterPartName(getShapeSlide(shape)) ?? undefined),
     getShapePlaceholderType(shape),
     options.measureText ?? defaultMeasurer,
     '#000000', // colors don't affect metrics
@@ -83,7 +85,7 @@ export function shapeTextAnchorOffset(
         w: bounds.w as number,
         h: bounds.h as number,
       },
-      getPresentationTheme(pres),
+      getPresentationTheme(pres, getSlideMasterPartName(getShapeSlide(shape)) ?? undefined),
       getShapePlaceholderType(shape),
       options.measureText ?? defaultMeasurer,
       '#000000',

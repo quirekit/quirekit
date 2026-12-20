@@ -1,5 +1,5 @@
 import type { IDefinedNameMapItem } from "@univerjs/engine-formula";
-import { createWorkbookStructuredFormulaProjection, formatWorkbookNameTarget, formatWorkbookSpillReferences, mapWorkbookNameReferences,
+import { createWorkbookStructuredFormulaProjection, formatWorkbookLocalBindings, formatWorkbookNameTarget, formatWorkbookSpillReferences, mapWorkbookNameReferences,
   workbookDefinedNameLookup, workbookStructuredTableData, type WorkbookAddress, type WorkbookAppearance, type WorkbookCalculationSource, type WorkbookCell } from "@quirekit/workbook";
 import { v4 as uuidv4 } from "uuid";
 import { toUniverCell } from "../cells";
@@ -49,7 +49,7 @@ export function createUniverDefinedNames(snapshot: Pick<WorkbookCalculationSourc
       const name = resolve(ref.name, sheetId, ref.qualifier);
       return name ? spillExpressions.get(name.id) ?? localAliases.get(name.id) : ref.qualifier ? "#NAME?" : undefined;
     });
-    return formatWorkbookSpillReferences(projectExternal(scoped), "function").formula;
+    return formatWorkbookLocalBindings(formatWorkbookSpillReferences(projectExternal(scoped), "function").formula, "expression");
   }
   return {
     catalog, formula,

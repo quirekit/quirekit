@@ -7,9 +7,9 @@ import QuireIcon from '../icon/icon.vue';
 import Stage from './stage.vue';
 import Toolbar from './toolbar/toolbar.vue';
 import PreviewThemeSurface from './theme-surface.vue';
-import { resolveToolbarLayout } from './toolbar/layout';
-import { createMaskDismiss } from './mask-dismiss';
-import type { QuireKitImagePreviewItem, QuireKitImagePreviewLabels, QuireKitImagePreviewOptions } from './types';
+import { resolveToolbarLayout } from '../../components/image-preview/toolbar/layout';
+import { createMaskDismiss } from '../../components/image-preview/mask-dismiss';
+import type { QuireKitImagePreviewItem, QuireKitImagePreviewLabels, QuireKitImagePreviewOptions } from '../../components/image-preview/types';
 defineOptions({ inheritAttrs: false });
 const props = defineProps<{
   /** Ordered current group. */ items: readonly QuireKitImagePreviewItem[];
@@ -88,7 +88,7 @@ watch(() => props.index, syncSelectedImage);
           <div class="qk-image-preview__mask" aria-hidden="true" />
           <header ref="header" class="qk-image-preview__header">
             <div class="qk-image-preview__heading"><Dialog.Title :class="title ? 'qk-image-preview__title' : 'sr-only'">{{ title || labels.title }}</Dialog.Title><span v-if="items.length && !toolbarHasCounter" class="qk-image-preview__count" role="status" aria-live="polite" :aria-label="labels.current">{{ labels.position(index + 1, items.length) }}</span></div>
-            <Dialog.CloseTrigger as-child><QuireIconButton :id="`${id}-close`" :label="labels.close" :title="`${labels.close} (Esc)`" variant="text" size="md" class="qk-image-preview__close"><QuireIcon name="close" :size="20" /></QuireIconButton></Dialog.CloseTrigger>
+            <Dialog.CloseTrigger as-child><QuireIconButton :id="`${id}-close`" :label="labels.close" :title="`${labels.close} (Esc)`" inline class="qk-image-preview__close"><QuireIcon name="close" :size="20" /></QuireIconButton></Dialog.CloseTrigger>
           </header>
           <div class="qk-image-preview__body" :data-navigation="options.navigation !== false && items.length > 1">
             <Stage v-if="current" :key="`${current.id}:${current.src}`" ref="stage" :item="current" :labels="labels" @navigate="navigate" />

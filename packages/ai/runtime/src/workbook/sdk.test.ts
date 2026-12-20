@@ -125,6 +125,94 @@ it("requires approval for range comments and reads their full scope from an inte
   } finally { sdk.destroy(); await workbook.close(); }
 });
 
+it("reviews the two discussion locations before a cross-sheet cut without quoting previous messages", async () => {
+  const workbook = await openWorkbook(original, { calculation: openUniverWorkbookCalculation });
+  const sdk = createQuireAiWorkbookSdk(workbook, { authorizationMode: () => "full-access" });
+  const text = "请单独确认收款人";
+  const source = parseWorkbookRange(sheet, "A2:B3");
+  const target = { sheetId: "summary", range: "G6:H7" };
+  try {
+    const edit = sdk.tools().find(tool => tool.name === "document_edit");
+    expect(edit?.description).toContain('{"sourceSheetId":"source-sheet-id","source":"A1:B2"}');
+    await workbook.commit(workbook.prepare({ operationId: "seed-review", baseRevision: workbook.revision,
+      commands: [{ name: "addCellComment", target: source, params: { text } }] }).id);
+    const thread = workbook.commentThreads()[0]!;
+    for (const decision of ["rejected", "approved"] as const) {
+      const ready = nextPreview(sdk);
+      const write = sdk.invoke({ toolName: "document_edit", operationId: "cut-" + decision, input: { operations: [
+        { op: "moveCells", target, params: { sourceSheetId: sheet, source: "A2:B3" } }
+      ] } });
+      const review = await ready;
+      expect(review.candidateText).toContain("Move the discussion from 订单!A2:B3 to 汇总!G6:H7.");
+      expect(review.candidateText).not.toContain(text);
+      expect(workbook.commentThreadsIn(source)).toEqual([thread]);
+      expect(sdk.decidePreview(review.id, decision)).toBe(true);
+      const { value } = await write;
+      expect(value).toMatchObject(decision === "approved" ? { status: "committed", receipt: {
+        commentChangeCount: 1, commentChanges: [{ threadId: thread.id, before: { sheetId: sheet, range: "A2:B3" }, after: target }]
+      } } : { status: "rejected" });
+      expect(JSON.stringify(value)).not.toContain(text);
+    }
+    const query = { op: "cellComments", target: { ...target, range: "H7" }, params: { threadId: thread.id } };
+    const read = await sdk.invoke({ toolName: "document_read", operationId: "after-cut", input: { query } });
+    expect(read.value).toMatchObject({ comments: [{ ...target, threadId: thread.id, text }] });
+    await workbook.undo("undo-ai-cut");
+    expect(workbook.commentThreadsIn(source)).toEqual([thread]);
+  } finally { sdk.destroy(); await workbook.close(); }
+});
+
+it("previews references, dropdown sources and links before approving a single cross-sheet cut", async () => {
+  const amounts = parseWorkbookRange(sheet, "C2:C4");
+  const workbook = await openWorkbook({ ...original,
+    sheets: original.sheets.map(entry => entry.id !== sheet ? entry : { ...entry,
+      hyperlinks: [{ row: 0, column: 5, hyperlink: { target: { kind: "worksheet", range: amounts } } }],
+      validations: [{ range: parseWorkbookRange(sheet, "F2:F4"),
+        definition: { type: "list", source: { kind: "range", a1: "C2:C4" } } }]
+    }),
+    definedNames: [{ id: "amounts", name: "应收额", target: { kind: "range", range: amounts } }]
+  }, { calculation: openUniverWorkbookCalculation });
+  const sdk = createQuireAiWorkbookSdk(workbook, { authorizationMode: () => "full-access" });
+  const source = { sheetId: sheet, range: "C2:C4" };
+  const target = { sheetId: "summary", range: "H6:H8" };
+  try {
+    await workbook.commit(workbook.prepare({ operationId: "chart", baseRevision: 0, commands: [{
+      name: "createChart", target: parseWorkbookRange("summary", "A10"),
+      params: { type: "column", title: "应收趋势", binding: { series: [{ values: source }] } }
+    }] }).id);
+    const before = workbook.snapshot();
+    for (const decision of ["rejected", "approved"] as const) {
+      const ready = nextPreview(sdk);
+      const write = sdk.invoke({ toolName: "document_edit", operationId: "move-" + decision, input: { operations: [
+        { op: "moveCells", target, params: { sourceSheetId: sheet, source: source.range } }
+      ] } });
+      const review = await ready;
+      expect(review.sourceDocument).toMatchObject({
+        validations: [{ range: "F2:F4", definition: { source: { a1: "C2:C4" } } }],
+        cells: expect.arrayContaining([expect.objectContaining({ input: expect.stringContaining("hyperlink 订单!C2:C4") })]),
+        definedNames: [{ name: "应收额", refersTo: "='订单'!$C$2:$C$4" }],
+        charts: [{ binding: { series: [{ values: source }] } }]
+      });
+      expect(review.candidateDocument).toMatchObject({
+        validations: [{ range: "F2:F4", definition: { source: { sheetId: "summary", a1: "H6:H8" } } }],
+        cells: expect.arrayContaining([expect.objectContaining({ input: expect.stringContaining("hyperlink 汇总!H6:H8") })]),
+        definedNames: [{ name: "应收额", refersTo: "='汇总'!$H$6:$H$8" }],
+        charts: [{ binding: { series: [{ values: target }] } }]
+      });
+      expect(review.candidateText).toContain("汇总!H6:H8");
+      expect(workbook.snapshot()).toEqual(before);
+      expect(sdk.decidePreview(review.id, decision)).toBe(true);
+      expect((await write).value).toMatchObject({ status: decision === "approved" ? "committed" : "rejected" });
+    }
+    const range = parseWorkbookRange("summary", target.range);
+    expect(workbook.definedNames()[0]?.target).toMatchObject({ range });
+    expect(workbook.charts()[0]?.binding.series[0]?.values).toEqual(range);
+    expect(workbook.readCell({ sheetId: sheet, row: 0, column: 5 }).hyperlink?.target).toMatchObject({ range });
+    expect(workbook.validationAt({ sheetId: sheet, row: 1, column: 5 })?.options).toEqual([1000, 250, 120]);
+    await workbook.undo("undo-cut");
+    expect(workbook.snapshot()).toMatchObject({ definedNames: before.definedNames, charts: before.charts, sheets: before.sheets });
+  } finally { sdk.destroy(); await workbook.close(); }
+});
+
 it("reviews regional deletions even when the shifted lane has no stored cells", async () => {
   const workbook = await openWorkbook(original, { calculation: openUniverWorkbookCalculation });
   const sdk = createQuireAiWorkbookSdk(workbook, { authorizationMode: () => "full-access" });

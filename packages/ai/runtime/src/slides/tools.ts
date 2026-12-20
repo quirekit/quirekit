@@ -1,4 +1,5 @@
 import { Type, type TSchema } from "typebox";
+import { QuireDocumentSdkError } from "../document-sdk/error";
 import type { QuireAiSlidesCommandInfo } from "@quirekit/ai-contract";
 import type { QuireDocumentTool } from "../document-tools";
 import { briefQuireAiSchema } from "../manager/edit/brief";
@@ -7,10 +8,14 @@ import { planQuireAiSlidesEdit } from "./edit/plan";
 import type { QuireAiSlidesWriter } from "./review";
 import { createQuireAiSlidesEditOperation, createQuireAiSlidesEditParameters, quireAiSlidesEditOperationLimit, type QuireAiSlidesEditParameters } from "./edit/schema";
 import type { QuireAiSlidesDocument, QuireAiSlidesSnapshot } from "./types";
-import { deckHeader, renderQuireAiSlidesView, type QuireAiSlidesIdentity } from "./view/view";
+import { renderQuireAiSlidesView, type QuireAiSlidesIdentity } from "./view/view";
+import { renderSlideReview } from "./view/preflight";
+import { renderSlideUpdates } from "./view/updates";
 
 const readParameters = Type.Object({
-  from: Type.Optional(Type.String({ pattern: "^s[0-9]+$", description: "Slide id to start at, from a previous read's `next`." })),
+  textOnly: Type.Optional(Type.Boolean({ description: "For summaries: text, tables, chart values and notes without objects or geometry. Omit for edits, animation or review." })),
+  review: Type.Optional(Type.Boolean({ description: "Check this range for content, layout, consistency and PPTX issues. Return exceptions only." })),
+  from: Type.Optional(Type.String({ pattern: "^s[0-9]+$", description: "Slide id to start at, from the index or the previous read." })),
   limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 200, description: "Maximum slides to list; default 60." }))
 }, { additionalProperties: false });
 
@@ -29,27 +34,30 @@ export function createQuireAiSlidesReadTool(document: QuireAiSlidesDocument, ide
     name: "document_read",
     label: "Read Deck",
     description: [
-      "Lists the presentation slide by slide. A slide line is `[s2] Slide 2 layout \"…\"`; under it each shape is `[b5] role @x,y width×height cm: text`, where role is title, subtitle, body, header, box, text, picture, table, chart, line or the drawn form of a shape without text, such as ellipse.",
-      "Shapes are listed as the slide reads: the header first; items that repeat the same structure, such as a timeline's columns or a row of cards, as one unit `[u1] 5 items side by side` with one line `[u1.2] @frame: [b9] text · …; drawn: …` per item; a box with the shapes inside it indented; and last the furniture repeated on other slides.",
-      "Text continues on indented lines, one per paragraph; a table lists its rows with cells separated by |; a chart lists its categories and the values of each series; `notes:` are the speaker notes.",
-      "The parts of a drawing share one line; read with from to see each part's frame.",
-      "Ids stay the same across reads while the slide or shape exists."
+      "Read missing slides by id. For one page use {from:'s3',limit:1}. Continue a range with the returned from id.",
+      "Each [s2] Slide 2 lists [b5] role @x,y width×height cm and text in reading order, with repeated items [u1.2], boxes and their contents, then shared furniture.",
+      "Indented lines are paragraphs, | separates table cells, charts list categories and series, and notes are for the speaker. Set from to expand drawing parts."
     ].join(" "),
     parameters: readParameters,
     effect: "read" as const,
     async execute(input, context) {
       context.signal.throwIfAborted();
+      if (input.textOnly && input.review) throw new QuireDocumentSdkError("invalid-input", "Choose textOnly or review, not both.");
       if (!document.isOpen()) throw new Error("The document is closed.");
-      await document.settle?.();
+      if (!input.textOnly) await document.settle?.();
       const snapshot = document.read();
       let view;
       try {
-        view = renderQuireAiSlidesView(snapshot, identity, { from: input.from, limit: input.limit, details: input.from !== undefined });
+        view = input.review ? renderSlideReview(document, snapshot, identity, input) : renderQuireAiSlidesView(snapshot, identity, {
+          from: input.from, limit: input.limit, textOnly: input.textOnly, details: input.from !== undefined, header: input.from === undefined
+        });
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
-        view = renderQuireAiSlidesView(snapshot, identity, { limit: input.limit });
+        const text = `${error.message} Use a slide id from the current index or read without from to refresh the list.`;
+        return { value: { text, listed: 0, total: snapshot.slides.length }, summary: text };
       }
-      const footer = view.next === undefined ? "" : `\n(${view.listed} of ${view.total} slides; continue with from="${view.next}")`;
+      const mode = input.review ? "review=true, " : input.textOnly ? "textOnly=true, " : "";
+      const footer = view.next === undefined ? "" : `\n(${view.listed} of ${view.total} slides; continue with ${mode}from="${view.next}")`;
       return { value: view, summary: `${view.text}${footer}` };
     }
   } satisfies QuireDocumentTool<typeof readParameters>);
@@ -81,7 +89,7 @@ export function createQuireAiSlidesEditTool(document: QuireAiSlidesDocument, ide
       "replace: new text of a whole text shape; replace_text: exact text inside a text shape; replace_all: every occurrence in all text shapes; move: a slide to a position counted from 1; delete: slides (s…), shapes (b…), a unit of items (u…) with the lines joining them, or one item (u….n).",
       "Each line of text is one paragraph; formatting of the text you keep stays as it is. Lengths are centimetres from the slide's top-left corner; rows, columns and positions count from 1.",
       "Slides an operation adds take the next free ids in the order they are added (s6, s7… after s5), and later operations of the same call may already name them by those ids.",
-      `At most ${quireAiSlidesEditOperationLimit} operations per call. Returns the updated slides.`
+      `At most ${quireAiSlidesEditOperationLimit} operations per call. Returns changed pages, edited text or animation summaries. Retry only failures.`
     ].join(" ") + describeCatalog(commands),
     parameters: createQuireAiSlidesEditParameters(commands),
     effect: "write" as const,
@@ -122,14 +130,8 @@ export function createQuireAiSlidesEditTool(document: QuireAiSlidesDocument, ide
       // Slides added in this call take ids in the order they were added, the ids later operations may already have used.
       for (const outcome of outcomes) if (outcome.ok) for (const key of outcome.created ?? []) identity.slide(key);
       await document.settle?.();
-      // Slides an operation added count as touched too, so the model learns their ids from this result.
-      const after = document.read();
-      const before = new Set(snapshot.slides.map(slide => slide.key));
-      const touched = new Set([...plan.steps.map(item => item.slide), ...after.slides.filter(slide => !before.has(slide.key)).map(slide => slide.key)]);
-      // The deck header is restated only when this call changed it; repeating it after every edit fills the conversation.
-      const header = deckHeader(after).join("\n") !== deckHeader(snapshot).join("\n");
-      const updated = renderQuireAiSlidesView(after, identity, { only: touched, header });
-      return { value: { applied: true, edit }, summary: `${lines.join("\n")}\nUpdated slides:\n${updated.text}\n${quireAiReplyLanguageNote}` };
+      const updated = renderSlideUpdates(snapshot, document.read(), identity, plan.steps, outcomes, document);
+      return { value: { applied: true, edit }, summary: `${lines.join("\n")}\nUpdated slides:\n${updated}\n${quireAiReplyLanguageNote}` };
     }
   } satisfies QuireDocumentTool<QuireAiSlidesEditParameters, QuireAiSlidesEditResult>);
 }
@@ -156,7 +158,8 @@ export function createQuireAiSlidesHelpTool(document: QuireAiSlidesDocument): Qu
         const branch = byName.get(name);
         if (branch === undefined) { unknown.push(name); continue; }
         const description = commands.get(name)?.description;
-        found.push(`${name}${description === undefined ? "" : ` — ${description}`}\n${briefQuireAiSchema(branch, { depth: 6, comments: true })}`);
+        const signature = briefQuireAiSchema(branch, { depth: 6, comments: true, reuseObjects: true });
+        found.push(`${name}${description === undefined ? "" : ` — ${description}`}\n${signature}`);
       }
       const missing = unknown.length === 0 ? [] : [`Unknown: ${unknown.join(", ")}. Known names: ${[...byName.keys()].join(", ")}.`];
       const text = [...found, ...missing].join("\n\n");

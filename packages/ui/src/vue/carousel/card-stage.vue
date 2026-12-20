@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { QuireKitCarouselItem } from './types';
+import type { QuireKitCarouselItem } from '../../components/carousel/types';
 
 /** Private card stage props, resolved from the public carousel props. */
 export interface CarouselCardStageProps {
@@ -27,10 +27,11 @@ export interface CarouselCardStageProps {
 </script>
 <script setup lang="ts" generic="Item extends QuireKitCarouselItem">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { carouselCardStyle, carouselCardPage, carouselAutoplayDelay } from '../../components/carousel/model';
 import QuireIconButton from '../button/icon-button.vue';
 import QuireIcon from '../icon/icon.vue';
 import { useQuireKitMessages } from '../locale-provider/context';
-import type { QuireKitCarouselSlots } from './types';
+import type { QuireKitCarouselSlots } from '../../components/carousel/types';
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps<CarouselCardStageProps>();
@@ -45,34 +46,12 @@ const reducedMotion = ref(false);
 const paused = ref(false);
 const rtl = computed(() => props.dir === 'rtl');
 
-/** @param index - Item position. @returns Signed distance to the current item, wrapped around the ring when looping. */
-function offset(index: number): number {
-  let distance = index - page.value;
-  if (props.loop && count.value > 2) {
-    if (distance > count.value / 2) distance -= count.value;
-    if (distance < -count.value / 2) distance += count.value;
-  }
-  return distance;
-}
-/** @param index - Item position. @returns Stage placement: centered current card, neighbors receding by depth. */
-function cardStyle(index: number): Record<string, string | number> {
-  const distance = offset(index), depth = Math.abs(distance);
-  const side = (rtl.value ? -1 : 1) * Math.sign(distance);
-  const shift = depth === 0 ? 0 : 38 + (depth - 1) * 22;
-  return {
-    transform: `translateX(${side * shift}%) scale(${1 - Math.min(depth, 3) * 0.14})`,
-    zIndex: 10 - Math.min(depth, 9),
-    opacity: depth > 2 ? 0 : 1
-  };
-}
 const canPrevious = computed(() => !props.disabled && count.value > 1 && (props.loop || page.value > 0));
 const canNext = computed(() => !props.disabled && count.value > 1 && (props.loop || page.value < count.value - 1));
 /** @param destination - Target item, or one step back or forward. */
 function navigate(destination: number | 'previous' | 'next'): void {
   if (props.disabled || !count.value) return;
-  const step = destination === 'previous' ? -1 : destination === 'next' ? 1 : 0;
-  const next = step === 0 ? (destination as number) : page.value + step;
-  page.value = props.loop ? (next + count.value) % count.value : Math.min(count.value - 1, Math.max(0, next));
+  page.value = carouselCardPage(destination, page.value, count.value, props.loop);
   restart();
 }
 /** @param event - Arrow, Home and End keys on the stage move between cards in reading direction. */
@@ -86,7 +65,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 // Autoplay advances one card per interval; hover, focus, disabled and reduced motion stop it.
 let timer: ReturnType<typeof setInterval> | undefined;
-const delay = computed(() => props.autoplay === true ? 4000 : typeof props.autoplay === 'number' && props.autoplay > 0 ? props.autoplay : 0);
+const delay = computed(() => carouselAutoplayDelay(props.autoplay));
 /** Restarts the interval so a manual step receives a full dwell. */
 function restart(): void {
   if (timer) clearInterval(timer);
@@ -113,7 +92,7 @@ watch(count, value => { if (page.value > Math.max(0, value - 1)) page.value = Ma
     <div class="qk-carousel__stage" :style="{ height, '--qk-carousel-card-width': cardWidth }" :data-fixed="height ? '' : undefined" tabindex="-1" @keydown="onKeydown">
       <div v-for="(item, index) in items" :key="item.key" class="qk-carousel__card" role="group" aria-roledescription="slide"
         :aria-label="text.slide(item.label, index, count)" :aria-hidden="index !== page" :data-current="index === page ? '' : undefined"
-        :style="cardStyle(index)" @click="index !== page && navigate(index)">
+        :style="carouselCardStyle(index, page, count, loop, rtl)" @click="index !== page && navigate(index)">
         <div class="qk-carousel__card-body" :inert="index !== page"><slot :item="item" :index="index" :in-view="index === page">{{ item.label }}</slot></div>
       </div>
       <div v-if="!items.length" class="qk-carousel__empty"><slot name="empty">{{ text.empty }}</slot></div>
@@ -127,7 +106,7 @@ watch(count, value => { if (page.value > Math.max(0, value - 1)) page.value = Ma
       </template>
     </div>
     <div v-if="items.length" class="qk-carousel__footer qk-carousel__footer--card">
-      <span class="qk-carousel__progress"><slot name="page" :page="page" :page-count="count">{{ page + 1 }} / {{ count }}</slot></span>
+      <span class="qk-carousel__progress qk-steady-value" :data-widest="`${count} / ${count}`"><slot name="page" :page="page" :page-count="count">{{ page + 1 }} / {{ count }}</slot></span>
       <div v-if="dots && count > 1" role="group" :aria-label="text.pages" class="qk-carousel__indicators">
         <button v-for="(item, index) in items" :key="item.key" type="button" class="qk-carousel__indicator" :aria-label="text.page(index)"
           :aria-current="index === page ? 'true' : undefined" :data-current="index === page ? '' : undefined" :disabled="disabled"

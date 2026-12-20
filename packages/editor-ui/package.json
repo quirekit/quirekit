@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/editor-ui",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -36,6 +36,14 @@
     "./vue": {
       "types": "./dist/vue.d.mts",
       "import": "./dist/vue.mjs"
+    },
+    "./workspace": {
+      "types": "./dist/workspace.d.mts",
+      "import": "./dist/workspace.mjs"
+    },
+    "./vue/workspace": {
+      "types": "./dist/vue-workspace.d.mts",
+      "import": "./dist/vue-workspace.mjs"
     },
     "./vue/localization": {
       "types": "./dist/localization.d.mts",
@@ -93,6 +101,7 @@
       "types": "./dist/seal.d.mts",
       "import": "./dist/seal.mjs"
     },
+    "./activity.css": "./src/vue/workspace/activity/styles.css",
     "./styles.css": "./dist/vue.css"
   },
   "types": "./dist/index.d.mts",
@@ -102,6 +111,7 @@
     "test": "vitest run src"
   },
   "dependencies": {
+    "@quirekit/edit-history": "workspace:*",
     "@quirekit/core": "workspace:*",
     "@quirekit/drawing-geometry": "workspace:*",
     "@quirekit/extension-authoring": "workspace:*",

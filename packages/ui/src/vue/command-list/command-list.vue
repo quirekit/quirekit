@@ -1,15 +1,15 @@
 <script setup lang="ts">
+import type { QuireKitCommandListSlots } from "./slots";
 import { nextTick, ref, shallowRef, useId, watch } from "vue";
 import { useCommandListFocus } from "./focus";
 import {
   resolveQuireKitCommandListFocus
-} from "./navigation";
+} from "../../components/command-list/navigation";
 import type {
   QuireKitCommandListMovement,
   QuireKitCommandListHandle,
-  QuireKitCommandListProps,
-  QuireKitCommandListSlots
-} from "./types";
+  QuireKitCommandListProps
+} from "../../components/command-list/types";
 
 const props = withDefaults(defineProps<QuireKitCommandListProps>(), {
   surfaceClass: undefined

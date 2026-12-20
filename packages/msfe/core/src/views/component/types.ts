@@ -63,6 +63,18 @@ export interface MsfeDisplayImage {
 export type MsfeImageSourceResolver = (source: string, signal: AbortSignal) => string | MsfeDisplayImage | Promise<string | MsfeDisplayImage>;
 
 /** Displays stored addresses in one image element, dropping results that arrive after a newer address. */
+/** Loading, ready and failed display of a preview picture inside its frame. */
+export interface MsfePreviewState {
+  /** Shows a placeholder until the picture loads; a picture already shown stays visible meanwhile. */
+  loading(): void;
+  /** Replaces the picture with a message saying the preview cannot be shown. */
+  failed(): void;
+  /** Shows neither picture nor placeholder, for content that has nothing to draw. */
+  empty(): void;
+  /** Removes the placeholder and its listeners. */
+  destroy(): void;
+}
+
 export interface MsfeImageSourceBinding {
   /** @param source - Stored address; null clears the image. */
   set(source: string | null): void;

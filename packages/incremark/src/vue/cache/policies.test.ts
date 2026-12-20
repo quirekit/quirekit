@@ -66,7 +66,8 @@ describe("block cache policy and coverage", () => {
     const stream = new MarkdownStream({ extensions: [withMarkdownReading(Badge, { render: () => h("b", "custom") })] });
     const renderer = new MarkdownRenderer(); stream.append(`${padding}[[ok]]\n\n${padding}Tail`); stream.advance(1e6);
     renderer.render(stream.state, "en"); stream.append(" grows"); stream.advance(1e6); renderer.render(stream.state, "en");
-    expect(renderer.work.reusedBlocks).toBe(80); expect(renderer.work.cachedBlocks).toBe(81);
+    // The paragraph before the tail is parsed again: a following ": text" line would make it a term.
+    expect(renderer.work.reusedBlocks).toBe(79); expect(renderer.work.cachedBlocks).toBe(81);
   });
 
   it("reports broken dependency declarations and continues conservatively", () => {

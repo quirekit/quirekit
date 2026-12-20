@@ -4,6 +4,7 @@ import type { MathUiLocale, MathUiMessages } from './types';
 export const mathUiMessages: Readonly<Record<MathUiLocale, MathUiMessages>> = Object.freeze({
   'zh-CN': Object.freeze({
     panel: '公式编辑', toolbar: '公式模板', undo: '撤销', redo: '重做',
+    previousSlot: '上一槽位', nextSlot: '下一槽位',
     hint: '选择上方分类或输入 \\ 搜索 · 点击公式或方框输入 · Tab 切换槽位 · 拖动或 Shift＋方向键选择',
     source: 'LaTeX 源码', sourceOptional: 'LaTeX 源码（可选）', reload: '放弃草稿并重新载入', cancel: '取消', confirm: '确定',
     conflict: '公式已在外部改变，请重新载入后编辑', diagnosticAt: (message: string, offset: number) => `${message}（位置 ${offset}）`,
@@ -23,6 +24,7 @@ export const mathUiMessages: Readonly<Record<MathUiLocale, MathUiMessages>> = Ob
   }),
   en: Object.freeze({
     panel: 'Edit formula', toolbar: 'Formula templates', undo: 'Undo', redo: 'Redo',
+    previousSlot: 'Previous slot', nextSlot: 'Next slot',
     hint: 'Pick a category above or type \\ to search · Click the formula or a box to type · Tab moves between slots · Drag or Shift+arrows to select',
     source: 'LaTeX source', sourceOptional: 'LaTeX source (optional)', reload: 'Discard draft and reload', cancel: 'Cancel', confirm: 'OK',
     conflict: 'The formula changed elsewhere. Reload it to continue editing.', diagnosticAt: (message: string, offset: number) => `${message} (position ${offset})`,

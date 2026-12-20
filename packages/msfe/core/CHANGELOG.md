@@ -1,5 +1,21 @@
 # @quirekit/msfe-core
 
+## 0.4.0
+
+### Patch Changes
+
+- Mind map, flowchart and whiteboard previews show a loading placeholder while their picture is drawn or loaded, instead of a broken image, and a "Preview unavailable" message only when the picture really fails. `bindPreviewState` gives custom previews the same loading, failed and empty states.
+
+  思维导图、流程图和白板的预览在图片绘制或加载期间显示加载占位，不再显示破图；只有图片确实无法显示时才提示“预览无法显示”。新增 `bindPreviewState`，自定义预览可复用同样的加载、失败与空白状态。
+
+- Markdown headings may have a tab after `#`, and a table delimiter row may end with spaces, following CommonMark and GitHub.
+
+  Markdown 标题的 `#` 后面可以是制表符，表格分隔行末尾可以有空格，与 CommonMark 和 GitHub 一致。
+
+- Bracketed text in a Markdown task item is a link only when the document defines that label, as in ordinary paragraphs and list items.
+
+  Markdown 任务项里的 `[文字]` 只有在文中有对应定义时才是链接，与普通段落和列表项一致。
+
 ## 0.3.3
 
 ## 0.3.2

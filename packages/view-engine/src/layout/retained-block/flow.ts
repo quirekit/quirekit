@@ -1,12 +1,11 @@
 import type { QuireLayoutBox } from "../engine/types";
 import type { QuireBlockLayoutInput } from "../engine/block-types";
 import type { QuireRetainedBlockLayoutRecord } from "./types";
-import type { QuireLayoutHeightIndexEntry } from "./height-index";
 import {
   resolveQuireBlockFlowAdditionalBefore,
-  resolveQuireBlockFlowDistance,
   resolveQuireBlockFlowLeadingDistance,
-  resolveQuireBlockFlowTrailingDistance
+  resolveQuireBlockFlowTrailingDistance,
+  type QuireLayoutHeightIndexEntry
 } from "@quirekit/layout/block-flow";
 
 /**

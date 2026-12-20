@@ -1,0 +1,7 @@
+.qk-math-panel {min-width:0;padding:var(--qk-space-surface);color:var(--qk-color-text-primary);background:var(--qk-color-surface-raised); }
+.qk-math-panel__actions {justify-content:flex-end;flex-wrap:wrap; }
+.qk-math-panel__hint {line-height:var(--qk-type-helper-line-height); }
+.qk-math-panel p { margin:0;font-size:var(--qk-type-helper-font-size);color:var(--qk-color-text-secondary);overflow-wrap:anywhere; }
+/* The status line takes no space, and adds no grid gap, until it has a message. */
+.qk-math-panel p:empty { display:none; }
+/* The source toggle lines up with the formula input and the hint above it. */

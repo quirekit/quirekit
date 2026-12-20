@@ -1,0 +1,62 @@
+{
+  "name": "@quirekit/storage-vue",
+  "version": "0.4.0",
+  "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quirekit/quirekit.git",
+    "directory": "packages/storage/vue"
+  },
+  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/storage/vue#readme",
+  "bugs": "https://github.com/quirekit/quirekit/issues",
+  "description": "Vue dialogs for connecting a storage, browsing its files and resolving save conflicts.",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md",
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./styles.css": "./dist/style.css"
+  },
+  "types": "./dist/index.d.mts",
+  "scripts": {
+    "build": "tsdown --config tsdown.config.ts",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "test": "vitest run src"
+  },
+  "dependencies": {
+    "@quirekit/storage": "workspace:*",
+    "@quirekit/ui": "workspace:*",
+    "uuid": "14.0.3"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "unplugin-vue": "^7.2.0",
+    "vue-tsc": "^3.3.7",
+    "vue": "^3.5.40",
+    "@tsdown/css": "catalog:",
+    "happy-dom": "20.10.6"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  }
+}

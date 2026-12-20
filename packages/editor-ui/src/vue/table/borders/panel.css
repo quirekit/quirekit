@@ -1,0 +1,5 @@
+.qk-editor-ui-table-borders { box-sizing: border-box; width: 264px; max-width: calc(100vw - 32px); padding: var(--qk-space-surface-compact); }
+.qk-editor-ui-table-border-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; }
+.qk-editor-ui-table-border-pen { grid-template-columns: minmax(0, 1fr) 84px 32px; align-items: start; }
+.qk-editor-ui-table-border-heading { font-weight: 600; }
+.qk-editor-ui-table-border-hint { margin: 0; line-height: 1.5; }

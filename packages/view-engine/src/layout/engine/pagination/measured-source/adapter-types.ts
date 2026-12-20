@@ -1,7 +1,10 @@
 import type { QuireLayoutBox } from "../../types";
 import type { QuireTextFragment } from "@quirekit/layout/text";
-import type { QuireMeasuredContainer, QuireMeasuredContainerItem } from "@quirekit/layout/pagination";
-import type { QuireSpannedContainerItemStore } from "./container-items";
+import type {
+  QuireMeasuredContainer,
+  QuireMeasuredContainerItem,
+  QuireSpannedContainerItemStore
+} from "@quirekit/layout/pagination";
 
 /** Reusable text-line prefix returned by the measured-source cache. */
 export interface QuireMeasuredSourceTextPrefixReuse {
@@ -72,7 +75,7 @@ export interface QuireMeasuredSourceBodySuffixAppendResult {
 /** Cache adapter used while converting layout boxes into measured pagination items. */
 export interface QuireMeasuredSourceCacheAdapter {
   /** Measured items of spanned containers kept for the next frame. */
-  readonly containerItems?: QuireSpannedContainerItemStore | undefined;
+  readonly containerItems?: QuireSpannedContainerItemStore<QuireLayoutBox> | undefined;
 
   /**
    * Reads cached measured items for a layout box.

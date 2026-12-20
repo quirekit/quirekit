@@ -14,6 +14,7 @@ import type { ClassicEditorOverlayController } from "../../../overlays/registry"
 import Producer from "../../../contribution/toolbar/producer.vue";
 import PopupOwner from "../../../contribution/toolbar/ownership/owner.vue";
 import MobileToolbar from "./mobile.vue";
+import "./toolbar.css";
 
 const props = defineProps<{
   /** Live context from the existing shell projection. */
@@ -154,7 +155,7 @@ onBeforeUnmount(() => { disposed = true; observer?.disconnect(); });
 </script>
 
 <template>
-  <div ref="surface" data-selection-toolbar style="width: max-content; max-width: 100%" @pointerdown.stop>
+  <div ref="surface" data-selection-toolbar class="qk-classic-selection-tools" @pointerdown.stop>
     <MobileToolbar v-if="compact" :items="mobileItems" :label="model.locale === 'en' ? 'Selection actions' : '选区操作'"
       @execute="execute" @open-change="openChange" />
     <QuireToolbar v-else :rows="rows" :label="model.locale === 'en' ? 'Selection actions' : '选区操作'"

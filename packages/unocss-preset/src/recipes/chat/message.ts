@@ -15,7 +15,8 @@ export const messageShortcuts: StaticShortcut[] = [
 
 /** Logical alignment, independent content surfaces and progressive action emphasis. */
 export const messageStaticCss = `
-.qk-chat-message[data-align="end"] { flex-direction: row-reverse; }
+.qk-chat-message[data-align="end"] { flex-direction: row-reverse; --qk-attachments-justify: flex-end; }
+.qk-chat-message[data-align="end"] .qk-chat-part[data-kind="attachment"] + .qk-chat-part[data-kind="text"] { justify-self: end; max-width: 100%; }
 .qk-chat-message[data-align="end"] > .qk-chat-message__body { margin-inline-start: auto; }
 .qk-chat-message[data-align="end"] > .qk-chat-message__body,
 .qk-chat-message[data-variant="soft"] > .qk-chat-message__body { flex: 0 1 auto; max-width: min(100%, 40rem); }

@@ -1,7 +1,7 @@
-import { createImageColors } from "./image-color";
-import { describeSvgPathPaint, hasSvgPathPaintEffects } from "./path-paint";
+import { createImageColors } from "./image/color";
+import { describeSvgPathPaint, hasSvgPathPaintEffects } from "./paint/path";
 import { createSvgNode } from "./node";
-import { describeSvgTextEffects, resolveSvgTextPaint } from "./text-paint";
+import { describeSvgTextEffects, resolveSvgTextPaint } from "./paint/text";
 import { unscaleQuireTextCommand, formatQuireTextScaleTransform } from "../core/display-list/text-scale";
 import type {
   QuireCaretCommand,
@@ -23,9 +23,9 @@ import {
   formatSvgTextStyle,
   sanitizeSvgId
 } from "./format";
-import { createSvgFillPatternDefs } from "./fill-pattern";
-import { formatSvgImageTransform } from "./image-transform";
-import { emboldenSvgTextCommand } from "./synthetic-bold";
+import { createSvgFillPatternDefs } from "./paint/fill-pattern";
+import { formatSvgImageTransform } from "./image/transform";
+import { emboldenSvgTextCommand } from "./paint/synthetic-bold";
 
 /**
  * Creates an SVG layer group.
@@ -184,6 +184,7 @@ export function createSvgPath(document: Document, command: QuirePathCommand): SV
   const element = createSvgElement(document, "path");
 
   element.setAttribute("d", formatSvgPathData(command.segments));
+  if (command.fillRule) element.setAttribute("fill-rule", command.fillRule);
   element.setAttribute("fill", command.fillStyle ?? "none");
   element.setAttribute("data-quirekit-command-id", command.id);
   applySvgCommandOpacity(element, command.opacity);

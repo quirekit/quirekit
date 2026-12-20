@@ -1,6 +1,6 @@
 import type { WorkbookCommentActor } from "../../comments/types";
 import { defaultWorkbookCalculationSettings } from "../../formula/settings/model";
-import { WorkbookError } from "../../model/error";
+import { readWorkbookPresentation } from "./presentation";
 import type { WorkbookAddress, WorkbookCalculation, WorkbookCalculationSource, WorkbookPresentationMetadata, WorkbookRange, WorkbookSnapshot } from "../../model/types";
 import { createWorkbookCalculation } from "../calculation/runtime";
 import { assertWorkbookSpillLayout, retainWorkbookSpillCalculation } from "../calculation/spill";
@@ -9,6 +9,8 @@ import { createWorkbookModelReader, createWorkbookRevisionModels } from "../jour
 import { prepareWorkbookRestoration } from "../journal/restoration";
 import type { WorkbookPublicationPolicy } from "../journal/types";
 import type { WorkbookPresentationRead, WorkbookReceipt, WorkbookRevisionEvent, WorkbookSessionOptions } from "../types";
+import { createNumberPublisher } from "../numbers/publication";
+import { borrowCalculationInputs } from "./inputs";
 import { createWorkbookPublisher } from "./publish";
 import type { WorkbookPublicationState } from "./types";
 
@@ -18,11 +20,13 @@ import type { WorkbookPublicationState } from "./types";
  * @param options - Retained appearance and calculation adapter.
  * @param authorize - Checks writes at preparation and publication time.
  * @param commentActor - Trusted discussion identity at publication.
+ * @param pause - Opt-in scheduling for the initial calculation only.
  * @returns Workbook stores and the single-writer publication step.
  */
 export async function openWorkbookPublication(
   initial: WorkbookSnapshot, options: Pick<WorkbookSessionOptions, "appearance" | "calculation">,
-  authorize: (scopes: readonly WorkbookRange[]) => void, commentActor: () => WorkbookCommentActor | null
+  authorize: (scopes: readonly WorkbookRange[]) => void, commentActor: () => WorkbookCommentActor | null,
+  pause?: () => Promise<void>
 ) {
   const sourceDateSystem = initial.dateSystem;
   const dateSystem = sourceDateSystem ?? "1900";
@@ -82,20 +86,17 @@ export async function openWorkbookPublication(
     const factory = options.calculation;
     if (!factory) return undefined;
     const { models: { store, structure }, revision } = state;
-    if (!factory.openFromInputs) return factory(withPrecisionFormats(inputs()), structure.appearance());
+    const project = pause && factory.openInitialInputs ? factory.openInitialInputs : factory.openFromInputs;
+    if (!project) return factory(withPrecisionFormats(inputs()), structure.appearance());
 
     // The store is private until opening finishes. Drop the borrowed read after the adapter has installed its own model.
-    let visitStoredInputs: typeof store.visitInputs | undefined = store.visitInputs;
+    const borrowed = borrowCalculationInputs(store, pause);
     const source: WorkbookCalculationSource = {
       version: 1, id: store.id, name: store.name, dateSystem: sourceDateSystem, revision, sheets: store.worksheetPresentations(),
-      /** @param sheetId - Worksheet in the opening revision. @param visit - Synchronous input consumer. */
-      visitInputs(sheetId, visit) {
-        if (!visitStoredInputs) throw new WorkbookError("stale-revision", "Calculation opening inputs have expired.");
-        visitStoredInputs(sheetId, visit);
-      }
+      ...borrowed.readers
     };
-    try { return await factory.openFromInputs(withPrecisionFormats(withCalculationMetadata(source)), structure.appearance()); }
-    finally { visitStoredInputs = undefined; }
+    try { return await project.call(factory, withPrecisionFormats(withCalculationMetadata(source)), structure.appearance()); }
+    finally { borrowed.release(); }
   }
 
   /** @param source - Workbook layout or full checkpoint. @returns Its committed geometry, formats, links and rules. */
@@ -116,7 +117,9 @@ export async function openWorkbookPublication(
     return { ...snapshot, ...(tableMergeRecipes.length && { tableMergeRecipes }), ...(pivotTables.length && { pivotTables }), ...(commentThreads.length && { commentThreads }) };
   }
 
-  const publish = createWorkbookPublisher({ state, dateSystem, calculation, checkpoint, authorize, commentActor, notify: events.emit });
+  const context = { state, dateSystem, calculation, checkpoint, authorize, commentActor, notify: events.emit };
+  const publish = createWorkbookPublisher(context);
+  const publishNumbers = createNumberPublisher(context, withCalculationMetadata);
 
   /** @param kind - History direction. @param operationId - Identity of this publication. @param target - Trusted historical state.
    * @param recheck - Final authorization and lifetime check. @param resetHistory - Invalidates old local inverse patches.
@@ -153,7 +156,7 @@ export async function openWorkbookPublication(
     formulaSpillAt(address: WorkbookAddress) { return state.models.formulaResults?.spills.at(address); },
     /** @returns Revision whose formula inputs still need calculation, if any. */
     formulaPendingRevision() { return state.models.formulaPendingRevision; },
-    dateSystem, calculation, checkpoint, publish, restore,
+    dateSystem, calculation, checkpoint, publish, publishNumbers, restore,
     ...createWorkbookModelReader(() => state.models),
     /** @param assertOpen - Session lifetime check. @returns Published layout and a sparse read at its revision. */
     readPresentation(assertOpen: () => void): WorkbookPresentationRead {
@@ -164,16 +167,7 @@ export async function openWorkbookPublication(
         id: store.id, name: store.name, dateSystem, revision, sheets: store.worksheetPresentations(),
         ...(structuredTables && { structuredTables })
       }));
-      return {
-        ...layout,
-        /** @param sheetId - Worksheet at this revision. @param visit - Synchronous consumer of its populated positions. */
-        visitInputs(sheetId, visit) {
-          assertOpen();
-          if (revision !== state.revision) throw new WorkbookError("stale-revision", "Read the current worksheet layout before visiting its inputs.");
-          state.models.store.visitInputs(sheetId, (row, column, input) =>
-            visit(row, column, input, input.kind === "formula" ? calculation.read({ sheetId, row, column }) : undefined));
-        }
-      };
+      return readWorkbookPresentation(context, layout, assertOpen);
     },
     /** @returns Detached snapshot including any retired worksheet IDs. */
     snapshot(): WorkbookSnapshot {

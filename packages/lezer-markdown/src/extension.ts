@@ -71,7 +71,7 @@ function hasPipe(str: string, start: number) {
   return false
 }
 
-const delimiterLine = /^[>\s]*\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?$/
+const delimiterLine = /^[>\s]*\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?)?\s*$/
 
 class TableParser implements LeafBlockParser {
   // Null means we haven't seen the second line yet, false means this

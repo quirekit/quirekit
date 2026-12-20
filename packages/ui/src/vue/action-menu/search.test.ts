@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterActionDirectory } from "./search";
+import { filterActionDirectory } from "../../components/action-menu/search";
 import type { QuireKitActionMenuEntry } from "../../components/action-menu";
 const actions: readonly QuireKitActionMenuEntry[] = [
   { kind: "command", value: "link", label: "链接", description: "HTTPS address", group: "常用" },

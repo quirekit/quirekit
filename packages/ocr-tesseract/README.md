@@ -2,8 +2,6 @@
 
 Tesseract.js browser OCR provider for the QuireKit OCR contract.
 
-> **Alpha.** Published as `0.x` pre-releases; the API may change before 1.0.
-
 ## Install
 
 ```bash

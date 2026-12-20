@@ -28,7 +28,9 @@ const excludedTargets = [
   '[role="dialog"]',
   '[role="alertdialog"]',
   '[role="menu"]',
-  '[role="listbox"]'
+  '[role="listbox"]',
+  // Picker values share the contour of their field.
+  "[data-picker-value]"
 ].join(", ");
 
 /** Headless controls that focus a hidden input and mirror keyboard focus through `data-focus-visible`. */
@@ -39,9 +41,11 @@ const mirroredTargets = [
   ".qk-segmented__item"
 ].join(", ");
 
-/** Filled or very small targets draw the ring outside, where it cannot blend into the fill. */
+/** Filled, unpadded or very small targets draw the ring outside, where it cannot blend into the fill. */
 const outsetTargets = [
   '.qk-button[class*="-solid"]',
+  ".qk-button--text",
+  ".qk-button--link",
   ".qk-checkbox__control",
   ".qk-radio-group__control",
   ".qk-switch__control",
@@ -69,6 +73,7 @@ export function createKeyboardFocusCss(): string {
     `${scope} :where(${outsetTargets}):not(${excludedTargets}):focus-visible, ${scope} :where(${outsetTargets})[data-focus-visible] { ${ring} outline-offset: var(--qk-border-width-focus); }`,
     // Media seeks use a filled dot; merge the keyboard contour with its fill rather than adding a hollow ring.
     `${scope} .qk-media-player__thumb:focus-visible { ${ring} outline-color: var(--qk-color-action-primary); outline-offset: 0; }`,
-    `@media (forced-colors: active) { ${scope} .qk-media-player__thumb:focus-visible { outline-color: Highlight; } }`
+    `@media (forced-colors: active) { ${scope} .qk-media-player__thumb:focus-visible { outline-color: Highlight; } ` +
+      `${scope} :is(.qk-toolbar__item[data-state=on],.qk-toolbar__item[data-state=open],.qk-pagination__item[aria-current=page]):focus-visible { outline-color: Canvas; outline-style: dotted; } }`
   ].join("\n");
 }

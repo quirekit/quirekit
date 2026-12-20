@@ -16,3 +16,4 @@ export type {
   QuireTableMeasurementEnvironment,
   QuireTableRowHeightCacheRequest
 } from "./types";
+export { createQuireTablePaintModelCacheKey } from "./paint";

@@ -21,10 +21,7 @@ import type {
 import {
   createWordDrawingPresentationSignature
 } from "./signature";
-import {
-  createQuireWordPictureImageTransform,
-  resolveQuireWordPictureVisualOverflow
-} from "./picture-transform";
+import { resolveQuireInlineDrawingFrame } from "@quirekit/layout/inline";
 
 /**
  * Creates the source-capability resolver for a drawing model's anchor nodes.
@@ -93,12 +90,10 @@ function createViewPresentation(
   const relatedRange = attrs.storyId === null
     ? undefined
     : storyRangesById?.get(attrs.storyId);
-  const drawingTransform = createQuireWordPictureImageTransform(
-    attrs.drawing.transform
-  );
+  const { frame, overflow } = resolveQuireInlineDrawingFrame(
+    { width: attrs.placement.extent.inlineSize, height: attrs.placement.extent.blockSize }, attrs.drawing.extent, attrs.drawing.transform);
   const outline = attrs.drawing.kind === "picture" ? resolveDrawingOutsideOutline(attrs.drawing) : undefined;
-  const viewVisualOverflow = attrs.drawing.kind === "embedded" ? undefined : attrs.drawing.kind === "picture" ? mergeDrawingOverflow(
-    resolveQuireWordPictureVisualOverflow(attrs.drawing.extent, drawingTransform),
+  const viewVisualOverflow = attrs.drawing.kind === "embedded" ? undefined : attrs.drawing.kind === "picture" ? mergeDrawingOverflow(overflow,
     outline && resolveQuireWordShapeVisualOverflow(outline.drawing), outline?.outset ?? 0) : resolveQuireWordShapeVisualOverflow(attrs.drawing);
   const interactionTransform = attrs.drawing.transform.rotation % 360 !== 0
     ? { rotation: attrs.drawing.transform.rotation }
@@ -109,6 +104,7 @@ function createViewPresentation(
   const rotateButton = rotatable ? resolveQuireDrawingRotationButtonCenter(attrs.drawing.extent.width) : undefined;
   return {
     view: createWordDrawingView(attrs),
+    ...(frame === undefined ? {} : { frame }),
     ...(viewVisualOverflow === undefined ? {} : { viewVisualOverflow }),
     presentationSignature: createWordDrawingPresentationSignature(attrs.drawing)
       + (attrs.embeddedPresentation === undefined ? "" : `\u0002${attrs.embeddedPresentation.signature}`),

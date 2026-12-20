@@ -1,3 +1,4 @@
+import { inspectGuidance } from "./guidance/inspect";
 import type { SourceBase } from "../model/types";
 import { readSourceFonts, readSourceFontUsage } from "../structure/font-files";
 import { ofdNamespace, sourceChild, sourceChildren } from "../xml/parse";
@@ -32,6 +33,8 @@ export interface ArchiveFacts {
   readonly reachability: ArchiveReachability;
   /** Evidence about clips, text and image interpolation on connected parts. */
   readonly graphics: ArchiveGraphics;
+  /** Receiver-side guidance including resource ownership. */
+  readonly guidance: ReturnType<typeof inspectGuidance>;
 }
 
 /** Action kinds GB/T 33190-2016 table 51 defines. */
@@ -43,7 +46,7 @@ const actionKinds = ["Goto", "URI", "GotoA", "Sound", "Movie"];
  */
 export function readArchiveFacts(base: SourceBase): ArchiveFacts {
   const { parts, references, reachability } = inspectArchiveParts(base);
-  const facts: ArchiveFacts = { declared: base.documentType === "OFD-A", docBodies: 0, versions: [], encryption: [], permissions: [], preferences: [],
+  const facts: ArchiveFacts = { guidance: [], declared: base.documentType === "OFD-A", docBodies: 0, versions: [], encryption: [], permissions: [], preferences: [],
     extensions: [], signatures: [], actions: [], attachments: [], bookmarks: new Set(), pageIds: new Set(base.pages.map(page => page.id)), pageAreas: readArchivePageAreas(base),
     duplicateLayers: [], nestedBlocks: [], deepBlocks: [], colorSpaces: [], media: [], fonts: [], annotations: [], references, reachability,
     graphics: readArchiveGraphics(parts, reachability.structural) };
@@ -94,6 +97,7 @@ export function readArchiveFacts(base: SourceBase): ArchiveFacts {
       facts.fonts.push({ documentPath, id: font.id, name: font.name, used: usage.has(font.id), ...file ? { file } : {}, ...font.path ? { path: font.path } : {} });
     }
   }
+  facts.guidance.push(...inspectGuidance(base, parts, facts));
   return facts;
 }
 
@@ -140,7 +144,7 @@ function readPage(root: SourceElement, path: string, page: boolean, facts: Archi
 function readResources(root: SourceElement, path: string, base: SourceBase, references: readonly ArchiveReference[], facts: ArchiveFacts): void {
   for (const space of sourceChildren(sourceChild(root, "ColorSpaces") ?? root, "ColorSpace")) {
     const type = space.attributes.get("Type")?.value ?? "";
-    if (!["GRAY", "RGB", "CMYK"].includes(type)) facts.colorSpaces.push({ path, note: `颜色空间 ${space.attributes.get("ID")?.value ?? ""}：${type || "未声明类型"}` });
+    if (!["Gray", "GRAY", "RGB", "CMYK"].includes(type)) facts.colorSpaces.push({ path, note: `颜色空间 ${space.attributes.get("ID")?.value ?? ""}：${type || "未声明类型"}` });
   }
   const mediaPaths = new Map(references.filter(reference => reference.kind === "多媒体").map(reference => [reference.location, reference.target]));
   for (const media of sourceChildren(sourceChild(root, "MultiMedias") ?? root, "MultiMedia")) {

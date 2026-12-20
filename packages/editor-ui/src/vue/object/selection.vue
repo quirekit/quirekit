@@ -2,6 +2,7 @@
 import type { DrawingResizeHandle } from "@quirekit/drawing-geometry";
 import { QuireIcon } from "@quirekit/ui/vue";
 import type { EditorUIObjectSelectionProps } from "./types";
+import "./styles.css";
 
 // Omitted options keep their documented defaults; Vue would otherwise read an omitted boolean as false.
 const props = withDefaults(defineProps<EditorUIObjectSelectionProps>(), { resizable: true, rotatable: false, rotation: 0, objectLabel: "对象" });
@@ -40,63 +41,7 @@ function press(handle: DrawingResizeHandle | "rotate", event: PointerEvent): voi
       />
     </template>
     <button v-if="rotatable" type="button" class="qk-object-selection__rotate" data-rotate-handle :aria-label="`旋转${objectLabel}`" @pointerdown="press('rotate', $event)">
-      <QuireIcon name="rotateCw" />
+      <QuireIcon name="rotateCw" :size="12" />
     </button>
   </div>
 </template>
-
-<style>
-.qk-object-selection {
-  position: absolute;
-  inset: 0;
-  box-sizing: border-box;
-  border: 1px solid var(--qk-color-action-primary, #505bff);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7);
-  pointer-events: none;
-}
-.qk-object-selection[data-group-member] { border-style: dashed; }
-/* A 16px target around an 8px ring, so the handle stays small without being hard to hit. */
-.qk-object-selection__handle {
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  margin: -8px 0 0 -8px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  pointer-events: auto;
-  touch-action: none;
-}
-.qk-object-selection__handle::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  box-sizing: border-box;
-  border: 1.5px solid var(--qk-color-action-primary, #505bff);
-  border-radius: 50%;
-  background: var(--qk-color-surface-page, #fff);
-}
-.qk-object-selection__handle:hover::after { background: var(--qk-color-action-primary, #505bff); }
-.qk-object-selection__rotate {
-  position: absolute;
-  left: 50%;
-  top: -30px;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  margin-left: -10px;
-  padding: 0;
-  box-sizing: border-box;
-  border: 1px solid var(--qk-color-border-default, #dde2ea);
-  border-radius: 50%;
-  background: var(--qk-color-surface-page, #fff);
-  color: var(--qk-color-text-secondary, #485161);
-  box-shadow: var(--qk-elevation-raised, 0 1px 2px rgb(0 0 0 / 0.12));
-  pointer-events: auto;
-  touch-action: none;
-  cursor: grab;
-}
-.qk-object-selection__rotate:hover { color: var(--qk-color-action-primary, #505bff); border-color: var(--qk-color-action-primary, #505bff); }
-.qk-object-selection__rotate .qk-icon { width: 12px; height: 12px; }
-</style>

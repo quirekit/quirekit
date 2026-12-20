@@ -10,9 +10,12 @@ export function mobileTableToolbar(table: QuireKitToolbarEntry | undefined): rea
 }
 /** @param entries - Canonical installed menu entries. @param group - Parent heading. @returns Flat action directory, preserving identity, availability and host order. */
 export function mobileActionDirectory(entries: readonly QuireKitMenuEntry[], group?: string): readonly QuireKitActionMenuEntry[] {
-  return entries.flatMap(entry => entry.kind === "separator" ? [] : entry.kind === "group"
+  return entries.flatMap<QuireKitActionMenuEntry>(entry => entry.kind === "separator" ? [] : entry.kind === "submenu"
+    ? [{ kind: "branch", value: entry.value, label: entry.label, children: mobileActionDirectory(entry.children ?? []),
+      ...(entry.icon ? { icon: entry.icon } : {}), ...(entry.disabled ? { disabled: true } : {}) }]
+    : entry.kind === "group"
     ? mobileActionDirectory(entry.children ?? [], entry.label) : [{ kind: "command" as const, value: entry.value, label: entry.label,
-      ...(entry.icon ? { icon: entry.icon } : {}), ...(entry.disabled ? { disabled: true } : {}), ...(group ? { group } : {}) }]);
+      ...(entry.description ? { description: entry.description } : {}), ...(entry.icon ? { icon: entry.icon } : {}), ...(entry.disabled ? { disabled: true } : {}), ...(group ? { group } : {}) }]);
 }
 
 /** @param entries - Shared source catalog. @returns Mobile order with contiguous common actions first and text conversion last. */

@@ -1,4 +1,5 @@
 export { createClassicEditor } from "./create";
+export { resolveClassicEditorExtensions } from "./extensions";
 export { updateClassicEditorPresetPresentation } from "./updates/presentation";
 export { createDefaultClassicEditorMediaServices } from "./media";
 export { createDefaultClassicEditorHostServices } from "./host-resource/services";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shiftQuireDocumentNodeIdIndex } from "./identity";
+import { shiftQuireDocumentNodeIdIndex } from "@quirekit/layout/identity";
 
 describe("node identity index", () => {
   it("moves the trailing child index and keeps the path before it", () => {

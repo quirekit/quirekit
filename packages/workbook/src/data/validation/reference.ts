@@ -79,9 +79,10 @@ export function mapWorkbookValidationRangeSource(source: RangeSource, owner: str
   const moved = map(before);
   if (!moved) return { kind: "broken" };
   if (moved === before) return source;
+  const projected = moved.sheetId === before.sheetId ? source : { ...source, sheetId: moved.sheetId };
   if (!source.relative) {
     const a1 = formatWorkbookRange(moved);
-    return a1 === source.a1 ? source : { ...source, a1 };
+    return a1 === source.a1 ? projected : { ...projected, a1 };
   }
   const [first, last] = source.a1.split(":") as [string, string?];
   const anchor = parseWorkbookRange(before.sheetId, first);
@@ -90,7 +91,7 @@ export function mapWorkbookValidationRangeSource(source: RangeSource, owner: str
   const start = formatEndpoint(first, rowsReversed ? moved.endRow : moved.startRow, columnsReversed ? moved.endColumn : moved.startColumn);
   const a1 = last ? start + ":" + formatEndpoint(last, rowsReversed ? moved.startRow : moved.endRow,
     columnsReversed ? moved.startColumn : moved.endColumn) : start;
-  return a1 === source.a1 ? source : { ...source, a1 };
+  return a1 === source.a1 ? projected : { ...projected, a1 };
 }
 
 /** @param text - A1 range, single spill anchor, or named reference with an optional sheet prefix.

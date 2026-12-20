@@ -5,12 +5,12 @@ import type { QuireKitActionMenuProps, QuireKitActionMenuRequest } from "../../c
 import type { QuireKitTaskCloseReason, QuireKitTaskCloseRequest } from "../../components/task";
 import { useDrawerRuntime } from "../drawer/use-runtime";
 import { useQuireKitMessages } from "../locale-provider/context";
-import { useModalSurfaceOwner } from "../shared/surface/use-modal-owner";
+import { useModalSurfaceOwner } from "../shared/surface/modal/owner";
 import { useAdaptivePresentation } from "../shared/task/presentation/use-adaptive-presentation";
 import { createTaskRequests } from "../shared/task/session/requests";
 import { useTaskLifecycle } from "../shared/task/session/lifecycle";
-import { isContextMenuKey } from "../menu/context/keyboard";
-import { indexActionMenu, resolveActionMenuLevel } from "./path";
+import { isContextMenuKey } from "../../components/menu/context/keyboard";
+import { indexActionMenu, resolveActionMenuLevel } from "../../components/action-menu/path";
 import { useActionMenuAnchor } from "./anchor";
 import { useActionMenuFocus } from "./focus";
 import { useActionMenuKeyboard } from "./keyboard";

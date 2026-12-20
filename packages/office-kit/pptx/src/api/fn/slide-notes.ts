@@ -7,7 +7,7 @@ import {
   relsPartNameFor,
   resolveTarget,
 } from '../../internal/opc/index.ts';
-import { REL_TYPES, buildEmptyNotesSlide } from '../../internal/presentationml/index.ts';
+import { REL_TYPES, buildEmptyNotesSlide, ensureNotesBody } from '../../internal/presentationml/index.ts';
 import {
   NS,
   attr,
@@ -29,7 +29,7 @@ import {
   type SlideData,
   type SlideShapeData,
 } from '../_internal-symbols.ts';
-import { NAME_CSLD, NAME_SP_TREE, decode, encode } from './_helpers.ts';
+import { NAME_CSLD, NAME_SP_TREE, decode, encode, nextShapeIdInTree } from './_helpers.ts';
 import { createImageEmbedder } from './_image-embed.ts';
 import { setTextBody, textBodyText, type TextFormat } from '../../internal/drawingml/index.ts';
 import {
@@ -930,24 +930,12 @@ export const setSlideNotes = (
     if (!cSld) throw new Error('notesSlide has no <p:cSld>');
     const spTree = firstChildElement(cSld, NAME_SP_TREE);
     if (!spTree) throw new Error('notesSlide has no <p:spTree>');
-    for (const child of spTree.children) {
-      if (child.kind !== 'element' || child.name.namespaceURI !== NS.pml) continue;
-      if (child.name.localName !== 'sp') continue;
-      const nvSpPr = firstChildElement(child, qname('p', 'nvSpPr', NS.pml));
-      if (!nvSpPr) continue;
-      const nvPr = firstChildElement(nvSpPr, qname('p', 'nvPr', NS.pml));
-      if (!nvPr) continue;
-      const ph = firstChildElement(nvPr, qname('p', 'ph', NS.pml));
-      if (!ph || getAttrValue(ph, qname('', 'type', '')) !== 'body') continue;
-      const txBody = firstChildElement(child, qname('p', 'txBody', NS.pml));
-      if (!txBody) continue;
-      if (options.preserveFormatting || options.range || options.newlines) {
-        editTextBody(txBody, value, options.range, options.newlines ?? 'paragraph');
-      } else setTextBody(txBody, value);
-      part.data = encode(serializeXml(doc));
-      return;
-    }
-    throw new Error('notesSlide has no body placeholder to fill');
+    const txBody = ensureNotesBody(spTree, nextShapeIdInTree(spTree));
+    if (options.preserveFormatting || options.range || options.newlines) {
+      editTextBody(txBody, value, options.range, options.newlines ?? 'paragraph');
+    } else setTextBody(txBody, value);
+    part.data = encode(serializeXml(doc));
+    return;
   }
 
   if (options.range) validateTextRange('', options.range, 'setSlideNotes');

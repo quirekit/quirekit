@@ -1,3 +1,4 @@
+import { controlEdge } from "./control/contrast";
 import { choiceSizeShortcuts, controlSizeShortcuts } from "./control/sizes";
 import type { UserShortcuts } from "@unocss/core";
 
@@ -37,7 +38,7 @@ export const radioGroupRecipeCatalog = Object.freeze([
 /** RadioGroup 已批准 anatomy、方向、尺寸与状态的 UnoCSS shortcuts。 */
 export const radioGroupShortcuts = [
   ...controlSizeShortcuts("qk-radio-group", "content"),
-  ...choiceSizeShortcuts("qk-radio-group__item"),
+  ...choiceSizeShortcuts("qk-radio-group__item", { xs: 0.875, sm: 1, md: 1, lg: 1, xl: 1 }),
   ["qk-radio-group", "grid min-w-0 gap-2", { layer: "qk-recipes" }],
   ["qk-radio-group--horizontal", "", { layer: "qk-recipes" }],
   ["qk-radio-group--vertical", "", { layer: "qk-recipes" }],
@@ -52,14 +53,15 @@ export const radioGroupShortcuts = [
   [
     "qk-radio-group__control",
     [
-      "size-[var(--qk-choice-size)] grid shrink-0 place-items-center rounded-full border border-qk-border-default bg-qk-surface-page text-qk-action-primary data-[disabled]:text-qk-text-disabled transition-colors data-[hover]:[&:not([data-disabled])]:border-qk-border-strong [outline:none] data-[focus-visible]:[&:not([data-disabled])]:[filter:brightness(0.85)] data-[state=checked]:[&:not([data-disabled])]:border-qk-action-primary data-[disabled]:border-qk-border-disabled data-[disabled]:bg-qk-surface-disabled motion-reduce:transition-none",
+      "size-[var(--qk-choice-size)] box-border grid shrink-0 place-items-center rounded-full border p-0.5 bg-qk-surface-page text-qk-action-primary data-[disabled]:text-qk-text-disabled transition-colors data-[hover]:[&:not([data-disabled])]:border-qk-border-strong [outline:none] data-[focus-visible]:[&:not([data-disabled])]:[filter:brightness(0.85)] data-[state=checked]:[&:not([data-disabled])]:border-qk-action-primary data-[disabled]:border-qk-border-disabled data-[disabled]:bg-qk-surface-disabled motion-reduce:transition-none",
+      { "border-color": controlEdge },
       { outline: "0", "margin-top": "max(0px, calc((var(--qk-control-size-line-height) - var(--qk-choice-size)) / 2))" }
     ],
     { layer: "qk-recipes" }
   ],
   ["qk-radio-group__control--sm", "size-[var(--qk-choice-size)]", { layer: "qk-recipes" }],
   ["qk-radio-group__control--md", "size-[var(--qk-choice-size)]", { layer: "qk-recipes" }],
-  ["qk-radio-group__mark", "size-[calc(var(--qk-choice-size)/2)] scale-0 rounded-full bg-current transition-transform motion-reduce:transition-none", { layer: "qk-recipes" }],
+  ["qk-radio-group__mark", "size-full scale-0 rounded-full bg-current transition-transform motion-reduce:transition-none", { layer: "qk-recipes" }],
   ["qk-radio-group__mark--selected", "scale-100", { layer: "qk-recipes" }],
   ["qk-radio-group__content", "grid min-w-0 gap-0.5", { layer: "qk-recipes" }],
   ["qk-radio-group__item-label", "min-w-0 cursor-inherit font-medium text-current", { layer: "qk-recipes" }],

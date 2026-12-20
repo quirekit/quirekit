@@ -46,4 +46,9 @@ describe("page placement pins", () => {
     expect((pinned?.[0] as { placement: unknown } | undefined)?.placement).toEqual(pinQuireInlineSourcePlacement(placement, { pageIndex: 0, x: 12, y: 34 }));
     expect(pinned?.[1]).toBe(capabilities[1]);
   });
+
+  it("holds a placement authored on a turned page by its logical page position", () => {
+    const placement = { objectId: "box", pageTurn: "vertical-rl" } as unknown as QuireInlineSourcePlacementDeclaration;
+    expect(pinQuireInlineSourcePlacement(placement, { pageIndex: 0, x: 12, y: 34 }).pageTurn).toBeUndefined();
+  });
 });

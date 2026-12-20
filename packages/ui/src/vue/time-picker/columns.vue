@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from "vue";
-import type { TimeColumn, TimeColumnsProps, TimeDraft } from "./types";
-import { availableTimes } from "./value";
-import { dayPeriodLabels, timeOptions } from "./options";
+import type { TimeColumn, TimeColumnsProps, TimeDraft } from "../../components/time-picker/types";
+import { availableTimes } from "../../components/time-picker/value";
+import { dayPeriodLabels, timeOptions } from "../../components/time-picker/options";
 import { useQuireKitLocale, useQuireKitMessages } from "../locale-provider/context";
 import QuireListbox from "../listbox/listbox.vue";
 const props = defineProps<TimeColumnsProps>();

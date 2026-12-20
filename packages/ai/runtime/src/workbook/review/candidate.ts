@@ -18,7 +18,9 @@ import { describeWorkbookAxisSplice, presentWorkbookAxisSplices } from "../layou
 import { describeWorkbookDimensions, presentWorkbookDimensions } from "../layout/dimensions";
 import { presentWorkbookMergeChanges } from "../merge";
 import { describeWorkbookValidationRule, presentWorkbookValidationChanges } from "../validation";
+import type { QuireAiWorkbookSdkOptions } from "../types";
 import { presentWorkbookReviewCells } from "./cells";
+import { workbookApprovalText } from "./text";
 import { describeAxisMove, describeCellShift, describeWorkbookCalculation, describeWorksheetChange, describeWorksheetViewChange } from "./layout";
 
 /**
@@ -29,15 +31,17 @@ import { describeAxisMove, describeCellShift, describeWorkbookCalculation, descr
  * @param dateSystem - Calendar epoch for formatted day serials.
  * @param definitions - Names known before the transaction.
  * @param drawings - Shapes known before the transaction.
+ * @param review - Host presentation options for approval.
  * @returns Bounded preview for a user. No candidate values have been committed.
  */
 export function presentWorkbookCandidate(
   documentId: string, sheetNames: ReadonlyMap<string, string>, candidate: WorkbookCandidate, authoredComments: ReadonlySet<string> = new Set(),
-  dateSystem?: WorkbookSession["dateSystem"], definitions: readonly WorkbookDefinedName[] = [], drawings: readonly WorkbookFloatingShape[] = []
+  dateSystem?: WorkbookSession["dateSystem"], definitions: readonly WorkbookDefinedName[] = [], drawings: readonly WorkbookFloatingShape[] = [],
+  review: Pick<QuireAiWorkbookSdkOptions, "reviewCellSummary" | "reviewCellFormat" | "reviewBlankCell" | "reviewDimensions"> = {}
 ): QuireDocumentPreview {
   const updatedNames = new Map(sheetNames);
   for (const change of candidate.worksheetChanges ?? []) if (change.after) updatedNames.set(change.sheetId, change.after.name);
-  const cells = presentWorkbookReviewCells(candidate, sheetNames, updatedNames, definitions, dateSystem);
+  const cells = presentWorkbookReviewCells(candidate, sheetNames, updatedNames, definitions, dateSystem, review);
   const ranges = candidate.ranges.map(presentWorkbookRange);
   const positions = [...(candidate.axisSplices?.map(splice => describeWorkbookAxisSplice(splice, updatedNames)) ?? []),
     ...(candidate.axisMoves?.map(move => describeAxisMove(move, sheetNames)) ?? [])];
@@ -65,6 +69,8 @@ export function presentWorkbookCandidate(
   const views = candidate.viewChanges?.filter(change => !removed.has(change.sheetId)).map(change =>
     describeWorksheetViewChange(change, updatedNames.get(change.sheetId) ?? sheetNames.get(change.sheetId) ?? change.sheetId)) ?? [];
   const dimensions = presentWorkbookDimensions(candidate.dimensionChanges?.filter(change => !removed.has(change.sheetId)));
+  const dimensionText = (review.reviewDimensions ?? describeWorkbookDimensions)(dimensions, updatedNames);
+  const completeLayout = dimensions.count === dimensions.areas.length && dimensions.outline?.count === dimensions.outline?.groups.length;
   const chartChanges = candidate.chartChanges?.slice(0, 20) ?? [];
   const charts = chartChanges.map(change => describeWorkbookChartChange(change, updatedNames));
   const pictureChanges = candidate.pictureChanges?.slice(0, 20) ?? [];
@@ -125,7 +131,7 @@ export function presentWorkbookCandidate(
   const assemblyCount = candidate.tableAssemblyEffects?.length ?? 0;
   const mergeAutoRefresh = candidate.mergeAutoRefreshChanges?.map(({ sheetId, after }) =>
     `${after ? "Enable" : "Disable"} automatic refresh for "${updatedNames.get(sheetId) ?? sheetId}".`) ?? [];
-  const header = `${candidate.changedCells} changed cells. Preview shows ${cells.length}.`;
+  const header = review.reviewCellSummary?.(candidate.changedCells, cells.length) ?? `${candidate.changedCells} changed cells. Preview shows ${cells.length}.`;
   const calculation = candidate.calculationSettingsChange;
   const recalculation = candidate.recalculation;
   const recalculatedSheet = recalculation?.sheetId && sheetNames.get(recalculation.sheetId);
@@ -185,15 +191,18 @@ export function presentWorkbookCandidate(
       ...(conditional.afterCount && { conditionalFormats: conditional.after, conditionalFormatCount: conditional.afterCount }),
       ...(merges.addedCount && { merges: merges.added, mergeCount: merges.addedCount }),
       cells: cells.map(({ target, after }) => ({ target, input: after })) },
-    sourceText: [header, ...(calculation ? [describeWorkbookCalculation(calculation.before)] : []),
+    ...workbookApprovalText(header, [
+      ...(calculation ? [describeWorkbookCalculation(calculation.before)] : []),
       ...shapesBefore.map(shape => describeWorkbookShape(shape, sheetNames, priorShapeNames)),
-      ...cells.map(cell => `${cell.target}  ${cell.before}`)].join("\n"),
-    candidateText: [header, ...(calculation ? [describeWorkbookCalculation(calculation.after)] : []), ...calculatedText, ...spillText,
-      ...worksheets, ...positions, ...shifts, ...sorting, ...filtering, ...views, ...describeWorkbookDimensions(dimensions, updatedNames), ...charts, ...pictures, ...names, ...pivotText, ...tableText, ...commentText, ...mergeText, ...rules, ...checkboxText, ...conditionalText,
+      ...cells.map(cell => `${cell.target}  ${cell.before}`)
+    ], [
+      ...(calculation ? [describeWorkbookCalculation(calculation.after)] : []), ...calculatedText, ...spillText,
+      ...worksheets, ...positions, ...shifts, ...sorting, ...filtering, ...views, ...dimensionText, ...charts, ...pictures, ...names, ...pivotText, ...tableText, ...commentText, ...mergeText, ...rules, ...checkboxText, ...conditionalText,
       ...shapesAfter.map(shape => describeWorkbookShape(shape, updatedNames, nextShapeNames)),
       ...(shapeCount > shapeChanges.length ? [`${shapeCount} total shape changes.`] : []),
       ...cleanup.map(effect => describeWorkbookCleanup(effect, sheetNames)), ...assembly.map(describeWorkbookTableEffect), ...mergeAutoRefresh,
-      ...(assemblyCount > assembly.length ? [`${assemblyCount} table operations in total.`] : []), ...cells.map(cell => `${cell.target}  ${cell.after}`)].join("\n"),
+      ...(assemblyCount > assembly.length ? [`${assemblyCount} table operations in total.`] : []), ...cells.map(cell => `${cell.target}  ${cell.after}`)
+    ], dimensionText, completeLayout && !candidate.changedCells ? dimensions.count + (dimensions.outline?.count ?? 0) : undefined),
     formatOnly: false
   };
 }

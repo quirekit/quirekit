@@ -1,5 +1,13 @@
 # @quirekit/font-pack
 
+## 0.4.0
+
+### Patch Changes
+
+- FangSong text in a PDF now fills characters missing from its embedded subset with Zhuque Fangsong instead of a Song face, both in the edit box and in the saved file. The font pack publishes a complete Zhuque Fangsong face joined from its web chunks, along with the FangSong names it may replace.
+
+  PDF 中的仿宋文字缺字时，编辑框和保存结果都改用朱雀仿宋补字，不再混入宋体。字体包新增由网页分片合并出的完整朱雀仿宋字体及其可替代的仿宋字体名。
+
 ## 0.3.3
 
 ### Patch Changes

@@ -2,7 +2,10 @@ import type {
   QuireTableHitTarget,
   QuireTableRowFragment
 } from "../../../table";
-import type { QuireRepeatedTableHeaderState } from "../../repeated-table-headers";
+import {
+  createQuireRepeatedHeaderTablePartId,
+  type QuireRepeatedTableHeaderState
+} from "@quirekit/layout/table";
 import {
   clipQuireRectToSourceFlowClip,
   type QuireSourceFlowClip
@@ -11,7 +14,6 @@ import {
   resolveQuireRepeatedHeaderSourceBand,
   translateQuireRepeatedHeaderRectY
 } from "./geometry";
-import { createQuireRepeatedHeaderTablePartId } from "../table/part-ids";
 
 /** Options for creating repeated table header hit targets. */
 export interface QuireRepeatedHeaderHitTargetsOptions {

@@ -5,8 +5,8 @@ import type { QuireKitActionMenuEntry, QuireKitActionMenuIconSlotProps } from ".
 import Directory from "./directory.vue";
 import type { ActionMenuView } from "./types";
 import QuireButton from "../button/button.vue";
+import TaskBack from "../shared/task/back.vue";
 import DrawerContentFrame from "../drawer/content-frame.vue";
-import QuireIcon from "../icon/icon.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
 
 /** Current action directory rendered inside the task's existing Drawer provider. */
@@ -101,25 +101,20 @@ defineExpose({ captureView, restoreView });
   <DrawerContentFrame :title="title" :description="description ?? ''" :show-close="false" content-class="qk-task__surface qk-action-menu__bottom">
     <template #header>
       <header class="qk-drawer__header qk-drawer__header--bottom qk-task__header">
-        <QuireButton variant="text" v-if="canGoBack" class="qk-task__target" :aria-disabled="busy || undefined" @click="goBack">{{ text.back }}</QuireButton>
+        <TaskBack v-if="canGoBack" :aria-disabled="busy || undefined" @click="goBack" />
         <span class="qk-drawer__heading">
           <Drawer.Title class="qk-drawer__title">{{ title }}</Drawer.Title>
           <Drawer.Description v-if="description" class="qk-drawer__description">{{ description }}</Drawer.Description>
         </span>
-        <Drawer.CloseTrigger as-child>
-          <QuireButton variant="text" class="qk-task__target" :aria-label="text.close" :aria-disabled="busy || undefined">
-            <QuireIcon name="close" :size="16" />
-          </QuireButton>
-        </Drawer.CloseTrigger>
+        <QuireButton variant="soft" class="qk-action-sheet__cancel" :aria-disabled="busy || undefined" @click="cancel">{{ text.cancel }}</QuireButton>
       </header>
     </template>
     <div ref="body" class="qk-action-sheet" :aria-busy="busy || undefined">
       <Directory v-model:query="query" :actions="actions" :layout="layout" :searchable="searchable" :busy="busy" @activate="activate"><template v-if="$slots.icon" #icon="slotProps"><slot name="icon" v-bind="slotProps" /></template></Directory>
     </div>
-    <template #footer>
+    <template v-if="busy || errorText || statusText" #footer>
       <div class="qk-action-sheet__footer qk-task__footer">
         <p class="qk-task__feedback" :class="errorText && !busy ? 'qk-action-sheet__error' : 'qk-action-sheet__status'" :role="busy ? 'status' : errorText ? 'alert' : statusText ? 'status' : undefined">{{ busy ? text.busy : errorText || statusText }}</p>
-        <QuireButton variant="text" class="qk-action-sheet__cancel" :aria-disabled="busy || undefined" @click="cancel">{{ text.cancel }}</QuireButton>
       </div>
     </template>
   </DrawerContentFrame>

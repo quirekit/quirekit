@@ -1,0 +1,4 @@
+/* Same body layout as Classic's link dialog. */
+.qk-editor-link-form { color: var(--qk-color-text-primary); font: 13px/1.45 var(--qk-type-compact-font-family); }
+.qk-editor-link-form > label { color: var(--qk-color-text-secondary); font-weight: 600; }
+.qk-editor-link-form__error { margin: 0; color: var(--qk-color-danger-solid); }

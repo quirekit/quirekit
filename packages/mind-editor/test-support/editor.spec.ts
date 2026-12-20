@@ -166,7 +166,7 @@ test("uses theme blue and exports source and SVG across light/dark themes", asyn
   await expect(page.locator(".smm-node")).toHaveCount(14);
   await page.screenshot({ path: info.outputPath("dark.png") });
   const download = page.waitForEvent("download");
-  await chooseExport(page, "脑图文件（JSON）");
+  await chooseExport(page, "脑图源文件");
   const sourceDownload = await download;
   expect(sourceDownload.suggestedFilename()).toBe("时间管理.json");
   const sourcePath = await sourceDownload.path();
@@ -175,7 +175,7 @@ test("uses theme blue and exports source and SVG across light/dark themes", asyn
   expect(source.root.text).toBe("时间管理");
   expect(source.version).toBe(1);
   const svgDownload = page.waitForEvent("download");
-  await chooseExport(page, "矢量图（SVG）");
+  await chooseExport(page, "矢量图");
   const svgPath = await (await svgDownload).path();
   expect(await readFile(svgPath!, "utf8")).toContain("时间管理");
   expect(failures).toEqual([]);

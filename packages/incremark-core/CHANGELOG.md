@@ -1,5 +1,13 @@
 # @quirekit/incremark-core
 
+## 0.4.0
+
+### Patch Changes
+
+- Markdown headings may have a tab after `#`, and a table delimiter row may end with spaces, following CommonMark and GitHub.
+
+  Markdown 标题的 `#` 后面可以是制表符，表格分隔行末尾可以有空格，与 CommonMark 和 GitHub 一致。
+
 ## 0.3.3
 
 ## 0.3.2

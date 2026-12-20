@@ -26,11 +26,32 @@ export type QuireKitColorRow = readonly string[];
 /** 快捷色板可消费的只读颜色矩阵。 */
 export type QuireKitColorRows = readonly QuireKitColorRow[];
 
+/** Controlled bottom sheet for a preset palette and its precision editor. */
+export interface QuireKitColorPickerSheetProps {
+  /** Whether the sheet is open. */
+  readonly open: boolean;
+  /** Show the named return action in place of the visible palette title. */
+  readonly editor: boolean;
+  /** Accessible task name on both pages. */
+  readonly title: string;
+  /** Prevent navigation and dismissal during a pending submission. */
+  readonly busy?: boolean;
+  /** Opening control that owns the viewport and receives focus on dismissal. */
+  readonly anchorEl?: () => HTMLElement | null;
+  /** Render in the overlay host, defaulting to true. */
+  readonly portalled?: boolean;
+  /** Explicit overlay destination. */
+  readonly portalTarget?: string | HTMLElement;
+}
+
+/** 通过独立浮层传递的宿主归属标记。 */
+type ColorPickerHostAttributes = Readonly<Record<`data-${string}`, string | number | boolean | undefined>>;
+
 /** 开箱即用 Color Picker 的公开属性。 */
 export interface QuireKitColorPickerProps {
   /** 受控 CSS 颜色字符串。 */
   readonly modelValue?: string;
-  /** 当前是否为无颜色；可用 v-model:reset-active 同步自定义图标，颜色值仍保留上次可编辑颜色。 */
+  /** 当前是否为无颜色状态。图标可与该状态同步，颜色值仍保留上次可编辑颜色。 */
   readonly resetActive?: boolean | undefined;
   /** 非受控模式的初始 CSS 颜色字符串。 */
   readonly defaultValue?: string;
@@ -62,12 +83,14 @@ export interface QuireKitColorPickerProps {
   readonly inputFormats?: readonly QuireKitColorInputFormat[];
   /** 精确编辑器初次打开时使用的输入格式。 */
   readonly defaultInputFormat?: QuireKitColorInputFormat;
+  /** 添加到格式选项浮层的宿主标记，供应用识别同一次编辑中的焦点转移。 */
+  readonly formatContentAttributes?: ColorPickerHostAttributes;
   /** 是否把浮层传送到 portalTarget。 */
   readonly portalled?: boolean;
   /** 浮层传送目标；默认为 body。 */
   readonly portalTarget?: string | HTMLElement;
   /** 浮层的宿主标记和语言；键盘、焦点与 ARIA 关系仍由组件维护。 */
-  readonly contentAttributes?: Readonly<Record<`data-${string}`, string | number | boolean | undefined>> & {
+  readonly contentAttributes?: ColorPickerHostAttributes & {
     /** 宿主提供的内容类名。 */
     readonly class?: string;
     /** 浮层内容语言。 */
@@ -79,4 +102,25 @@ export interface QuireKitColorPickerProps {
   readonly disabled?: boolean;
   /** 隐藏表单输入的字段名。 */
   readonly name?: string;
+}
+
+export type NumericFormat = Exclude<QuireKitColorInputFormat, "hex">;
+export type NumericChannel = "red" | "green" | "blue" | "hue" | "saturation" | "lightness" | "brightness";
+
+/** 单个颜色通道输入的稳定定义。 */
+export interface ChannelDefinition {
+  /** Ark 颜色对象中的通道名称。 */
+  readonly channel: NumericChannel;
+  /** 紧凑输入上方的可见缩写。 */
+  readonly label: string;
+  /** 允许输入的最小值。 */
+  readonly min: number;
+  /** 允许输入的最大值。 */
+  readonly max: number;
+}
+
+/** 带当前投影值的颜色通道输入。 */
+export interface ProjectedChannel extends ChannelDefinition {
+  /** 当前颜色在目标颜色空间中的通道值。 */
+  readonly value: number;
 }

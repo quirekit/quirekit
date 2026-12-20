@@ -1,4 +1,10 @@
 import { tableSizePickerShortcuts } from "../recipes/table-size-picker";
+import { layoutStaticCss } from "../recipes/shared/layout";
+import { colorPickerLayoutCss } from "../recipes/color-picker/static";
+import { editBarStaticCss } from "../recipes/edit-bar";
+import { touchControlCss } from "../recipes/control/touch/controls";
+import { panelSurfaceCss } from "../recipes/shared/panels";
+import { overlayStaticCss } from "../recipes/shared/overlay";
 import { nativeScrollbarStaticCss } from "../recipes/shared/native-scrollbar";
 import { htmlSandboxShortcuts, htmlSandboxStaticCss } from "../recipes/html-sandbox";
 import { hierarchyPickerStaticCss } from '../recipes/hierarchy-picker';
@@ -36,6 +42,7 @@ import {
   timePickerShortcuts,
   timeRangePickerShortcuts,
   dateTimePickerShortcuts,
+  dateTimeFieldCss,
   dateTimeRangePickerShortcuts,
   cardShortcuts,
   floatingPanelShortcuts,
@@ -53,6 +60,7 @@ import {
   controlGroupShortcuts,
   pinInputShortcuts,
   statisticShortcuts,
+  statisticStaticCss,
   ratingShortcuts,
   qrCodeShortcuts,
   carouselShortcuts,
@@ -84,9 +92,11 @@ import {
   avatarShortcuts,
   avatarStaticCss,
   buttonShortcuts,
+  modalActionCss,
   checkboxShortcuts,
   collapsibleShortcuts,
   comboboxShortcuts,
+  comboboxStaticCss,
   colorPickerShortcuts,
   colorPickerStaticCss,
   dialogShortcuts,
@@ -97,6 +107,8 @@ import {
   emptyStateShortcuts,
   listboxShortcuts,
   listboxStaticCss,
+  stepsStaticCss,
+  tagsInputStaticCss,
   presetGalleryShortcuts,
   emojiPickerShortcuts,
   fieldShortcuts,
@@ -112,6 +124,7 @@ import {
   inputStaticCss,
   inspectorShortcuts,
   menuShortcuts,
+  menuStaticCss,
   paginationShortcuts,
   paginationStaticCss,
   progressShortcuts,
@@ -145,6 +158,7 @@ import {
 import { createKeyboardFocusCss } from "./focus";
 import { createQuireKitPreflightCss } from "./preflight";
 import { appearanceCss } from "./appearance";
+import { quireKitLayers } from "./layers";
 import type { QuireKitUnoPresetOptions } from "./types";
 
 /**
@@ -166,7 +180,7 @@ export function presetQuireKit(
   function getPreflightCss(): string {
     return `${createQuireKitPreflightCss({
       includeDefaultTokens: defaultTokens
-    })}\n${nativeScrollbarStaticCss}\n${skeletonStaticCss}\n${tableStaticCss}\n${avatarStaticCss}\n${iconStaticCss}\n${inputStaticCss}\n${inputNumberStaticCss}\n${colorPickerStaticCss}\n${dialogStaticCss}\n${imagePreviewStaticCss}\n${drawerStaticCss}\n${paginationStaticCss}\n${progressStaticCss}\n${popoverStaticCss}\n${scrollAreaStaticCss}\n${splitterStaticCss}\n${toastStaticCss}\n${treeViewStaticCss}`;
+    })}\n${nativeScrollbarStaticCss}\n${skeletonStaticCss}\n${tableStaticCss}\n${avatarStaticCss}\n${iconStaticCss}\n${inputStaticCss}\n${inputNumberStaticCss}\n${colorPickerStaticCss}\n${dialogStaticCss}\n${imagePreviewStaticCss}\n${drawerStaticCss}\n${paginationStaticCss}\n${progressStaticCss}\n${popoverStaticCss}\n${scrollAreaStaticCss}\n${toastStaticCss}\n${treeViewStaticCss}`;
   }
 
   return {
@@ -279,19 +293,19 @@ export function presetQuireKit(
       ...toastShortcuts,
       ...treeViewShortcuts
     ],
-    layers: {
-      "qk-tokens": -20,
-      "qk-recipes": -5,
-      "qk-preferences": -4
-    },
+    layers: { ...quireKitLayers },
     preflights: [
       {
-        layer: "qk-recipes",
-        getCSS: () => mediaPlayerStaticCss + typographySemanticCss + codeBlockStaticCss + proseStaticCss + descriptionsStaticCss + blockHandleStaticCss + taskPanelStaticCss + actionDirectoryStaticCss + hierarchyPickerStaticCss + timelineStaticCss + controlGroupStaticCss + transferStaticCss + chatStaticCss + commentStaticCss + sourceStaticCss + shimmerStaticCss + fileUploadStaticCss + attachmentStaticCss + fileIconStaticCss + horizontalStripStaticCss + structuredViewerStaticCss + terminalOutputStaticCss + selectionHandlesStaticCss + htmlSandboxStaticCss
+        layer: "qk-layout",
+        getCSS: () => layoutStaticCss + overlayStaticCss
       },
       {
         layer: "qk-recipes",
-        getCSS: () => listboxStaticCss
+        getCSS: () => menuStaticCss + mediaPlayerStaticCss + typographySemanticCss + codeBlockStaticCss + proseStaticCss + descriptionsStaticCss + statisticStaticCss + blockHandleStaticCss + taskPanelStaticCss + actionDirectoryStaticCss + hierarchyPickerStaticCss + timelineStaticCss + controlGroupStaticCss + transferStaticCss + chatStaticCss + commentStaticCss + sourceStaticCss + shimmerStaticCss + fileUploadStaticCss + attachmentStaticCss + fileIconStaticCss + horizontalStripStaticCss + structuredViewerStaticCss + terminalOutputStaticCss + selectionHandlesStaticCss + htmlSandboxStaticCss
+      },
+      {
+        layer: "qk-recipes",
+        getCSS: () => comboboxStaticCss + listboxStaticCss + dateTimeFieldCss + stepsStaticCss + tagsInputStaticCss + modalActionCss + panelSurfaceCss + splitterStaticCss + touchControlCss + editBarStaticCss + colorPickerLayoutCss
       },
       {
         layer: "qk-tokens",

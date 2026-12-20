@@ -17,6 +17,9 @@ const floatingTableMinimumSideGap = 24;
  */
 export function resolveQuireTableFloatingFramePosition(placement: QuireTableFloatingPlacement, flowRect: QuireRect,
   tableRect: QuireRect, frame: QuireTableFloatingFrame): QuireTableFloatingPosition {
+  // An upright table is painted moved onto the page, so its logical rectangle stays clear of the
+  // body's lines, past the body end at the height of its turned box.
+  if (placement.upright === true) return { x: frame.bodyRect.x + frame.bodyRect.width, y: flowRect.y + frame.dy };
   return resolveQuireTableFloatingPosition({ placement, pageRect: frame.pageRect, marginRect: frame.marginRect,
     textRect: { x: flowRect.x + frame.dx, y: flowRect.y + frame.dy, width: frame.bodyRect.width, height: 0 },
     tableRect, indent: Math.max(0, tableRect.x - flowRect.x), pageIndex: frame.pageIndex });
@@ -35,6 +38,12 @@ export function resolveQuireTableFloatingFramePosition(placement: QuireTableFloa
  */
 export function resolveQuireTableFloatingExclusion(placement: QuireTableFloatingPlacement, flowRect: QuireRect,
   tableRect: QuireRect, frame: QuireTableFloatingFrame): QuireTableFloatingExclusion {
+  if (placement.upright === true) {
+    const box = resolveUprightBox(flowRect, tableRect, frame);
+    const rect = { ...box, x: box.x - frame.dx, y: box.y - frame.dy };
+    return { rect, geometry: { kind: "rectangle", bounds: rect, side: "both",
+      clearance: { blockStart: 0, inlineEnd: 0, blockEnd: 0, inlineStart: 0 } } };
+  }
   const origin = resolveQuireTableFloatingFramePosition(placement, flowRect, tableRect, frame);
   const { top, right, bottom, left } = placement.clearances, body = frame.bodyRect;
   let start = origin.x - left, end = origin.x + tableRect.width + right;
@@ -44,4 +53,17 @@ export function resolveQuireTableFloatingExclusion(placement: QuireTableFloating
     height: tableRect.height + top + bottom };
   return { rect, geometry: { kind: "rectangle", bounds: rect, side: "both",
     clearance: { blockStart: 0, inlineEnd: 0, blockEnd: 0, inlineStart: 0 } } };
+}
+
+/**
+ * Resolves the page-space box an upright table occupies in turned text: at the start of the line where
+ * the table is anchored, with the table's height along the line and its width across the lines.
+ *
+ * @param flowRect - Table box in source-flow coordinates.
+ * @param tableRect - Measured visual table rectangle.
+ * @param frame - Page translation of the holding page.
+ * @returns Page-space box in the logical text space.
+ */
+function resolveUprightBox(flowRect: QuireRect, tableRect: QuireRect, frame: QuireTableFloatingFrame): QuireRect {
+  return { x: flowRect.x + frame.dx, y: flowRect.y + frame.dy, width: tableRect.height, height: tableRect.width };
 }

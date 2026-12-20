@@ -244,9 +244,14 @@ async function verifyOne(
     changes: Object.freeze(changes),
     ...(signatureValueValid === undefined ? {} : { signatureValueValid }),
     format: evidence?.format ?? "unknown",
+    ...(evidence?.sm2SignedData ? { sm2SignedData: true } : {}),
     ...(evidence
       ? { signatureAlgorithm: evidence.signer.algorithm, timestamp: !!evidence.timestamp }
       : {}),
+    ...(evidence?.boundDigest ? { signedDigest: Object.freeze({
+      algorithm: evidence.boundDigest.algorithm,
+      hex: Array.from(evidence.boundDigest.value, byte => byte.toString(16).padStart(2, "0")).join("")
+    }) } : {}),
     ...(evidence?.signedAt ? { signedAt: evidence.signedAt } : {}),
     ...(signer ? { signer } : {}),
     ...(evidence?.seal ? { seal: sealFacts(evidence.seal, maker, makerSignatureValid, sealTimestampCheck) } : {}),

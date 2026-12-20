@@ -12,7 +12,7 @@ import {
 } from "../../../region-products";
 import type { QuireLayoutAnchor } from "../../types";
 import { compileQuireInlineVisualPlacement } from "@quirekit/layout/inline";
-import { resolveQuireCellSquareWrapEnd } from "@quirekit/layout/inline";
+import { boundQuireInlineDrawingRegion, placeQuireInlineDrawingFrame, resolveQuireCellSquareWrapEnd } from "@quirekit/layout/inline";
 import type { QuireInlinePlacementGap } from "@quirekit/layout/inline";
 import type {
   QuireInlineSourceCapabilitySidecar,
@@ -172,6 +172,8 @@ function createAnchoredObjectDeclaration(
     role: capability.presentation.semanticRole,
     search: capability.presentation.search
   };
+  // The view, its selected chrome and hits lie on the drawing frame; `rect` stays the footprint in the line.
+  const frameRect = placeQuireInlineDrawingFrame(rect, capability.presentation.frame);
   const compiledLayerContribution = compileQuireRetainedLayerContributionView({
     contributionId: `visual:${anchor.id}`,
     rootId,
@@ -179,12 +181,12 @@ function createAnchoredObjectDeclaration(
     ...(visualInstanceId === undefined ? {} : { visualInstanceId }),
     interactionScope,
     range: anchor.range,
-    rect,
+    rect: frameRect,
     ...(capability.presentation.viewVisualOverflow === undefined
       ? {}
       : {
           visualBounds: expandQuireInlineViewBounds(
-            rect,
+            frameRect,
             capability.presentation.viewVisualOverflow
           )
         }),
@@ -202,12 +204,12 @@ function createAnchoredObjectDeclaration(
           ...(visualInstanceId === undefined ? {} : { visualInstanceId }),
           interactionScope,
           range: anchor.range,
-          rect,
+          rect: frameRect,
           ...(capability.presentation.selectedViewVisualOverflow === undefined
             ? {}
             : {
                 visualBounds: expandQuireInlineViewBounds(
-                  rect,
+                  frameRect,
                   capability.presentation.selectedViewVisualOverflow
                 )
               }),
@@ -217,18 +219,17 @@ function createAnchoredObjectDeclaration(
             ?? { kind: "selected-owner" },
           node: capability.presentation.selectedView
         }),
-        rect,
+        frameRect,
         capability.presentation.interactionTransform?.rotation
       );
   const pageRect = storyClip ?? (anchor.occurrence.kind === "page"
     ? anchor.placementReferences.page
     : undefined);
-  const clippedLayerContribution = pageRect === undefined
+  // Objects laid out in a line are cut with the receiving region's content, such as a table cell's.
+  const paintClip = capability.placement.layoutMode === "inline" ? anchor.placementReferences.clip ?? pageRect : pageRect;
+  const clippedLayerContribution = paintClip === undefined
     ? { contribution: compiledLayerContribution, targetRect: rect }
-    : clipQuireInlineRetainedContributionToPage(
-        compiledLayerContribution,
-        pageRect
-      );
+    : clipQuireInlineRetainedContributionToPage(compiledLayerContribution, paintClip);
   const selectedLayerContribution = compiledSelectedLayerContribution === undefined
     ? undefined
     : pageRect === undefined
@@ -238,7 +239,7 @@ function createAnchoredObjectDeclaration(
           pageRect
         ).contribution;
   const interactionTargets = (capability.presentation.interactionHitAreas ?? [undefined]).map(area =>
-    resolveQuireInlineInteractionTargetGeometry(rect, capability.presentation.interactionTransform?.rotation, pageRect, area));
+    resolveQuireInlineInteractionTargetGeometry(frameRect, capability.presentation.interactionTransform?.rotation, paintClip, area));
 
   return {
     producerId: `anchored-object:${anchor.id}`,
@@ -264,7 +265,7 @@ function createAnchoredObjectDeclaration(
       regionId,
       kind: "floating-object",
       source,
-      rect,
+      rect: boundQuireInlineDrawingRegion(rect, frameRect),
       coordinateSpace: "document",
       visualInstance: visualInstanceId === undefined
         ? { kind: "single" }

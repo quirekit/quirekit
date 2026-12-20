@@ -17,7 +17,7 @@ describe("semantic text strengths", () => {
     for (let index = 1; index < lightness.length; index += 1) {
       expect(lightness[index]! - lightness[index - 1]!).toBeGreaterThanOrEqual(0.06);
     }
-    expect(text.placeholder).toBe(text.disabled);
+    expect(text.placeholder).not.toBe(text.disabled);
   });
 
   for (const profile of ["precision", "ink", "slate", "stone"] as const) {
@@ -28,7 +28,7 @@ describe("semantic text strengths", () => {
         expect(new Set(strengths).size).toBe(4);
         expect(color.text).not.toHaveProperty("strong");
         expect(strengths).toEqual([scales.neutral[11], scales.neutral[10], scales.neutral[9], scales.neutral[8]]);
-        expect(color.text.placeholder).toBe(scales.neutral[7]);
+        expect(color.text.placeholder).toBe(scales.neutral[8]);
         expect(color.text.disabled).toBe(scales.neutral[7]);
         strengths.forEach(tone => expect(tone).toMatch(/^#[0-9a-f]{6}$/));
         for (let index = 1; index < strengths.length; index += 1) {
@@ -46,10 +46,12 @@ describe("semantic text strengths", () => {
           interactive.forEach(background => expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.6));
         }
         quiet.forEach(background => expect(contrast(text.muted, background)).toBeGreaterThanOrEqual(4.6));
-        // Placeholder is a quiet hint, one step lighter than muted, yet still legible on field surfaces.
-        [surface.page, surface.raised, surface.overlay, surface.hover].forEach(background => expect(contrast(text.placeholder, background)).toBeGreaterThanOrEqual(2.2));
+        for (const background of [surface.page, surface.raised, surface.overlay, surface.hover]) {
+          expect(contrast(text.placeholder, background)).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(text.placeholder, background)).toBeGreaterThan(contrast(text.disabled, background));
+        }
         expect(contrast(text.primary, surface.page)).toBeGreaterThanOrEqual(7);
-        expect(contrast(text.placeholder, surface.page)).toBeLessThan(contrast(text.muted, surface.page));
+        expect(contrast(text.placeholder, surface.page)).toBeLessThan(contrast(text.primary, surface.page));
       });
     }
   }
@@ -62,7 +64,7 @@ describe("semantic text strengths", () => {
     expect(custom.color.text.secondary).toBe("#303030");
     expect(custom.color.text.tertiary).toBe("#484848");
     expect(custom.color.text.muted).toBe("#606060");
-    expect(custom.color.text.placeholder).toBe("#808080");
+    expect(custom.color.text.placeholder).toBe("#606060");
     expect(custom.color.surface.chrome).toBe("#f0f0f0");
     expect(createTheme({ scheme: "dark", tokens })).toEqual(createTheme({ scheme: "dark" }));
   });

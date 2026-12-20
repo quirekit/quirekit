@@ -77,6 +77,10 @@ export interface QuireAiSlidesLayoutProblem {
   readonly shapes: readonly number[];
   /** How far it runs over, in EMU. */
   readonly amount: number;
+  /** Width spanning the text and its frame, in EMU, for horizontal overflow. */
+  readonly minWidth?: number;
+  /** Height spanning the text and its frame, in EMU, for vertical overflow. */
+  readonly minHeight?: number;
 }
 
 /** What a deck is for, as recorded in it. */
@@ -163,15 +167,11 @@ export interface QuireAiSlidesDirection {
 }
 
 /** A layout problem of a direction's sample, naming objects by their place in the sample's list, counted from 1. */
-export interface QuireAiSlidesSampleProblem {
+export interface QuireAiSlidesSampleProblem extends Omit<QuireAiSlidesLayoutProblem, "shapes"> {
   /** Sample, counted from 1. */
   readonly sample: number;
-  /** Kind of problem, as on a slide. */
-  readonly kind: QuireAiSlidesLayoutProblem["kind"];
   /** Objects: the text or content first, then the object it overlaps or leaves. */
   readonly objects: readonly number[];
-  /** How far it runs over, in EMU. */
-  readonly amount: number;
 }
 
 /** A deck's storyline: its slides before they are built, which the user edits and confirms in the editor. */
@@ -280,7 +280,13 @@ export type QuireAiSlidesStep =
 
 /** Outcome of one step. */
 export type QuireAiSlidesStepOutcome =
-  | { readonly ok: true; readonly changed: boolean; readonly created?: readonly string[] | undefined }
+  | {
+      readonly ok: true; readonly changed: boolean;
+      /** New slides in insertion order. */
+      readonly created?: readonly string[] | undefined;
+      /** Slides whose builds were regenerated, resolved against the deck at execution time. */
+      readonly animated?: readonly string[] | undefined;
+    }
   | { readonly ok: false; readonly reason: string };
 
 /** Attribution of a write the AI makes. */
@@ -303,21 +309,38 @@ export interface QuireAiSlidesDocument {
   revision(): string;
   /** @returns The deck as it is now. */
   read(): QuireAiSlidesSnapshot;
+  /** @returns Current keys in page order for picture requests that need no layout diagnostics. */
+  slideKeys?(): readonly string[];
   /**
    * Finishes work a read depends on that runs in later tasks, such as measuring drawn slides for layout problems, so
    * the page stays responsive meanwhile. Optional: without it reads are complete at once.
    * @returns Settles when a read reports everything.
    */
   settle?(): Promise<void>;
+  /**
+   * @param slides - Changed or requested slide keys. Omit to include every package part.
+   * @returns File consistency findings, independent of rendering and the author's assessment.
+   */
+  packageIssues?(slides?: ReadonlySet<string>): readonly { readonly severity: "warning" | "error"; readonly partName?: string; readonly message: string }[];
   /** @returns Current slide and selected shape ids. */
   selection(): { readonly slide: string | null; readonly shapes: readonly number[] };
   /**
    * Draws a slide as the show draws it, for the model to look at. Optional: without it the model judges slides from the
    * deck view alone.
    * @param slide - Slide key.
+   * @param click - Settled main sequence click count. Zero shows the opening, omission the static slide.
    * @returns The picture, base64-encoded.
    */
-  picture?(slide: string): Promise<QuireDocumentToolImage>;
+  picture?(slide: string, click?: number): Promise<QuireDocumentToolImage>;
+  /**
+   * Draw one consistent batch. Overviews group four slides per image in row-major order.
+   * @param slides - Resolved keys in the requested order.
+   * @param overview - Draw grids instead of individual slides.
+   * @param clicks - Optional settled states of a single slide.
+   * @param signal - Cancellation of this read.
+   * @returns Pictures in the requested order.
+   */
+  pictureBatch?(slides: readonly string[], overview: boolean, clicks: readonly number[] | undefined, signal: AbortSignal): Promise<readonly QuireDocumentToolImage[]>;
   /** @returns Described commands offered to the Agent, by name. */
   commands(): ReadonlyMap<string, QuireAiSlidesCommandInfo>;
   /**

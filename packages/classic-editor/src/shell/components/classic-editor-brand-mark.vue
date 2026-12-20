@@ -1,7 +1,7 @@
 <template>
   <span class="qk-classic-editor__brand-mark" aria-hidden="true">
     <svg
-      viewBox="0 0 13 13"
+      viewBox="-.45 -.45 13 13"
       data-mark-variant="micro-upright-shell-airy-content"
       focusable="false"
     >
@@ -9,12 +9,11 @@
         class="qk-classic-editor__brand-content"
         fill="none"
         stroke="currentColor"
-        stroke-width=".5"
+        stroke-width=".65"
         stroke-linecap="round"
-        opacity=".58"
       >
-        <line x1="4.15" y1="4.75" x2="7.45" y2="4.75" />
-        <line x1="4.15" y1="6.75" x2="6.7" y2="6.75" />
+        <line x1="4.4" y1="5.05" x2="7.7" y2="5.05" />
+        <line x1="4.4" y1="7.05" x2="6.95" y2="7.05" />
       </g>
       <path
         class="qk-classic-editor__brand-outline"
@@ -23,15 +22,11 @@
         stroke="currentColor"
         stroke-width="1.4"
       />
-      <g
-        class="qk-classic-editor__brand-feather"
-        transform="translate(9.45 9.4) scale(.4) translate(-23.2 -21.25)"
-      >
-        <path
-          d="M23.2 21.25c.9-1.1 1.9-1.05 2.6-.5l-.35.8c.8-.25 1.55.25 1.85 1l-.55.3c.75.35 1.25 1.3 1.6 2.95-1.2-.15-2.1-.5-2.8-1.05l.35-.5c-.8-.05-1.5-.5-1.85-1.1l.45-.33c-.75-.27-1.25-.87-1.3-1.57Z"
-          fill="currentColor"
-        />
-      </g>
+      <path
+        class="qk-classic-editor__brand-nib"
+        d="M8.13 10.65C9.87 10.59 11.38 11.21 12.61 12.61C11.21 11.38 10.59 9.87 10.65 8.13Z"
+        fill="currentColor"
+      />
     </svg>
   </span>
 </template>

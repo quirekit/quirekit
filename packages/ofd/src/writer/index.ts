@@ -1,5 +1,5 @@
 export { compileOFDDocument } from "./compile";
-export { createOFDPageResourcesXml } from "./page-resources";
+export { createOFDPageResourcesXml } from "./page/resources";
 export {
   encodeOFDText,
   formatOFDBox,

@@ -13,6 +13,12 @@ const englishEdge = /^(?:the\s+)?(first|last)\s+page\b/iu;
  * @returns How much input belongs to the reference and the one-based pages written there.
  */
 function readReference(text: string, chinese: boolean, pages: number, next: boolean) {
+  if (text.startsWith("@")) {
+    const picked = (chinese ? /^@第\s*(\d+)\s*页/u : /^@page\s+(\d+)\b/iu).exec(text);
+    if (!picked) return;
+    const page = Number(picked[1]);
+    return { length: picked[0].length, ranges: [{ first: page, last: page }] };
+  }
   const span = chinese ? chineseSpan.exec(text) : (next || /^pages?\s/iu.test(text)) ? englishPage.exec(text) : null;
   if (span) return { length: span[0].length, ranges: [{ first: Number(span[1]), last: Number(span[2] ?? span[1]) }] };
   const single = chinese ? chinesePage.exec(text) : englishEdge.exec(text);

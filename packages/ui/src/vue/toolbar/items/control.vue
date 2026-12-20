@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
+import { useQuireKitMessages } from "../../locale-provider/context";
 import { toolbarLabelsKey, toolbarSheetKey } from "../context";
 import type { QuireKitToolbarEntry, QuireKitToolbarExecuteEvent, QuireKitToolbarOpenChangeEvent } from "../../../components/toolbar/types";
 import type { QuireKitToolbarRendererScope, QuireKitToolbarRenderers } from "./types";
+import QuireFileIcon from "../../file-icon/file-icon.vue";
 import QuireIcon from "../../icon/icon.vue";
 import QuireMenu from "../../menu/menu.vue";
 import QuirePopoverRoot from "../../popover/root.vue";
@@ -43,10 +45,13 @@ const emit = defineEmits<{
 const { unavailable, expanded, setExpanded, dispatch, scope } = useToolbarEntry(
   () => props, event => emit("execute", event), event => emit("openChange", event)
 );
-const hasIcon = computed(() => !!(props.item.icon || props.item.iconData));
+const hasIcon = computed(() => !!(props.item.icon || props.item.iconData || props.item.fileKind));
 const showLabels = inject(toolbarLabelsKey);
+const labels = useQuireKitMessages("toolbar");
+const optionsLabel = computed(() => props.item.disclosureLabel ?? `${labels.value.more} · ${props.item.label}`);
 const sheet = inject(toolbarSheetKey, computed(() => false));
 const common = computed(() => ({
+  ...(props.item.description ? { "aria-description": props.item.description } : {}),
   ...props.item.attributes, label: props.item.label, disabled: unavailable.value,
   ...(props.item.tooltip === undefined ? {} : { tooltip: props.item.tooltip }),
   ...(props.item.shortcut === undefined ? {} : { shortcut: props.item.shortcut }),
@@ -87,16 +92,16 @@ const menuProps = computed(() => {
       ...(item.actionTooltip === undefined && item.tooltip === undefined ? {} : { actionTooltip: item.actionTooltip ?? item.tooltip }),
       ...(item.disclosureTooltip === undefined && item.tooltip === undefined ? {} : { disclosureTooltip: item.disclosureTooltip ?? item.tooltip }),
       ...(item.disabledReason === undefined ? {} : { disabledReason: item.disabledReason }) }"
-    :action-label="item.actionLabel ?? item.label" :disclosure-label="item.disclosureLabel ?? item.label"
+    :action-label="item.actionLabel ?? item.label" :disclosure-label="optionsLabel"
     :disabled="unavailable" :action-disabled="item.actionDisabled ?? false" :disclosure-disabled="item.disclosureDisabled ?? false"
     overlay="popover" popup="dialog" :expanded="expanded" @update:expanded="setExpanded" @action="dispatch('action', item.payload, item.value, undefined, $event)">
     <template v-if="hasIcon" #default><QuireIcon :name="item.icon" :data="item.iconData" :accent-color="item.iconAccentColor" :empty="item.iconEmpty" /></template>
     <template v-if="item.items !== undefined" #disclosure>
-      <QuireMenu v-bind="menuProps" :open="expanded" :aria-label="item.disclosureLabel ?? item.label"
+      <QuireMenu v-bind="menuProps" :open="expanded" :aria-label="optionsLabel"
         :items="item.items" @update:open="setExpanded($event === true)" @select="dispatch('menu', item.payload, $event)">
         <template #trigger>
           <QuireToolbarDisclosure :toggle-on-click="false" class="qk-toolbar__split-disclosure"
-            v-bind="{ ...common, label: item.disclosureLabel ?? item.label, tooltip: item.disclosureTooltip ?? item.tooltip ?? item.disclosureLabel ?? item.label }"
+            v-bind="{ ...common, label: optionsLabel, tooltip: item.disclosureTooltip ?? item.tooltip ?? optionsLabel }"
             popup="menu" :expanded="expanded" :disabled="unavailable || !!item.disclosureDisabled" @update:expanded="setExpanded">
             <QuireIcon :data="quireKitEditorIconData.chevronDown" />
           </QuireToolbarDisclosure>
@@ -130,6 +135,9 @@ const menuProps = computed(() => {
     <template v-if="hasIcon" #default><QuireIcon :name="item.icon" :data="item.iconData" :accent-color="item.iconAccentColor" :empty="item.iconEmpty" /></template>
   </QuireToolbarToggle>
   <QuireToolbarAction v-else v-bind="{ ...common, ...text }" @activate="dispatch('action', item.payload, item.value, undefined, $event)">
-    <template v-if="hasIcon" #default><QuireIcon :name="item.icon" :data="item.iconData" :accent-color="item.iconAccentColor" :empty="item.iconEmpty" /></template>
+    <template v-if="hasIcon" #default>
+      <QuireFileIcon v-if="item.fileKind" :kind="item.fileKind" :size="16" />
+      <QuireIcon v-else :name="item.icon" :data="item.iconData" :accent-color="item.iconAccentColor" :empty="item.iconEmpty" />
+    </template>
   </QuireToolbarAction>
 </template>

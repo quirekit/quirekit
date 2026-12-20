@@ -5,7 +5,7 @@ import "./types";
 
 /** @param page - Isolated test context. @returns Public menu entry ready for interaction. */
 async function open(page: Page): Promise<void> {
-  await page.goto("/"); await page.getByRole("button", { name: "图表", exact: true }).click();
+  await page.goto("/"); await page.getByRole("button", { name: "文件", exact: true }).click();
   await page.getByRole("menuitem", { name: "演示模式…", exact: true }).click();
   await expect(page.getByRole("button", { name: "新增步骤", exact: true })).toBeVisible();
 }

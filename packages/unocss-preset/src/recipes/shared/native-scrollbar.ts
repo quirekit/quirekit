@@ -19,5 +19,14 @@ export function createNativeScrollbarCss(selector: string): string {
   ].join("");
 }
 
-/** Opt-in native styling; low specificity preserves controls that hide their own scrollbars. */
-export const nativeScrollbarStaticCss = createNativeScrollbarCss(":where(.qk-scrollbars, .qk-scrollbars *)");
+// Portals escape the app's .qk-scrollbars ancestor. Scope the fallback to each
+// floating surface, including nested scroll owners supplied by its content.
+const panels = ":is(.qk-menu,.qk-select__content,.qk-combobox__content,.qk-popover__content,"
+  + ".qk-hover-card__content,.qk-color-picker__content,.qk-color-picker__editor-panel,"
+  + ".qk-hierarchy-picker__popup,.qk-dialog__content,.qk-drawer__content,.qk-floating-panel,"
+  + ".qk-task-panel,.qk-command-palette,.qk-navigation-menu__panel,.qk-inspector,.qk-emoji-picker__content)";
+
+/** Low specificity preserves controls that intentionally hide their own scrollbars. */
+export const nativeScrollbarStaticCss = createNativeScrollbarCss(
+  `:where(.qk-scrollbars, .qk-scrollbars *, ${panels}, ${panels} *)`
+);

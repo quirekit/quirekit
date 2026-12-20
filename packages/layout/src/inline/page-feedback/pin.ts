@@ -41,7 +41,8 @@ export function resolveQuireCyclingPagePlacements(history: readonly QuirePagePla
  */
 export function pinQuireInlineSourcePlacement(placement: QuireInlineSourcePlacementDeclaration,
   pin: QuirePagePlacementRecord): QuireInlineSourcePlacementDeclaration {
-  return { ...placement, inlinePlacement: { kind: "offset", reference: "page", offset: pin.x },
+  // A held position is logical, so a placement authored on a turned page drops its physical reading.
+  return { ...placement, pageTurn: undefined, inlinePlacement: { kind: "offset", reference: "page", offset: pin.x },
     blockPlacement: { kind: "offset", reference: "page", offset: pin.y } };
 }
 

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { parseClockTime, serializeClockTime } from "./value";
+import { parseClockTime, serializeClockTime } from "../../components/time-input/value";
 test("round trips wall-clock values without exposing the internal date anchor", () => {
   for (const value of ["00:00", "12:30", "23:59"]) expect(serializeClockTime(parseClockTime(value), "minute")).toBe(value);
   expect(serializeClockTime(parseClockTime("23:59:58"), "second")).toBe("23:59:58");

@@ -2,13 +2,39 @@
 
 [English](README.md) | 简体中文
 
-**Canvas 优先、兼容 Tiptap 的 Web 文档编辑器框架与开放核心办公文档平台（Word/DOCX、PPTX、Excel、Markdown、OFD）。**
+[![npm](https://img.shields.io/npm/v/@quirekit/core?label=npm&color=4b67f2)](https://www.npmjs.com/package/@quirekit/core) [![核心 MIT](https://img.shields.io/badge/%E6%A0%B8%E5%BF%83-MIT-4b67f2)](#许可) [![在线使用](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BD%BF%E7%94%A8-app.quirekit.com-4b67f2)](https://app.quirekit.com) [![DOCX 兼容性实测](https://img.shields.io/badge/DOCX-%E5%85%BC%E5%AE%B9%E6%80%A7%E5%AE%9E%E6%B5%8B-4b67f2)](https://quirekit.github.io/docx-bench/) [![X](https://img.shields.io/badge/X-%40quirekit-4b67f2)](https://x.com/quirekit)
 
-[官网](https://quirekit.com) · [开发文档](https://docs.quirekit.com/) · [在线体验](https://quirekit.com/#try-classic) · [流式 Markdown（Incremark）](https://markdown.quirekit.com/) · [源码优先 Markdown（MSFE）](https://msfe.quirekit.com/) · [OFD](https://ofd.quirekit.com/) · [文本绘图](https://text-diagram.quirekit.com/) · [X (@quirekit)](https://x.com/quirekit)
+**自研排版引擎、Canvas 与 SVG 双后端绘制的文档编辑器框架，以及开箱即用的 DOCX、电子表格、PPTX、OFD 与 Markdown 网页编辑器。**
 
-QuireKit 是一套基于 vendored ProseMirror 内核与 CodeMirror 6 构建的开放核心（Open-Core）TypeScript 文档与办公编辑平台。你既可以自由使用 MIT 开源包构建支持真实分页的 Canvas/SVG 文档编辑器、块式文档编辑器、源码优先 Markdown（**MSFE**）、AI 流式 Markdown（**Incremark**）、**Quire Render**（Canvas 2D/SVG 统一渲染引擎）、**无框架 LaTeX/OMML 公式转换**、**文本绘图**与 **OFD 创作库**，也可以搭配 QuireKit 商业办公组件获得 **Word/DOCX**、**Web PPTX 演示文稿**、**Excel 电子表格**、**PDF/OFD 导出**与 **AI 助手**能力。
+[官网](https://quirekit.com) · [在线使用](https://app.quirekit.com) · [开发文档](https://docs.quirekit.com/) · [DOCX 兼容性实测](https://quirekit.github.io/docx-bench/) · [流式 Markdown（Incremark）](https://markdown.quirekit.com/) · [源码优先 Markdown（MSFE）](https://msfe.quirekit.com/) · [OFD](https://ofd.quirekit.com/) · [文本绘图](https://text-diagram.quirekit.com/) · [X (@quirekit)](https://x.com/quirekit)
 
-> **状态：alpha。** 包以 `0.x` 预发布版本发布，1.0 之前 API 可能变化。
+**版本：** 按语义化版本持续发布，每个版本附中英文更新说明，见 [Releases](https://github.com/quirekit/quirekit/releases)。
+
+QuireKit 由两大板块组成，权重相同：用来构建自有编辑器的编辑器框架，以及可直接嵌入使用的成品编辑器。
+
+### 编辑器框架
+
+- **自研排版引擎**：断行、分页、光标与选区都由引擎计算，Canvas 与 SVG 绘制同一份排版结果，屏幕上的分页就是打印与导出的分页。
+- **保留 ProseMirror 语义，Tiptap 式扩展**：文档、事务、命令、历史、输入规则与协同沿用 ProseMirror 语义（内置维护的 ProseMirror 内核），扩展按 Tiptap 的方式编写。
+- **独立的中文输入引擎**：`@quirekit/ime` 统一处理输入法组字，Canvas、SVG 与 DOM 视图共用同一套逻辑。
+- **MIT 基础组件**：协同、AI 运行时、组件库、公式、流程图、思维导图、白板与文本绘图均为 MIT。
+- **纯前端**：排版在浏览器内完成，不需要排版服务器。
+
+### 成品编辑器
+
+| 编辑器 | 能做什么 |
+| --- | --- |
+| **Classic Docx** | 打开并编辑 DOCX 与旧版 `.doc`，保存为 DOCX，导出 PDF 与 OFD，支持审阅修订与批注。 |
+| **QuireKit Sheets** | 在浏览器编辑 XLSX：公式、筛选、图表与数据透视表，可导出 PDF、OFD 与 Word。 |
+| **PPTX Editor** | 打开、编辑、放映并保存 PPTX；AI 助手按大纲逐页生成演示文稿。 |
+| **OFD Editor** | 打开 OFD 原件，修改内容、填写模板、查看签章，按原版式打印或导出 PDF 与 Word。 |
+| **MD Editor** | 所见即所得编辑 Markdown，保存的仍是 Markdown 原文；带批注与 AI 助手。 |
+| **Incremark** | 增量渲染 AI 流式输出的 Markdown，提供 Vue 3 与 React 19 组件。 |
+| **Block Editor** | 文字、代码、表格与图形按块组合，连续排版。 |
+
+MD Editor、Incremark 与 Block Editor 为 MIT；Classic Docx 的 Word 能力、QuireKit Sheets、PPTX Editor 与 OFD Editor 为商业组件，遵循 **免费开发，上线授权**（见[许可](#许可)）。
+
+普通用户可直接打开 [app.quirekit.com](https://app.quirekit.com) 使用这些编辑器：免注册，文件留在本机。公开实测 [DOCX 兼容性对比](https://quirekit.github.io/docx-bench/) 用同一批 DOCX 文件比较各款编辑器的表现，每项结果都附截图与原因。
 
 ## 核心特点
 
@@ -73,7 +99,7 @@ README 标注为内部包的，是上面这些包的依赖，不承诺 API 稳�
 
 vendored 的 ProseMirror、CodeMirror 与 Lezer 包保留上游许可文件，第三方声明随每个包的 `THIRD_PARTY_NOTICES.md` 分发。
 
-QuireKit 另有单独授权的商业办公组件（`lit-docx` 的 DOCX 读写与往返、Word 文档能力栈、Web PPTX 演示文稿编辑器、Web Excel 电子表格编辑器、PDF 与 OFD 导出、模板库、AI 助手与协同服务等），不在本仓库中。开发与评估免费且不限时间与功能；生产环境需要授权码，教育、公益与 OSI 开源项目可申请免费授权码。
+QuireKit 另有单独授权的商业组件（`lit-docx` 的 DOCX 读写与往返、Word 文档能力栈、PPTX、电子表格与 OFD 编辑器、PDF 与 OFD 导出、模板库、Classic AI 助手与协同服务等），不在本仓库中，遵循 **免费开发，上线授权**：安装即可使用全部功能，不限时间。未设置授权码时，界面角落与导出文件带「QuireKit 开发版」标识；上线生产需购买授权，设置授权码后标识去除。教育、公益与非商业开源项目可申请免费授权码。
 
 ## 开发
 

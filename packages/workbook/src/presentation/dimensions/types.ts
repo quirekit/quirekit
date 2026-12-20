@@ -4,6 +4,14 @@ import type { WorkbookWorksheetOutline } from "../outline/types";
 /** Row or column coordinates independent of the viewport. */
 export type WorkbookDimensionAxis = WorkbookAxisSplice["axis"];
 
+/** Physical positions included by a visible grid selection, before personal row ordering. */
+export interface WorkbookVisibleCellBands {
+  /** Disjoint visible row intervals in ascending order. */
+  readonly rows: readonly WorkbookAxisSpan[];
+  /** Disjoint visible column intervals in ascending order. */
+  readonly columns: readonly WorkbookAxisSpan[];
+}
+
 /** Explicit dimension attributes layered over the retained file layout. */
 export interface WorkbookDimensionPatch {
   /** Row height in points or column width in SpreadsheetML character units. */

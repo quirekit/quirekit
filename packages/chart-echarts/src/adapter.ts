@@ -2,6 +2,11 @@ import { assertChartSpec, type ChartPreview, type ChartPreviewOutline, type Char
 import { compileChartOption } from "./compile";
 import { compileChartPreviewOption } from "./preview/compile";
 
+/** Load the browser modules before going offline without allocating any chart instances. */
+export async function preloadEChartsSnapshots(): Promise<void> {
+  await import("./runtime");
+}
+
 /** @param canvas - Snapshot after the chart rendered. @param outline - Outer border as authored.
  * @param density - Backing pixels per layout pixel. */
 function paintFrameOutline(canvas: HTMLCanvasElement, outline: ChartPreviewOutline, density: number): void {
@@ -37,17 +42,15 @@ export function createEChartsSnapshotAdapter(ownerDocument: Document): ChartSnap
       }
       // Font readiness belongs to the host document. Cancellation is rechecked after
       // both lazy loading and font loading before allocating any renderer instance.
-      const [echarts, charts, components, renderers] = await Promise.all([
-        import("echarts/core"), import("echarts/charts"), import("echarts/components"), import("echarts/renderers")
-      ]);
+      const echarts = await import("./runtime");
       await ownerDocument.fonts?.load(`13px ${request.fontFamily}`);
       request.signal.throwIfAborted();
-      echarts.use([charts.BarChart, charts.LineChart, charts.PieChart, components.GridComponent,
-        components.LegendComponent, components.TitleComponent, renderers.CanvasRenderer]);
+      echarts.use([echarts.BarChart, echarts.LineChart, echarts.PieChart, echarts.GridComponent,
+        echarts.LegendComponent, echarts.TitleComponent, echarts.CanvasRenderer]);
       if ("plot" in input) {
-        echarts.use([charts.ScatterChart, charts.RadarChart, charts.CandlestickChart, charts.HeatmapChart,
-          charts.BoxplotChart, charts.CustomChart, charts.SunburstChart, charts.TreemapChart,
-          components.RadarComponent, components.VisualMapComponent]);
+        echarts.use([echarts.ScatterChart, echarts.RadarChart, echarts.CandlestickChart, echarts.HeatmapChart,
+          echarts.BoxplotChart, echarts.CustomChart, echarts.SunburstChart, echarts.TreemapChart,
+          echarts.RadarComponent, echarts.VisualMapComponent]);
       }
       const canvas = ownerDocument.createElement("canvas");
       const instance = echarts.init(canvas, undefined, {

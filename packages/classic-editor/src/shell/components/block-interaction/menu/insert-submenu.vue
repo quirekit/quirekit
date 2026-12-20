@@ -41,7 +41,7 @@ function setOpen(open: boolean): void {
 
 <template>
   <QuireMenuSubmenu :open="visible" width="240px" @update:open="setOpen($event === true)" :content-props="contentProps">
-    <template #leading><QuireIcon :name="side === 'before' ? 'arrowUp' : 'arrowDown'" style="color: var(--qk-color-action-text)" /></template>
+    <template #leading><QuireIcon :name="side === 'before' ? 'arrowUp' : 'arrowDown'" /></template>
     <template #trigger>{{ model.locale === 'en' ? (side === 'before' ? 'Insert above' : 'Insert below') : (side === 'before' ? '上方插入' : '下方插入') }}</template>
     <InsertPanel v-if="visible && target" :model="model" :target="target" :types="items"
       :parent-id="owner.ownerAttributes['data-qk-classic-overlay']" :portal-target="portalTarget" @close="emit('close')" />

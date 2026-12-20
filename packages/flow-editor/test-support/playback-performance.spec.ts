@@ -37,7 +37,7 @@ test("100/500/1000 graphs update only two running overlays without full reads or
 
 test("reduced-motion dark narrow panel preserves explanations and hiding pauses the logical run", async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" }); await page.setViewportSize({ width: 780, height: 850 });
-  await page.goto("/"); await page.getByRole("button", { name: "图表", exact: true }).click(); await page.getByRole("menuitem", { name: "演示模式…", exact: true }).click();
+  await page.goto("/"); await page.getByRole("button", { name: "文件", exact: true }).click(); await page.getByRole("menuitem", { name: "演示模式…", exact: true }).click();
   await page.evaluate(() => window.flowFixture.loadExample("reference")); await page.getByRole("button", { name: "切换明暗主题", exact: true }).click();
   await page.getByRole("button", { name: "2 新片段进入", exact: true }).click(); await page.getByRole("button", { name: "播放演示", exact: true }).click();
   await expect(page.getByText("已按系统偏好减少动效，状态与步骤仍可查看。", { exact: true })).toBeVisible();

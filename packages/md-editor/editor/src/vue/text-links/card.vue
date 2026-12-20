@@ -7,6 +7,7 @@ import { useMdOverlayTarget } from "../overlays/context";
 import { useLinkHover } from "./hover";
 import { mdEditorMessages } from "../messages";
 import type { MdEditorLocale } from "../types";
+import "./card.css";
 
 // Hover card for links presented by `textLinks()` rules that provide `card`, and for ordinary Markdown
 // links a rule claims through `fromHref`.
@@ -42,10 +43,10 @@ function cardTarget(link: HTMLElement, view: EditorView): { id: string; text: st
     <QuirePopoverAnchor><span class="md-text-link-card__anchor" :style="anchor ?? undefined" /></QuirePopoverAnchor>
     <QuirePopoverContent v-if="anchor && card" width="min(300px, calc(100vw - 32px))" :portal-target="portal ?? 'body'"
       @pointerenter="keepOpen" @pointerleave="scheduleClose">
-      <div class="md-text-link-card" data-md-text-link-card>
+      <div class="md-text-link-card qk-layout-stack" data-md-text-link-card>
         <span v-if="card.content.subtitle" class="md-text-link-card__subtitle">{{ card.content.subtitle }}</span>
-        <p class="md-text-link-card__title">{{ card.content.title }}</p>
-        <p v-if="card.content.description" class="md-text-link-card__description">{{ card.content.description }}</p>
+        <p class="md-text-link-card__title qk-layout-break">{{ card.content.title }}</p>
+        <p v-if="card.content.description" class="md-text-link-card__description qk-layout-break">{{ card.content.description }}</p>
         <div v-if="card.content.status || card.content.fields?.length" class="md-text-link-card__meta">
           <QuireTag v-if="card.content.status" size="xs" :color="card.content.status.tone ?? 'neutral'">{{ card.content.status.label }}</QuireTag>
           <span v-for="field in card.content.fields ?? []" :key="field.label">{{ field.label }} {{ field.value }}</span>
@@ -55,14 +56,3 @@ function cardTarget(link: HTMLElement, view: EditorView): { id: string; text: st
     </QuirePopoverContent>
   </QuirePopoverRoot>
 </template>
-
-<style scoped>
-.md-text-link-card__anchor { position: fixed; width: 1px; height: 1px; pointer-events: none; }
-.md-text-link-card { display: grid; gap: 8px; min-width: 0; font-size: 12.5px; line-height: 1.5; }
-.md-text-link-card__subtitle { color: var(--qk-color-text-tertiary); font-weight: 500; font-variant-numeric: tabular-nums; }
-.md-text-link-card__title { margin: 0; color: var(--qk-color-text-primary); font-size: 14px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
-.md-text-link-card__description { display: -webkit-box; margin: 0; overflow: hidden; color: var(--qk-color-text-secondary); -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-.md-text-link-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--qk-color-text-tertiary); }
-.md-text-link-card__open { justify-self: start; color: var(--qk-color-text-secondary); }
-.md-text-link-card__open:hover { color: var(--qk-color-text-primary); text-decoration: underline; text-underline-offset: 3px; }
-</style>

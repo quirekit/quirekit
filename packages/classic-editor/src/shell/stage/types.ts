@@ -1,5 +1,5 @@
 import type { QuireRect } from "@quirekit/renderer";
-import type { ClassicEditorZoomMode } from "../../types";
+import type { ClassicEditorPaperGeometry, ClassicEditorZoomMode } from "../../types";
 
 /** Minimal public page geometry needed by product reading controls. */
 export interface ClassicEditorStagePage {
@@ -17,11 +17,23 @@ export interface ClassicEditorStagePlacement {
   readonly start: number;
 }
 
+/** Distances kept from the edges of the window when something is scrolled into view, in client CSS pixels. */
+export interface ClassicEditorScrollInset {
+  /** Distance from the upper edge. */
+  readonly top: number;
+  /** Distance from the right edge. */
+  readonly right: number;
+  /** Distance from the lower edge. */
+  readonly bottom: number;
+  /** Distance from the left edge. */
+  readonly left: number;
+}
+
 /** Receives a measured reading percentage for a still-active automatic mode. */
 export type ClassicEditorFitZoomListener = (percent: number, mode: Exclude<ClassicEditorZoomMode, "manual">) => void;
 
 /** Instance-owned document staging, independent from document transactions. */
-export interface ClassicEditorStageController {
+export interface ClassicEditorStageController extends ClassicEditorPaperGeometry {
   /**
    * Receives canonical document geometry from the public View snapshot.
    * @param bounds - Canonical full document bounds.
@@ -35,12 +47,6 @@ export interface ClassicEditorStageController {
    * @returns Whether the current sheet table admits this point.
    */
   containsPagePoint(clientX: number, clientY: number): boolean;
-  /**
-   * Resolves a physical sheet independently of page DOM virtualization.
-   * @param clientY - Client ordinate of a caret, including offscreen positions.
-   * @returns Containing sheet in client CSS pixels, or undefined without matching geometry.
-   */
-  readPageRect(clientY: number): QuireRect | undefined;
   /**
    * Requests a reading percentage or automatic fit strategy.
    * @param percent - Requested reading percentage.

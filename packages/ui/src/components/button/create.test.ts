@@ -74,8 +74,8 @@ describe("Button component tokens", () => {
       fontSize: "13px",
       lineHeight: "1.6154"
     });
-    expect(tokens.size.sm.height).toBe(theme.control.default);
-    expect(tokens.size.md.height).toBe(theme.control.regular);
+    expect(tokens.size.sm.height).toBe(theme.control.dense);
+    expect(tokens.size.md.height).toBe(theme.control.default);
     expect(tokens.size.lg.radius).toBe(theme.radius.group);
     expect(tokens.size.xl.iconSize).toBe(theme.control.iconLarge);
     expect(tokens.fontFamily).toBe(theme.typography.control.fontFamily);
@@ -87,6 +87,7 @@ describe("Button component tokens", () => {
     const tokens = createButtonTokens(theme);
 
     expect(tokens.color.neutral.foreground).toBe(theme.color.text.secondary);
+    expect(tokens.color.neutral.borderColor).toBe(theme.color.border.control);
     expect(tokens.color.neutral.softBackground).toBe(theme.scales.neutral[3]);
     expect(tokens.color.primary.solidBackground).toBe(theme.color.action.primary);
     expect(tokens.color.primary.foreground).toBe(theme.color.action.text);
@@ -128,7 +129,7 @@ describe("Button component tokens", () => {
 
     expect(declarations).toHaveProperty(
       buttonCssVariableNames.size.sm.height,
-      "28px"
+      "26px"
     );
     expect(declarations).toHaveProperty(
       buttonCssVariableNames.color.primary.solidBackground

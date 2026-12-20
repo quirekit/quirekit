@@ -25,5 +25,5 @@ function open(mode: "settings" | "emoji"): void { const position = props.surface
     <span v-else class="qk-prose-highlight-icon" aria-hidden="true">{{ state.emoji }}</span>
   </template>
   <span v-else class="qk-block-container__title">{{ state.title || t(blockContainerLabels[state.kind]) }}</span>
-  <QuireIconButton v-if="state.editable" size="xs" variant="ghost" :label="t('容器设置')" class="qk-block-container__settings" @pointerdown.prevent @click="open('settings')"><QuireIcon name="moreHorizontal" /></QuireIconButton>
+  <QuireIconButton v-if="state.editable" size="xs" variant="ghost" :label="t('容器设置')" class="qk-block-container__settings" @pointerdown.prevent @click="open('settings')"><QuireIcon name="slidersHorizontal" /></QuireIconButton>
 </template>

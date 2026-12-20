@@ -1,5 +1,85 @@
 # @quirekit/ai-runtime
 
+## 0.4.0
+
+### Patch Changes
+
+- Document assistants now skip redundant summaries, reuse matching request prefixes when possible and refresh document context when a tool sequence continues after compaction. Use `/compact` with an optional focus to preserve important decisions. The chat panel shows estimated context use after compaction and separates automatic summary costs in task usage.
+
+  文档助手会跳过重复摘要，在条件合适时复用请求前缀，并在压缩后继续调用工具时刷新文档上下文。可用 `/compact` 指定需要保留的重点。聊天面板会显示压缩后的上下文估算值，并在本次用量中单列自动摘要开销。
+
+- Document assistants can pause for answers, show plan and helper progress, and read selected sections of locally extracted reference files. Users can preview and reuse files and recover them with queued or failed prompts. Supported editors offer page-level reads and optional visual checks, including PowerPoint click states. Opening conversation history respects saved approval settings.
+
+  文档助手可通过问题卡收集答案并继续原任务，展示计划和子任务进度，按需读取本地提取的参考资料。用户可预览、再次引用文件，取回排队或失败的请求时也能恢复附件。支持的编辑器可按页读取和按需查看页面图像，演示文稿可检查指定点击后的画面。打开历史会话时会保留已保存的授权选择。
+
+- Expand Task usage below an assistant reply to see request times, input and output tokens, cache hits, reasoning, tools and retries. The presentation assistant groups independent reads when possible and shortens repeated parameter descriptions. Direct DeepSeek Flash and Pro connections respect explicit off and maximum thinking settings.
+
+  展开助手回复下的“本次用量”，可查看每次请求的耗时、输入输出、缓存命中、思考用量、工具调用和重试。演示文稿助手会尽量在同一轮读取互不依赖的资料，合并重复的参数说明。直连 DeepSeek Flash 和 Pro 时，关闭思考和最高思考档位按所选设置发送。
+
+- Use @ in the assistant to pick and revisit a page, paragraph, slide object or worksheet range. In presentations, compare slide changes, choose from rendered design samples and download a copy. In Classic, inspect a text excerpt around a direct edit. The latest eligible Classic or presentation edit can be restored while its document is unchanged. In a saved conversation with branching support you can also resume from before that edit and keep the original conversation.
+
+  在助手中输入 @ 可选择并跳转到页面、段落、幻灯片对象或工作表区域。演示文稿支持对比页面修改、选择设计样张和下载副本，Classic 支持查看直接编辑前后的文字节选。文档未被继续编辑时，可恢复最近一次符合条件的 Classic 或演示文稿修改。已保存且支持分支的对话还可从修改前继续，原对话会保留。
+
+- Follow up on previously attached documents in the same conversation, search for passages, read selected sections together and calculate numeric summaries locally. Vision models can inspect requested reference pages in supported editors. Hosts can configure file limits, model-specific image handling, parsers, OCR and search ranking.
+
+  同一对话可以继续引用已添加的文档，检索片段、批量读取指定部分，并在本地汇总表格数值。支持看图的模型可在相应编辑器中按需查看附件页面。宿主可配置文件限制、不同模型的图片处理方式、解析器、文字识别和检索排序。
+
+- Resume interrupted document tasks from a reviewable draft, adjust live plans, stop individual helpers and inspect file reads and model usage. Conversation files can be reused or reparsed, with opt-in retention of originals and local preferences. The editor integrations offer native delivery actions, guarded history for Classic and presentations, and direct insertion of original pictures into slides.
+
+  中断后可先核对续做草稿，执行中可调整计划、停止单个子任务，并查看附件读取范围和模型用量。会话资料可复用、重新解析，原件和偏好可按需保存在本机。各编辑器按自身能力提供保存或下载操作，Classic 与演示文稿支持核对版本后回退连续修改，演示文稿还可直接插入聊天原图。
+
+- Selected PDF text can be drafted into an editable mind map or flowchart by the host's model. The draft opens in the diagram workspace and is inserted only after it is saved.
+
+  PDF 选文可由宿主模型起草成可编辑的思维导图或流程图，草稿先在图表工作区打开，保存后才插入。
+
+- Whole-document summaries now end with a short overall summary and a few key points, each linked to its source pages, instead of restating every part; the part summaries stay available as reading notes.
+
+  全文摘要读完各段后改为给出一段简短的整体总结和少量要点，并附原文页码，不再逐段复述；各段摘要作为阅读过程保留，可展开查看。
+
+- The presentation assistant can read slide text for summaries, compare four slides per image and zoom in on selected pages of the open deck or an attached PPTX. It reuses unchanged pictures and keeps animation checks separate. Models without image input can still read extracted text. Reattach a reference after reloading to inspect its layout again.
+
+  演示文稿助手可按需读取文字做摘要，将当前稿或附件 PPTX 每四页合成一张总览图，再单看指定页。未变化的画面可复用，动画帧单独检查。纯文字模型仍可读取提取出的文字。重新加载对话后，如需再看参考稿的版式，请重新添加原文件。
+
+- The presentation assistant sends the current slide and a short index for longer decks, reads other slides on demand, and reports edits with compact text and animation summaries. It can draw the first slide as soon as the content and style are settled.
+
+  演示文稿助手处理长稿时只附当前页和简短索引，按需读取其他页面。修改文字或添加动画后只返回相关结果和需要处理的问题。内容和风格确定后即可开始绘制第一页。
+
+- The presentation assistant can check a deck or a range for unfinished text, inconsistent titles and chart labels, broken number and unit pairs, font substitution risks, and PPTX issues. Generated slides reuse native layouts and editable placeholders. Stacked columns and bars no longer offer incompatible outside-end labels.
+
+  演示文稿助手支持按整稿或页段审查待补文字、标题与图表标签差异、数字和单位断行、字体替换风险及 PPTX 文件问题。生成的幻灯片可以复用原生版式和可编辑占位符。堆积柱形图和条形图不再提供不兼容的外侧末端标签位置。
+
+- The presentation assistant preserves distinctive typography and colours during revisions. It can highlight one figure with supporting prose and draw interwoven rings or waves as editable vectors. Slide review now accounts for titles beside the main figure when measuring whitespace.
+
+  演示文稿助手改稿时会保留原有字体和配色特征，可用一个主数字和简短正文呈现结论。新增可编辑的交织环纹和波纹。版面检查会识别标题和主数字并排的构图，减少留白误报。
+
+- The presentation assistant chooses layouts based on what the evidence shows and can consult six editable examples on demand. It can emphasize a key figure, flag competing metrics, underfilled cards and repeated layouts, and report the width or height needed to fit overflowing text.
+
+  演示文稿助手会根据内容关系选择版式，按需参考六个可编辑的整页范例。指标组可突出关键数字。审稿时会提示多个指标争夺焦点、卡片留白过多和连续重复的构图，并在文字溢出时给出所需的宽度或高度。
+
+- Select cells in a personally sorted or filtered worksheet and ask the assistant to fill them in the order you see. The preview identifies the original cells. Changing the sort or filter invalidates the pending approval and leaves the workbook unchanged. Workbook SDK hosts can supply a view selection with the visible row order.
+
+  在个人排序或筛选后选中单元格，即可让 AI 助手按屏幕顺序填充。预览标明原表中将修改的单元格。等待批准时更改排序或筛选，旧预览会显示已失效，工作簿保持原样。接入工作簿 SDK 时可提供选区内可见记录的顺序。
+
+- Cut and paste within a workbook now moves fully selected comments and notes with the cells, including replies and resolution status. A conflicting destination leaves both discussions intact so you can retry elsewhere. AI reviews show the old and new discussion ranges before approval.
+
+  在同一工作簿内剪切粘贴时，完整选中的评论和批注会随单元格移动，保留回复和解决状态。目标位置发生冲突时，两边的讨论都保留，可换个位置继续粘贴。AI 审阅会在批准前展示讨论的原位置和新位置。
+
+- Find and replace now keeps multiple selected areas and follows the displayed order after a personal sort. Hidden cells are skipped by default. Including them shows their count before replacing. AI search uses only visible values in the chosen scope. The assistant can preview and replace text in a filtered or sorted selection, with the original cells checked again before approval.
+
+  查找与替换保留多区域选区，按个人排序后的显示顺序定位，默认跳过隐藏单元格。主动包含隐藏项后，确认框会显示其中隐藏的格数。AI 查找仅使用指定范围内的可见显示值。助手支持在筛选或排序后的选区中预览和替换文字，批准时复核原表位置。
+
+- Copy and Format Painter now skip hidden rows and columns. Cut and ordinary paste stop before changing hidden cells. Choose Paste only to visible cells to fill the visible positions. If the browser blocks menu access to the clipboard, a paste prompt keeps your chosen action and destination. The assistant can preview and apply distinct values or formulas to a filtered or sorted selection in display order.
+
+  复制和格式刷会跳过隐藏的行列。剪切和普通粘贴遇到隐藏位置时会停止，可通过「仅粘贴到可见单元格」写入可见位置。浏览器限制菜单读取剪贴板时，可在提示框中手动粘贴，保留原操作和目标。AI 助手能按筛选或排序后的显示顺序，预览并写入各格不同的值或公式。
+
+- Hiding or showing rows and columns and folding or expanding groups now keep the existing grid in place. Frozen panes, selection, filters, wrapped row heights and subtotals stay in sync through undo, redo and shared edits. AI approvals describe the affected rows and columns in the interface language and list layout changes individually when the whole proposal fits in the preview.
+
+  隐藏或恢复行列、折叠或展开分组时，表格会在原画布上更新。撤销、重做和协同编辑时，冻结区域、选区、筛选、自动行高和分类汇总会同步更新。AI 审批按界面语言显示涉及的行列和操作，能完整列出的纯行列修改会逐项展示。
+
+- Clearing contents and applying cell formats now skip filtered, hidden and collapsed rows and columns. Number format and indent dialogs show how many visible cells will change and stop if the view changes. The assistant can preview and apply these edits to the visible selection, with localized format descriptions and one-step undo.
+
+  清除内容和设置单元格格式会跳过筛选隐藏、手动隐藏及分组折叠的行列。数字格式与缩进弹窗会提示受影响的可见格数，视图变化后会停止应用。AI 助手也能按可见选区预览和执行这些操作，审批时按界面语言展示格式变化，提交后可一次撤销。
+
 ## 0.3.3
 
 ### Patch Changes

@@ -238,6 +238,12 @@ export interface WordParagraphShading {
 export interface WordParagraphMarkFormatting {
   /** Direct Latin font family, or null when inherited. */
   readonly fontFamily: string | null;
+  /** Direct East Asian font family, or null when inherited. */
+  readonly fontFamilyEastAsia: string | null;
+  /** Direct complex-script font family, or null when inherited. */
+  readonly fontFamilyComplexScript: string | null;
+  /** Direct `w:rFonts/@hint` token selecting the slot of ambiguous characters, or null when inherited. */
+  readonly fontHint: string | null;
   /** Direct font size in points, or null when inherited. */
   readonly fontSizePt: number | null;
   /** Direct bold state, or null when inherited. */

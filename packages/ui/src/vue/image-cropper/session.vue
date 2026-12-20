@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ImageCropper, useImageCropper } from '@ark-ui/vue/image-cropper';
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue';
-import { exportImageCrop } from './export';
-import { projectImageCrop, sourceImageCrop } from './geometry';
+import { exportImageCrop } from '../../components/image-cropper/export';
+import { projectImageCrop, readImageCrop } from '../../components/image-cropper/geometry';
 import type { CropperSessionProps } from './session-types';
-import type { QuireKitImageCropExportOptions, QuireKitImageCropResult } from './types';
+import type { QuireKitImageCropExportOptions, QuireKitImageCropResult } from '../../components/image-cropper/types';
 const props = defineProps<CropperSessionProps>();
 const emit = defineEmits<{ change: [result: QuireKitImageCropResult]; zoom: [zoom: number]; error: [error: Error] }>();
 const api = useImageCropper(computed(() => ({
@@ -28,16 +28,7 @@ function getCrop(): QuireKitImageCropResult | null {
   if (!active || !value.naturalSize.width || !value.viewportRect.width || !value.crop.width) return null;
   // Ark owns interaction; project its floating-point viewport state before any DOM integer rounding.
   const { size } = props;
-  const x = ((value.crop.x - size.width / 2 - value.offset.x) / value.zoom + size.width / 2) / size.width;
-  const y = ((value.crop.y - size.height / 2 - value.offset.y) / value.zoom + size.height / 2) / size.height;
-  const right = x + value.crop.width / value.zoom / size.width;
-  const bottom = y + value.crop.height / value.zoom / size.height;
-  const crop = sourceImageCrop(x, y, right, bottom, { width: 1, height: 1 });
-  if (!crop) return null;
-  return { crop, naturalSize: { ...value.naturalSize }, outputSize: {
-    width: Math.max(1, Math.round((1 - crop.left - crop.right) * value.naturalSize.width)),
-    height: Math.max(1, Math.round((1 - crop.top - crop.bottom) * value.naturalSize.height))
-  } };
+  return readImageCrop(value, size);
 }
 watch(() => [api.value.crop, api.value.offset, api.value.zoom, api.value.naturalSize, api.value.viewportRect], () => {
   const result = getCrop();

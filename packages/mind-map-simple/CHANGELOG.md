@@ -1,5 +1,17 @@
 # @quirekit/mind-map-simple
 
+## 0.4.0
+
+### Patch Changes
+
+- Mind maps open and redraw about four times faster when topics hold long text: line breaks are now found with a few measurements instead of one per character, with identical results. `acceptDocument` shows a version saved by someone else in place, keeping the viewport and selection, instead of reopening the editor.
+
+  主题文字较长的思维导图，打开和重绘快约四倍：换行只需少量测量，不再逐字测量，换行结果不变。新增 `acceptDocument`，原地显示别人保存的版本，保留视野与选中，不必重新打开编辑器。
+
+- A read-only mind map can be moved with the mouse: dragging anywhere on the canvas, topics included, pans the view and shows the hand cursor, so maps opened without edit permission are navigable without a trackpad. The marquee switch is unavailable while the map is read-only.
+
+  只读的思维导图可以用鼠标拖动：在画布任意位置（包括主题上）拖动都会平移画布并显示手形光标，没有触摸板也能浏览无编辑权限的导图；只读时框选开关不可用。
+
 ## 0.3.3
 
 ### Patch Changes

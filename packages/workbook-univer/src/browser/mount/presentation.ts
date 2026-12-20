@@ -27,7 +27,8 @@ import { createGridProjection } from "../projection";
 import type { GridMountContext } from "./types";
 
 /** @param context - One native mount. @returns Live painting, geometry and decoration services for that mount. */
-export function bindGridMountPresentation({ univer, univerAPI, options, surface, state, replay }: GridMountContext) {
+export function bindGridMountPresentation(context: GridMountContext) {
+  const { univer, univerAPI, options, surface, state, replay } = context;
   const { workbook: session } = options;
   // Creating the first workbook starts the Sheets plugins and registers their services.
   const { workbook, apply, sheets, digitWidth, indentUnit, baseSizes, imageInputs } = createGridProjection(options, univerAPI,
@@ -54,7 +55,7 @@ export function bindGridMountPresentation({ univer, univerAPI, options, surface,
   const conditionalIcons = bindGridConditionalIcons(univer, univerAPI, workbook.getId(), sheets, session, options.appearance, options.filterView);
   const colorScales = bindGridColorScales(univer, workbook.getId(), sheets, session, options.appearance);
   disableFreezeHandles(univer);
-  const anchor = bindGridCellAnchor(univer, univerAPI, workbook, options, () => state.ready && !state.destroyed && !state.replaying && !state.drawings?.selected);
+  const anchor = bindGridCellAnchor(context, workbook, () => state.ready && !state.destroyed && !state.replaying && !state.drawings?.selected);
   const overlays = bindGridRangeProjection(univer, univerAPI, workbook, options, () => state.ready && !state.destroyed, () => !state.drawings?.selected);
   const outline = bindGridOutline(univer, univerAPI, workbook, options, surface, () => state.ready && !state.destroyed);
   const dimensions = bindGridDimensions(univer, workbook, options, digitWidth, () => state.ready && !state.destroyed && !state.drawings?.selected);

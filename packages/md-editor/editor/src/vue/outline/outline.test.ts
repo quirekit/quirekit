@@ -53,9 +53,8 @@ it("collapses the pinned outline to its toggle and pins it again, on the configu
   expect(root.getAttribute("data-outline-position")).toBe("start");
   element.querySelector<HTMLElement>('.md-editor__outline-title button[aria-label="收起大纲"]')!.click(); await nextTick();
   expect(root.getAttribute("data-outline")).toBe("toggle");
-  // With the fixed toolbar the collapsed control sits at the toolbar start and the document keeps no outline column.
-  expect(element.querySelector(".md-editor__outline")).toBeNull();
-  expect(root.hasAttribute("data-rails")).toBe(false);
-  element.querySelector<HTMLElement>('.md-editor__toolbar-start button[aria-label="展开大纲"]')!.click(); await nextTick();
+  expect(element.querySelector(".md-editor__toolbar button[aria-label='展开大纲']")).toBeNull();
+  expect(root.hasAttribute("data-rails")).toBe(true);
+  element.querySelector<HTMLElement>('.md-editor__outline button[aria-label="展开大纲"]')!.click(); await nextTick();
   expect(root.getAttribute("data-outline")).toBe("side");
 });

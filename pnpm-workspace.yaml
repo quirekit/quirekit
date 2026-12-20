@@ -155,10 +155,17 @@ packages:
   - packages/render-contract
   - packages/renderer
   - packages/seal
+  - packages/storage/core
+  - packages/storage/local
+  - packages/storage/relay
+  - packages/storage/s3
+  - packages/storage/vue
+  - packages/storage/webdav
   - packages/suggestion
   - packages/text-diagram
   - packages/text-diagram-editor
   - packages/ui
+  - packages/ui-react
   - packages/unocss-preset
   - packages/view
   - packages/view-engine

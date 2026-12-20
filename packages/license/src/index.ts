@@ -1,4 +1,5 @@
 export { setQuireKitLicense, setQuireKitOemCertificate, checkQuireKitLicense, subscribeQuireKitLicense } from "./runtime/state";
+export { runAsQuireKitProduct } from "./runtime/callers";
 export { declareQuireKitProducts, declaredQuireKitProducts, checkDeclaredQuireKitProducts, subscribeQuireKitProducts } from "./runtime/products";
 export type { QuireKitProductDeclaration } from "./runtime/products";
 export { verifyQuireKitLicenseKey } from "./key/verify";

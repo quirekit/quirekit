@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { QuireBlockHandle, QuireIcon, QuireIconButton, QuireTooltipContent, QuireTooltipRoot, QuireTooltipTrigger } from "@quirekit/ui/vue";
 import type { EditorUIBlockRailProps } from "./types";
+import "./styles.css";
 
 // Vue would read an omitted boolean as false; the insert button shows unless the host turns it off.
 const props = withDefaults(defineProps<EditorUIBlockRailProps>(), { insertButton: true });
@@ -53,9 +54,3 @@ function keyRail(event: KeyboardEvent): void {
     </QuireTooltipRoot>
   </div>
 </template>
-
-<style>
-.qk-block-rail { position: absolute; z-index: 20; pointer-events: auto; display: flex; align-items: center; gap: 2px; height: 26px; transform: translateX(-100%); }
-.qk-block-rail__warning { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--qk-color-warning-text); border-radius: var(--qk-radius-control); }
-.qk-block-rail__warning:focus-visible { outline: var(--qk-border-width-focus) solid var(--qk-color-border-focus); outline-offset: 1px; }
-</style>

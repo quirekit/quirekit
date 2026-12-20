@@ -3,7 +3,7 @@ import { createApp, h, nextTick, reactive, shallowRef, type StyleValue, type VNo
 import { afterEach, expect, it, vi } from "vitest";
 import CodeBlock from "./code-block.vue";
 import ScopedTheme from "./fixtures/scoped-theme.vue";
-import { codeBlockColors } from "./appearance";
+import { codeBlockColors } from "../../components/code-block/appearance";
 import type { QuireKitCodeBlockActionsSlotProps } from "./types";
 
 const cleanups: Array<() => void> = [];

@@ -1,5 +1,109 @@
 # @quirekit/editor-ui
 
+## 0.4.0
+
+### Patch Changes
+
+- Classic can list and search local fonts in supported browsers after you allow access. The toolbar, text inspector and document font settings share the list. Font previews no longer scan the full list for each row.
+
+  在支持的浏览器中授权后，可以在 Classic 工具栏、文本面板和文档字体设置中搜索并使用本机字体。各入口共用一份列表，显示字体预览时无需为每一项重新查找整个列表。
+
+- Vue and React buttons now support rich content such as thumbnails and multi-line summaries with native keyboard activation and visible focus. Editor controls use shared sizing, theme and label styles. Narrow screens keep document settings and chat actions within reach, and dialogs inherit the active editor’s appearance.
+
+  Vue 和 React 按钮现在可以直接承载缩略图和多行摘要，保留键盘操作和可见焦点。编辑器控件统一使用共享的尺寸、主题和标签样式。窄屏下文档设置和对话操作更容易触达，弹窗跟随当前编辑器的外观。
+
+- Links to captions and other generated bookmarks can be edited again. The edit dialog shows the text at the target instead of an empty choice, and changing only the display text keeps the target.
+
+  指向题注等自动生成书签的链接可以正常编辑。“编辑链接”里显示目标处的文字，不再是空的选择框；只改显示文本时，链接目标保持不变。
+
+- Editable now looks like plain text by default: hovering adds no background, the text can be selected and copied, and only the pencil icon next to it starts editing. Set `variant="block"` for the previous block that highlights on hover and edits from any point. An explicit `activationMode` still takes precedence.
+
+  行内编辑默认显示为普通文字：悬停没有背景，文字可以选中复制，只有右侧的铅笔图标进入编辑。需要原来悬停有浅底、点任意位置编辑的整块形式，设置 `variant="block"`。显式传入的 `activationMode` 仍然优先。
+
+- Block and Markdown now group file formats under Import and Export. Collapsed outlines open from the document edge, and configured assistants open from the top of the right rail. Block adds an optional assistant that reads selected text and supports reviewed, undoable edits. PDF summaries and selection suggestions live in chat, with proofreading and translation under Review. Classic temporarily stops importing PDFs and keeps both PDF exports and printing.
+
+  Block 和 Markdown 将文件格式放入“导入”和“导出”子菜单。收起目录后可从文档侧边重新展开，已配置的 AI 助手统一从右侧栏顶部打开。Block 新增可选助手，支持读取选文、审批修改和撤销。PDF 的全文摘要与选文建议移入助手，校对和翻译放在“审阅”中。Classic 暂停导入 PDF，保留两种 PDF 导出和打印。
+
+- Find import and export under File across editors. Format icons, extensions and scope notes make it easier to choose the right output. Narrow workspaces can navigate one menu at a time. Block asks before replacing content, Sheets also exposes data import and print settings under File, and slide tabs no longer cover file actions. Markdown keeps the search when returning to the mobile Insert menu. Common editing and embedded workspace controls use consistent icons.
+
+  各编辑器统一从“文件”进入导入和导出。格式图标、扩展名和范围说明帮助区分输出内容，窄屏可逐层选择和返回。Block 在替换正文前确认，表格可从文件菜单导入数据和打开打印设置，演示文稿的任务页签不再遮挡文件入口。Markdown 手机端返回“插入”菜单时保留搜索词。常用编辑操作与嵌入工作区同步对齐图标。
+
+- Floating selection toolbars now have a thin theme border, keeping them visible against light pages. Shared controls handle paging, copy feedback, keyboard navigation, color swatches and empty states across editors. Flowchart properties stay open for consecutive edits, and diagram galleries support keyboard selection and preview.
+
+  选区浮动工具栏增加随主题变化的细边框，在浅色纸面上也能看清边界。各编辑器统一使用公共分页、复制反馈、键盘导航、色板和空状态控件。流程图属性面板支持连续修改，流程图与思维导图模板库支持键盘选择和预览。
+
+- Editor toolbars, context menus and embedded workspaces now use consistent names and icons for common actions. Touch menus keep file details and explain unavailable actions. Markdown supports arrow-key navigation through the style selector, Classic keeps the return action available in narrow review previews, and cutting selected OFD text removes the selection and supports undo.
+
+  编辑器的工具栏、右键菜单和嵌入工作区统一了常用操作的名称与图标。触控菜单保留文件信息并说明不可用原因。Markdown 可用方向键在文字样式与相邻按钮间移动，Classic 窄屏只读预览可直接返回审阅，OFD 剪切正文选区后会移除原文并支持撤销。
+
+- Editor workspaces use thin borders on persistent toolbars and theme their native scrollbars. Panel close icons line up with the content edge. Classic uses a narrower style field and tighter outline spacing. Block menus align search, shortcuts and commands, keep the full palette visible and place the color confirmation beside Back.
+
+  编辑器的常驻工具栏使用细边框，原生滚动条跟随主题，侧栏关闭图标与内容边缘对齐。Classic 收窄段落样式框并缩小大纲标题间距。块菜单对齐搜索、快捷操作和命令图标，色板完整展开，精确选色的确认操作移到返回按钮同一行。
+
+- Editor panels now share bookmark lists, link actions, expandable sections and form controls. Spreadsheet formatting uses the common color picker, and OFD measurements support decimal entry. Vue and React tree items expose a single accessible name for each node.
+
+  编辑器面板统一复用书签列表、链接操作、折叠区和表单控件。表格条件格式使用通用取色器，OFD 尺寸字段支持小数输入。Vue 和 React 的树节点都只向读屏软件提供一次节点名称。
+
+- Block menus and paragraph controls now use the shared plain toolbar background. Classic also uses the shared icon styles for color and no-fill indicators, keeping custom themes consistent with the rest of the editor.
+
+  块菜单与段落控件沿用组件库的透明工具栏背景。Classic 的颜色和无填充图标也统一使用组件库样式，便于自定义主题保持一致。
+
+- Workspace languages translate finished messages, such as errors raised by headless packages, through entries with `{0}` placeholders, so an English interface no longer shows those messages in Chinese once the editor lists them.
+
+  编辑器工作区语言可通过带 `{0}` 占位符的词条翻译已拼好的消息（例如无界面包抛出的错误），编辑器收录这些词条后，英文界面不再显示中文。
+
+- English workspace copy can choose a singular or plural noun for a count with `{0:page|pages}`, so messages read "1 page" and "3 pages". Editable fields now lowercase the label after the English verb, as in "Edit file name", and keep initialisms such as "PDF".
+
+  工作区英文文案可用 `{0:page|pages}` 按数量选用单复数名词，界面显示“1 page”“3 pages”。可编辑字段的英文提示在动词后把标签首字母改为小写，如“Edit file name”，PDF 这类缩写保持不变。
+
+- Workspace translations accept a context before U+0004, so one Chinese label can have different English translations in different places while the Chinese interface stays the same.
+
+  工作区翻译支持在 U+0004 前加语境，同一个中文词在不同位置可以有不同英文译法，中文界面不变。
+
+- The toolbar font picker now shows the requested font name on the first line and the substitution note below it. Each line has the full text width beside the checkmark.
+
+  工具栏字体菜单将原字体名放在第一行，替代字体说明放在第二行。两行共用勾选标记左侧的空间，避免并排时各自换行。
+
+- On phones, mind maps, flowcharts, whiteboards, data views and text diagrams open in full-screen workspaces with persistent save controls. The spreadsheet function library and column options open from the bottom and let you return without losing the current search or selection. Narrow editors keep more room for the document, slide or drawing. This update also improves color-picker focus, custom table sizes, keyboard navigation for custom slide shows and English drawing controls.
+
+  手机上的思维导图、流程图、白板、多维表格和文本绘图改为全屏编辑，保存或应用按钮保持可见。表格函数库和列选项从底部打开，返回时保留搜索内容或原选区。窄屏下为正文、幻灯片和画布留出更多空间，同时改进选色后回焦、自定义插表、放映列表键盘操作和英文绘图控件。
+
+- The remaining Chinese messages in the OFD editor now appear in English when the interface is in English: short notes such as a missing part or a layer number, messages joined from a file name and a reason, archive inspection and conversion results, medical record checks, seal placement import errors, batch spreadsheet errors, print page names and paper notes, default bookmark names and copied template names. In `@quirekit/editor-ui`, a language pack can mark a short entry with the `message\u0004` context so it also translates finished messages, and lists joined with line breaks or full-width semicolons are translated part by part.
+
+  OFD 编辑器英文界面中剩余的中文消息现在都显示为英文：缺少部件、图层编号等简短说明，文件名与原因拼接的消息，归档检查与转换结果，病历核对，章位导入错误，批量表格错误，打印页名称与纸张说明，以及默认书签名和模板副本名。`@quirekit/editor-ui` 的词表可用 `message\u0004` 语境标记短词条，使其也能翻译已拼好的消息；以换行或全角分号连接的列表会逐项翻译。
+
+- The Paper size panel keeps its custom size fields in view when the window is short: only the list of papers scrolls. Each paper preview now shows its true proportions. `EditorUIPaperPanel` items carry `width` and `height` instead of a `previewClass`.
+
+  窗口较矮时，“纸张大小”面板下方的自定义尺寸始终可见，只有纸张列表自己滚动。每种纸张的小图按真实比例显示。`EditorUIPaperPanel` 的选项改为提供 `width` 和 `height`，不再需要 `previewClass`。
+
+- Vue and React theme providers now inherit local token and component overrides across nested scopes and portaled panels. Editors use scoped themes and dedicated control properties for touch menus, Markdown spacing and compact layouts.
+
+  Vue 和 React 的主题提供器支持在嵌套区域和浮层中继承局部主题变量与组件配置。编辑器通过局部主题和组件属性统一设置触屏菜单、Markdown 间距和紧凑布局。
+
+- The signature and seal panel is built from library components. Saved signatures and seals appear as gallery cards that can be dragged onto the page; edit, certificate binding and delete sit in each card's menu, and the binding state is written under the name. Pending placements use a list box, with actions for the selected placement below it. `EditorSealLibrary` replaces its `status` slot with the `describe` and `itemActions` props and an `action` event, and `QuirePresetGallery` adds `itemDraggable` with an `itemDragstart` event.
+
+  签名与印章面板改由组件库构成：已保存的签名和印章以图库卡片展示，可直接拖到页面；编辑、绑定证书和删除收在卡片菜单中，绑定状态写在名称下方。待签章位改用列表框，所选章位的操作显示在列表下方。`EditorSealLibrary` 以 `describe`、`itemActions` 属性和 `action` 事件取代 `status` 插槽；`QuirePresetGallery` 新增 `itemDraggable` 与 `itemDragstart` 事件。
+
+- Editor UI now exposes framework-independent workspace and formatting helpers alongside shared Vue controls. Editors show the accepted document name after renaming. Classic keeps focus when you click a toolbar field again immediately after a command, and the presentation editor shows numeric font sizes in English. Inline color menus let you return to the palette and switch formats without losing the selected text in OFD.
+
+  Editor UI 提供独立于框架的工作区与格式工具以及共享 Vue 控件。重命名后，标题显示编辑器实际接受的名称。Classic 执行命令后立即再次点击工具栏输入框时，焦点会留在该输入框。演示文稿编辑器的英文界面使用数字字号。内嵌颜色菜单支持返回快捷色板，OFD 中切换颜色格式时会保留文字选区。
+
+- Shared control layouts, color menus and editor notices now use the same styles in the UnoCSS preset and the precompiled QuireKit stylesheet. Update the preset or precompiled CSS alongside the editor packages and keep importing each editor’s existing stylesheet.
+
+  控件布局、颜色菜单和编辑器提示现在通过 UnoCSS 预设与预编译样式表提供同一份样式。升级编辑器包时请同步更新预设或预编译 CSS，并继续引入各编辑器原有的样式表。
+
+- Classic now applies a table fill once when you finish picking a color. File language menus, password prompts, history filters and page settings share controls across editors. The OFD file menu stays open after editing text. The flowchart template picker groups categories in a dropdown, and outline and slide effects now show the current choice in a shared list or gallery.
+
+  Classic 表格拖动选色时只在松手后写入一次。各编辑器共用语言菜单、打开密码弹窗、历史记录筛选和页面设置控件。OFD 编辑文字后打开文件菜单，焦点会留在菜单内。流程图模板分类收进下拉框，轮廓和演示稿效果通过列表或预设图库标明当前选项。
+
+- The editor toolbar gives localized font names more room and shows the full name on hover. Vue and React comboboxes show an ellipsis for long values when unfocused and keep the text scrollable during editing.
+
+  编辑器工具栏为本地化字体名预留了更多空间，悬停时显示全名。Vue 和 React 的组合框在失焦时用省略号标示过长的值，编辑时仍可滚动查看完整内容。
+
+- Restored theme colors for error messages, keyboard focus rings and selected rows in Vue editors. The PPTX editor now highlights the current color and font schemes with the editor theme. Panels and previews use the shared theme’s borders, shadows and type styles. Signature previews keep their white background in both light and dark mode.
+
+  修复 Vue 编辑器中错误提示、键盘焦点轮廓和选中行的颜色。PPTX 编辑器使用界面主题色标出当前配色方案和字体方案。面板和预览区改用公共主题的边框、阴影和文字样式，签名预览在明暗模式下均保持白底。
+
 ## 0.3.3
 
 ### Patch Changes

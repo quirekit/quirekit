@@ -108,6 +108,8 @@ export {
   measureOFDText,
   normalizeOFDFont,
   ofdSyntheticItalicSlant,
+  standaloneOFDFontFace,
+  subsetOFDArchiveFont,
   subsetOFDArchiveTrueType,
   subsetOFDFont
 } from "./text";

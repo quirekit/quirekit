@@ -63,14 +63,18 @@ it("starts resources only on the client and releases old identities and late res
 });
 
 it("cancels scheduled parser continuations on replacement and unmount", async () => {
-  vi.useFakeTimers();
   const advance = vi.spyOn(MarkdownStream.prototype, "advance").mockReturnValue(false);
   const content = shallowRef("first"), root = document.createElement("div");
   const app = createApp({ render: () => h(QuireMarkdown, { content: content.value, ssr: "source" }) });
+  // Start after Vue initializes its devtools timer, before the parser mounts.
+  vi.useFakeTimers();
   app.mount(root); cleanups.push(() => app.unmount()); await nextTick();
   const old = advance.mock.contexts[0]; content.value = "second"; await nextTick();
   const count = advance.mock.contexts.filter(value => value === old).length;
   await vi.advanceTimersByTimeAsync(48);
   expect(advance.mock.contexts.filter(value => value === old)).toHaveLength(count);
-  cleanups.pop()!(); expect(vi.getTimerCount()).toBe(0);
+  cleanups.pop()!();
+  // Flush same-tick UI cleanup while a leaked parser continuation would still be pending.
+  await vi.advanceTimersByTimeAsync(0);
+  expect(vi.getTimerCount()).toBe(0);
 });

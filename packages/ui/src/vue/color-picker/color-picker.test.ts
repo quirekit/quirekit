@@ -3,8 +3,10 @@ import { createApp, h, nextTick, reactive } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ColorPicker from "./color-picker.vue";
 import ColorPickerRoot from "./color-picker-root.vue";
+import ColorPalette from "./color-palette.vue";
 import ColorEditor from "./color-editor.vue";
 import QuireLocaleProvider from "../locale-provider/locale-provider.vue";
+import { useMenuLayerClass } from "../menu/surface/use-layer";
 
 const cleanup: Array<() => void> = [];
 afterEach(() => cleanup.splice(0).forEach(dispose => dispose()));
@@ -46,6 +48,29 @@ async function mountPicker(controlledReset: boolean, defaultInputFormat: "hex" |
 }
 
 describe("ColorPicker no-color state", () => {
+  it("keeps the format list above its submenu and inside the marked editing session", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const app = createApp({
+      /** @returns Inline color editor rendered at the first submenu depth. */
+      setup() {
+        useMenuLayerClass(() => true, () => true, true);
+        return () => h(ColorPickerRoot, { inline: true }, () => h(ColorEditor, {
+          showBack: true, formatContentAttributes: { "data-session": "text" }
+        }));
+      }
+    });
+    app.mount(host);
+    cleanup.push(() => { app.unmount(); host.remove(); });
+    await nextTick();
+    host.querySelector<HTMLButtonElement>(".qk-select__trigger")!.click();
+    await vi.waitFor(() => {
+      const list = document.querySelector<HTMLElement>(".qk-select__positioner");
+      expect(list?.style.getPropertyValue("--qk-select-layer")).toBe("calc(var(--qk-layer-overlay) + 2)");
+      expect(list?.querySelector(".qk-select__content")?.getAttribute("data-session")).toBe("text");
+    });
+  });
+
   it("owns a nested dialog and discards it when the host closes the picker", async () => {
     const fixture = await mountPicker(false);
     const more = fixture.host.querySelector<HTMLButtonElement>(".qk-color-picker__more")!;
@@ -250,4 +275,21 @@ describe("ColorPicker no-color state", () => {
     await nextTick();
     expect(changed).not.toHaveBeenCalled();
   });
+});
+
+it("offers a named inline swatch row without the full palette controls", async () => {
+  const commit = vi.fn();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({ render: () => h(ColorPickerRoot, { inline: true, modelValue: "#112233" }, {
+    default: () => h(ColorPalette, { colors: [["#112233", "#aabbcc"]], swatchesOnly: true, closeOnCommit: false,
+      swatchLabel: (color: string) => "Use " + color, onCommit: commit })
+  }) });
+  app.mount(host);
+  cleanup.push(() => { app.unmount(); host.remove(); });
+  await nextTick();
+  expect(host.querySelectorAll("button")).toHaveLength(2);
+  const button = host.querySelector<HTMLButtonElement>('[aria-label="Use #aabbcc"]')!;
+  button.click();
+  expect(commit).toHaveBeenCalledExactlyOnceWith("#AABBCC");
 });

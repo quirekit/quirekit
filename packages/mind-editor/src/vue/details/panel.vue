@@ -169,7 +169,7 @@ function keydown(event: KeyboardEvent): void {
 
 <template>
   <aside ref="panel" class="qk-mind-editor__formatting" :aria-label="t('details')" @keydown="keydown">
-    <header class="qk-mind-editor__outline-header"><strong>{{ t('details') }}</strong><QuireIconButton :label="t('closeDetails')" variant="ghost" size="sm" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
+    <header class="qk-mind-editor__outline-header"><strong>{{ t('details') }}</strong><QuireIconButton inline class="qk-panel-close" :label="t('closeDetails')" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
     <p class="qk-mind-editor__outline-note">{{ single ? t('detailsHint') : t('selectOne') }}</p>
     <div class="qk-mind-editor__formatting-fields">
       <template v-if="single">

@@ -11,7 +11,7 @@ import QuireChatQuestion from '../question/question.vue';
 import ChatActions from '../message-actions/message-actions.vue';
 import LocaleScope from '../shared/locale-scope.vue';
 import { useQuireKitMessages } from '../../locale-provider/context';
-import { localActions, actionState } from '../shared/part-actions';
+import { localActions, actionState } from '../../../components/chat/shared/part-actions';
 import { vChatFocusRecovery } from '../shared/focus-recovery';
 
 defineOptions({ inheritAttrs: false });

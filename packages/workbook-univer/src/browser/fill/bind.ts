@@ -26,11 +26,18 @@ function fillDirection(source: WorkbookRange, target: WorkbookRange): WorkbookFi
 export function bindGridFill(api: FUniver, options: WorkbookGridOptions, selection: () => WorkbookGridSelection | null,
   available: () => boolean, extend: (source: WorkbookGridSelection, target: WorkbookRange) => boolean): () => void {
   const { workbook, parent } = options;
-  let gesture: { revision: number; copy: boolean; pointer: number } | undefined;
+  let gesture: { revision: number; copy: boolean; pointer: number; current: () => boolean } | undefined;
 
   /** @param event - Native pointer press inside this grid. */
   function capture(event: PointerEvent): void {
-    if (event.button === 0 && available()) gesture = { revision: workbook.revision, copy: event.ctrlKey || event.metaKey, pointer: event.pointerId };
+    if (event.button !== 0 || !available()) return;
+    // Capture only view identities. No cells or row permutations are traversed during the gesture.
+    const view = options.allowFilteredFill || options.allowSortedFill ? options.filterView : undefined;
+    const sheetId = view && api.getActiveWorkbook()?.getActiveSheet().getSheetId();
+    const order = sheetId && view?.rowProjection?.(sheetId);
+    const rows = sheetId && view?.rows(sheetId);
+    gesture = { revision: workbook.revision, copy: event.ctrlKey || event.metaKey, pointer: event.pointerId,
+      current: () => !sheetId || order === view?.rowProjection?.(sheetId) && rows === view?.rows(sheetId) };
   }
   /** @param event - Release on any surface, including outside the current viewport. */
   function released(event: PointerEvent): void {
@@ -72,11 +79,11 @@ export function bindGridFill(api: FUniver, options: WorkbookGridOptions, selecti
       options.onError(new Error("工作簿在拖动期间已更新，请重新选择填充范围。"));
       return;
     }
-    if (options.filterView?.rowProjection?.(sheetId)?.affects(target)) {
+    if (!(options.allowSortedFill && options.onFill) && options.filterView?.rowProjection?.(sheetId)?.affects(target)) {
       options.onError(new Error("填充涉及个人排序，请切回默认视图后填充。"));
       return;
     }
-    if (options.filterView && workbookFilterHidesRows(target, options.filterView.rows(sheetId))) {
+    if (!(options.allowFilteredFill && options.onFill) && options.filterView && workbookFilterHidesRows(target, options.filterView.rows(sheetId))) {
       options.onError(new Error("填充区域包含筛选隐藏的行，请选择连续可见的区域。"));
       return;
     }
@@ -85,6 +92,7 @@ export function bindGridFill(api: FUniver, options: WorkbookGridOptions, selecti
       direction, sourceLength, mode: applyType === AUTO_FILL_APPLY_TYPE.COPY || capture?.copy ? "copy" : "series", overwrite: true
     };
     void Promise.resolve().then(async () => {
+      if (capture && !capture.current()) throw new Error("个人视图已更新，请重新选择填充范围。");
       if (!options.onFill) {
         if (await options.onEdit([{ name: "fillCells", target, params }], revision) !== false && available()) extend(selected, target);
         return;

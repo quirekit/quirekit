@@ -60,7 +60,7 @@ export interface QuireKitPopoverTokens {
   readonly gap: string;
   /** 箭头盒尺寸。 */
   readonly arrowSize: string;
-  /** 关闭按钮尺寸。 */
+  /** 关闭按钮的点击区域尺寸，图标不额外占用布局空间。 */
   readonly closeSize: string;
   /** 关闭按钮圆角。 */
   readonly closeRadius: string;

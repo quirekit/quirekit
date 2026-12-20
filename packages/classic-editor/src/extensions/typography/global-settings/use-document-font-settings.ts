@@ -2,23 +2,17 @@ import {
   normalizeQuireDocumentFontTheme,
   quireDefaultDocumentFontTheme
 } from "@quirekit/core";
-import type { QuireKitComboboxItem } from "@quirekit/ui";
+import { useLocalFonts } from "../local-fonts/access";
+import { groupFontChoices, localFontAction } from "../local-fonts/choices";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type {
   ClassicEditorGlobalSettingsPanelState
 } from "../../../preset/builtin/global-settings";
-import type { ClassicEditorImportedWebFontFamily } from "../../../types";
 import {
   projectClassicFontOptionSources,
   resolveClassicDocumentFontFamilies,
   type ClassicFontTarget
 } from "../../../shell/components/font-library/model";
-
-/** Selectable family item rendered by one document script-font field. */
-interface DocumentFontFamilyItem extends QuireKitComboboxItem {
-  /** Exact logical CSS family written to the document font theme. */
-  readonly family: string;
-}
 
 /**
  * Owns document-level Chinese and Western font settings for the global panel.
@@ -44,9 +38,9 @@ export function useDocumentFontSettings(
   }, { immediate: true });
   onBeforeUnmount(() => { disposed = true; });
 
-  const theme = computed(() => normalizeQuireDocumentFontTheme(
-    context.value.editor.state.doc.attrs.fontTheme
-  ) ?? quireDefaultDocumentFontTheme);
+  const locale = computed(() => context.value.locale);
+  const themeSource = computed(() => context.value.editor.state.doc.attrs.fontTheme);
+  const theme = computed(() => normalizeQuireDocumentFontTheme(themeSource.value) ?? quireDefaultDocumentFontTheme);
   const importedFamilies = computed(() => {
     libraryRevision.value;
     return [...(library.value?.importedFamilies ?? [])];
@@ -57,18 +51,33 @@ export function useDocumentFontSettings(
   const eastAsiaFamily = computed(() => theme.value.body.eastAsia
     ?? quireDefaultDocumentFontTheme.body.eastAsia
     ?? "宋体");
-  const latinItems = computed(() => createItems(
-    "latin",
-    latinFamily.value,
-    importedFamilies.value,
-    context.value.editor.state.doc.attrs.fontTheme
-  ));
-  const eastAsiaItems = computed(() => createItems(
-    "eastAsia",
-    eastAsiaFamily.value,
-    importedFamilies.value,
-    context.value.editor.state.doc.attrs.fontTheme
-  ));
+  const latinOpen = ref(false);
+  const eastAsiaOpen = ref(false);
+  const local = useLocalFonts(() => context.value.ownerDocument, computed(() => latinOpen.value || eastAsiaOpen.value));
+  const latinItems = computed(() => createItems("latin", latinFamily.value, latinOpen.value));
+  const eastAsiaItems = computed(() => createItems("eastAsia", eastAsiaFamily.value, eastAsiaOpen.value));
+
+  /**
+   * @param target - Document script slot.
+   * @param current - Logical family stored on this slot.
+   * @param open - Whether the field needs its full catalog.
+   * @returns Searchable choices with raw family names as document-level values.
+   */
+  function createItems(target: "latin" | "eastAsia", current: string, open: boolean) {
+    const defaults = resolveClassicDocumentFontFamilies(themeSource.value, target);
+    const base = projectClassicFontOptionSources(current, defaults, importedFamilies.value).map(source => ({
+      value: source.family,
+      label: source.imported?.displayName ?? source.family,
+      family: source.family,
+      current: source.current,
+      disabled: false,
+      availabilityMessage: "",
+      keywords: [source.family, source.imported?.displayName ?? ""]
+    }));
+    if (!open) return base;
+    return groupFontChoices(base, local.catalog.value, library.value?.recentFamilies ?? [],
+      locale.value, name => name, local.localFirst.value);
+  }
 
   /**
    * Installs one imported family when needed, then updates exactly one script slot.
@@ -80,7 +89,11 @@ export function useDocumentFontSettings(
     target: Extract<ClassicFontTarget, "latin" | "eastAsia">,
     value: string | undefined
   ): Promise<void> {
-    if (value === undefined || busyTarget.value !== null || disposed) return;
+    if (value === undefined || busyTarget.value !== null || disposed || !context.value.editor.isEditable) return;
+    if (value === localFontAction) {
+      local.request(target === "latin" ? latinOpen : eastAsiaOpen);
+      return;
+    }
     const requestedContext = context.value;
     const requestedLibrary = library.value;
     const imported = importedFamilies.value.find(entry => entry.family === value);
@@ -100,11 +113,10 @@ export function useDocumentFontSettings(
         || library.value !== requestedLibrary
         || !requestedContext.editor.isEditable
       ) return;
-      if (target === "latin") {
-        requestedContext.editor.commands.setDocumentLatinFontFamily(value);
-      } else {
-        requestedContext.editor.commands.setDocumentEastAsiaFontFamily(value);
-      }
+      const applied = target === "latin"
+        ? requestedContext.editor.commands.setDocumentLatinFontFamily(value)
+        : requestedContext.editor.commands.setDocumentEastAsiaFontFamily(value);
+      if (applied) requestedLibrary?.rememberRecentFamily(value);
     } catch (error) {
       if (!disposed) {
         errorMessage.value = error instanceof Error ? error.message : String(error);
@@ -121,34 +133,8 @@ export function useDocumentFontSettings(
     eastAsiaFamily,
     latinItems,
     eastAsiaItems,
+    latinOpen,
+    eastAsiaOpen,
     commitFamily
   };
-}
-
-/**
- * Projects current defaults and imported families into public Combobox items.
- *
- * @param target - Script slot represented by the field.
- * @param currentFamily - Current canonical document family.
- * @param importedFamilies - Current browser font-library imports.
- * @param fontTheme - Candidate canonical document font theme.
- * @returns Stable current-first selectable family list.
- */
-function createItems(
-  target: Extract<ClassicFontTarget, "latin" | "eastAsia">,
-  currentFamily: string,
-  importedFamilies: readonly ClassicEditorImportedWebFontFamily[],
-  fontTheme: unknown
-): readonly DocumentFontFamilyItem[] {
-  const defaults = resolveClassicDocumentFontFamilies(fontTheme, target);
-  return projectClassicFontOptionSources(
-    currentFamily,
-    defaults,
-    importedFamilies
-  ).map(source => ({
-    value: source.family,
-    label: source.imported?.displayName ?? source.family,
-    family: source.family,
-    keywords: [source.family, source.imported?.displayName ?? ""]
-  }));
 }

@@ -1,5 +1,5 @@
 import { onMounted, ref, shallowRef, watch } from 'vue';
-import type { QuireKitImageCropperProps, QuireKitImageCropSize } from './types';
+import type { QuireKitImageCropperProps, QuireKitImageCropSize } from '../../components/image-cropper/types';
 
 /** Loads one current source without allowing stale requests to replace its dimensions.
  * @param props - Current native image request inputs.

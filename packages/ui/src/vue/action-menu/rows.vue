@@ -5,7 +5,7 @@ import QuireMenuItem from "../menu/menu-item.vue";
 import QuireMenuSubmenu from "../menu/menu-submenu.vue";
 import QuireMenuGroup from "../menu/menu-group.vue";
 import QuireIcon from "../icon/icon.vue";
-import { groupActionMenu } from "./path";
+import { groupActionMenu } from "../../components/action-menu/path";
 import { useQuireKitMessages } from "../locale-provider/context";
 
 /** Shared directory rows, keeping Ark as the sole menu navigation owner. */

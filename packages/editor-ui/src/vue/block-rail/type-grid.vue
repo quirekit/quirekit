@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { QuireToolbar } from "@quirekit/ui/vue";
 import type { QuireKitToolbarEntry, QuireKitToolbarExecuteEvent, QuireKitToolbarRow } from "@quirekit/ui";
+import "./styles.css";
 
 const props = defineProps<{
   /** Block types and direct actions, five per row. */ readonly items: readonly QuireKitToolbarEntry[];
@@ -20,7 +21,7 @@ function enterMenuRows(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div style="display: flex; justify-content: center" @keydown="enterMenuRows">
-    <QuireToolbar :rows="rows" :label="label" align="start" overflow="visible" preserve-focus data-block-types @execute="emit('execute', $event)" />
+  <div class="qk-editor-block-type-preview" @keydown="enterMenuRows">
+    <QuireToolbar class="qk-editor-block-type-toolbar" :rows="rows" :label="label" align="start" overflow="visible" preserve-focus data-block-types @execute="emit('execute', $event)" />
   </div>
 </template>

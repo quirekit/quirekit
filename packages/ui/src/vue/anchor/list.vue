@@ -1,6 +1,6 @@
 <script setup lang="ts">
 defineOptions({ name: 'AnchorList' });
-import type { QuireKitAnchorItem } from './types';
+import type { QuireKitAnchorItem } from '../../components/anchor/types';
 defineProps<{
   /** Ordered descendants at this level. */
   items: readonly QuireKitAnchorItem[];

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { QuireIcon, QuireInput, QuireMenuItem, QuireToolbar, QuireToolbarAction } from "@quirekit/ui/vue";
 import type { EditorUIBlockEntry } from "./types";
+import "./styles.css";
 
 const props = defineProps<{
   /** Quick entries: a five-column icon grid without a query, a list while searching. */ readonly entries: readonly EditorUIBlockEntry[];
@@ -31,7 +32,7 @@ function navigateSearch(event: KeyboardEvent): void {
   </div>
   <QuireToolbar v-if="entries.length && !query.trim()" class="qk-block-insert-shortcuts"
     :label="text('正文与列表', 'Text and lists')" align="start" overflow="visible" preserve-focus data-block-insert-types>
-    <div class="qk-block-insert-shortcut-grid">
+    <div class="qk-block-insert-shortcut-grid qk-layout-field-tight">
       <QuireToolbarAction v-for="entry in entries" :key="entry.value" :label="entry.label" :disabled="entry.disabled ?? false"
         v-bind="entry.icon ? {} : { text: entry.label }" @activate="emit('select', entry.value)">
         <template v-if="entry.icon" #default><QuireIcon :name="entry.icon" /></template>
@@ -44,12 +45,5 @@ function navigateSearch(event: KeyboardEvent): void {
     </QuireMenuItem>
   </template>
   <slot />
-  <p v-if="empty" class="qk-block-insert-feedback" role="status">{{ text('没有匹配的内容', 'No matching content') }}</p>
+  <p v-if="empty" class="qk-block-insert-feedback qk-layout-caption" role="status">{{ text('没有匹配的内容', 'No matching content') }}</p>
 </template>
-
-<style>
-.qk-block-insert-search { padding: var(--qk-space-inline-tight); }
-.qk-block-insert-shortcuts { --qk-toolbar-surface: transparent; display: flex; inline-size: 100%; box-sizing: border-box; padding: var(--qk-space-inline-tight); }
-.qk-block-insert-shortcut-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--qk-space-inline-tight); justify-items: center; inline-size: 100%; }
-.qk-block-insert-feedback { margin: 0; padding: var(--qk-space-inline); color: var(--qk-color-text-secondary); font-size: var(--qk-type-helper-font-size); }
-</style>

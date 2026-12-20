@@ -15,6 +15,8 @@ export interface MathUiMessages {
   readonly redo: string;
   /** Usage hint below the formula. */
   readonly hint: string;
+  /** Touch control for the preceding slot. */ readonly previousSlot: string;
+  /** Touch control for the following slot. */ readonly nextSlot: string;
   /** Source field label. */
   readonly source: string;
   /** Source section title. */

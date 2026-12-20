@@ -67,7 +67,7 @@ export function bindChatModelPreferences(state: ChatState, options: AiChatWorksp
       if (pinned.status === "fulfilled" && pinned.value && at === revision) {
         publish(state, { pinnedModelIds: pinned.value.filter(id => models.some(model => model.id === id)) });
       }
-      if (state.destroyed || state.snapshot.pending || at !== revision) return;
+      if (state.destroyed || state.active || at !== revision) return;
       show(selected.status === "fulfilled" && selected.value !== undefined ? selected.value : state.snapshot.selectedModelId);
     },
     select(id) {

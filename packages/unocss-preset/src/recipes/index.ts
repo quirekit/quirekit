@@ -1,9 +1,9 @@
 export { accordionRecipeCatalog, accordionShortcuts } from "./accordion";
 export { avatarRecipeCatalog, avatarShortcuts, avatarStaticCss } from "./avatar";
-export { buttonRecipeCatalog, buttonShortcuts } from "./button";
+export { buttonRecipeCatalog, buttonShortcuts, modalActionCss } from "./button";
 export { checkboxRecipeCatalog, checkboxShortcuts } from "./checkbox";
 export { collapsibleRecipeCatalog, collapsibleShortcuts } from "./collapsible";
-export { comboboxRecipeCatalog, comboboxShortcuts } from "./combobox";
+export { comboboxRecipeCatalog, comboboxShortcuts, comboboxStaticCss } from "./combobox";
 export { dialogRecipeCatalog, dialogShortcuts, dialogStaticCss } from "./dialog";
 export {
   drawerRecipeCatalog,
@@ -29,7 +29,7 @@ export {
   inputNumberStaticCss
 } from "./input-number";
 export { inspectorRecipeCatalog, inspectorShortcuts } from "./inspector";
-export { menuRecipeCatalog, menuShortcuts } from "./menu";
+export { menuRecipeCatalog, menuShortcuts, menuStaticCss } from "./menu";
 export {
   paginationRecipeCatalog,
   paginationShortcuts,
@@ -60,7 +60,7 @@ export { segmentedRecipeCatalog, segmentedShortcuts } from "./segmented";
 export { sliderRecipeCatalog, sliderShortcuts } from "./slider";
 export { selectRecipeCatalog, selectShortcuts } from "./select";
 export { switchRecipeCatalog, switchShortcuts } from "./switch";
-export { tagsInputRecipeCatalog, tagsInputShortcuts } from "./tags-input";
+export { tagsInputRecipeCatalog, tagsInputShortcuts, tagsInputStaticCss } from "./tags-input";
 export { tabsRecipeCatalog, tabsShortcuts } from "./tabs";
 export { textareaRecipeCatalog, textareaShortcuts } from "./textarea";
 export { tooltipRecipeCatalog, tooltipShortcuts } from "./tooltip";

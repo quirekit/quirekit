@@ -116,6 +116,11 @@ class DefaultQuireTableProductCache implements QuireTableProductCache {
   }
 
   /** @inheritdoc */
+  readTableRevision(tableId: string): number {
+    return this.measurements.readRevision(tableId);
+  }
+
+  /** @inheritdoc */
   snapshot(): QuireTableProductCacheCounters {
     const measurements = this.measurements.snapshot();
     const gridTracks = this.gridTracks.snapshot();

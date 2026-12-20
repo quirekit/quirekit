@@ -24,6 +24,14 @@ export interface XlsxWorksheetPrintNames {
 
 /** Shared native inputs and readers resolved before reading worksheets. */
 export interface XlsxWorksheetReadResources {
+  /** The host enforces retained chart sheets as read-only. */
+  readonly protectChartSheets: boolean;
+  /** Reserve a bounded calculation window for verified row-local expressions. */
+  readonly rowCalculation: boolean;
+  /** The caller retains the sealed native baseline for the lifetime of the session. */
+  readonly shared: boolean;
+  /** Size of the compressed original retained for native write-back. */
+  readonly archiveBytes: number;
   /** Raw contents of the source ZIP. */
   readonly parts: Readonly<Record<string, Uint8Array>>;
   /** Workbook directory in source order. */

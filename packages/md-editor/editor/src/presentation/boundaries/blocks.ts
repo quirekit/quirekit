@@ -14,7 +14,8 @@ export function prefixBoundary(nodes: readonly string[], marker: string | null):
         return line.from < mark.from && /^\s*$/u.test(state.sliceDoc(line.from, mark.from))
           ? { from: line.from, to: mark.from, contentFrom: mark.from, contentTo: mark.from, kind: "prefix", deletion: "native" } : null;
       }
-      const contentFrom = mark.to + Number(state.sliceDoc(mark.to, mark.to + 1) === " ");
+      const separator = state.sliceDoc(mark.to, mark.to + 1);
+      const contentFrom = mark.to + Number(separator === " " || separator === "\t" && marker === "HeaderMark");
       // The fence starts where the hidden prefix does: at the line start when only indentation precedes the marker.
       const line = state.doc.lineAt(mark.from), from = /^\s*$/u.test(state.sliceDoc(line.from, mark.from)) ? line.from : mark.from;
       return { from, to: Math.max(contentFrom, marker ? node.to : state.doc.lineAt(mark.to).to),

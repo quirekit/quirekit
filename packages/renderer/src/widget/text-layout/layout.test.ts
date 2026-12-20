@@ -195,6 +195,17 @@ describe("layoutQuireText", () => {
     expect(quantized.size.height).toBe(106);
   });
 
+  it("keeps a fractional grid line box until content outgrows it, then rounds to whole steps", () => {
+    const base = { maxWidth: 100, lineHeight: 23.92, lineHeightMode: "minimum", lineHeightStep: 20.8, baselineOffset: 17, measureText } as const;
+    const text = layoutQuireText({ ...base, runs: [{ text: "a", font: "16px test" }] });
+    expect(text.lines[0]!.rect.height).toBeCloseTo(23.92, 6);
+    const picture = layoutQuireText({
+      ...base,
+      runs: [{ text: "\ufffc", font: "16px test", ascent: 96, descent: 0, replacement: { inlineSize: 42 } }]
+    });
+    expect(picture.lines[0]!.rect.height).toBeCloseTo(104, 6);
+  });
+
   it("lays out a single line with per-cluster geometry", () => {
     const layout = layoutQuireText(options("abc", 1000));
 

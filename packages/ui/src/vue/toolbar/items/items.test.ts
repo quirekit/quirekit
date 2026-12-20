@@ -38,3 +38,19 @@ it("keeps configured toggles controlled and routes only enabled actions", async 
     expect(buttons[2]!.getAttribute("tabindex")).toBe("-1");
   } finally { app.unmount(); host.remove(); }
 });
+
+it("distinguishes split action and disclosure names and preserves explicit disclosure copy", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({ render: () => h(Toolbar, { label: "格式", items: [
+    { value: "paste", label: "粘贴", kind: "split", items: [{ value: "plain", label: "只保留文本" }] },
+    { value: "color", label: "颜色", kind: "split", disclosureLabel: "选择颜色", items: [{ value: "black", label: "黑色" }] }
+  ] }) });
+  try {
+    app.mount(host);
+    await nextTick();
+    expect(host.querySelectorAll('button[aria-label="粘贴"]')).toHaveLength(1);
+    expect(host.querySelector('button[aria-label="更多 · 粘贴"]')).not.toBeNull();
+    expect(host.querySelector('button[aria-label="选择颜色"]')).not.toBeNull();
+  } finally { app.unmount(); host.remove(); }
+});

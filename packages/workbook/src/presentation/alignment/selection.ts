@@ -3,18 +3,18 @@ import { workbookColumns } from "../../model/range";
 import type { WorkbookRange } from "../../model/types";
 import type { WorkbookAppearance, WorkbookCellFormat, WorkbookSelectionAlignment } from "../types";
 import { indexWorkbookStyleDeltas } from "../selection/deltas";
-import type { WorkbookStyleDelta } from "../selection/types";
+import type { WorkbookSelectionVisibility, WorkbookStyleDelta } from "../selection/types";
 import { addAlignmentTotals, alignmentPrefix, alignmentTotals, commonAlignment } from "./totals";
 import type { AlignmentTotals } from "./types";
 
 /** @param sheetId - Worksheet to index. @param source - Retained imported styles in current coordinates.
  * @param overrides - Published cell formats keyed by row times the worksheet width plus column.
- * @param hiddenRows - Sorted rows excluded from edits by the active filter.
+ * @param view - Visible selection axes.
  * @returns An exact read of both axes using only inherited runs and existing styled cells. */
 export function indexWorkbookAlignment(sheetId: string, source: WorkbookAppearance | undefined,
-  overrides: ReadonlyMap<number, WorkbookCellFormat> | undefined, hiddenRows: readonly number[]) {
+  overrides: ReadonlyMap<number, WorkbookCellFormat> | undefined, view: WorkbookSelectionVisibility) {
   const sheet = source?.sheets.get(sheetId);
-  const hidden = new Set(hiddenRows);
+  const hidden = view.rows;
   const styles = new Map<number, AlignmentTotals>();
 
   /** @param id - Shared source style index. @returns The reusable alignment contribution of the style. */
@@ -34,7 +34,8 @@ export function indexWorkbookAlignment(sheetId: string, source: WorkbookAppearan
   if (columns) for (const { first, last, style: id } of sheet!.columns) {
     columns.fill(id ?? 0, Math.max(0, first), Math.max(0, last + 1));
   }
-  const columnPrefix = columns && alignmentPrefix(columns.map(style));
+  const omitted: AlignmentTotals = [0, 0, 0, 0, 0, 0];
+  const columnPrefix = columns && alignmentPrefix(columns.map((id, column) => view.columns.has(column) ? omitted : style(id)));
   const rowStyles = [...sheet?.rows ?? []].filter(([row, value]) => value.style !== undefined && !hidden.has(row)).sort(([a], [b]) => a - b);
   const styledRows = rowStyles.map(([row]) => row);
   const rowPrefix = alignmentPrefix(rowStyles.map(([, value]) => style(value.style!)));
@@ -43,6 +44,7 @@ export function indexWorkbookAlignment(sheetId: string, source: WorkbookAppearan
   /** @param row - Physical row. @param column - Physical column. @param sourceStyle - Explicit source style if present.
    * @param override - Authored formatting at the same cell. */
   function addPoint(row: number, column: number, sourceStyle: number | undefined, override?: WorkbookCellFormat): void {
+    if (view.columns.has(column)) return;
     const inheritedStyle = sheet?.rows.get(row)?.style ?? columns?.[column] ?? 0;
     const inherited = style(inheritedStyle);
     const id = sourceStyle ?? inheritedStyle;
@@ -76,8 +78,8 @@ export function indexWorkbookAlignment(sheetId: string, source: WorkbookAppearan
   /** @param range - Verified worksheet rectangle. @returns Common modes of the visible edit targets. */
   return function read(range: WorkbookRange): WorkbookSelectionAlignment {
     const { startRow, endRow, startColumn, endColumn } = range;
-    const visibleRows = endRow - startRow + 1 - (firstWorkbookRowAtOrAfter(hiddenRows, endRow + 1) - firstWorkbookRowAtOrAfter(hiddenRows, startRow));
-    const width = endColumn - startColumn + 1;
+    const visibleRows = hidden.count(startRow, endRow);
+    const width = view.columns.count(startColumn, endColumn);
     const first = firstWorkbookRowAtOrAfter(styledRows, startRow);
     const after = firstWorkbookRowAtOrAfter(styledRows, endRow + 1);
     const inheritedRows = visibleRows - (after - first);

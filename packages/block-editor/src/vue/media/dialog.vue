@@ -53,7 +53,7 @@ function apply(): void {
  <QuireDialogRoot open :restore-focus="false" @update:open="!$event && emit('close')">
   <QuireDialogContent :title="title" :size="task === 'crop' ? 'large' : 'mini'" v-bind="task === 'crop' ? {} : { height: 'auto' }" :error-text="t(error)" as="form" @submit.prevent="apply">
    <QuireImageCropper v-if="task === 'crop'" ref="cropper" v-model="crop" :src="src" :alt="media.alt || t('图片')" />
-   <div v-else-if="task === 'size'" style="display:grid;gap:16px">
+   <div v-else-if="task === 'size'" class="qk-layout-panel">
     <QuireField :label="t('宽度（px）')"><QuireInputNumber :label="t('图片宽度')" :min="32" :max="maximumWidth" :model-value="draft.width" @update:model-value="dimension('width', $event)" /></QuireField>
     <QuireField :label="t('高度（px）')"><QuireInputNumber :label="t('图片高度')" :min="24" :max="4000" :model-value="draft.height" @update:model-value="dimension('height', $event)" /></QuireField>
     <QuireCheckbox :label="t('锁定纵横比')" :checked="draft.lockAspectRatio" @update:checked="draft.lockAspectRatio = $event === true" />

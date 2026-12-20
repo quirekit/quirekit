@@ -1,3 +1,4 @@
+import { resolveQuireLayoutVisualRect } from "@quirekit/layout/pagination";
 import type { QuireLayoutNode } from "../layout";
 import type { QuireLayoutOwnerFacts } from "@quirekit/layout/products";
 import {
@@ -276,7 +277,7 @@ function createQuireLayoutNodeDisplayOwner(
 ): QuireRetainedDisplayOwner {
   // A drawing's source rows may lie on a different paper before its affine
   // fit/rotation. Its hard occurrence boundary owns membership, never those rows.
-  const visualRect = paintClipRect ?? node.table?.rect ?? node.rect;
+  const visualRect = paintClipRect ?? resolveQuireLayoutVisualRect(node);
 
   return {
     key: createQuireRetainedDisplayOwnerKey(

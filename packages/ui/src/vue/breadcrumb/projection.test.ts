@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { projectBreadcrumb } from './projection';
+import { projectBreadcrumb } from '../../components/breadcrumb/projection';
 
 it('preserves ordered identity, the root and current item at every collapse boundary', () => {
   for (let length = 0; length < 20; length++) {

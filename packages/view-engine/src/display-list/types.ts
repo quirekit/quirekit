@@ -81,6 +81,8 @@ export interface QuireSurfaceImeConfig {
 
 /** Host-facing visual configuration for transient editor surfaces. */
 export interface QuireSurfaceConfig {
+  /** Creates the optional local outline source for one drawing text body. */
+  readonly createWordArtOutline?: (() => import("@quirekit/layout/block-flow").DrawingWarpInkSource) | undefined;
   /** Nonprinting editing hints; never requested by export consumers. */
   readonly invisibleCharacters?: QuireInvisibleCharactersConfig | undefined;
   /** Selection surface styling. */

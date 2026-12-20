@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref } from "vue";
 import { createTheme } from "@quirekit/ui";
-import { QuireButton, QuireDialogContent, QuireField, QuireIcon, QuireIconButton, QuireInputNumber, QuireSegmented } from "@quirekit/ui/vue";
+import { QuirePagination, QuireButton, QuireDialogContent, QuireField, QuireInputNumber, QuireSegmented } from "@quirekit/ui/vue";
 import { defaultFlowchartPageSettings, readFlowchartPageSettings, type FlowchartPageSettings } from "@quirekit/flowchart";
 import { useFlowMessages } from "../messages";
 import { useFlowExportPreview } from "../export/preview";
@@ -74,11 +74,12 @@ async function pdf(): Promise<void> {
           <div v-if="url && plan" class="qk-flow-pages__content" :style="contentStyle"><img :src="url" :alt="t('打印页面预览')" /></div>
           <span v-else class="qk-flow-pages__placeholder">{{ loading ? t('生成预览…') : t('预览暂不可用') }}</span>
         </div>
-        <nav class="qk-flow-pages__navigation" :aria-label="t('分页预览')">
-          <QuireIconButton variant="ghost" :label="t('上一页')" :disabled="busy || !plan || index === 0" @click="index--"><QuireIcon name="chevronLeft" /></QuireIconButton>
-          <output>{{ plan ? t('第 {page} 页，共 {total} 页', { page: index + 1, total: plan.pages.length }) : '—' }}</output>
-          <QuireIconButton variant="ghost" :label="t('下一页')" :disabled="busy || !plan || index >= plan.pages.length - 1" @click="index++"><QuireIcon name="chevronRight" /></QuireIconButton>
-        </nav>
+        <div class="qk-flow-pages__navigation">
+          <QuirePagination size="sm" :count="plan?.pages.length ?? 0" :page-size="1" :page="index + 1" @page-change="index = $event.page - 1"
+            :layout="['previous', 'range', 'next']" :disabled="busy || !plan" :label="t('分页预览')">
+            <template #range><output>{{ plan ? t('第 {page} 页，共 {total} 页', { page: index + 1, total: plan.pages.length }) : '—' }}</output></template>
+          </QuirePagination>
+        </div>
       </div>
       <div class="qk-flow-pages__settings">
         <QuireField width="100%" :label="t('纸张')"><QuireSegmented v-model="paper" :label="t('纸张')" :disabled="busy" :items="[{ value: 'A4', label: 'A4' }, { value: 'A3', label: 'A3' }]" /></QuireField>

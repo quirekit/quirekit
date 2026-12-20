@@ -106,8 +106,10 @@ export interface QuireKitSemanticIconTokens {
 export interface QuireKitSemanticBorderTokens {
   /** Quiet structural separator. */
   readonly subtle: string;
-  /** Default control or surface boundary. */
+  /** Default structural boundary around a surface. */
   readonly default: string;
+  /** Resting edge of a field or outlined neutral action on page and panel surfaces. */
+  readonly control: string;
   /** Strong input or resizable-structure boundary. */
   readonly strong: string;
   /** Keyboard-focus boundary. */
@@ -218,6 +220,11 @@ export interface QuireKitSemanticSpacingTokens {
   /** Regular inline gap. */ readonly inline: string;
   /** Internal compact-surface padding. */ readonly surfaceCompact: string;
   /** Internal regular-surface padding. */ readonly surface: string;
+  /** Inset around short command and option lists. */ readonly overlayList: string;
+  /** Search, divider and option insets in a hierarchy picker. */ readonly overlayHierarchy: string;
+  /** Inset for a calendar grid or a padded option row. */ readonly overlayCompact: string;
+  /** Separation of related sections and action bars in an editor. */ readonly overlaySection: string;
+  /** Reading edge of panel titles, forms and task actions. */ readonly overlayPanel: string;
   /** Related-control group gap. */ readonly group: string;
   /** Section-to-section gap. */ readonly section: string;
   /** Page-edge gap. */ readonly page: string;
@@ -273,6 +280,7 @@ export interface QuireKitSemanticOpacityTokens {
 /** Semantic control-height roles and their shared interaction geometry. */
 export interface QuireKitSemanticControlTokens {
   /** Pointer-oriented dense-toolbar control height. */ readonly compact: string;
+  /** Intermediate pointer height for compact rows. */ readonly dense: string;
   /** Default editor control height. */ readonly default: string;
   /** Regular form and popover control height. */ readonly regular: string;
   /** Comfortable dialog and inspector control height. */ readonly comfortable: string;
@@ -292,8 +300,44 @@ export interface QuireKitSemanticLayerTokens {
   /** Tooltips. */ readonly tooltip: number;
 }
 
+/** Explicit per-component defaults that do not change other components sharing a semantic role. */
+export interface QuireKitComponentOverrides {
+  /** Vertical rhythm for both rendered and editable prose. */
+  readonly Prose?: {
+    /** Space between adjacent blocks. */
+    readonly blockSpace?: string;
+    /** Space before a heading. */
+    readonly headingSpace?: string;
+  };
+  /** Appearance of the floating panel, independent of general overlay surfaces. */
+  readonly Popover?: {
+    /** CSS background color of the panel. */
+    readonly background?: string;
+    /** CSS box shadow of the panel. */
+    readonly shadow?: string;
+  };
+  /** Sizing for actions within the menu. */
+  readonly Menu?: {
+    /** Minimum row height, including the touch target. */
+    readonly itemHeight?: string;
+  };
+}
+
+/** Only public semantic leaves accept partial updates. The palette and scheme belong to a complete theme. */
+type PartialRoles<T> = { readonly [K in keyof T]?: T[K] extends object ? PartialRoles<T[K]> : T[K] };
+
+/** Scoped semantic and component defaults, inherited by the provider's children and floating panels. */
+export type QuireKitThemeOverrides = PartialRoles<Pick<QuireKitTheme,
+  "color" | "typography" | "spacing" | "radius" | "borderWidth" | "elevation" | "motion" | "opacity" | "layer" | "control">>
+  & {
+    /** Component-specific defaults take priority over derived roles. */
+    readonly components?: QuireKitComponentOverrides;
+  };
+
 /** Complete semantic theme compiled only from approved base tokens. */
 export interface QuireKitTheme {
+  /** Optional local component decisions retained when deriving a nested theme. */
+  readonly components?: QuireKitComponentOverrides;
   /** Theme profile that supplies values for the semantic-token contract. */
   readonly profile: QuireKitThemeProfile;
   /** Owning light or dark projection. */

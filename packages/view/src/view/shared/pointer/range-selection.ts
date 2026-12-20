@@ -1,7 +1,6 @@
 import type {
   QuireHitTestResult,
-  QuireInteractionSelectionTarget,
-  QuireSelectionGeometryContext
+  QuireInteractionSelectionTarget
 } from "@quirekit/view-engine";
 import { quireNeutralDocumentProfile, type QuireLayoutSnapshot } from "@quirekit/view-engine";
 import type {
@@ -14,8 +13,7 @@ import {
   resolveMountedSelectionBetween,
   resolveMountedSelectionRangeEndpointTargets
 } from "../selection";
-import type { QuireMountedEditorView } from "../types";
-import { createMountedPointerSelectionOptions } from "./selection-options";
+import type { BindMountedPointerSessionOptions } from "./session/types";
 import { resolveMountedPointerPolicyDecision } from "./policy";
 import { constrainMountedSelectionScopeDragHeadHit } from "./session/story-selection";
 
@@ -29,63 +27,22 @@ export interface MountedPointerRangeEndpointHits {
   readonly headInteractionTarget: QuireInteractionSelectionTarget | null;
 }
 
-/** Shared inputs used to resolve mounted drag endpoint hits. */
-export interface ResolveMountedPointerRangeEndpointHitsBaseOptions {
-  /**
-   * Backend hit-test capability used only to produce endpoint facts.
-   *
-   * @param options - Single pointer endpoint hit-test options.
-   * @returns Endpoint hit-test result with retained target facts.
-   */
-  readonly hitTestPointer: (
-    options: QuireViewPointerSelectionOptions
-  ) => QuireViewPointerHitTestResult;
+/** One moving endpoint and the canonical anchor saved on press. */
+export interface ResolveMountedPointerRangeEndpointHitsOptions
+  extends Omit<QuireViewPointerSelectionOptions, "clientPoint"> {
+  /** Resolves only the moving head against its own frame. */
+  readonly hitTestPointer: (options: QuireViewPointerSelectionOptions) => QuireViewPointerHitTestResult;
   /** Browser client point that becomes the moving selection head. */
   readonly headClientPoint: QuireViewPointerSelectionOptions["clientPoint"];
-  /** Mounted coordinate surface client rectangle. */
-  readonly canvasClientRect: QuireViewPointerSelectionOptions["canvasClientRect"];
-  /** Document-space bounds the coordinate surface maps onto, when known. */
-  readonly surfaceBounds?: QuireViewPointerSelectionOptions["surfaceBounds"];
-  /** Geometry snapshot already produced by the mounted render pass. */
-  readonly geometrySnapshot: QuireLayoutSnapshot;
-}
-
-/** Inputs used after the drag anchor was resolved at pointer down. */
-export interface ResolveMountedPointerRangeEndpointHitsOptions
-  extends ResolveMountedPointerRangeEndpointHitsBaseOptions {
   /** Logical hit-test result that anchors the drag selection. */
   readonly anchorHitTestResult: QuireHitTestResult;
 }
 
-/** Options used to apply mounted drag range hits to shared selection semantics. */
-export interface ApplyMountedPointerRangeSelectionOptions
-  extends MountedPointerRangeEndpointHits {
-  /** Mounted view that owns the PM state, dispatch, and selection-between hooks. */
-  readonly mountedView: QuireMountedEditorView;
+/** Mounted session hooks and resolved endpoints used to update the range. */
+export interface ApplyMountedPointerRangeSelectionOptions extends MountedPointerRangeEndpointHits,
+  Pick<BindMountedPointerSessionOptions, "mountedView" | "setInteractionTarget" | "setSelectionGeometryContext" | "onPointerHitTest"> {
   /** Geometry snapshot that produced the endpoint hits. */
   readonly geometrySnapshot: QuireLayoutSnapshot;
-  /**
-   * Stores the interaction target that should route subsequent input commands.
-   *
-   * @param target - Active endpoint interaction target, or null when no target was resolved.
-   */
-  readonly setInteractionTarget: (
-    target: QuireInteractionSelectionTarget | null
-  ) => void;
-  /**
-   * Stores retained geometry context used to filter selection/caret visuals.
-   *
-   * @param context - Active geometry context, or undefined without retained facts.
-   */
-  readonly setSelectionGeometryContext: (
-    context: QuireSelectionGeometryContext | undefined
-  ) => void;
-  /**
-   * Emits pointer hit-test diagnostics.
-   *
-   * @param hitTestResult - Latest pointer head hit-test result.
-   */
-  readonly onPointerHitTest: (hitTestResult: QuireHitTestResult) => void;
   /** Requests a selection render pass after pointer selection changes. */
   readonly renderSelection: () => void;
 }
@@ -99,17 +56,10 @@ export interface ApplyMountedPointerRangeSelectionOptions
 export function resolveMountedPointerRangeEndpointHits(
   options: ResolveMountedPointerRangeEndpointHitsOptions
 ): MountedPointerRangeEndpointHits {
-  const headHit = options.hitTestPointer(
-    createMountedPointerSelectionOptions({
-      geometrySnapshot: options.geometrySnapshot,
-      clientPoint: options.headClientPoint,
-      canvasClientRect: options.canvasClientRect,
-      surfaceBounds: options.surfaceBounds
-    })
-  );
-
+  const { hitTestPointer, anchorHitTestResult, headClientPoint, ...surface } = options;
+  const headHit = hitTestPointer({ ...surface, clientPoint: headClientPoint });
   return {
-    anchorHitTestResult: options.anchorHitTestResult,
+    anchorHitTestResult,
     headHitTestResult: headHit.hitTestResult,
     headInteractionTarget: headHit.interactionTarget
   };

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, it } from "vitest";
-import { hideLineEdgeSeparators } from "./separators";
+import { hideLineEdgeSeparators } from "../../../components/toolbar/collapse/separators";
 
 /**
  * Builds a panel whose children report fixed line centers.

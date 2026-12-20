@@ -19,7 +19,7 @@ Set your issued license with `setQuireKitLicense()` during application startup. 
 | Term | Validity |
 | --- | --- |
 | Release cutoff | Releases published on or before the cutoff remain licensed. Existing keys retain this rule. |
-| Time-limited | `expiresAt` is a Unix timestamp in milliseconds. At that instant the check returns `invalid` with reason `expired`, and evaluation marks return. |
+| Time-limited | `expiresAt` is a Unix timestamp in milliseconds. At that instant the check returns `invalid` with reason `expired`, and the "QuireKit Developer Edition" mark returns. |
 | Permanent | Covers all releases within the licensed product and address scope. |
 
 Use commercial component versions that support the new terms for time-limited or permanent keys. After a renewal, call `setQuireKitLicense(newKey)` to recheck mounted components. An issuer can issue an address-unbound key for desktop or Node use. Offline expiry uses the host clock.
@@ -31,7 +31,7 @@ A vendor that ships QuireKit inside its own product to many customers holds an O
 1. Generate a signing key in your vendor account of the QuireKit issuance console; QuireKit then issues a certificate (`qkc1_…`) for your product.
 2. In your product code, call `setQuireKitOemCertificate(certificate, { application: "<product name in the certificate>" })`.
 3. For each customer, sign a sub-license (`qks1_…`) in the console, which checks the certificate and countersigns it, and configure it with `setQuireKitLicense()` in that deployment.
-   Countersigned sub-licenses need no address binding, so desktop, server and intranet deployments can use them.
+   Countersigned sub-licenses need no address binding for desktop and server use; bind intranet deployments to the addresses customers actually use.
 
 Renewing the certificate only changes the certificate shipped in your next release; customers keep their sub-licenses. An expired certificate cannot sign new ones.
 

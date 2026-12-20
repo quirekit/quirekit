@@ -27,10 +27,11 @@ export function paintCanvasFillPattern(target: Canvas2DRenderTarget, rect: Quire
  *
  * @param target - Canvas target whose current path is already built.
  * @param pattern - Bitmap pattern and its two colors.
+ * @param rule - Interior rule of the current path.
  * @returns Whether the pattern was painted.
  */
-export function fillCanvasPathPattern(target: Canvas2DRenderTarget, pattern: QuireFillPattern): boolean {
-  return withCanvasPatternPaint(target, pattern, () => target.fill?.());
+export function fillCanvasPathPattern(target: Canvas2DRenderTarget, pattern: QuireFillPattern, rule?: "evenodd" | "nonzero"): boolean {
+  return withCanvasPatternPaint(target, pattern, () => rule ? target.fill?.(rule) : target.fill?.());
 }
 
 /**

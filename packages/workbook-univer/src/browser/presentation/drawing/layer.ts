@@ -1,25 +1,18 @@
-import type { DrawingFrame, DrawingFrameRect } from "@quirekit/drawing-geometry";
+import type { DrawingFrameRect } from "@quirekit/drawing-geometry";
 import type { IRange, IScale } from "@univerjs/core";
 import { SheetExtension, type IDrawInfo, type SpreadsheetSkeleton, type UniverRenderingContext } from "@univerjs/preset-sheets-core";
-import type { WorkbookCellImageAsset, WorkbookFloatingShape } from "@quirekit/workbook";
+import type { WorkbookCellImageAsset } from "@quirekit/workbook";
 import { createGridImageThumbnails } from "../image/thumbnail";
 import { hitGridDrawing, visibleGridDrawingBounds } from "./geometry";
 import { canTransformGridDrawingGroup, gridDrawingGroupFrame, selectedGridDrawingGroup } from "./group";
 import { paintDrawingGroupSelection, paintDrawingSelection, paintGridConnectionSites } from "./handles";
 import { translatedGridDrawingRect } from "./motion";
-import { paintGridDrawingCut, paintGridDrawingFrame, paintGridDrawingGroupFocus } from "./paint";
+import { paintGridDrawingCut, paintGridDrawingGroupFocus } from "./paint";
 import { createGridDrawingProjection } from "./projection";
 import { gridDrawingId } from "./selection/identity";
-import type { GridDrawingPlacement, GridDrawingPreview } from "./types";
-import type { WorkbookGridDrawing, WorkbookGridObject, WorkbookGridOptions } from "../../types";
-
-/** Raster lifetime for one static drawing. */
-interface DrawingResource {
-  /** File-space position and renderer callback. */
-  readonly drawing: WorkbookGridObject;
-  /** Lazily decoded image, pending render, or unavailable drawing. */
-  image?: HTMLImageElement | "pending" | "unavailable";
-}
+import { createDrawingPreviews } from "./raster/preview";
+import type { DrawingResource, GridDrawingPlacement, GridDrawingPreview } from "./types";
+import type { WorkbookGridObject, WorkbookGridOptions } from "../../types";
 
 /** Viewport layer for native workbook drawings. The grid owns clipping and scroll transforms. */
 export class WorkbookDrawings extends SheetExtension {
@@ -30,7 +23,7 @@ export class WorkbookDrawings extends SheetExtension {
   private readonly groups = new Map<string, WorkbookGridObject[]>();
   private readonly bitmaps = createGridImageThumbnails(0, () => this.parent?.makeDirty(true));
   private pictureAssets = new Set<WorkbookCellImageAsset>();
-  private pending = 0;
+  private readonly paintFrame: ReturnType<typeof createDrawingPreviews>;
   private selected = new Set<WorkbookGridObject>();
   private groupFocus?: { readonly id: string; readonly transformable: boolean } | undefined;
   private cut = new Set<string>();
@@ -47,6 +40,7 @@ export class WorkbookDrawings extends SheetExtension {
   /** @param options - Grid host and its static drawings. */
   constructor(private readonly options: WorkbookGridOptions) {
     super();
+    this.paintFrame = createDrawingPreviews(options, this.bitmaps, this.lifetime.signal, () => this.parent?.makeDirty(true));
     this.replace(options.drawings ?? []);
   }
 
@@ -205,42 +199,6 @@ export class WorkbookDrawings extends SheetExtension {
       }
     }
     ctx.restore();
-  }
-
-  /** @param ctx - Clipped native worksheet canvas. @param resource - Drawing and its cached media.
-   * @param frame - Rectangle before rotation, in sheet coordinates. @param preview - Unpublished line direction or guides. */
-  private paintFrame(ctx: UniverRenderingContext, resource: DrawingResource, frame: DrawingFrame, preview?: WorkbookFloatingShape): void {
-    const { drawing } = resource;
-    if ("render" in drawing) {
-      if (resource.image === undefined && this.pending < 2) void this.prepare(resource, drawing, frame.rect.width, frame.rect.height);
-      paintGridDrawingFrame(ctx, drawing, frame, typeof resource.image === "string" ? undefined : resource.image);
-      return;
-    }
-    const bitmap = "picture" in drawing ? this.bitmaps.get(drawing.picture.asset)?.bitmap : undefined;
-    paintGridDrawingFrame(ctx, drawing, frame, bitmap, preview);
-  }
-
-  /** @param resource - Drawing becoming visible. @param drawing - Its rasterizer. @param width - Layout width. @param height - Layout height. */
-  private async prepare(resource: DrawingResource, drawing: WorkbookGridDrawing, width: number, height: number): Promise<void> {
-    const signal = this.lifetime.signal;
-    resource.image = "pending";
-    this.pending++;
-    try {
-      const source = await drawing.render(width, height, signal);
-      if (signal.aborted) return;
-      if (!source.startsWith("data:image/png;base64,")) throw new Error("无效的绘图预览图像。");
-      const image = this.options.parent.ownerDocument.createElement("img");
-      image.src = source;
-      await image.decode();
-      if (!signal.aborted) resource.image = image;
-    } catch (error) {
-      if (signal.aborted) return;
-      resource.image = "unavailable";
-      this.options.onError(new Error("有一个原生绘图对象未能显示。", { cause: error }));
-    } finally {
-      this.pending--;
-      if (!signal.aborted) this.parent?.makeDirty(true);
-    }
   }
 
   /** Releases retained images and aborts outstanding rasterization. */

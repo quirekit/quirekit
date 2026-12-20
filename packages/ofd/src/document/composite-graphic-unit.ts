@@ -1,6 +1,6 @@
 import type { OFDCompositeGraphicUnitOptions } from "../resources";
 import type { OFDCompositeGraphicUnitSnapshot } from "./state";
-import { OFDPageContent } from "./page-content";
+import { OFDPageContent } from "./page/content";
 
 /** Reusable document-owned vector graphic resource with layered content. */
 export class OFDCompositeGraphicUnit extends OFDPageContent {

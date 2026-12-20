@@ -4,7 +4,7 @@ import type { QuireKitEmojiPickerProps, QuireKitEmojiItem } from "../../componen
 import { createQuireEmojiCatalog, createQuireEmojiGroups, filterQuireEmojis } from "../../components/emoji-picker";
 import { createEmojiSections } from "../../components/emoji-picker/sections";
 import { useEmojiNavigation } from "./navigation";
-import type { EmojiScrollHandle } from "./types";
+import type { EmojiScrollHandle } from "../../components/emoji-picker/navigation/types";
 import QuireInput from "../input/input.vue";
 import QuireIcon from "../icon/icon.vue";
 import QuireToolbar from "../toolbar/toolbar.vue";

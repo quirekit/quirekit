@@ -7,6 +7,7 @@ import { useLinkHover } from "../text-links/hover";
 import { mdEditorMessages } from "../messages";
 import MdProse from "../prose.vue";
 import type { MdEditorLocale } from "../types";
+import "./preview.css";
 
 // Hover preview of a linked document, rendered as read-only prose so no extra editor is mounted.
 const props = defineProps<{
@@ -38,22 +39,10 @@ function linkAt(target: EventTarget | null): HTMLElement | null {
           <MdProse :content="content.preview.markdown" :identity="content.url" :locale="locale" />
         </div>
         <footer class="md-document-preview__footer">
-          <span class="md-document-preview__description">{{ content.preview.description }}</span>
+          <span class="md-document-preview__description qk-layout-truncate">{{ content.preview.description }}</span>
           <a class="md-document-preview__open" :href="content.url" @click="close">{{ mdEditorMessages[locale].openDocument }}</a>
         </footer>
       </div>
     </QuirePopoverContent>
   </QuirePopoverRoot>
 </template>
-
-<style scoped>
-.md-document-preview__anchor { position: fixed; width: 1px; height: 1px; pointer-events: none; }
-.md-document-preview { display: grid; min-width: 0; }
-.md-document-preview__body { max-height: min(360px, 50vh); padding: 12px 16px; overflow: hidden; pointer-events: none; mask-image: linear-gradient(to bottom, #000 85%, transparent); }
-/* Scale the whole document down like a thumbnail so headings and body keep their proportions. */
-.md-document-preview__body > * { zoom: 0.72; }
-.md-document-preview__footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--qk-color-border-subtle); background: var(--qk-color-surface-subtle); font-size: 12.5px; }
-.md-document-preview__description { min-width: 0; overflow: hidden; color: var(--qk-color-text-tertiary); text-overflow: ellipsis; white-space: nowrap; }
-.md-document-preview__open { flex: none; color: var(--qk-color-text-secondary); }
-.md-document-preview__open:hover { color: var(--qk-color-text-primary); text-decoration: underline; text-underline-offset: 3px; }
-</style>

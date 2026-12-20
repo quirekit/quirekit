@@ -2,7 +2,7 @@
 import { NavigationMenu } from '@ark-ui/vue/navigation-menu';
 import { computed } from 'vue';
 import EntryContent from './entry-content.vue';
-import type { NavigationMenuSlots, QuireKitNavigationMenuLink } from './types';
+import type { NavigationMenuSlots, QuireKitNavigationMenuLink } from '../../components/navigation-menu/types';
 const props = defineProps<{ item: QuireKitNavigationMenuLink; currentKey?: string | undefined; disabled?: boolean | undefined; horizontal?: boolean; owner?: string }>();
 const emit = defineEmits<{ navigate: [item: QuireKitNavigationMenuLink, event: MouseEvent] }>();
 defineSlots<NavigationMenuSlots>();

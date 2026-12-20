@@ -4,7 +4,7 @@ import type { QuireDocumentFontTheme } from "@quirekit/core";
 import type { QuireTextMeasurer } from "@quirekit/layout/text";
 import type { QuireListMarkerCollisionPolicy } from "../../../types";
 import type { QuireTextblockIndentationGeometry } from "../indentation";
-import type { QuireListMarker, QuireParagraphModelProfile } from "../../../../document-profile/types";
+import type { QuireListMarker, QuireListMarkerInheritance, QuireParagraphModelProfile } from "../../../../document-profile/types";
 
 /** Measured marker inputs, resolved before editable body shaping. */
 export interface CreateWordNumberingMarkerFragmentOptions {
@@ -20,10 +20,8 @@ export interface CreateWordNumberingMarkerFragmentOptions {
   readonly geometry: QuireTextblockIndentationGeometry;
   /** Inherited paragraph font. */
   readonly font: string;
-  /** Inherited paragraph-mark color. */
-  readonly inheritedTextColor?: string | undefined;
-  /** Inherited paragraph-mark decorations. */
-  readonly inheritedTextDecoration?: readonly ("underline" | "line-through")[] | undefined;
+  /** Inherited paragraph-mark paint and script font slots. */
+  readonly inheritance?: QuireListMarkerInheritance | undefined;
   /** Theme used to resolve marker font slots. */
   readonly documentFontTheme?: QuireDocumentFontTheme | undefined;
   /** Base line strut height. */
@@ -46,6 +44,8 @@ export interface CreateWordNumberingMarkerFragmentOptions {
 export interface WordNumberingMarkerFragmentPlan {
   /** Generated fragment in paragraph-local coordinates. */
   readonly fragment: QuireTextFragment;
+  /** Paint fragments of a marker that mixes script fonts, one per run; `fragment` then only carries the whole marker's geometry. */
+  readonly segments?: readonly QuireTextFragment[] | undefined;
   /** Logical suffix advance in CSS pixels, exact unless it is the compact grid fallback. */
   readonly suffix: { readonly advance: number; readonly exact: boolean };
   /** Explicit marker ascent contributed to the first line. */

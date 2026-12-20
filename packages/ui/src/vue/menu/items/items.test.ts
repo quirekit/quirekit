@@ -28,7 +28,7 @@ it.each(["en-US", "ar-AE"])("keeps option icons separate from one trailing check
       if (value !== "outline") expect(item.querySelector(".qk-menu__leading .qk-icon")).not.toBeNull();
     }
     expect(host.querySelector('[data-value="outline"] .qk-menu__leading')).not.toBeNull();
-    expect(host.querySelector('[data-value="compact"] kbd [aria-hidden="true"]')?.textContent).toBe("⌘K");
+    expect(host.querySelector('[data-value="compact"] kbd [aria-hidden="true"]')?.textContent).toBe("⌘ + K");
     expect(host.querySelector('[data-value="compact"] kbd')?.classList.contains("qk-kbd--xs")).toBe(true);
     expect(host.querySelector('[data-value="page"]')?.getAttribute("aria-checked")).toBe("true");
     expect(host.querySelector('[data-value="outline"]')?.getAttribute("aria-checked")).toBe("false");
@@ -67,7 +67,7 @@ it("renders declarations with shortcut and prevents disabled execution", async (
   try {
     app.mount(host);
     await nextTick();
-    expect(host.querySelector('kbd [aria-hidden="true"]')?.textContent).toBe("⌘S");
+    expect(host.querySelector('kbd [aria-hidden="true"]')?.textContent).toBe("⌘ + S");
     expect(document.querySelector(".qk-menu__submenu-trigger")?.getAttribute("data-tone"))
       .toBe("danger");
     const disabled = host.querySelector('[data-value="delete"]')!;
@@ -134,5 +134,50 @@ it("lays out a group label with a leading mark and a trailing status", async () 
     expect(plain?.classList.contains("qk-menu__group-label--slotted")).toBe(false);
     expect(plain?.textContent?.trim()).toBe("Plain");
     expect(plain?.children.length).toBe(0);
+  } finally { app.unmount(); host.remove(); }
+});
+
+it("shows file identity, scope and suffix without consuming the command shortcut slot globally", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({ render: () => h(Menu, { defaultOpen: true, portalled: false, items: [
+    { value: "review", label: "PDF", fileKind: "pdf", description: "Includes revisions", suffix: ".pdf" },
+    { value: "print", label: "Print", shortcut: ["Ctrl", "P"] }
+  ] }, { trigger: () => h("button", "File") }) });
+  try {
+    app.mount(host);
+    await nextTick();
+    const item = host.querySelector('[data-value="review"]')!;
+    expect(item.getAttribute("aria-label")).toBe("PDF");
+    expect(item.getAttribute("aria-description")).toBe("Includes revisions · .pdf");
+    expect(item.querySelector(".qk-file-icon")?.getAttribute("data-kind")).toBe("pdf");
+    expect(item.querySelector(".qk-menu__description")?.textContent).toBe("Includes revisions");
+    expect(item.querySelector(".qk-menu__trailing")?.textContent).toBe(".pdf");
+    expect(host.querySelector('[data-value="print"] .qk-menu__shortcut')).not.toBeNull();
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
+it("keeps the reason for an unavailable action in the accessible description across row types", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const blocked = { disabled: true, reason: "Read only" };
+  const app = createApp({ render: () => h(Menu, { defaultOpen: true, portalled: false, items: [
+    { value: "paste", label: "Paste", ...blocked },
+    { value: "export", label: "Export", kind: "submenu", ...blocked },
+    { value: "track", label: "Track", checked: true, ...blocked },
+    { value: "mode", label: "Mode", kind: "radio-group", ...blocked, children: [{ value: "write", label: "Write" }] },
+    { value: "copy", label: "Copy", reason: "Unavailable" }
+  ] }, { trigger: () => h("button", "Commands") }) });
+  try {
+    app.mount(host);
+    await nextTick();
+    for (const value of ["paste", "export", "track", "write"]) {
+      expect(host.querySelector(`[data-value="${value}"]`)?.getAttribute("aria-description")).toBe("Read only");
+    }
+    expect(host.querySelector('[data-value="paste"] .qk-menu__description')?.textContent).toBe("Read only");
+    expect(host.querySelector('[data-value="copy"]')?.hasAttribute("aria-description")).toBe(false);
   } finally { app.unmount(); host.remove(); }
 });

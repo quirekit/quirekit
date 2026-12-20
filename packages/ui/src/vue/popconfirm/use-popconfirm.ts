@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { createTaskRequests } from '../shared/task/session/requests';
-import { useModalSurfaceOwner } from '../shared/surface/use-modal-owner';
-import type { PopconfirmEvents, PopconfirmInput } from './types';
+import { useModalSurfaceOwner } from '../shared/surface/modal/owner';
+import type { PopconfirmEvents, PopconfirmInput } from '../../components/popconfirm/types';
 
 /**
  * Owns confirmation sessions; Popover remains responsible for all surface interactions.

@@ -95,8 +95,10 @@ export interface QuireLayoutPage {
   readonly pageRect: QuireRect;
   /** Physical section margin rectangle when stories constrain the body. */
   readonly marginRect?: QuireRect | undefined;
-  /** Body/content rectangle in canvas coordinate space. */
+  /** Body/content rectangle in canvas coordinate space; logical when the page has vertical text. */
   readonly bodyRect: QuireRect;
+  /** Vertical body text turned a quarter onto the physical page. */
+  readonly writingMode?: "vertical-rl" | undefined;
   /** Zero-width vertical separator lines between this page's non-empty columns. */
   readonly columnSeparators?: readonly QuireRect[] | undefined;
   /** Page borders shown on the page. */

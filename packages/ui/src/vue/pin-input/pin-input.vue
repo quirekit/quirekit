@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { PinInput } from '@ark-ui/vue/pin-input';
 import { useFieldContext } from '@ark-ui/vue/field';
 import type { PinInputValueChangeDetails } from '@ark-ui/vue/pin-input';
 import { computed, ref, useAttrs, useId, watch } from 'vue';
-import type { QuireKitPinInputProps, QuireKitPinInputValueInvalidDetails } from './types';
+import type { QuireKitPinInputProps, QuireKitPinInputValueInvalidDetails } from '../../components/pin-input/types';
 import { usePinInputFormReset } from './form';
 import { useQuireKitMessages } from '../locale-provider/context';
 
@@ -24,7 +25,7 @@ interface Emits {
 }
 
 const props = withDefaults(defineProps<QuireKitPinInputProps>(), {
-  defaultValue: '', length: 4, type: 'numeric', size: 'sm',
+  defaultValue: '', length: 4, type: 'numeric', size: defaultControlSize,
   disabled: undefined, readOnly: undefined, required: undefined, invalid: undefined,
   otp: false, mask: false, placeholder: ''
 });

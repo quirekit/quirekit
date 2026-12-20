@@ -16,6 +16,7 @@ import ClassicEditorProductSwitches from "./classic-editor-product-switches.vue"
 import ClassicEditorQuickActions from "./title-bar/quick-actions.vue";
 import ClassicEditorTaskNavigation from "./title-bar/task-navigation.vue";
 import ClassicEditorZoom from "./status-bar/zoom.vue";
+import ClassicEditorSidebarRail from "./sidebar-rail.vue";
 import ClassicEditorSidebarReveal from "./sidebar-reveal.vue";
 import ClassicEditorDocumentLoading from "./document-loading.vue";
 
@@ -73,8 +74,9 @@ const mounted = computed(() => props.model.context !== undefined);
         >
           <template #left>
             <ClassicEditorTitleBar :model="model" />
-            <ClassicEditorQuickActions :model="model" />
+            <ClassicEditorQuickActions :model="model" :groups="preview ? [] : commandBarGroups" />
             <div v-if="model.compact" ref="mobileHistoryHost" class="qk-classic-editor__mobile-history" />
+            <ClassicEditorSidebarRail v-if="model.compact" :model="model" />
           </template>
           <template #right>
             <ClassicEditorProductSwitches :model="model" :locale="locale" />
@@ -150,9 +152,10 @@ const mounted = computed(() => props.model.context !== undefined);
           class="qk-classic-editor__sidebar qk-classic-editor__sidebar--right"
           data-qk-classic-sidebar="right"
         />
+        <ClassicEditorSidebarRail v-if="!model.compact" :model="model" />
       </div>
       <footer
-        class="qk-classic-editor__status-bar"
+        class="qk-classic-editor__status-bar qk-editor-status-bar"
         :hidden="!model.options.statusBar"
       >
         <div class="qk-classic-editor__status-items" role="status" :aria-label="message('documentStatus')" />

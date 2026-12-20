@@ -1,19 +1,20 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import PickerControlAnchor from "../shared/picker/control-anchor.vue";
-import { CivilDateTimeFormatter } from "./formatter";
-import { dateTimeError } from "./rules";
+import { CivilDateTimeFormatter } from "../../components/date-time-picker/formatter";
+import { dateTimeError } from "../../components/date-time-picker/rules";
 import { DateInput } from "@ark-ui/vue/date-input";
+import PickerValue from "../shared/picker/value.vue";
 import SegmentedInputRoot from "../shared/segmented-input/root.vue";
 import type { DateInputDateValue } from "@ark-ui/vue/date-input";
 import { computed, onMounted, onScopeDispose, ref, useId, watch } from "vue";
-import type { QuireKitDateTimePickerProps, QuireKitDateTimeValue } from "./types";
-import { parseCivilDateTime, serializeCivilDateTime } from "./value";
-import QuireIconButton from "../button/icon-button.vue";
-import QuireIcon from "../icon/icon.vue";
+import type { QuireKitDateTimePickerProps, QuireKitDateTimeValue } from "../../components/date-time-picker/types";
+import { parseCivilDateTime, serializeCivilDateTime } from "../../components/date-time-picker/value";
+import FieldAction from "../input/field-action.vue";
 import { useQuireKitLocale, useQuireKitMessages } from "../locale-provider/context";
-import { segmentLabel } from "../shared/segmented-input/label";
+import { focusFieldSurface } from "../../components/input/surface";
 const props = withDefaults(defineProps<QuireKitDateTimePickerProps>(), {
-  defaultValue: null, size: "sm", width: "360px", hideLabel: false,
+  defaultValue: null, size: defaultControlSize, width: "360px", hideLabel: false,
   disabled: false, readOnly: false, required: false, invalid: false, clearable: false, granularity: "second", hourCycle: 24
 });
 const emit = defineEmits<{
@@ -88,14 +89,12 @@ onScopeDispose(() => currentForm?.removeEventListener("reset", reset));
     <SegmentedInputRoot :key="resetVersion" :id="id" :model-value="dates" v-bind="optionalBindings" :disabled="disabled" :read-only="readOnly" :required="required" :invalid="invalidState" :granularity="granularity" :formatter="formatter" time-zone="UTC" @update:model-value="update">
       <DateInput.Label :class="hideLabel ? 'sr-only' : 'qk-date-input__label'">{{ label }}<span v-if="required" aria-hidden="true"> *</span></DateInput.Label>
       <PickerControlAnchor>
-        <DateInput.Control :class="['qk-date-input__control', `qk-date-input__control--${size}`]">
+        <DateInput.Control :class="['qk-date-input__control', `qk-date-input__control--${size}`]" @mousedown="focusFieldSurface($event, '[role=spinbutton]')">
           <span v-if="$slots.leading" class="qk-date-input__adornment" aria-hidden="true"><slot name="leading" /></span>
           <DateInput.Context v-slot="date">
-            <DateInput.SegmentGroup class="qk-date-input__segments">
-              <DateInput.Segment v-for="(segment, segmentIndex) in date.getSegments()" :key="segmentIndex" :segment="segment" :class="['qk-date-input__segment', segment.type === 'literal' && 'qk-date-input__literal', segment.type === 'literal' && segment.text === ' ' && 'qk-date-time-picker__space', segment.type === 'year' && 'qk-date-time-picker__year', segment.type === 'dayPeriod' && 'qk-time-input__period', /^[\u2066-\u2069]+$/.test(segment.text) && 'qk-time-input__direction-marker']" :aria-label="segmentLabel(label, segment.type, pickerText)" :aria-describedby="message ? `${id}-message` : undefined" />
-            </DateInput.SegmentGroup>
+            <PickerValue kind="date-time" :segments="date.getSegments()" :label="label" :described-by="message ? `${id}-message` : undefined" :disabled="disabled" :read-only="readOnly" :required="required" :invalid="invalidState" />
             <span v-if="(clearable && !disabled && !readOnly) || $slots.trailing" class="qk-date-input__actions">
-              <QuireIconButton v-if="clearable && !disabled && !readOnly" :label="text.clear" size="xs" variant="text" @pointerdown.prevent @click="date.clearValue(); date.focus()"><QuireIcon name="close" :size="12" /></QuireIconButton>
+              <FieldAction v-if="clearable && !disabled && !readOnly" :label="text.clear" @pointerdown.prevent @click="date.clearValue(); date.focus()" />
               <slot name="trailing" />
             </span>
           </DateInput.Context>

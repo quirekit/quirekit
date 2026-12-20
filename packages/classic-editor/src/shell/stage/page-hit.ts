@@ -1,4 +1,5 @@
 import { containsQuirePoint, type QuirePoint, type QuireRect } from "@quirekit/renderer";
+import type { ClassicEditorPaperSheet } from "../../types";
 import type { ClassicEditorStagePage } from "./types";
 
 /**
@@ -11,8 +12,8 @@ export function containsClassicEditorPagePoint(
   pages: readonly ClassicEditorStagePage[],
   point: QuirePoint
 ): boolean {
-  const rect = findPageRectAtY(pages, point.y);
-  return rect !== undefined && containsQuirePoint(rect, point);
+  const index = findPageAtY(pages, point.y);
+  return index >= 0 && containsQuirePoint(pages[index]!.pageRect, point);
 }
 
 /**
@@ -21,20 +22,22 @@ export function containsClassicEditorPagePoint(
  * @param bounds - Canonical document bounds.
  * @param mount - Live reading-scale and scroll origin.
  * @param clientY - Client ordinate of the selected caret, including offscreen carets.
- * @returns Physical sheet in client CSS pixels, or undefined outside known paper.
+ * @returns Physical sheet in client CSS pixels with its place in the document, or undefined outside known paper.
  */
 export function readClassicEditorPageRect(
   pages: readonly ClassicEditorStagePage[] | undefined,
   bounds: QuireRect | undefined,
   mount: HTMLElement,
   clientY: number
-): QuireRect | undefined {
+): ClassicEditorPaperSheet | undefined {
   if (!bounds || !pages || !Number.isFinite(clientY)) return undefined;
   const host = mount.getBoundingClientRect();
   const scale = host.width / (bounds.x + bounds.width);
   if (!(scale > 0)) return undefined;
-  const rect = findPageRectAtY(pages, (clientY - host.top) / scale);
-  return rect && { x: host.left + rect.x * scale, y: host.top + rect.y * scale,
+  const pageIndex = findPageAtY(pages, (clientY - host.top) / scale);
+  if (pageIndex < 0) return undefined;
+  const rect = pages[pageIndex]!.pageRect;
+  return { pageIndex, x: host.left + rect.x * scale, y: host.top + rect.y * scale,
     width: rect.width * scale, height: rect.height * scale };
 }
 
@@ -42,9 +45,9 @@ export function readClassicEditorPageRect(
  * Resolves a sheet without scanning the full page stack or realizing its contents.
  * @param pages - Complete vertically ordered sheet table.
  * @param y - Ordinate in unscaled document CSS pixels.
- * @returns Containing sheet, or undefined in gaps and outside paper.
+ * @returns Index of the containing sheet, or -1 in gaps and outside paper.
  */
-function findPageRectAtY(pages: readonly ClassicEditorStagePage[], y: number): QuireRect | undefined {
+function findPageAtY(pages: readonly ClassicEditorStagePage[], y: number): number {
   let low = 0;
   let high = pages.length;
   // Narrow by the sheet's bottom edge, then reject the gap before that sheet.
@@ -56,5 +59,5 @@ function findPageRectAtY(pages: readonly ClassicEditorStagePage[], y: number): Q
     else high = middle;
   }
   const rect = pages[low]?.pageRect;
-  return rect !== undefined && y >= rect.y ? rect : undefined;
+  return rect !== undefined && y >= rect.y ? low : -1;
 }

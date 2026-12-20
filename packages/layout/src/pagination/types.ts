@@ -58,8 +58,10 @@ export interface QuirePageFragment {
   readonly marginRect?: QuireRect | undefined;
   /** Full page rectangle in document layout coordinates. */
   readonly pageRect: QuireRect;
-  /** Body rectangle available to page flow. */
+  /** Body rectangle available to page flow; logical when the page has vertical text. */
   readonly bodyRect: QuireRect;
+  /** Vertical body text turned a quarter onto the physical page; see `resolveQuirePageWritingModeFrame`. */
+  readonly writingMode?: "vertical-rl" | undefined;
   /** Rectangle occupied by accepted body content. */
   readonly rect: QuireRect;
   /** Source-flow y coordinate aligned to this page fragment's body content. */

@@ -23,10 +23,10 @@ describe("PresetGallery recipe", () => {
     expect(css).toContain("padding:var(--qk-preset-gallery-item-padding, var(--qk-space-inline))");
     expect(css).toMatch(/\.qk-preset-gallery__description[^{]*\{[^}]*overflow-wrap:break-word/u);
     expect(css).not.toContain("box-shadow:");
-    expect(css).toContain("--qk-color-border-strong");
+    expect(css).not.toContain("--qk-color-border-strong");
     expect(css).not.toContain("[data-highlighted]");
     expect(css).toContain(".qk-preset-gallery__preview[data-selected]");
-    expect(css).toContain("var(--qk-preset-gallery-preview-border, var(--qk-color-border-subtle))");
+    expect(css).toContain("var(--qk-preset-gallery-preview-background, var(--qk-color-surface-subtle))");
     expect(css).not.toContain(".qk-preset-gallery__indicator");
     expect(css).toContain("background-color:var(--qk-color-surface-selected)");
     expect(css).toContain(".qk-preset-gallery__item[data-focus-visible]");

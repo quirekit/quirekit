@@ -1,17 +1,9 @@
 import { ofdXmlElement, type OFDXmlElement } from "../xml";
-import type { OFDClip, OFDColor, OFDGraphicObjectState, OFDMatrix } from "../model/types";
-import type { OFDAction } from "../action";
-import type { OFDDrawParam } from "../resources";
-import {
-  encodeOFDText,
-  formatOFDBox,
-  formatOFDColor,
-  formatOFDMatrix,
-  formatOFDNumber,
-  formatOFDPath
-} from "./format";
+import type { OFDGraphicObjectState } from "../model/types";
+import { encodeOFDText, formatOFDBox, formatOFDColor, formatOFDMatrix, formatOFDNumber } from "./format";
 import type { OFDAssignedDocument, OFDAssignedGraphic } from "./types";
-import { compileOFDActions } from "./action";
+import { resolveOFDDrawParamId, appendGraphicActions, appendColor, appendClips } from "./graphics/paint";
+import { compilePath } from "./paths";
 
 /**
  * Compiles one assigned graphic object.
@@ -100,50 +92,6 @@ function compileText(
       Fill: source.options.fillColor || !source.options.strokeColor ? "true" : "false",
       Weight: source.options.weight,
       Italic: source.options.italic === undefined ? undefined : String(source.options.italic),
-      Alpha: source.options.alpha,
-      CTM: source.options.ctm ? formatOFDMatrix(source.options.ctm) : undefined
-    },
-    children
-  );
-}
-
-/**
- * Compiles one path object.
- *
- * @param graphic - Assigned graphic.
- * @param source - Path object.
- * @param document - Assigned document.
- * @returns PathObject element.
- */
-function compilePath(
-  graphic: OFDAssignedGraphic,
-  source: Extract<OFDGraphicObjectState, { type: "path" }>,
-  document: OFDAssignedDocument
-): OFDXmlElement {
-  const children: OFDXmlElement[] = [];
-  appendGraphicActions(children, document, source.options.actions);
-  appendClips(children, source.options.clips, source.options.ctm);
-  // CT_Path orders StrokeColor before FillColor, unlike CT_Text.
-  appendColor(children, "ofd:StrokeColor", source.options.strokeColor);
-  appendColor(children, "ofd:FillColor", source.options.fillColor);
-  children.push(ofdXmlElement("ofd:AbbreviatedData", {}, [formatOFDPath(source.options.commands)]));
-  return ofdXmlElement(
-    "ofd:PathObject",
-    {
-      ID: graphic.id,
-      Boundary: formatOFDBox(source.options.boundary),
-      DrawParam: resolveOFDDrawParamId(document, source.options.drawParam),
-      Stroke: source.options.strokeColor ? "true" : "false",
-      Fill: source.options.fillColor ? "true" : "false",
-      Rule: source.options.fillRule,
-      LineWidth:
-        source.options.lineWidth === undefined
-          ? undefined
-          : formatOFDNumber(source.options.lineWidth),
-      Cap: source.options.lineCap,
-      Join: source.options.lineJoin,
-      MiterLimit: source.options.miterLimit === undefined ? undefined : formatOFDNumber(source.options.miterLimit),
-      DashPattern: source.options.dashPattern?.map(formatOFDNumber).join(" "),
       Alpha: source.options.alpha,
       CTM: source.options.ctm ? formatOFDMatrix(source.options.ctm) : undefined
     },
@@ -258,144 +206,4 @@ function compileComposite(
     },
     children
   );
-}
-
-/**
- * Resolves one graphic's optional drawing-parameter resource ID.
- *
- * @param document - Assigned document resource graph.
- * @param drawParam - Optional typed drawing-parameter handle.
- * @returns Assigned numeric ID, or undefined when no parameter is selected.
- */
-function resolveOFDDrawParamId(
-  document: OFDAssignedDocument,
-  drawParam: OFDDrawParam | undefined
-): string | undefined {
-  if (!drawParam) {
-    return undefined;
-  }
-
-  const assigned = document.drawParams.find(candidate => candidate.source === drawParam);
-
-  if (!assigned) {
-    throw new TypeError("Graphic references an unknown OFD DrawParam.");
-  }
-  return assigned.id;
-}
-
-/**
- * Appends graphic click actions; called first, since CT_GraphicUnit puts Actions before Clips and paint.
- *
- * @param children - Mutable graphic child sink.
- * @param document - Assigned document when actions need reference resolution.
- * @param actions - Optional ordered graphic actions.
- */
-function appendGraphicActions(
-  children: OFDXmlElement[],
-  document: OFDAssignedDocument | undefined,
-  actions: readonly OFDAction[] | undefined
-): void {
-  if (!document || !actions) {
-    return;
-  }
-  const compiled = compileOFDActions(document, actions, "CLICK");
-  if (compiled) {
-    children.push(compiled);
-  }
-}
-
-/**
- * Appends one optional color element.
- *
- * @param children - Mutable child sink.
- * @param name - Qualified color element name.
- * @param color - Optional color.
- */
-function appendColor(
-  children: OFDXmlElement[],
-  name: "ofd:FillColor" | "ofd:StrokeColor",
-  color: OFDColor | undefined
-): void {
-  if (!color) {
-    return;
-  }
-  children.push(
-    ofdXmlElement(name, {
-      Value: formatOFDColor(color),
-      Alpha: color.alpha
-    })
-  );
-}
-
-/**
- * Appends object clipping areas, which are given in the object's boundary space and are not moved by its CTM.
- *
- * GB/T 33190-2016 defines no flag for that; readers apply the object's CTM to its clips, so a transformed object
- * gets the inverse of its CTM on every clip area.
- *
- * @param children - Mutable child sink.
- * @param clips - Optional clipping areas.
- * @param ctm - The object's effective transformation, if any.
- */
-function appendClips(
-  children: OFDXmlElement[],
-  clips: readonly OFDClip[] | undefined,
-  ctm?: OFDMatrix
-): void {
-  if (!clips || clips.length === 0) {
-    return;
-  }
-  const inverse = ctm && !isIdentity(ctm) ? invert(ctm) : undefined;
-  children.push(
-    ofdXmlElement(
-      "ofd:Clips",
-      {},
-      clips.map(clip =>
-        ofdXmlElement("ofd:Clip", {}, [
-          ofdXmlElement("ofd:Area", { CTM: inverse ? formatOFDMatrix(inverse) : undefined }, [
-            ofdXmlElement(
-              "ofd:Path",
-              {
-                Boundary: formatOFDBox(clip.boundary),
-                Stroke: false,
-                Fill: true
-              },
-              [ofdXmlElement("ofd:AbbreviatedData", {}, [formatOFDPath(clip.commands)])]
-            )
-          ])
-        ])
-      )
-    )
-  );
-}
-
-/**
- * Tests for the identity transformation.
- *
- * @param matrix - Affine matrix.
- * @returns Whether it leaves every point in place.
- */
-function isIdentity(matrix: OFDMatrix): boolean {
-  return matrix.every((value, index) => value === [1, 0, 0, 1, 0, 0][index]);
-}
-
-/**
- * Inverts an affine matrix.
- *
- * @param matrix - Invertible affine matrix `[a b c d e f]`.
- * @returns The inverse transformation.
- */
-function invert([a, b, c, d, e, f]: OFDMatrix): OFDMatrix {
-  const determinant = a * d - b * c;
-  if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-12) {
-    throw new TypeError("A clipped OFD object requires an invertible CTM.");
-  }
-  return [
-    d / determinant,
-    -b / determinant,
-    -c / determinant,
-    a / determinant,
-    (c * f - d * e) / determinant,
-    (b * e - a * f) / determinant
-  ];
 }

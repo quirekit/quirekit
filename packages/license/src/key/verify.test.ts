@@ -41,16 +41,27 @@ describe("license key verification", () => {
     const project = await issue({ plan: "open-source", licensee: "某开源项目", products: ["docx"] });
     expect(await verifyQuireKitLicenseKey(project, { product: "docx", publicKey })).toMatchObject({ status: "licensed", plan: "open-source", licensee: "某开源项目" });
   });
-  it("recognizes signed Sheets licenses and the export products they include", async () => {
+  it("recognizes signed Sheets licenses, the export they include and the DOCX SDK only inside Sheets", async () => {
     const key = await issue({ products: ["sheets"], domains: ["example.com"] });
     const location = { publicKey, hostname: "example.com" };
-    for (const product of ["sheets", "docx", "export"] as const) {
+    for (const product of ["sheets", "export"] as const) {
       expect(await verifyQuireKitLicenseKey(key, { ...location, product })).toMatchObject({ status: "licensed", id: "test-1" });
     }
+    expect(await verifyQuireKitLicenseKey(key, { ...location, product: "docx" })).toMatchObject({ reason: "product" });
+    expect(await verifyQuireKitLicenseKey(key, { ...location, product: "docx", callers: ["sheets"] })).toMatchObject({ status: "licensed" });
     expect(await verifyQuireKitLicenseKey(key, { ...location, product: "classic" })).toMatchObject({ reason: "product" });
     expect(await verifyQuireKitLicenseKey(key, { ...location, product: "sheets", hostname: "elsewhere.example" })).toMatchObject({ reason: "domain" });
     expect(await verifyQuireKitLicenseKey(await issue(), { ...location, product: "sheets" })).toMatchObject({ reason: "product" });
   });
+  it("verifies a PDF editor entitlement independently of the other products", async () => {
+    const key = await issue({ products: ["pdf"], domains: ["example.com"] });
+    const location = { publicKey, hostname: "example.com" };
+    expect(await verifyQuireKitLicenseKey(key, { ...location, product: "pdf" })).toMatchObject({ status: "licensed" });
+    expect(await verifyQuireKitLicenseKey(key, { ...location, product: "export" })).toMatchObject({ reason: "product" });
+    expect(await verifyQuireKitLicenseKey(await issue({ products: ["pptx"], domains: ["example.com"] }), { ...location, product: "pdf" }))
+      .toMatchObject({ reason: "product" });
+  });
+
   it("verifies a presentation entitlement independently of the document and sheet products", async () => {
     const key = await issue({ products: ["pptx"], domains: ["example.com"] });
     const location = { publicKey, hostname: "example.com" };
@@ -106,8 +117,7 @@ describe("license key verification", () => {
   it("lets professional Classic cover standard Classic and Classic cover its DOCX, never the add-ons", () => {
     expect(coversProduct(["classic-pro"], "classic")).toBe(true);
     expect(coversProduct(["classic-pro"], "docx")).toBe(true);
-    expect(coversProduct(["md"], "docx") && coversProduct(["md"], "export")).toBe(true);
-    expect(coversProduct(["ofd"], "docx") && coversProduct(["ofd"], "export")).toBe(true);
+    expect(coversProduct(["md"], "export") && coversProduct(["ofd"], "export")).toBe(true);
     expect(coversProduct(["ofd"], "classic") || coversProduct(["ofd"], "md")).toBe(false);
     expect(coversProduct(["classic-pro"], "ofd") || coversProduct(["export"], "ofd")).toBe(false);
     expect(coversProduct(["classic"], "docx")).toBe(true);
@@ -116,11 +126,34 @@ describe("license key verification", () => {
     expect(coversProduct(["docx"], "classic")).toBe(false);
     expect(coversProduct(["*"], "md") && coversProduct(["*"], "ofd")).toBe(true);
   });
+  it("covers the DOCX SDK for MD, OFD and Sheets only inside their own operations", () => {
+    for (const product of ["md", "ofd", "sheets"] as const) {
+      expect(coversProduct([product], "docx")).toBe(false);
+      expect(coversProduct([product], "docx", [product])).toBe(true);
+    }
+    // A caller the key does not cover lends nothing, and callers never widen the caller itself.
+    expect(coversProduct(["md"], "docx", ["ofd"])).toBe(false);
+    expect(coversProduct(["export"], "docx", ["md"])).toBe(false);
+    expect(coversProduct(["md"], "ofd", ["md"])).toBe(false);
+    expect(coversProduct(["pptx"], "docx", ["pptx"])).toBe(false);
+    // Classic covers standalone DOCX either way.
+    expect(coversProduct(["classic"], "docx", ["md"]) && coversProduct(["classic-pro"], "docx", [])).toBe(true);
+    expect(coversProduct(["*"], "docx")).toBe(true);
+  });
   it("matches exact hosts and wildcard subdomains", () => {
     expect(hostMatches("example.com", "EXAMPLE.com")).toBe(true);
     expect(hostMatches("example.com", "a.example.com")).toBe(false);
     expect(hostMatches("*.example.com", "example.com")).toBe(true);
     expect(hostMatches("*.example.com", "badexample.com")).toBe(false);
     expect(hostMatches("example.com.", "example.com")).toBe(true);
+  });
+  it("matches whole private ranges, never public ones or host names", () => {
+    expect(hostMatches("192.168.*.*", "192.168.31.7")).toBe(true);
+    expect(hostMatches("10.*.*.*", "10.12.0.188")).toBe(true);
+    expect(hostMatches("10.12.*.*", "10.13.0.1")).toBe(false);
+    expect(hostMatches("172.20.*.*", "172.20.1.1")).toBe(true);
+    expect(hostMatches("192.168.*.*", "192.168.evil.com")).toBe(false);
+    expect(hostMatches("192.169.*.*", "192.169.1.1")).toBe(false);
+    expect(hostMatches("172.32.*.*", "172.32.1.1")).toBe(false);
   });
 });

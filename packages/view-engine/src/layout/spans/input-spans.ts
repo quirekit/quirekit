@@ -1,5 +1,5 @@
 import type { QuireBlockLayoutInput } from "../engine/block-types";
-import type { QuireChildSpanList } from "./types";
+import type { QuireChildSpanList } from "@quirekit/layout/block-flow";
 
 /** Child span list of each container input that was collected as spans. */
 const inputSpans = new WeakMap<QuireBlockLayoutInput, QuireChildSpanList<QuireBlockLayoutInput>>();

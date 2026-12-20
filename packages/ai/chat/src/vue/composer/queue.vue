@@ -35,6 +35,7 @@ defineEmits<{
         <div class="qk-ai-chat__queue-content">
           <SelectionQuote v-if="item.selectionQuote !== undefined" :excerpt="item.selectionQuote" :locale="locale" />
           <QuireTypography as="span" variant="helper" class="qk-ai-chat__queue-prompt" dir="auto" :title="item.prompt">{{ item.prompt }}</QuireTypography>
+          <QuireTypography v-if="item.attachments?.length" variant="helper">{{ item.attachments.map(file => file.name).join(" · ") }}</QuireTypography>
         </div>
         <QuireIconButton size="xs" variant="text" :label="locale === 'zh-CN' ? `取回到草稿：${item.prompt}` : `Return to draft: ${item.prompt}`" @click="$emit('edit', item.id)"><QuireIcon name="undo" :size="16" /></QuireIconButton>
         <QuireIconButton size="xs" variant="text" :label="locale === 'zh-CN' ? `移除待发送请求：${item.prompt}` : `Remove queued request: ${item.prompt}`" @click="$emit('remove', item.id)"><QuireIcon name="close" :size="16" /></QuireIconButton>

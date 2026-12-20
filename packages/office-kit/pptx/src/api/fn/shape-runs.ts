@@ -1,3 +1,4 @@
+import { readAutoNumber } from '../../internal/drawingml/numbering.ts';
 import { paragraphText, textBodyText } from '../../internal/drawingml/text-body.ts';
 import { validateTextRange } from '../../internal/drawingml/text-body-edit.ts';
 import { applyHyperlinkToProperties } from '../../internal/drawingml/hyperlink.ts';
@@ -875,9 +876,7 @@ export const getParagraphBullet = (
       if (char !== null) return { char };
     }
     if (c.name.localName === 'buAutoNum') {
-      const t = getAttrValue(c, qname('', 'type', ''));
-      if (t === 'arabicPeriod') return 'number';
-      if (t !== null) return { autoNum: t };
+      return readAutoNumber(c);
     }
   }
   return null;

@@ -49,6 +49,11 @@ export interface ClassicEditorInstance {
   readonly editor: QuireEditor | undefined;
   /** Mounted product root, or undefined while unmounted. */
   readonly root: HTMLElement | undefined;
+  /**
+   * Scrolling element that holds the document pages, or undefined while unmounted.
+   * Overlays drawn over the pages, such as collaborator carets, follow its scroll.
+   */
+  readonly workspaceViewport: HTMLElement | undefined;
   /** Current resolved feature switches. */
   readonly features: ClassicEditorResolvedFeatures;
   /** Current product-interface locale. */

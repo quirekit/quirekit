@@ -6,7 +6,7 @@ export const columnsMenu: EditorBlockMenuProvider = {
   /** @param context - Captured block. @returns Layout or adjacent-column operations. */
   getItems({ editor, block }) {
     if (block.node.type.name === "blockColumns") return [
-      { value: "settings", label: "分栏布局", icon: "columns2", run: () => openRichContent(editor, "columns", undefined, block.from) },
+      { value: "settings", label: "分栏布局", icon: "columns", run: () => openRichContent(editor, "columns", undefined, block.from) },
       { value: "unwrap", label: "解除分栏", icon: "rows2", run: () => editor.commands.unwrapBlockColumns(block.from) }
     ];
     const $pos = editor.state.doc.resolve(block.from);

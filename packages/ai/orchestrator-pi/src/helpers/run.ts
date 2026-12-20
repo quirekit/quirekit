@@ -1,8 +1,12 @@
-import { AgentHarness, MemorySessionRepo } from "@earendil-works/pi-agent-core";
+import { MemorySessionRepo } from "@earendil-works/pi-agent-core";
 import { BACKGROUND_CONTEXT } from "@earendil-works/pi-agent-core/harness/context";
 import { readFinalAssistantText } from "../conversation";
 import { createPiRunBudget } from "../run/budget";
 import { createPiRunControl } from "../run/control";
+import { observeRequestUsage } from "../run/usage";
+import { observeContinuation } from "../session/compaction/continuation";
+import { fixedTokens } from "../session/compaction/pressure";
+import { createDocumentHarness } from "../session/compaction/policy";
 import { modelCompactionSettings } from "../session/configuration";
 import { createDocumentPiTools } from "../tools";
 import type { PiHelperOptions, PiHelperOutcome } from "./types";
@@ -18,16 +22,18 @@ export async function runPiHelper(options: PiHelperOptions): Promise<PiHelperOut
   let turns = 0, output = 0;
   const repo = new MemorySessionRepo();
   const session = await repo.create({}, BACKGROUND_CONTEXT);
-  const { harness } = await AgentHarness.create<undefined>({
+  const { harness } = await createDocumentHarness({
     session, models: options.models, model: options.runtime.model, thinkingLevel: options.runtime.thinkingLevel ?? "off",
-    systemPrompt: () => options.systemPrompt, toolExecution: "sequential", compaction: modelCompactionSettings(options.runtime.model)
-  }, BACKGROUND_CONTEXT);
+    toolExecution: "sequential", compaction: modelCompactionSettings(options.runtime.model, options.autoCompactWindow)
+  }, () => options.systemPrompt);
   const lane = await harness.lane("helper", BACKGROUND_CONTEXT);
   const sessionId = session.metadata.id;
   const control = createPiRunControl(lane, options.runId, options.signal, options.timeoutMs);
   const budget = createPiRunBudget(options.document, sessionId, options.runId, options.requestId, options.limits);
+  const usage = observeRequestUsage(harness, options.runId, options.requests, options.helper);
   // The helper's model requests pass the same admission as the main run's: a turn bound, an idle bound and a provider deadline.
   const unsubscribers = [
+    observeContinuation(harness, options.runId, options.document, options.requestId, options.runtime.model.contextWindow),
     harness.hooks.on("before_request", async event => {
       if (event.step === "assistant" && event.attempt === 1) {
         const stop = budget.admit();
@@ -36,6 +42,7 @@ export async function runPiHelper(options: PiHelperOptions): Promise<PiHelperOut
           return undefined;
         }
       }
+      usage.start(event);
       control.touchProvider();
       return undefined;
     }),
@@ -57,12 +64,14 @@ export async function runPiHelper(options: PiHelperOptions): Promise<PiHelperOut
     const result = await lane.drive({ operationId: options.runId, waitForRetry: true }, BACKGROUND_CONTEXT);
     await lane.waitForIdle(BACKGROUND_CONTEXT);
     const entries = await lane.findEntries(undefined, BACKGROUND_CONTEXT);
+    usage.finish(entries, () => fixedTokens(options.systemPrompt, tools));
     const text = readFinalAssistantText(entries.reverse().flatMap(entry => entry.type === "message" ? [entry.message] : []), 0);
     const completed = result.ok && result.value.kind === "settled" && result.value.outcome.status === "completed";
     const stats = { turns, output, ms: Date.now() - started };
     return control.reason !== undefined ? { ok: false, text, reason: control.reason, ...stats }
       : completed ? { ok: true, text, ...stats } : { ok: false, text, reason: "the model could not complete it", ...stats };
   } finally {
+    usage.dispose();
     for (const unsubscribe of unsubscribers) unsubscribe();
     control.dispose();
     await harness.close(BACKGROUND_CONTEXT);

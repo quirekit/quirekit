@@ -36,11 +36,11 @@ function heading(key: BlockTableHeading, checked: boolean): void {
 }
 </script>
 <template>
-  <div data-block-table-style-panel style="display:grid;gap:var(--qk-space-surface);width:min(320px,calc(100vw - 64px))">
-    <QuirePresetGallery :label="t('表格风格')" hide-label :items="items" :model-value="selected" :max-columns="3" min-item-width="88px" @select="apply">
+  <div data-block-table-style-panel class="qk-layout-panel qk-layout-picker">
+    <QuirePresetGallery :label="t('表格样式')" hide-label :items="items" :model-value="selected" :max-columns="3" min-item-width="88px" @select="apply">
       <template #preview="{ item }"><Preview :preview="previews.get(item.value as BlockTableStyle)!" :label="item.label" /></template>
     </QuirePresetGallery>
-    <div style="display:flex;flex-wrap:wrap;gap:var(--qk-space-group);padding-top:var(--qk-space-surface);border-top:1px solid var(--qk-color-border-subtle)">
+    <div class="qk-layout-picker-footer">
       <QuireCheckbox :label="t('表头行')" :checked="look.firstRow" @update:checked="heading('firstRow', $event === true)" />
       <QuireCheckbox :label="t('标题列')" :checked="look.firstColumn" @update:checked="heading('firstColumn', $event === true)" />
     </div>

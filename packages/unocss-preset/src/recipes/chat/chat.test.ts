@@ -12,6 +12,9 @@ it('publishes all Chat recipes through the actual preset with one anchoring owne
   expect(css).toContain('var(--qk-color-surface-subtle)');
   expect(css).toContain('margin-inline-start:auto');
   expect(css).toContain('var(--qk-chat-content-width,48rem)');
+  expect(css).toContain('var(--qk-chat-actions-wrap,wrap)');
+  expect(css).toContain('[data-inline-actions-on-narrow]');
+  expect(css).toContain('var(--qk-chat-trailing-flex,0 1 auto)');
   expect(css).toContain('font-weight:var(--qk-type-control-font-weight)');
   expect(css).toContain('border-radius:var(--qk-radius-group)');
   expect(css).toContain('.qk-chat-composer__surface:focus-within');

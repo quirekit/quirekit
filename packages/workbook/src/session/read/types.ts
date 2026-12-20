@@ -25,9 +25,9 @@ export type WorkbookFilteringQueries = Pick<WorkbookSession,
 
 /** Session reads grouped by their cells data source. */
 export type WorkbookCellQueries = Pick<WorkbookSession,
-  "dataRegion" | "readCell" | "readInputCells" | "readFormat"
+  "dataRegion" | "readCell" | "readInputCells" | "readContentPositions" | "readFormat"
   | "readConditionalColors" | "readConditionalIcon" | "readDataIcon" | "readDataColor"
-  | "readAlignment" | "readSelectionFont" | "isCellHidden" | "readRange"
+  | "visibleCellBands" | "readAlignment" | "readSelectionFont" | "isCellHidden" | "hasHiddenDimensions" | "readRange"
   | "findCells" | "locateCells" | "slice" | "aggregate">;
 
 /** Public session methods implemented entirely through the read authority. */

@@ -1,0 +1,2 @@
+/* Above the block and object surfaces of the same layer; the layer itself ignores the pointer. */
+.md-floating-toolbar { position: absolute; z-index: 6; width: max-content; max-width: calc(100% - 16px); pointer-events: auto; }

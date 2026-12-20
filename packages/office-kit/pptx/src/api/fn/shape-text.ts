@@ -1,3 +1,4 @@
+import { validateBulletStyle } from '../../internal/drawingml/text-body-mutation.ts';
 import {
   copyShapeRelationships,
   prepareShapeRelationshipCopy,
@@ -110,6 +111,7 @@ export const setShapeText = (
     range?: { start: number; end: number };
   } = {},
 ): void => {
+  if (options.bullets !== undefined) validateBulletStyle(options.bullets);
   const txBody = ensureTxBody(shape);
   if (typeof value === 'object') {
     transformTextBodyCase(txBody, value.case, options.range);
@@ -261,6 +263,31 @@ export const setShapeTextWrap = (shape: SlideShapeData, wrap: TextWrap): void =>
   bodyPr.attrs.push(attr(ATTR_WRAP, wrap));
   commitAndRefresh(shape);
 };
+
+/**
+ * Reads the direct transform from the shape's text body, without matching
+ * extension elements or depending on XML prefixes and attribute order.
+ * @param shape - Shape with a presentation text body.
+ * @returns Preset and explicit numeric guides, or null when absent.
+ */
+export function getShapeTextWarp(shape: SlideShapeData): { preset: string; adjustments: Record<string, number> } | null {
+  const text = firstChildElement(shape[SHAPE_ELEMENT], NAME_TX_BODY);
+  const body = text && firstChildElement(text, NAME_A_BODY_PR);
+  const warp = body && firstChildElement(body, qname('a', 'prstTxWarp', NS.dml));
+  const preset = warp && getAttrValue(warp, qname('', 'prst', ''));
+  if (!warp || !preset || preset === 'textNoShape') return null;
+  const list = firstChildElement(warp, qname('a', 'avLst', NS.dml));
+  const adjustments: Record<string, number> = {};
+  for (const guide of list?.children ?? []) {
+    if (guide.kind !== 'element' || guide.name.namespaceURI !== NS.dml || guide.name.localName !== 'gd') continue;
+    const name = getAttrValue(guide, qname('', 'name', ''));
+    const fmla = getAttrValue(guide, qname('', 'fmla', ''));
+    if (!name || !/^adj[12]?$/u.test(name) || !fmla) continue;
+    const value = /^val\s+(-?\d+)$/u.exec(fmla.trim())?.[1];
+    if (value !== undefined && Number.isSafeInteger(Number(value))) adjustments[name] = Number(value);
+  }
+  return { preset, adjustments };
+}
 
 /** Reads back the bodyPr `wrap` attribute, or `null` when absent. */
 export const getShapeTextWrap = (shape: SlideShapeData): TextWrap | null => {

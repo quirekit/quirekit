@@ -259,6 +259,8 @@ export interface OFDInsertGridChange {
   readonly type: "insert-grid";
   /** Existing object supplying page and drawing-parent ownership. */
   readonly anchorKey: string;
+  /** Draws the grid immediately after the anchor (default) or immediately before it. */
+  readonly placement?: "after" | "before";
   /** New positive numeric object ID. */
   readonly id: string;
   /** Complete page-space grid bounds in millimetres. */

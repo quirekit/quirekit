@@ -90,7 +90,7 @@ watch(menu, () => { clipboardError.value = false; });
   </Teleport>
   <ClassicEditorAnchoredOverlay v-if="root" :editor-root="root" :show="menu !== null" :anchor="anchor" placement="left-start" overlay-family="block-menu" @update:show="!$event && (menu = null)">
     <template #default="{ ownerAttributes, style, portalTarget }">
-      <QuireMenu v-bind="ownerAttributes" :style="[style, { '--qk-toolbar-surface': 'transparent' }]" :open="menu !== null" :initial-focus="menu === 'block' ? 'menu' : 'auto'" :width="menu === 'insert' ? '240px' : '200px'" :positioned="false" :portalled="false" :close-on-select="false" :aria-label="menu === 'insert' ? text('插入内容', 'Insert content') : text('块操作', 'Block actions')" :lang="model.locale" data-block-menu @update:open="!$event && (menu = null)">
+      <QuireMenu v-bind="ownerAttributes" :style="style" :open="menu !== null" :initial-focus="menu === 'block' ? 'menu' : 'auto'" :width="menu === 'insert' ? '240px' : '200px'" :positioned="false" :portalled="false" :close-on-select="false" :aria-label="menu === 'insert' ? text('插入内容', 'Insert content') : text('块操作', 'Block actions')" :lang="model.locale" data-block-menu @update:open="!$event && (menu = null)">
         <InsertPanel v-if="menu === 'insert' && insertionTarget()" :model="model" :target="insertionTarget()!" :types="types"
           :parent-id="ownerAttributes['data-qk-classic-overlay']" :portal-target="portalTarget" @close="menu = null" />
         <template v-else>

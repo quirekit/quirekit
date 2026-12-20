@@ -28,6 +28,7 @@ const props = withDefaults(defineProps<Props>(), {
   open: undefined,
   defaultOpen: false,
   placement: "bottom-start",
+  flipAlignment: true,
   portalled: true,
   modal: false,
   autoFocus: true,

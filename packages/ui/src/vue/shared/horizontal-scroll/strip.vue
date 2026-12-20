@@ -3,7 +3,7 @@ import { shallowRef } from 'vue';
 import QuireIconButton from '../../button/icon-button.vue';
 import QuireIcon from '../../icon/icon.vue';
 import { useHorizontalScroll } from './use-scroll';
-import { scrollLeftIcon, scrollRightIcon } from './icons';
+import { scrollLeftIcon, scrollRightIcon } from '../../../components/control/arrows';
 import { useQuireKitMessages } from '../../locale-provider/context';
 
 const props = withDefaults(defineProps<{ /** Enable one native scroll row without remounting its items. */ enabled?: boolean;

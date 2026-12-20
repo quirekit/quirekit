@@ -42,7 +42,9 @@ export class GridSheetInterceptorService extends SheetInterceptorService {
       if (row === native.row) return read(value, context);
       // Styles, rich text and mounted cell hints must read the very same source as the displayed input.
       const rawData = native.worksheet.getCellRaw(row, native.col);
-      return read(rawData as T, { ...native, row, rawData } as C);
+      const cell = read(rawData as T, { ...native, row, rawData } as C);
+      // A null result makes the renderer reuse the raw display slot, including the previous record's text.
+      return cell == null && value != null ? {} as T : cell;
     };
   }
 

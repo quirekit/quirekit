@@ -1,5 +1,25 @@
 # @quirekit/classic-numbering-model
 
+## 0.4.0
+
+### Patch Changes
+
+- Documents whose font names are not plain identifiers, such as the `仿宋_GB2312;仿宋` lists LibreOffice writes, now open and lay out instead of failing with "Could not resolve … as a font"; text and list numbers in such fonts keep their font size and weight.
+
+  字体名不是普通标识符的文档（例如 LibreOffice 写出的“仿宋\_GB2312;仿宋”）现在可以正常打开和排版，不再报“Could not resolve … as a font”；使用这类字体的正文和列表编号也保留字号与粗细。
+
+- Characters of a list number that a right-to-left paragraph orders right to left, such as the brackets of “(1)” or the period of “1.”, now use the complex-script font as Word does, while digits keep the Latin font.
+
+  从右到左段落中按从右到左方向排列的编号字符（如“(1)”的括号、“1.”的句点）按 Word 规则使用复杂文字字体，数字仍用西文字体。
+
+- List numbers pick a font for each character from the Latin, East Asian, and complex-script fonts as Word does, so a Chinese number such as “五、” uses the paragraph's East Asian font instead of its Latin font; paragraph marks keep all three script fonts and the font hint.
+
+  编号按 Word 规则逐字选择西文、东亚或复杂文字字体，“五、”等中文编号使用段落的中文字体而不再使用西文字体；段落标记保留三种文种字体和字体提示。
+
+- List numbers that mix scripts, such as “第 1 条” or “1、”, now draw each run of characters in its own Latin or East Asian font as Word does, instead of relying on browser fallback through one combined font list.
+
+  混合文种的编号（如“第 1 条”“1、”）按 Word 规则逐段使用各自的西文或中文字体绘制，不再依赖单个合并字体列表的浏览器回退。
+
 ## 0.3.3
 
 ## 0.3.2

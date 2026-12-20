@@ -1,3 +1,4 @@
+import { settleWidthGroups } from "../width-group";
 import type { ShapedRunData } from "../shaping";
 import type { QuireTextLayoutOptions } from "../types";
 import type { LineRun, LineSlotRun } from "../wrap";
@@ -31,6 +32,7 @@ export function resolveTextSlotAlignment(
     && (line.ending !== "soft-break" || options.justifySoftBreaks !== false)));
   const spacing = slot.graphemes[0]?.naturalAdvance === undefined
     ? applyAutomaticSpacing(slot.graphemes, advances) : new Map<number, number>();
+  if (slot.hasWidthGroup) settleWidthGroups(slot.graphemes, advances, slot.slot.width, spacing);
   if (slot.punctuation) fitPunctuationAdvances(slot, advances, spacing);
   const hanging = slot.hangingEnd !== undefined && slot.graphemes.at(-1) === slot.hangingEnd;
   if (hanging) {
@@ -45,7 +47,12 @@ export function resolveTextSlotAlignment(
     for (const [index, delta] of expanded) spacing.set(index, (spacing.get(index) ?? 0) + delta);
   }
   const width = advances.reduce((sum, advance) => sum + advance, 0);
-  const remaining = Number.isFinite(slot.slot.width) ? Math.max(slot.slot.width - width, 0) : 0;
+  const direction = options.baseDirection ?? "auto";
+  const level = slot.graphemes.find(grapheme => grapheme.level !== undefined)?.level;
+  const rtl = direction === "rtl" || (direction === "auto" && level !== undefined && level % 2 === 1);
+  const hang = (alignment === "center" || alignment === "end") && !rtl && options.lineFit?.hangTrailingSpaces
+    && line.slotRuns.at(-1) === slot ? trailingSpaceAdvance(slot, advances) : 0;
+  const remaining = Number.isFinite(slot.slot.width) ? Math.max(slot.slot.width - width + hang, 0) : 0;
   const only = slot.graphemes.length === 1 ? slot.graphemes[0] : undefined;
   const centerSingle = alignment === "distribute" && singleSlot && only !== undefined
     && only.text !== " " && canDistributeGrapheme(only);
@@ -53,10 +60,23 @@ export function resolveTextSlotAlignment(
   if (alignment === "center" || centerSingle) {
     x += remaining / 2;
   } else if (alignment !== undefined) {
-    const direction = options.baseDirection ?? "auto";
-    const level = slot.graphemes.find(grapheme => grapheme.level !== undefined)?.level;
-    const rtl = direction === "rtl" || (direction === "auto" && level !== undefined && level % 2 === 1);
     if (alignment === "end" ? !rtl : rtl) x += remaining;
   }
   return { x, width, spacing };
+}
+
+/**
+ * Measures the plain spaces ending a slot, which hang past the line end instead of being aligned.
+ * @param slot - Slot whose last graphemes may be spaces.
+ * @param advances - Final advances of the slot graphemes.
+ * @returns Combined advance of the trailing spaces.
+ */
+function trailingSpaceAdvance(slot: LineSlotRun, advances: readonly number[]): number {
+  let total = 0;
+  for (let index = slot.graphemes.length - 1; index >= 0; index--) {
+    const grapheme = slot.graphemes[index]!;
+    if (grapheme.inlineFit || grapheme.text !== " " || grapheme.replacementInlineSize !== undefined) break;
+    total += advances[index] ?? 0;
+  }
+  return total;
 }

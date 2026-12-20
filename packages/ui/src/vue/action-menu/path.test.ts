@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { QuireKitActionMenuEntry } from "../../components/action-menu";
-import { indexActionMenu, resolveActionMenuLevel, groupActionMenu } from "./path";
+import { indexActionMenu, resolveActionMenuLevel, groupActionMenu } from "../../components/action-menu/path";
 
 const actions: readonly QuireKitActionMenuEntry[] = [
   { kind: "command", value: "rename", label: "Rename", group: "Edit" },

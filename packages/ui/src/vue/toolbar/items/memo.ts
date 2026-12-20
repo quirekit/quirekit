@@ -1,15 +1,5 @@
 import type { QuireKitToolbarEntry } from "../../../components/toolbar/types";
-
-/**
- * Whether an entry hands the host context to what it draws: custom renderers and popup bodies receive it in their
- * scope, while plain actions, toggles and separators draw from the entry alone.
- * @param entry - Configured entry.
- * @returns Whether the entry, or one of its group children, reads the context.
- */
-export function entryReadsContext(entry: QuireKitToolbarEntry): boolean {
-  if (entry.kind === "group") return (entry.children ?? []).some(entryReadsContext);
-  return entry.kind !== undefined && entry.kind !== "action" && entry.kind !== "toggle" && entry.kind !== "separator";
-}
+import { entryReadsContext } from "../../../components/toolbar/items/context";
 
 /**
  * What one top-level entry's rendering depends on, for `v-memo`: an entry the host kept by identity is not patched

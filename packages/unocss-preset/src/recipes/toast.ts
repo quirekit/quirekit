@@ -50,7 +50,7 @@ export const toastShortcuts = [
   ["qk-toast__action", "self-center", { layer: "qk-recipes" }],
   [
     "qk-toast__close-trigger",
-    "grid size-7 shrink-0 cursor-pointer place-items-center self-center rounded-qk-control border-0 bg-transparent p-0 text-qk-icon-secondary outline-none transition-colors hover:bg-qk-surface-hover hover:text-qk-icon-primary focus-visible:bg-qk-surface-hover focus-visible:text-qk-icon-primary",
+    "shrink-0 self-center",
     { layer: "qk-recipes" }
   ]
 ] satisfies UserShortcuts;

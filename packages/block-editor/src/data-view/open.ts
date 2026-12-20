@@ -1,5 +1,5 @@
 import "@quirekit/data-view-editor/styles.css";
-import { createTheme } from "@quirekit/ui";
+import { readBlockTheme } from "../ui/theme";
 import { openDataViewDialog } from "@quirekit/data-view-editor";
 import { openDataView, type DataViewOptions } from "@quirekit/extension-data-view";
 import type { QuireEditor, Range } from "@quirekit/core";
@@ -13,9 +13,7 @@ import type { QuireEditor, Range } from "@quirekit/core";
 export const openBlockDataView: NonNullable<DataViewOptions["open"]> = (request, editor) => openDataViewDialog({
   request,
   ownerDocument: editor.view.dom.ownerDocument,
-  theme: createTheme({
-    scheme: editor.view.dom.closest<HTMLElement>("[data-qk-scheme]")?.dataset.qkScheme === "dark" ? "dark" : "light"
-  })
+  theme: readBlockTheme(editor.view.dom)
 });
 
 /** @param editor - Mounted owner. @param insertion - Explicit insertion range. @returns Whether an insertion draft opened. */

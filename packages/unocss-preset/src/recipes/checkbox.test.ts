@@ -9,6 +9,13 @@ describe("Checkbox recipe", () => {
     const { css } = await generator.generate("qk-checkbox", { safelist: false });
     expect(css).toMatch(/\.qk-checkbox\{[^}]*position:relative/);
   });
+  it("uses the accent foreground and lets reduced-motion users skip the transitions", async () => {
+    const generator = await createGenerator(defineQuireKitUnoConfig());
+    const { css } = await generator.generate(checkboxRecipeCatalog.join(" "), { safelist: false });
+    expect(css).toContain("var(--qk-color-icon-on-accent)");
+    expect(css).toContain("var(--qk-motion-control-duration)");
+    expect(css).toContain("prefers-reduced-motion");
+  });
   it("publishes checked, mixed, invalid, disabled, and five-size anatomy", () => {
     expect(checkboxRecipeCatalog).toContain("qk-checkbox__mixed-mark");
     expect(checkboxRecipeCatalog).toContain("qk-checkbox--invalid");

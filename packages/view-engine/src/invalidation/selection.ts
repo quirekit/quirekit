@@ -1,5 +1,5 @@
 import { mergeQuireInvalidationRanges } from "./ranges";
-import { mergeQuireInvalidationViewportRects } from "./rects";
+import { mergeQuireTouchingRects as mergeQuireInvalidationViewportRects } from "@quirekit/layout/products";
 import type {
   QuireInvalidationPlan,
   QuireInvalidationRange,

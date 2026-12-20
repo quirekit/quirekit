@@ -25,8 +25,9 @@ export function createWorkbookDraftSource(
   const { axisRestrictions, cellShiftRestrictions, sortRestrictions, freezeRestrictions, printLayoutRestrictions } = restrictions;
 
   return {
-    definedNames: workbook.definedNames, namedLinkAddresses: workbook.namedLinkAddresses,
+    definedNames: workbook.definedNames, hyperlinkAddresses: workbook.hyperlinkAddresses,
     calculationSettings: workbook.calculationSettings, externalLinks: workbook.externalLinks,
+    calculationPending: () => workbook.formulaPendingRevision() !== undefined,
     dateSystem: workbook.dateSystem,
     imageAsset: workbook.imageAsset,
     readHyperlink: workbook.hyperlink,

@@ -29,6 +29,18 @@ export function mountMdEditorAiPanel(context: MdEditorPanelContext, options: MdE
       authorizeWrite
     }),
     connection,
+    workspaceOptions: {
+      delivery: () => ({
+        title: context.locale === "zh-CN" ? "已更新 Markdown" : "Markdown updated",
+        async download() {
+          const anchor = context.ownerDocument.createElement("a");
+          const url = URL.createObjectURL(new Blob([context.editor.getMarkdown()], { type: "text/markdown;charset=utf-8" }));
+          anchor.href = url;
+          anchor.download = "document.md";
+          try { anchor.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+        }
+      })
+    },
     ...(options.documentKey === undefined ? {} : { documentKey: options.documentKey }),
     settings, storage: options.storage, maxModelTurns: modelTurns, locale: context.locale,
     ...(options.diagnostics === undefined ? {} : { diagnostics: options.diagnostics }),

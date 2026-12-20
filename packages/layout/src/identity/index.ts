@@ -33,3 +33,5 @@ export type {
   QuireLayoutSemanticRole,
   QuireLayoutSourceRef
 } from "./types";
+export { shiftQuireDocumentNodeIdIndex } from "./child-index";
+export { translateQuireDocumentRange } from "./range";

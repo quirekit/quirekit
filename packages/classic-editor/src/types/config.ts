@@ -156,3 +156,9 @@ export interface ClassicEditorUpdateOptions {
   /** Replacement external font library policy, or `false` to disable acquisition. */
   readonly webFonts?: ClassicEditorWebFontOptions | false | undefined;
 }
+
+/** Creation options that decide which extensions a Classic instance installs. */
+export type ClassicEditorExtensionOptions = Pick<
+  ClassicEditorOptions,
+  "preset" | "features" | "plugins" | "extensions" | "surfaceMode" | "theme" | "view"
+>;

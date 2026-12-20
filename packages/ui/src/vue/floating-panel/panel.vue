@@ -2,8 +2,8 @@
 import { computed, ref, shallowRef, watch } from "vue";
 import QuireIcon from "../icon/icon.vue";
 import QuireIconButton from "../button/icon-button.vue";
-import { resolveFloatingPanelLayout } from "./geometry";
-import type { QuireKitFloatingPanelPosition, QuireKitFloatingPanelProps, QuireKitFloatingPanelRect } from "./types";
+import { resolveFloatingPanelLayout } from "../../components/floating-panel/geometry";
+import type { QuireKitFloatingPanelPosition, QuireKitFloatingPanelProps, QuireKitFloatingPanelRect } from "../../components/floating-panel/types";
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps<QuireKitFloatingPanelProps>();
@@ -79,7 +79,7 @@ watch([() => props.open, () => props.root, () => props.viewport, card], (_value,
       <header class="qk-floating-panel__header" @pointerdown="startDrag" @pointermove="moveDrag"
         @pointerup="endDrag" @pointercancel="endDrag" @lostpointercapture="endDrag">
         <h2 class="qk-floating-panel__title">{{ title }}</h2>
-        <QuireIconButton size="sm" :label="closeLabel" :title="closeLabel" @click="emit('close')">
+        <QuireIconButton inline class="qk-panel-close" :label="closeLabel" :title="closeLabel" @click="emit('close')">
           <QuireIcon name="close" :size="16" />
         </QuireIconButton>
       </header>

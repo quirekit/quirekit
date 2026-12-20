@@ -98,6 +98,13 @@ export interface WorkbookFormulaCell {
   readonly formula: string;
   /** Last saved scalar or error for a supported external AI function. */
   readonly externalResult?: Exclude<WorkbookCachedFormulaResult, { readonly status: "unavailable" }> | undefined;
+  /** Imported scalar that is valid only while the original call and all its literal inputs match. */
+  readonly savedCalculation?: {
+    /** The type distinguishes saved text such as "#N/A" from an actual error. */
+    readonly result: Exclude<WorkbookCachedFormulaResult, { readonly status: "unavailable" }>;
+    /** Comparison key for the original formula and its ordered inputs. */
+    readonly source: string;
+  } | undefined;
 }
 
 /** Standard SpreadsheetML error values stored as cell contents. */
@@ -132,6 +139,8 @@ export interface WorkbookCellRead {
   readonly input: WorkbookCell | null;
   /** Literal or calculated value, with freshness information for formulas. */
   readonly result: WorkbookCellResult;
+  /** Whether the calculator verified that the imported formula still has its original inputs. Omitted when unchecked. */
+  readonly savedInputsMatch?: boolean | undefined;
   /** Output rectangle and source position when the cell belongs to a dynamic array. */
   readonly spill?: WorkbookRange | undefined;
   /** Explicit link at this position, when present. */
@@ -315,6 +324,16 @@ export interface WorkbookCalculation {
    * @param logicalOnly - Require the literal logical value TRUE. The default also accepts nonzero numbers.
    * @returns The scalar truth value of each expression, in input order, without writing worksheet cells. */
   testFormulas?(probes: readonly WorkbookFormulaProbe[], logicalOnly?: boolean): Promise<readonly boolean[]>;
+  /** @param changes - Checked input changes before the current projection is mutated.
+   * @param conditionalFormats - Replaced display rules.
+   * @returns Whether to stage the complete next revision using the ordinary factory instead of a sparse update. */
+  requiresRebuild?(changes: readonly WorkbookCellChange[], conditionalFormats?: readonly WorkbookConditionalFormatChange[]): boolean;
+  /** @returns An opaque identity for all settled formula locations, scalars, errors and spill outputs.
+   * An adapter may return the same object after an edit only if every one of those results is unchanged. */
+  resultIdentity?(): object;
+  /** Rejects unsupported changes synchronously before any projection mutation or recovery.
+   * @param changes - Proposed input changes. @param conditionalFormats - Proposed display rule changes. */
+  validateChanges?(changes: readonly WorkbookCellChange[], conditionalFormats?: readonly WorkbookConditionalFormatChange[]): void;
   /** Applies one revision to the projection and waits for calculated values and derived styles.
    * @param changes - Sparse input changes. @param conditionalFormats - Changes to formula-driven display rules. */
   apply(changes: readonly WorkbookCellChange[], conditionalFormats?: readonly WorkbookConditionalFormatChange[]): Promise<void>;
@@ -322,6 +341,9 @@ export interface WorkbookCalculation {
   spills?(): readonly WorkbookFormulaSpill[];
   /** Reads the computed result. @param address - Formula source or projected output. @returns Its result. */
   read(address: WorkbookAddress): WorkbookCellResult;
+  /** @param address - Imported formula location.
+   * @returns The comparison made for the current revision, or undefined when the inputs were not checked. */
+  savedInputsMatch?(address: WorkbookAddress): boolean | undefined;
   /**
    * Translates a formula between two positions without editing the workbook.
    * @param formula - Excel formula at the source anchor.
@@ -349,9 +371,13 @@ export interface WorkbookCalculation {
 /** Canonical calculation metadata and a temporary reader for the same revision. */
 export interface WorkbookCalculationSource extends WorkbookPresentationMetadata,
   Pick<WorkbookSnapshot, "version" | "calculationSettings" | "formulaResults" | "formulaPendingRevision" | "definedNames" | "externalLinks"> {
-  /** Visits populated positions in storage order during calculation startup. This reader expires once opening settles.
+  /** Visits populated positions in storage order during calculation startup. The reader expires once the candidate settles.
    * @param sheetId - Worksheet to visit. @param visit - Synchronous consumer of each immutable authored input. */
   visitInputs(sheetId: string, visit: (row: number, column: number, input: WorkbookCell) => void): void;
+  /** Scheduled reading of opening inputs or an isolated numeric replacement, with the same order and expiry.
+   * @param sheetId - Worksheet to visit. @param visit - Synchronous consumer of one immutable input.
+   * @returns Completion after the last batch. Rejection discards the candidate. */
+  visitInputsInBatches?(sheetId: string, visit: (row: number, column: number, input: WorkbookCell) => void): Promise<void>;
 }
 
 /** Opens and evaluates a projection at an authored revision. */
@@ -359,8 +385,12 @@ export interface WorkbookCalculationFactory {
   /** @param snapshot - Canonical authored checkpoint. @param appearance - Retained worksheet layout.
    * @returns Independent calculation projection. */
   (snapshot: WorkbookSnapshot, appearance?: WorkbookAppearance): Promise<WorkbookCalculation>;
-  /** @param source - Validated inputs available during initial opening. @param appearance - Retained worksheet layout.
-   * @returns Independent projection that can calculate without the opening reader. */
+  /** Optional adapter for a scheduled initial open. Does not opt into later numeric replacement transactions.
+   * @param source - Temporary reader with a host scheduling point. @param appearance - Retained worksheet layout.
+   * @returns Independent projection without references to the opening reader. */
+  openInitialInputs?(source: WorkbookCalculationSource, appearance?: WorkbookAppearance): Promise<WorkbookCalculation>;
+  /** @param source - Validated inputs for opening and atomic numeric replacements. @param appearance - Retained worksheet layout.
+   * @returns Independent projection that can calculate without the input reader. */
   openFromInputs?(source: WorkbookCalculationSource, appearance?: WorkbookAppearance): Promise<WorkbookCalculation>;
 }
 

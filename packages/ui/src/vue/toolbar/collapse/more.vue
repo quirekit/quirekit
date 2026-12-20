@@ -13,7 +13,7 @@ import QuireToolbar from "../toolbar.vue";
 import QuireTaskPanel from "../../task-panel/root.vue";
 import QuireButton from "../../button/button.vue";
 import { useQuireKitMessages } from "../../locale-provider/context";
-import { hideLineEdgeSeparators } from "./separators";
+import { hideLineEdgeSeparators } from "../../../components/toolbar/collapse/separators";
 
 /** Trailing entries collapsed out of the row, rendered in a panel with the same controls. */
 const host = useQuireOverlayHost(() => props.portalTarget);
@@ -95,7 +95,7 @@ function execute(event: QuireKitToolbarExecuteEvent): void {
         <template v-if="$slots.item" #item="scope"><slot name="item" v-bind="scope" /></template>
         <template v-if="$slots.content" #content="scope"><slot name="content" v-bind="scope" /></template>
       </QuireToolbar>
-      <template #footer><QuireButton variant="text" class="qk-task__target w-full" @click="changeOpen(false)">{{ cancelText.cancel }}</QuireButton></template>
+      <template #footer><QuireButton variant="soft" class="qk-task__target w-full" @click="changeOpen(false)">{{ cancelText.cancel }}</QuireButton></template>
     </QuireTaskPanel>
     <QuirePopoverRoot v-else :open="open" placement="bottom-end" :restore-focus="restoreFocus ?? true" @update:open="changeOpen">
       <QuirePopoverTrigger as-child>
@@ -103,7 +103,7 @@ function execute(event: QuireKitToolbarExecuteEvent): void {
           <QuireIcon :data="quireKitEditorIconData.moreHorizontal" />
         </QuireToolbarDisclosure>
       </QuirePopoverTrigger>
-      <QuirePopoverContent v-if="open" :aria-label="props.label" :show-arrow="false" :portal-target="host.target.value" style="--qk-popover-padding: var(--qk-space-inline)">
+      <QuirePopoverContent v-if="open" :aria-label="props.label" :show-arrow="false" :portal-target="host.target.value" class="qk-toolbar__overflow-popover">
         <div ref="panel">
         <QuireToolbar :label="props.label" :items="items" :context="context" :renderers="renderers" overflow="visible" align="start"
           class="qk-toolbar--overflow-panel" @execute="execute" @open-change="emit('openChange', $event)">

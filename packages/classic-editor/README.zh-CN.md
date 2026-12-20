@@ -18,7 +18,7 @@ npm install @quirekit/classic-editor
 
 - 引入 `@quirekit/classic-editor/styles.css`；Vue 组件从 `@quirekit/classic-editor/vue` 导入。
 - 用实例的 `getJSON()` 读取当前文档，结束使用时调用 `destroy()`。
-- 保存位置、文件上传和身份认证由应用提供。公开包当前为 alpha，升级时请检查接口变化。
+- 保存位置、文件上传和身份认证由应用提供。升级时请查看版本更新说明。
 
 ## 相关说明
 

@@ -5,8 +5,8 @@ import { computed, nextTick, ref, useAttrs, useId } from 'vue';
 import QuireButton from '../button/button.vue';
 import QuireIcon from '../icon/icon.vue';
 import { useQuireKitMessages } from '../locale-provider/context';
-import { ratingCount, ratingValue } from './value';
-import type { QuireKitRatingProps, QuireKitRatingSlots } from './types';
+import { ratingCount, ratingValue } from '../../components/rating/value';
+import type { QuireKitRatingProps, QuireKitRatingSlots } from '../../components/rating/types';
 
 defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<QuireKitRatingProps>(), {
@@ -111,7 +111,8 @@ defineExpose({ focus });
       {{ label }}<span v-if="required" aria-hidden="true" class="qk-rating__required">*</span>
     </RatingGroup.Label>
     <div class="qk-rating__row">
-      <RatingGroup.Control class="qk-rating__control" @pointerenter="beginPointerPreview" @keydown.capture="endPointerPreview" :aria-labelledby="accessibleLabelId"
+      <RatingGroup.Control class="qk-rating__control" :style="color ? { '--qk-rating-color': color } : undefined"
+        @pointerenter="beginPointerPreview" @keydown.capture="endPointerPreview" :aria-labelledby="accessibleLabelId"
         :aria-describedby="descriptionIds" :aria-invalid="invalid || undefined" :aria-required="required || undefined">
         <RatingGroup.Item v-for="index in api.items" :key="index" :index="index"
           v-bind="disabled ? { tabindex: -1 } : {}"

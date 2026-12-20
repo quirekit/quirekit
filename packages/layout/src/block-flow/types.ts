@@ -20,6 +20,8 @@ export interface QuireBlockPaginationPolicy {
   readonly widows?: number | undefined;
   /** Minimum block lines retained at the bottom of the current page. */
   readonly orphans?: number | undefined;
+  /** Whether a line fits at a page end once its text does, so spacing below the text may extend past the page end. */
+  readonly lineFitsByText?: boolean | undefined;
 }
 
 /** Consumer-neutral input consumed by recursive block flow. */
@@ -433,7 +435,24 @@ export interface QuireBlockSpacingContext {
   readonly before: number;
   /** The block's own spacing after, in CSS pixels, before any contextual adjustment. */
   readonly after: number;
+  /** Identity of the list the block belongs to, compared by automatic spacing. */
+  readonly listKey?: string | undefined;
+  /** Sides whose spacing is automatic, when any is. */
+  readonly automatic?: QuireAutomaticBlockSpacing | undefined;
 }
+
+/** Automatic spacing: a side drops its spacing at the container edge or facing a sibling of the same list. */
+export interface QuireAutomaticBlockSpacing {
+  /** Whether the spacing before is automatic; it drops at the container start. */
+  readonly before: boolean;
+  /** Whether the spacing after is automatic. */
+  readonly after: boolean;
+  /** Whether automatic spacing after also drops at the container end. */
+  readonly afterAtEnd: boolean;
+}
+
+/** What a block's spacing reads from a sibling: null marks the container edge, undefined a sibling without a context. */
+export type QuireSpacingNeighbour = Pick<QuireBlockSpacingContext, "key" | "listKey"> | null | undefined;
 
 /** Block input whose spacing may depend on its siblings' spacing keys. */
 export interface QuireContextualSpacingBlockInput {

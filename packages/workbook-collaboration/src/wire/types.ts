@@ -13,6 +13,7 @@ export type WorkbookSocketRequest =
   | { readonly kind: "activity"; readonly id: string; readonly query: WorkbookActivityQuery }
   | { readonly kind: "finalizations"; readonly id: string; readonly query: WorkbookRoomFinalizationQuery }
   | { readonly kind: "stage"; readonly id: string; readonly request: WorkbookRoomDraftRequest }
+  | { readonly kind: "receipt"; readonly id: string; readonly operation: WorkbookRoomOperation }
   | { readonly kind: "submit"; readonly id: string; readonly operation: WorkbookRoomOperation };
 
 /** Safe, bounded error from the authenticated workbook authority. */
@@ -27,10 +28,12 @@ export interface WorkbookSocketFailure {
 
 /** Response or lossy synchronization wake from the room. */
 export type WorkbookSocketMessage =
-  | { readonly kind: "ready"; readonly id: string; readonly peers?: readonly WorkbookRoomParticipant[] | undefined; readonly activity?: true | undefined; readonly stages?: true | undefined }
+  | { readonly kind: "ready"; readonly id: string; readonly peers?: readonly WorkbookRoomParticipant[] | undefined; readonly activity?: true | undefined;
+      readonly stages?: true | undefined; readonly receipts?: true | undefined }
   | { readonly kind: "synced"; readonly id: string; readonly value: WorkbookRoomSync }
   | { readonly kind: "staged"; readonly id: string; readonly value: WorkbookRoomDraftResult | null }
   | { readonly kind: "accepted"; readonly id: string; readonly value: WorkbookRoomOutcome }
+  | { readonly kind: "receipt-result"; readonly id: string; readonly value: WorkbookRoomOutcome | null }
   | { readonly kind: "activity-page"; readonly id: string; readonly value: WorkbookActivityPage }
   | { readonly kind: "finalization-page"; readonly id: string; readonly value: WorkbookRoomFinalizationPage }
   | { readonly kind: "presence"; readonly value: RosterDelta<WorkbookRoomParticipant> }

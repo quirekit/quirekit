@@ -1,6 +1,7 @@
 import {
   copyFileSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   writeFileSync
 } from "node:fs";
@@ -11,6 +12,7 @@ import { fileURLToPath } from "node:url";
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
 const { decompress } = require("wawoff2");
+const { mergeTrueTypeChunks } = await import("./merge-truetype.mjs");
 const dependencyRoot = resolve(packageRoot, "node_modules");
 const outputRoot = resolve(packageRoot, "dist");
 const fontOutputRoot = resolve(outputRoot, "pdf", "fonts");
@@ -102,6 +104,15 @@ for (const [source, target] of [
   const ttf = await decompress(woff2);
   writeFileSync(resolve(fontOutputRoot, target), ttf);
 }
+
+// The Zhuque Fangsong webfont ships as renumbered Unicode chunks; PDF subsetting needs one static face.
+const fangsongRoot = resolve(dependencyRoot, "@free-fonts/zhuque-fangsong/fonts");
+const fangsongChunks = [];
+for (const file of readdirSync(fangsongRoot).filter((name) => /^ZhuqueFangsong-400-[\da-f]+\.woff2$/u.test(name)).sort()) {
+  // Each result views the decoder's shared memory, so it is copied before the next chunk.
+  fangsongChunks.push((await decompress(readFileSync(resolve(fangsongRoot, file)))).slice());
+}
+writeFileSync(resolve(fontOutputRoot, "ZhuqueFangsong-Regular.ttf"), mergeTrueTypeChunks(fangsongChunks));
 
 for (const [source, target] of [
   [

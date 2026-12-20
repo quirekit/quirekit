@@ -1,0 +1,3 @@
+.md-outline { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+
+.md-editor__outline-popover { max-height: min(60vh, 480px); padding: 4px; }

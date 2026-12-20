@@ -14,7 +14,31 @@ import {
   themeVariableReferences
 } from "./variables";
 
+/**
+ * @param foreground - Opaque text or edge.
+ * @param background - Adjacent theme surface.
+ * @returns Contrast ratio for the rendered pair.
+ */
+function contrast(foreground: string, background: string): number {
+  return quireContrastRatio(parseQuireHexColor(foreground), parseQuireHexColor(background));
+}
+
 describe("QuireKit semantic themes", () => {
+  it("separates quiet dividers from outlines and active control edges in each palette", () => {
+    for (const profile of ["precision", "ink", "slate", "stone"] as const) {
+      for (const scheme of ["light", "dark"] as const) {
+        const { color, scales } = createTheme({ profile, scheme });
+        expect(color.border).toMatchObject({
+          subtle: scales.neutral[4], default: scales.neutral[5], control: scales.neutral[6], strong: scales.neutral[7],
+          focus: color.action.text
+        });
+        expect(color.border.subtle).not.toBe(color.surface.page);
+        for (const background of [color.surface.page, color.surface.subtle, color.surface.overlay]) {
+          expect(contrast(color.border.control, background)).toBeGreaterThan(contrast(color.border.default, background));
+        }
+      }
+    }
+  });
   it("keeps light interaction surfaces ordered within the quiet neutral steps", () => {
     for (const profile of ["precision", "ink", "slate", "stone"] as const) {
       const theme = createTheme({ profile });
@@ -286,7 +310,14 @@ describe("QuireKit semantic themes", () => {
 
   it("projects only explicitly declared semantic CSS variables", () => {
     const variables = createThemeCssVariables(createTheme());
-    expect(Object.keys(variables)).toHaveLength(167);
+    expect(Object.keys(variables)).toHaveLength(174);
+    expect(variables["--qk-color-border-control"]).toBe(createTheme().scales.neutral[6]);
+    expect(themeVariableReferences.color.border.control).toBe("var(--qk-color-border-control)");
+    expect(variables).toMatchObject({
+      "--qk-space-overlay-list": "4px", "--qk-space-overlay-hierarchy": "6px",
+      "--qk-space-overlay-compact": "8px", "--qk-space-overlay-section": "12px", "--qk-space-overlay-panel": "16px"
+    });
+    expect(variables[themeCssVariableNames.control.dense]).toBe("26px");
     expect(variables).toHaveProperty(
       themeCssVariableNames.color.surface.workspace
     );
@@ -324,8 +355,6 @@ describe("QuireKit semantic themes", () => {
     for (const profile of ["precision", "ink", "slate", "stone"] as const) {
       for (const scheme of ["light", "dark"] as const) {
         const theme = createTheme({ profile, scheme });
-        const contrast = (foreground: string, background: string): number =>
-          quireContrastRatio(parseQuireHexColor(foreground), parseQuireHexColor(background));
         expect(contrast(theme.color.text.primary, theme.color.surface.page)).toBeGreaterThanOrEqual(7);
         expect(contrast(theme.color.text.secondary, theme.color.surface.page)).toBeGreaterThanOrEqual(7);
         expect(contrast(theme.color.action.text, theme.color.surface.page)).toBeGreaterThanOrEqual(4.5);

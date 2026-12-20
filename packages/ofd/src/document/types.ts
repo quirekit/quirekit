@@ -1,4 +1,4 @@
-import type { OFDPage } from "./page";
+import type { OFDPage } from "./page/read";
 import type { OFDAction } from "../action";
 import type { OFDBox } from "../model/types";
 

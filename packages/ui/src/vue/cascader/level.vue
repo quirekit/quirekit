@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { revealCascaderOption } from '../../components/cascader/scroll';
 import type { QuireKitTreeNode } from '../../components/tree-view';
 import QuireListbox from '../listbox/listbox.vue';
 import QuireIcon from '../icon/icon.vue';
@@ -20,6 +21,11 @@ interface Props {
 }
 const props = defineProps<Props>();
 const text = useQuireKitMessages('cascader');
+const column = ref<HTMLElement>();
+/** Brings the browsed option into this column without moving its siblings. */
+function reveal(): void { revealCascaderOption(column.value, props.active); }
+onMounted(reveal);
+watch(() => props.selected, async () => { await nextTick(); reveal(); });
 const emit = defineEmits<{
   /** A pointer is resting on an enabled option; never a commit. */
   hover: [id: string];
@@ -47,15 +53,15 @@ function hover(event: PointerEvent): void {
 </script>
 
 <template>
-  <div class="qk-cascader__level" :data-cascader-level="level" @pointermove="hover"
+  <div ref="column" class="qk-cascader__level" :data-cascader-level="level" @pointermove="hover"
     @pointerenter="emit('enter')" @pointerleave="emit('leave')" @keydown.capture="emit('navigate', $event)">
     <QuireListbox :label="text.level(label, level + 1)" hide-label :items="items" :model-value="activeBranch ? [activeBranch] : []"
-      @update:model-value="$event?.[0] && emit('select', $event[0])">
+      @select="emit('select', $event)">
       <template #item="{ item }">
-        <span class="qk-hierarchy-picker__option">{{ item.label }}</span>
+        <span class="qk-cascader__label" :title="item.label">{{ item.label }}</span>
         <QuireIcon v-if="nodes.some(node => node.id === item.value && (node.children?.length || node.childrenCount))"
           name="chevronRight" :size="12" class="qk-hierarchy-picker__next" />
-        <QuireIcon v-else-if="selected === item.value" name="check" :size="12" />
+        <QuireIcon v-else-if="selected === item.value" name="check" :size="16" class="qk-cascader__check" />
       </template>
     </QuireListbox>
   </div>

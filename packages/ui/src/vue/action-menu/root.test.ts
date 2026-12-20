@@ -101,7 +101,7 @@ it("keeps bottom branch state and restores parent focus across empty directories
   activate(fixture.row("empty"));
   await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain("暂无可用操作"));
   expect(document.activeElement?.getAttribute("role")).toBe("dialog");
-  [...document.querySelectorAll("button")].find(button => button.textContent === "返回")!.click();
+  document.querySelector<HTMLButtonElement>('header button[aria-label="返回"]')!.click();
   await vi.waitFor(() => expect(document.activeElement).toBe(fixture.row("empty")));
   activate(fixture.row("archive"));
   await vi.waitFor(() => expect(execute).toHaveBeenCalledOnce());
@@ -116,7 +116,7 @@ it("restores a searched grid directory and its original action on branch return"
   expect(fixture.row("copy")).toBeNull(); expect(fixture.row("move").parentElement?.className).toContain("--grid");
   activate(fixture.row("move")); await vi.waitFor(() => expect(fixture.row("archive")).not.toBeNull());
   expect(search.value).toBe("");
-  [...document.querySelectorAll("button")].find(button => button.textContent === "返回")!.click();
+  document.querySelector<HTMLButtonElement>('header button[aria-label="返回"]')!.click();
   await vi.waitFor(() => expect(search.value).toBe("移动")); expect(document.activeElement).toBe(fixture.row("move"));
   expect(execute).not.toHaveBeenCalled();
 });
@@ -193,8 +193,8 @@ it("takes the bottom task chrome from the active language", async () => {
   activate(document.querySelector<HTMLElement>('[data-action-value="move"]')!);
   await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain("No actions available"));
   const dialog = document.querySelector('[role="dialog"]')!;
-  expect(dialog.textContent).toContain("Back");
-  expect(dialog.textContent).toContain("Cancel");
-  expect(dialog.querySelector('[aria-label="Close"]')).not.toBeNull();
+  expect(dialog.querySelector('header button[aria-label="Back"]')?.textContent).toBe("");
+  expect(dialog.querySelector("header .qk-action-sheet__cancel")?.textContent).toBe("Cancel");
+  expect(dialog.querySelector('[aria-label="Close"]')).toBeNull();
   expect(dialog.textContent).not.toMatch(/[\p{Script=Han}]/u);
 });

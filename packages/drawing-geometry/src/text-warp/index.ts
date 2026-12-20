@@ -1,0 +1,11 @@
+export { createDrawingTextWarp, drawingTextWarpPresets, resolveDrawingTextWarp, resolveDrawingWarpShape } from "./geometry";
+export { placeDrawingWarpGlyphs } from "./placement";
+export { projectDrawingWarpOutline, projectDrawingWarpPoint } from "./projection";
+export type { DrawingWarpBox, DrawingWarpGeometry, DrawingWarpGlyph, DrawingWarpPath, DrawingWarpPlacement, DrawingWarpSampling, DrawingWarpShape } from "./types";
+export { measureDrawingWarpInk, positionDrawingWarpInk } from "./bounds";
+export { projectDrawingWarpGlyphs, readDrawingWarpInk } from "./outlines";
+export type { DrawingWarpInkGlyph, DrawingWarpInkRequest, DrawingWarpInkSource } from "./types";
+export { traceDrawingWarpInk } from "./trace";
+export { createDrawingWarpRasterSource } from "./raster";
+export type { DrawingWarpSampler } from "./types";
+export { drawingWarpPaintGroups } from "./compound";

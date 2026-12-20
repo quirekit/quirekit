@@ -32,6 +32,7 @@ export function buildClassicEditorFixedLayoutFrame(
       ? {}
       : { pageGeometry: options.geometry.pageGeometry }),
     textMeasurer: options.textMeasurer,
+    ...(options.wordArtOutline && { surfaceConfig: { createWordArtOutline: () => options.wordArtOutline! } }),
     decorationSourceView: createQuireEditorDecorationSourceView(options.editor),
     decorationScope: "persistent-content",
     requirePageDisplayListChunks: true,

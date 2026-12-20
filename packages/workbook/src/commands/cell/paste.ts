@@ -9,7 +9,7 @@ import type { WorkbookPasteOptions } from "./types";
 
 /** Canonical clipboard transfer and rectangular format writer. */
 export const pasteCells = defineWorkbookCommand({
-  description: "Paste cell inputs, format patches, or both in one edit. Use expandTable to append consecutive rows directly below a native table without totals. Use rowOffsets for non-contiguous destination rows, onlyFormulas to keep other inputs, and source coordinates when copied formulas should shift relative references. Supply values instead of formulas to paste calculated values.",
+  description: "Paste cell inputs, format patches, or both in one edit. Use expandTable to append consecutive rows directly below a native table without totals. Use rowOffsets and columnOffsets for non-contiguous destination rows and columns, onlyFormulas to keep other inputs, and source coordinates when copied formulas should shift relative references. Supply values instead of formulas to paste calculated values.",
   target: "range", category: "Cells", params: workbookPasteSchema,
   run({ paste }, options) { paste(options); }
 });
@@ -25,12 +25,15 @@ function ordered(values: readonly number[]): boolean {
 export function applyWorkbookPaste(target: WorkbookRange, options: WorkbookPasteOptions,
   context: Pick<WorkbookCommandContext, "set" | "format" | "translateFormula" | "includeImageAssets">,
   authorize: (ranges: readonly WorkbookRange[]) => void): void {
-  const { cells, formats, rowOffsets, source, onlyFormulas, imageAssets, hyperlinks } = options;
+  const { cells, formats, rowOffsets, columnOffsets, source, onlyFormulas, imageAssets, hyperlinks } = options;
   const height = rowOffsets?.length ?? target.endRow - target.startRow + 1;
-  const width = target.endColumn - target.startColumn + 1;
+  const width = columnOffsets?.length ?? target.endColumn - target.startColumn + 1;
   if (height * width > workbookTransactionCellLimit) throw new WorkbookError("resource-limit", "Choose a smaller paste range.");
   if (rowOffsets && (!ordered(rowOffsets) || rowOffsets[height - 1]! > target.endRow - target.startRow)) {
     throw new WorkbookError("invalid-input", "Choose increasing paste rows within the target.");
+  }
+  if (columnOffsets && (!ordered(columnOffsets) || columnOffsets[width - 1]! > target.endColumn - target.startColumn)) {
+    throw new WorkbookError("invalid-input", "Choose increasing paste columns within the target.");
   }
   if ((!cells && !formats) || (!cells && (source || hyperlinks || imageAssets || onlyFormulas))) {
     throw new WorkbookError("invalid-input", "Provide cell inputs or formats for the paste.");
@@ -52,20 +55,28 @@ export function applyWorkbookPaste(target: WorkbookRange, options: WorkbookPaste
     return style != null || Boolean(cells && (!onlyFormulas || cells[row]![column]?.kind === "formula"));
   }
 
+  /** @param column - Compact matrix index. @returns The original worksheet position including hidden gaps. */
+  const physicalColumn = (column: number) => target.startColumn + (columnOffsets?.[column] ?? column);
+
   // Coalesce real destinations before running any write, including gaps in a filtered selection or a formulas-only paste.
   const scopes: WorkbookRange[] = [];
+  const previous = new Map<number, number>();
   for (let row = 0; row < height; row++) {
     const destination = target.startRow + (rowOffsets?.[row] ?? row);
     let column = 0;
     while (column < width) {
       if (!writes(row, column)) { column++; continue; }
-      const startColumn = target.startColumn + column;
-      do { column++; } while (column < width && writes(row, column));
-      const endColumn = target.startColumn + column - 1;
-      const last = scopes.at(-1);
-      if (last?.endRow === destination - 1 && last.startColumn === startColumn && last.endColumn === endColumn) {
-        scopes[scopes.length - 1] = { ...last, endRow: destination };
-      } else scopes.push({ sheetId: target.sheetId, startRow: destination, endRow: destination, startColumn, endColumn });
+      const startColumn = physicalColumn(column);
+      let endColumn = startColumn;
+      while (++column < width && physicalColumn(column) === endColumn + 1 && writes(row, column)) endColumn++;
+      const index = previous.get(startColumn);
+      const last = index === undefined ? undefined : scopes[index];
+      if (index !== undefined && last?.endRow === destination - 1 && last.endColumn === endColumn) {
+        scopes[index] = { ...last, endRow: destination };
+      } else {
+        previous.set(startColumn, scopes.length);
+        scopes.push({ sheetId: target.sheetId, startRow: destination, endRow: destination, startColumn, endColumn });
+      }
     }
   }
   authorize(scopes);
@@ -73,7 +84,7 @@ export function applyWorkbookPaste(target: WorkbookRange, options: WorkbookPaste
   for (let row = 0; row < height; row++) {
     const destinationRow = target.startRow + (rowOffsets?.[row] ?? row);
     for (let column = 0; column < width; column++) {
-      const destinationColumn = target.startColumn + column;
+      const destinationColumn = physicalColumn(column);
       const input = cells?.[row]?.[column];
       if (input !== undefined && (!onlyFormulas || input?.kind === "formula")) {
         let next = input;

@@ -16,6 +16,8 @@ export interface SignedValueSignature {
 export interface SignedValueEvidence {
   /** Recognized encoding. */
   readonly format: OFDSignedValueFormat;
+  /** GB/T 35275 ContentInfo and data identifiers with one SM2/SM3 signer. Format evidence only. */
+  readonly sm2SignedData?: boolean;
   /** Signer's signature over the signature description. */
   readonly signer: SignedValueSignature;
   /** Other certificates carried by the value. */

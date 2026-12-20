@@ -1,0 +1,3 @@
+.md-link-actions { flex-wrap: wrap; width: 100%; }
+.md-link-actions__spacer { flex: 1; }
+@media (max-width: 767px) { .md-link-actions > button { min-height: 44px; } }

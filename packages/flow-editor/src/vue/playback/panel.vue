@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { QuireButton, QuireIcon, QuireIconButton, QuireMenu, QuireSelect } from "@quirekit/ui/vue";
+import { QuirePagination, QuireButton, QuireIcon, QuireIconButton, QuireMenu, QuireSelect } from "@quirekit/ui/vue";
 import type { QuireKitMenuEntry } from "@quirekit/ui";
 import { readFlowchartPlaybackTrace, type FlowchartPlaybackStep, type FlowchartPlaybackTrace } from "@quirekit/flowchart";
 import { useFlowMessages } from "../messages";
@@ -56,8 +56,8 @@ function change(step: FlowchartPlaybackStep, direction: number): void {
 }
 /** @param step - Exact displayed event. @returns Contextual plan actions with accurate order boundaries. */
 function menu(step: FlowchartPlaybackStep): readonly QuireKitMenuEntry[] {
-  return [{ value: "edit", label: t("编辑步骤"), icon: "edit" }, { value: "up", label: t("步骤上移"), icon: "arrowUp", disabled: step === props.trace.steps[0] },
-    { value: "down", label: t("步骤下移"), icon: "arrowDown", disabled: step === props.trace.steps.at(-1) }, { value: "remove", label: t("移除步骤"), icon: "trash" }];
+  return [{ value: "edit", label: t("编辑步骤"), icon: "edit" }, { value: "up", label: t("步骤上移"), icon: "moveUp", disabled: step === props.trace.steps[0] },
+    { value: "down", label: t("步骤下移"), icon: "moveDown", disabled: step === props.trace.steps.at(-1) }, { value: "remove", label: t("移除步骤"), icon: "trash" }];
 }
 /** @param step - Captured event. @param value - Public Menu action; stale event objects cannot edit a replacement plan. */
 function select(step: FlowchartPlaybackStep, value: string): void {
@@ -67,7 +67,7 @@ function select(step: FlowchartPlaybackStep, value: string): void {
 </script>
 <template>
   <aside class="qk-flow-playback" :aria-label="t('流程演示')">
-    <div class="qk-flow-playback__heading"><h2>{{ trace.title || t('流程演示') }}</h2><QuireIconButton v-if="!presentationOnly" :label="t('退出演示')" variant="ghost" size="sm" @click="emit('close')"><QuireIcon name="close" :size="16" /></QuireIconButton></div>
+    <div class="qk-flow-playback__heading"><h2>{{ trace.title || t('流程演示') }}</h2><QuireIconButton inline class="qk-panel-close" v-if="!presentationOnly" :label="t('退出演示')" @click="emit('close')"><QuireIcon name="close" :size="16" /></QuireIconButton></div>
     <Controls :editor="editor" :state="state" :trace="trace" @start="emit('start')" @error="emit('error', $event)" />
     <div class="qk-flow-playback__scroll">
       <div v-if="!presentationOnly && !live" class="qk-flow-playback__presentation"><span>{{ t('表现方式') }}</span><QuireSelect :model-value="trace.presentation ?? 'status'" :items="presentations" :label="t('表现方式')" width="128px" size="sm" @update:model-value="presentation" /></div>
@@ -93,7 +93,11 @@ function select(step: FlowchartPlaybackStep, value: string): void {
           </div>
         </li>
       </ol>
-      <div v-if="pageCount > 1" class="qk-flow-playback__pagination"><QuireButton size="xs" variant="ghost" :disabled="page === 0" @click="page--">{{ t('上一页步骤') }}</QuireButton><span>{{ Math.min(page + 1, pageCount) }} / {{ pageCount }}</span><QuireButton size="xs" variant="ghost" :disabled="page >= pageCount - 1" @click="page++">{{ t('下一页步骤') }}</QuireButton></div>
+      <div v-if="pageCount > 1" class="qk-flow-playback__pagination">
+        <QuirePagination size="xs" :count="trace.steps.length" :page-size="40" :page="page + 1" @page-change="page = $event.page - 1"
+        :layout="['previous', 'compact', 'next']"
+        :previous-label="t('上一页步骤')" :next-label="t('下一页步骤')" />
+      </div>
       <p v-if="!presentationOnly && !live" class="qk-flow-playback__helper">{{ t('演示步骤仅在当前会话保留，图形源文件不会自动保存编排。') }}</p>
     </div>
   </aside>

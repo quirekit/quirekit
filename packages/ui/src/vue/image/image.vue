@@ -5,7 +5,7 @@ import { QuireImagePreview } from '../image-preview';
 import QuireIcon from '../icon/icon.vue';
 import { QuireButton } from '../button';
 import { imagePreviewGroupKey } from '../image-preview/group/context';
-import type { ImageLoadState } from '../image-preview/types';
+import type { ImageLoadState } from '../../components/image-preview/types';
 import type { QuireKitImageProps } from './types';
 import { useQuireKitMessages } from '../locale-provider/context';
 const props = withDefaults(defineProps<QuireKitImageProps>(), { fit: 'cover', position: 'center', loading: 'lazy', decoding: 'async', fetchpriority: 'auto', preview: false, previewHint: true });

@@ -2,10 +2,10 @@
 import { computed, ref, shallowRef, useId } from 'vue';
 import { EnvironmentProvider } from '@ark-ui/vue/environment';
 import { QuireDialogRoot } from '../dialog';
-import { useModalSurfaceOwner } from '../shared/surface/use-modal-owner';
+import { useModalSurfaceOwner } from '../shared/surface/modal/owner';
 import Surface from './surface.vue';
 import { useQuireKitMessages } from '../locale-provider/context';
-import type { QuireKitImagePreviewItem, QuireKitImagePreviewProps, QuireKitImagePreviewToolbarSlotProps } from './types';
+import type { QuireKitImagePreviewItem, QuireKitImagePreviewProps, QuireKitImagePreviewToolbarSlotProps } from '../../components/image-preview/types';
 const props = withDefaults(defineProps<QuireKitImagePreviewProps>(), { open: undefined, defaultOpen: false, index: undefined, defaultIndex: 0, loop: false, thumbnails: true, toolbar: true, caption: true, navigation: true, closeOnMaskClick: true, maskColor: '#000', maskOpacity: .8, maskBlur: 0, scheme: 'dark' });
 const emit = defineEmits<{
   /** 请求打开或关闭。 */ 'update:open': [open: boolean];

@@ -1,13 +1,13 @@
 import { isGridClipboardImage, preferGridClipboardImage } from "./image";
-import { markGridNativeClipboard, readGridNativeClipboardItem, readGridNativeCopy, workbookGridClipboardMime } from "./native-copy";
+import { markGridNativeClipboard, readGridNativeCopy, workbookGridClipboardMime } from "./native-copy";
 import { gridClipboardLimit } from "./payload";
-import type { GridClipboardContent } from "./types";
+import type { GridClipboardContent, GridClipboardWrite } from "./types";
 
 const webQuireClipboard = "web " + workbookGridClipboardMime;
 
 /** @param owner - Document owning the clipboard transfer. @param payload - Native text and typed payload.
  * @param allowPlainText - Whether losing the typed metadata is acceptable. */
-export async function writeGridSystemClipboard(owner: Document, payload: { data: string; text: string }, allowPlainText: boolean): Promise<void> {
+export async function writeGridSystemClipboard(owner: Document, payload: GridClipboardWrite, allowPlainText: boolean): Promise<void> {
   const browser = owner.defaultView, clipboard = browser?.navigator.clipboard, Item = browser?.ClipboardItem;
   if (!clipboard) throw new Error("浏览器未提供剪贴板访问，请在网格内使用复制或粘贴快捷键。");
   if (Item && typeof clipboard.write === "function" && typeof clipboard.read === "function") {
@@ -31,7 +31,8 @@ export async function readGridSystemClipboard(owner: Document, allowImage = fals
   if (!browser.ClipboardItem || !clipboard.read) return { data: "", text: await clipboard.readText() };
   const items = await clipboard.read();
   const imageItem = allowImage ? items.find(entry => entry.types.some(isGridClipboardImage)) : undefined;
-  const item = items.find(entry => entry.types.includes("text/plain") || entry.types.includes(webQuireClipboard)) ?? imageItem;
+  const item = items.find(entry => entry.types.includes(webQuireClipboard))
+    ?? items.find(entry => entry.types.includes("text/plain") || entry.types.includes("text/html")) ?? imageItem;
   if (!item) throw new Error("剪贴板没有可粘贴的单元格。");
   const text = item.types.includes("text/plain") ? await (await item.getType("text/plain")).text() : "";
   if (item.types.includes(webQuireClipboard)) {
@@ -39,11 +40,10 @@ export async function readGridSystemClipboard(owner: Document, allowImage = fals
     if (payload.size > gridClipboardLimit) throw new Error("剪贴板内容超过单次粘贴范围。");
     return { data: await payload.text(), text };
   }
-  if (!imageItem) return { data: await readGridNativeClipboardItem(owner, item, text), text };
   const htmlBlob = item.types.includes("text/html") ? await item.getType("text/html") : undefined;
-  if (htmlBlob && htmlBlob.size > gridClipboardLimit) return { data: "", text };
+  if (htmlBlob && htmlBlob.size > gridClipboardLimit) throw new Error("剪贴板内容超过单次粘贴范围。");
   const html = await htmlBlob?.text() ?? "";
   const data = readGridNativeCopy(owner, html, text);
-  if (!preferGridClipboardImage(data, text, html)) return { data, text };
+  if (!imageItem || !preferGridClipboardImage(data, text, html)) return { data, text, html };
   return { data, text, image: await imageItem.getType(imageItem.types.find(isGridClipboardImage)!) };
 }

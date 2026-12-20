@@ -56,7 +56,7 @@ export function mountQuireAiDocumentPanel(options: QuireAiDocumentPanelOptions):
       });
       const responder = models.resolveAgentRuntime === undefined ? createQuireAiDisconnectedResponder()
         : createQuireAiPiResponder(models.resolveAgentRuntime, {
-          systemPrompt: document!.instructions(), maxModelTurns: options.maxModelTurns,
+          systemPrompt: document!.instructions(), maxModelTurns: options.maxModelTurns, autoCompactWindow: options.autoCompactWindow,
           ...(options.maxIdleTurns === undefined ? {} : { maxIdleTurns: options.maxIdleTurns }),
           ...(options.maxHelpers === undefined ? {} : { maxHelpers: options.maxHelpers }),
           ...(database === undefined ? {} : { sessions: createQuireAiStoredSessions(createQuireAiIndexedDbSessionFiles(database)) })
@@ -66,7 +66,7 @@ export function mountQuireAiDocumentPanel(options: QuireAiDocumentPanelOptions):
         primaryModel: models.primaryModel,
         ...(models.availableModels === undefined ? {} : { availableModels: models.availableModels }),
         providerStatus: models.providerStatus,
-        ...(options.settings ? { providerSettings: { open: () => options.settings!.open() } } : {}),
+        ...(options.settings ? { providerSettings: { open: options.settings.open.bind(options.settings) } } : {}),
         modelSelectionStore: createQuireAiModelSelectionStore(options.storage),
         authorizationModeStore: createQuireAiAuthorizationModeStore(options.storage),
         defaultAuthorizationMode: "request-approval",
@@ -83,6 +83,7 @@ export function mountQuireAiDocumentPanel(options: QuireAiDocumentPanelOptions):
       });
       const draft = restore ? restore.draft : options.initialDraft;
       if (draft) controller.setDraft(draft);
+      if (restore?.draftAttachments?.length) controller.setDraftAttachments(restore.draftAttachments);
       let pending = false;
       unsubscribe = controller.subscribe(snapshot => {
         if (snapshot.pending === pending) return;

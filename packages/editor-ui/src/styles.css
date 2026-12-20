@@ -1,2 +1,66 @@
 @import "./ruler/styles.css";
 @import "./vue/table/styles.css";
+@import "./vue/paper/styles.css";
+
+/* Keep the file trigger reachable in compact headers even when the toolbar is scrolled. */
+@media (max-width: 639px), (pointer: coarse) {
+  .qk-editor-file-trigger.qk-icon-button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
+
+/* Match the inset of the vertical toolbar on both sides of the document. */
+.qk-editor-side-toggle {
+  display: flex;
+  align-items: flex-start;
+  flex: none;
+  padding: 6px;
+  background: var(--qk-color-surface-raised);
+  border-inline-start: 1px solid var(--qk-color-border-subtle);
+}
+.qk-editor-inline-toggle { display: flex; align-items: center; flex: none; }
+.qk-editor-inline-toggle [aria-pressed="true"],
+.qk-editor-side-toggle [aria-pressed="true"] {
+  color: var(--qk-color-action-primary);
+  background: var(--qk-color-surface-subtle);
+}
+
+/* Header/footer commands align their icon column with the form fields below the list. */
+.qk-editor-page-commands {
+  width: auto;
+  margin-inline: calc(-1 * var(--qk-popover-padding, 16px));
+  margin-block-start: calc(-1 * var(--qk-space-inline-tight));
+}
+.qk-editor-status-bar {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: calc(var(--qk-control-default) + var(--qk-space-inline-tight));
+  align-items: center;
+  gap: var(--qk-space-group);
+  padding-inline: var(--qk-space-surface);
+  overflow: hidden;
+  color: var(--qk-color-text-secondary);
+  background: var(--qk-color-surface-raised);
+  border-top: 1px solid var(--qk-color-border-subtle);
+  font-size: var(--qk-type-helper-font-size);
+  white-space: nowrap;
+}
+.qk-editor-brand-mark {
+  width: var(--qk-control-compact);
+  height: var(--qk-control-compact);
+  display: grid;
+  place-items: center;
+  background: var(--qk-color-action-primary);
+  color: var(--qk-color-text-on-accent);
+  border-radius: var(--qk-radius-control);
+  box-shadow: var(--qk-elevation-raised);
+  flex: none;
+}
+.qk-editor-identity-divider {
+  width: 1px;
+  height: calc(var(--qk-control-default) / 2);
+  background: var(--qk-color-border-strong);
+  flex: none;
+}

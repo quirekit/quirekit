@@ -12,7 +12,7 @@ test("templates preview before replacing, save across reopening, and download co
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
   await chooseFileMenu(page, "从模板新建…");
-  await page.getByRole("button", { name: "项目推进", exact: true }).click();
+  await page.getByRole("option", { name: "项目推进", exact: true }).click();
   await expect(page.locator(".smm-node")).toHaveCount(14);
   await page.screenshot({ path: info.outputPath("files-light.png") });
   await toggleMindPreviewTheme(page);
@@ -30,7 +30,7 @@ test("templates preview before replacing, save across reopening, and download co
   await expect(page.getByRole("button", { name: "已保存到本机", exact: true })).toBeVisible();
   await page.reload(); await expect(page.locator(".smm-node")).toHaveCount(10);
   await expect(page.locator(".qk-mind-editor__document-title")).toHaveText("项目推进");
-  const downloaded = page.waitForEvent("download"); await chooseExport(page, "图片（PNG）");
+  const downloaded = page.waitForEvent("download"); await chooseExport(page, "图片");
   const download = await downloaded; expect(download.suggestedFilename()).toBe("项目推进.png");
   const image = await readFile((await download.path())!);
   expect(image.subarray(1, 4).toString()).toBe("PNG");
@@ -53,10 +53,13 @@ test("XMind archives ask only for a canvas and import the keyboard choice immedi
   await expect(page.locator(".smm-node")).toHaveCount(14);
   await expect(page.getByRole("region", { name: "选择导入画布", exact: true })).toBeFocused();
   await expect(page.getByRole("button", { name: "使用此画布", exact: true })).toHaveCount(0);
-  const choice = page.getByRole("button", { name: "导入 2. 方案乙", exact: true });
+  const choices = page.getByRole("listbox", { name: "选择导入画布", exact: true });
+  const choice = choices.getByRole("option", { name: "导入 2. 方案乙", exact: true });
   await expect(choice.locator("img")).toBeVisible();
   await page.screenshot({ path: info.outputPath("import-canvas-choice.png") });
-  await choice.press("Enter");
+  await choices.press("End");
+  await expect(page.locator(".smm-node")).toHaveCount(14);
+  await choices.press("Enter");
   await expect(page.locator(".qk-mind-editor__files")).toHaveCount(0);
   const warning = page.getByRole("alertdialog", { name: "导入完成，部分内容未保留", exact: true });
   await expect(warning).toBeVisible();

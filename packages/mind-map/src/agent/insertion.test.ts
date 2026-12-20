@@ -8,6 +8,11 @@ describe("mind map insertion as models write it", () => {
     expect(written.patch.topics).toEqual([{ id: "start", text: "开始使用", parent: "root" }, { id: "s1", text: "配置模型", parent: "start" }]);
   });
 
+  it("reads a parent that repeats the central text as the central topic", () => {
+    expect(normalizeMindMapInsertion("城市书房", { topics: [{ id: "a", text: "背景", parent: "城市书房" }, { id: "a1", text: "座位紧张", parent: "a" }] })
+      .patch.topics?.map(topic => topic.parent)).toEqual(["root", "a"]);
+  });
+
   it("puts topics without a parent under the central topic", () => {
     expect(normalizeMindMapInsertion("项目计划", { topics: [{ id: "a", text: "需求" }, { id: "b", text: "测试" }] }).patch.topics?.map(topic => topic.parent)).toEqual(["root", "root"]);
   });

@@ -3,7 +3,7 @@ import type { StaticShortcut } from '@unocss/core';
 /** Image presentation and the full-viewport reading surface share semantic theme roles. */
 export const imagePreviewShortcuts: StaticShortcut[] = [
   ['qk-image', 'relative inline-grid max-w-full min-h-12 min-w-12 overflow-hidden align-middle rounded-qk-control bg-qk-surface-subtle', { layer: 'qk-recipes' }],
-  ['qk-image__media', 'block w-full h-full min-h-0 min-w-0 max-w-full', { layer: 'qk-recipes' }],
+  ['qk-image__media', 'block place-self-center [width:var(--qk-image-media-size,100%)] [height:var(--qk-image-media-size,100%)] [max-height:var(--qk-image-media-max-height,none)] min-h-0 min-w-0 max-w-full', { layer: 'qk-recipes' }],
   ['qk-image__placeholder', 'absolute inset-0 grid place-content-center text-qk-text-muted bg-qk-surface-subtle', { layer: 'qk-recipes' }],
   ['qk-image__error', 'absolute inset-0 flex flex-col items-center justify-center gap-2 text-qk-helper text-qk-text-secondary bg-qk-surface-subtle', { layer: 'qk-recipes' }],
   ['qk-image__trigger', 'absolute inset-0 border-0 p-0 bg-transparent cursor-zoom-in [outline:none] focus-visible:[filter:brightness(0.85)]', { layer: 'qk-recipes' }],
@@ -25,7 +25,7 @@ export const imagePreviewShortcuts: StaticShortcut[] = [
   ['qk-image-preview__footer', ['grid justify-items-center gap-2 px-3 pt-2 min-w-0', { 'padding-bottom': 'max(clamp(32px,6dvh,80px),env(safe-area-inset-bottom))' }], { layer: 'qk-recipes' }],
   ['qk-image-preview__caption', 'm-0 max-w-full text-center text-qk-helper text-qk-text-secondary max-h-12 overflow-auto', { layer: 'qk-recipes' }],
   ['qk-image-preview__tools', 'flex flex-wrap items-center justify-center gap-3 px-3 py-2 rounded-qk-control max-w-full', { layer: 'qk-recipes' }],
-  ['qk-image-preview__scale', ['tabular-nums min-w-[4ch]', { '--qk-button-md-padding-inline': '0px' }], { layer: 'qk-recipes' }],
+  ['qk-image-preview__scale', ['tabular-nums min-w-[4ch] no-underline', { '--qk-button-md-padding-inline': '0px' }], { layer: 'qk-layout' }],
   ['qk-image-preview__divider', 'h-4 w-px shrink-0 bg-qk-border-subtle mx-1', { layer: 'qk-recipes' }],
   ['qk-image-preview__thumbnails', 'flex max-w-full gap-2 overflow-x-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', { layer: 'qk-recipes' }],
   ['qk-image-preview__thumbnail', 'relative shrink-0 w-16 h-12 overflow-hidden rounded-qk-control border border-solid border-qk-border-subtle bg-qk-surface-subtle p-0 cursor-pointer [outline:none] focus-visible:[filter:brightness(0.85)]', { layer: 'qk-recipes' }]

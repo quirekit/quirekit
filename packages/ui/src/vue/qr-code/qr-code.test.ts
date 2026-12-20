@@ -3,7 +3,7 @@ import { renderToString } from 'vue/server-renderer';
 import { expect, it } from 'vitest';
 import { QuireQRCode } from './index';
 import QuireLocaleProvider from '../locale-provider/locale-provider.vue';
-import type { QuireKitQRCodeActionsSlotProps, QuireKitQRCodeProps } from './types';
+import type { QuireKitQRCodeActionsSlotProps, QuireKitQRCodeProps } from '../../components/qr-code/types';
 
 /**
  * Renders a public QR code for SSR contracts without using an encoder as the test oracle.

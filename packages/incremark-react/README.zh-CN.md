@@ -2,7 +2,9 @@
 
 [English](./README.md) | 简体中文
 
-Incremark 的 React 阅读组件，用来显示 Markdown 文章或流式 AI 回复。和 Vue 版本使用同一套 Markdown 解析规则。
+Incremark 的 React 19 阅读组件，用来显示 Markdown 文章或流式 AI 回复。
+
+> **Vue 3** 项目请使用 [`@quirekit/incremark`](https://github.com/quirekit/quirekit/blob/main/packages/incremark/README.zh-CN.md)。如果只需解析 Markdown，可直接使用两个版本共用的 [`@quirekit/incremark-core`](https://github.com/quirekit/quirekit/blob/main/packages/incremark-core/README.zh-CN.md)，无需安装 Vue 或 React。
 
 ## 安装
 

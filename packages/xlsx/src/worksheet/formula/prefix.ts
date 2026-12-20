@@ -1,12 +1,12 @@
-import { formatWorkbookSpillReferences, scanWorkbookFormula, type WorkbookFormulaToken } from "@quirekit/workbook";
+import { formatWorkbookLocalBindings, formatWorkbookSpillReferences, scanWorkbookFormula, type WorkbookFormulaToken } from "@quirekit/workbook";
 import { xlsxFutureFunctions, xlsxWorksheetFutureFunctions } from "./functions";
 
 /**
  * @param formula - Cell formula body, without its leading equals sign.
- * @returns Native OOXML formula text, changing only unqualified future call names.
+ * @returns Native OOXML spelling of local parameters and unqualified future calls.
  */
 export function prefixXlsxFormulaFunctions(formula: string): string {
-  const source = formatWorkbookSpillReferences(formula, "function").formula;
+  const source = formatWorkbookLocalBindings(formatWorkbookSpillReferences(formula, "function").formula, "native");
   let previous: WorkbookFormulaToken | undefined;
   let qualifier: WorkbookFormulaToken | undefined;
   let next = "";

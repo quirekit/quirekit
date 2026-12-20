@@ -54,6 +54,9 @@ export function mountWorkbookGrid(options: WorkbookGridOptions): WorkbookGrid {
     },
     showSheet(sheetId) { mounted.showSheet(sheetId); },
     select(range, additional) { mounted.select(range, additional); },
+    pendingSelection() { return mounted.pendingSelection(); },
+    /** @param order - Expected placement. @returns The current unprojected selection for a view-aware command. */
+    displaySelection(order) { return mounted.displaySelection(order); },
     /** @param cell - Canonical destination. @returns Whether the mounted grid accepted the extension. */
     extendSelectionTo(cell) { return mounted.extendSelectionTo(cell); },
     openColumnMenu(cell, x, y) { mounted.openColumnMenu(cell, x, y); },

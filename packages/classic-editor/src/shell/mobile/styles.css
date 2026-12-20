@@ -50,6 +50,12 @@
 .qk-classic-editor[data-layout="compact"] .qk-classic-editor__sidebar--left { inset-inline-start: 0; }
 .qk-classic-editor[data-layout="compact"] .qk-classic-editor__sidebar--right { inset-inline-end: 0; }
 .qk-classic-editor[data-layout="compact"] .qk-classic-editor__sidebar-panel-header button { min-width: 44px; min-height: 44px; }
+.qk-classic-editor[data-layout="compact"] .qk-classic-editor__sidebar-rail {
+  display: flex;
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+}
 .qk-classic-editor__mobile-panel-dismiss {
   position: absolute;
   inset: 0;

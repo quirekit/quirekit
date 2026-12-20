@@ -7,6 +7,7 @@ import type {
   ClassicEditorHookContext,
   ClassicEditorInstance,
   ClassicEditorLocale,
+  ClassicEditorPaperGeometry,
   ClassicEditorRenderContext,
   ClassicEditorResolvedFeatures,
   ClassicEditorViewBackend,
@@ -23,6 +24,8 @@ export interface ClassicEditorMountedContextOptions {
   readonly root: HTMLElement | undefined;
   /** Optional stable companion toolbar owned by the mounted shell. */
   readonly workspaceToolbarHost?: HTMLElement | undefined;
+  /** Sheets of the mounted document, owned by the shell. */
+  readonly paper?: ClassicEditorPaperGeometry | undefined;
   /** Immutable resolved theme, with a default for older context-factory callers. */
   readonly theme?: QuireKitTheme | undefined;
   /** Current resolved feature map. */
@@ -50,6 +53,7 @@ export function createClassicEditorRenderContext(
     editor: options.editor,
     root: options.root,
     workspaceToolbarHost: options.workspaceToolbarHost,
+    paper: options.paper,
     ownerDocument: options.root.ownerDocument,
     theme: options.theme ?? defaultTheme,
     features: options.features,

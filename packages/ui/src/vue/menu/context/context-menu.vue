@@ -5,7 +5,7 @@ import { Menu } from "@ark-ui/vue/menu";
 import type { MenuHighlightChangeDetails, MenuSelectionDetails } from "@ark-ui/vue/menu";
 import { computed, ref, useId, watch } from "vue";
 import type { QuireKitContextMenuProps, QuireKitContextMenuSlotProps } from "../../../components/menu";
-import { resolveViewportMenuContentStyle } from "../content-size";
+import { resolveViewportMenuContentStyle } from "../../../components/menu/content-size";
 import { useMenuLayerClass } from "../surface/use-layer";
 import { provideSubmenuSiblings } from "../surface/siblings";
 import QuireMenuItems from "../items/items.vue";

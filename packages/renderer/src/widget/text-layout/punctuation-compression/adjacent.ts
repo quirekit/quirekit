@@ -43,7 +43,7 @@ export function markAdjacentPunctuationCompression(
     const left = graphemes[index - 1]!, right = graphemes[index]!;
     const pair = closing.has(left.text) ? closing.has(right.text) || opening.has(right.text)
       : opening.has(left.text) && opening.has(right.text);
-    if (!pair || left.characterGrid !== undefined || right.characterGrid !== undefined
+    if (!pair || left.inlineFit || right.inlineFit || left.characterGrid !== undefined || right.characterGrid !== undefined
       || (left.level ?? 0) % 2 !== 0 || (right.level ?? 0) % 2 !== 0) continue;
     const leftHalf = half(left), rightHalf = half(right);
     if (leftHalf === 0 || rightHalf === 0) continue;

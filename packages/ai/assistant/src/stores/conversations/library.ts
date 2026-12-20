@@ -17,7 +17,14 @@ export function createQuireAiIndexedDbConversationLibrary(database: QuireAiConve
     },
     async put(record) {
       // Records are plain data; cloning drops anything a structured clone would refuse, such as frozen proxies.
-      await database.run(conversationStore, "readwrite", store => store.put(JSON.parse(JSON.stringify(record)) as AiChatConversationRecord));
+      const copy: AiChatConversationRecord = JSON.parse(JSON.stringify(record));
+      // IndexedDB preserves File bytes. The JSON cleanup above deliberately drops all other capabilities.
+      copy.conversation.messages.forEach((message, index) => message.attachments?.forEach((file, position) => {
+        const item = record.conversation.messages[index]?.attachments?.[position];
+        if (file.retained && item?.original) Object.assign(file, { original: item.original });
+        else Reflect.deleteProperty(file, "original");
+      }));
+      await database.run(conversationStore, "readwrite", store => store.put(copy));
     },
     async remove(id) {
       await database.run(conversationStore, "readwrite", store => store.delete(id));

@@ -1,0 +1,87 @@
+.qk-editor-seal-binding { justify-items: start; }
+
+.qk-editor-seal-library__actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.qk-editor-seal-library__image { display: block; width: 100%; height: 100%; min-height: 0; padding: 6px; box-sizing: border-box; object-fit: contain; }
+
+.qk-editor-seal-placements__empty { margin: 0; color: var(--qk-color-text-secondary); font-size: 12px; line-height: 1.6; }
+
+.qk-signature-review {
+  gap: 10px;
+  padding: 10px;
+}
+.qk-signature-review__overview {
+  border: 1px solid var(--qk-color-border-subtle);
+  border-radius: var(--qk-radius-control);
+  background: var(--qk-color-surface-page);
+}
+.qk-signature-review__overview { flex: none; padding: 10px; }
+.qk-signature-review__toolbar { justify-content: space-between; }
+.qk-signature-review__stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+.qk-signature-review__list {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+}
+.qk-signature-review__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "appearance name" "appearance meta";
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  text-align: start;
+}
+.qk-signature-review__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 1px solid var(--qk-color-border-subtle);
+  border-radius: var(--qk-radius-control);
+  background: var(--qk-color-surface-subtle);
+  color: var(--qk-color-text-secondary);
+}
+.qk-signature-review__appearance { grid-area: appearance; }
+.qk-signature-review__meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
+.qk-signature-review__name, .qk-signature-review__context { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qk-signature-review__name { grid-area: name; font-size: 13px; font-weight: 600; }
+.qk-signature-review__context { color: var(--qk-color-text-secondary); }
+.qk-signature-review__conclusion { margin: 0; font-size: 12px; line-height: 1.7; }
+.qk-signature-review__conclusion[data-tone="danger"] { color: var(--qk-color-danger-text); }
+.qk-signature-review__group { min-width: 0; }
+.qk-signature-review__group h3 { margin: 0; font-size: 12px; font-weight: 600; }
+.qk-signature-review__note {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: var(--qk-radius-control);
+  background: var(--qk-color-surface-subtle);
+  color: var(--qk-color-text-secondary);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.qk-editor-seal-form { grid-template-columns: 168px minmax(0, 1fr); color: var(--qk-color-text-primary);
+  font: 13px/1.45 var(--qk-type-compact-font-family); }
+.qk-editor-seal-form__preview { display: grid; place-items: center; align-self: start; aspect-ratio: 1; border: 1px solid var(--qk-color-border-subtle);
+  border-radius: var(--qk-radius-control); background: #fff; }
+.qk-editor-seal-form__preview > svg { width: 88%; height: 88%; }
+.qk-editor-seal-form__fields { min-width: 0; }
+.qk-editor-seal-form__fields > label, .qk-editor-seal-form__caption { color: var(--qk-color-text-secondary); font-weight: 600; }
+.qk-editor-seal-form__note { margin: 0; }
+.qk-editor-seal-form__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.qk-editor-signature-create { color: var(--qk-color-text-primary); font: var(--qk-type-control-font-size)/1.45 var(--qk-type-compact-font-family); }
+.qk-editor-signature-create label { color: var(--qk-color-text-secondary); }
+.qk-editor-signature-create__row { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+.qk-editor-signature-create__preview { margin: 0; padding: 8px 12px; min-height: 72px; border: 1px dashed var(--qk-color-border-subtle); border-radius: var(--qk-radius-control); background: #fff; font-size: 40px; line-height: 1.2; overflow: auto; }
+.qk-editor-signature-create__image { max-width: 100%; max-height: 120px; justify-self: start; background: #fff; }
+.qk-editor-signature-create__note { margin: 0; color: var(--qk-color-text-secondary); }
+
+.qk-editor-signature-pad { display: block; width: 100%; aspect-ratio: 120 / 45; border: 1px dashed var(--qk-color-border-default);
+  border-radius: var(--qk-radius-control); background: #fff; touch-action: none; cursor: crosshair; }

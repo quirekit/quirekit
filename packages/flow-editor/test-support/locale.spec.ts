@@ -11,8 +11,8 @@ async function english(page: Page): Promise<void> {
 }
 /** @param page - Mounted preview. Opens the actual catalog entry. */
 async function templates(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Diagram", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Create from template…", exact: true }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Use template…", exact: true }).click();
 }
 
 test.beforeEach(async ({ page }) => { await page.goto("/"); await expect(page.getByRole("application", { name: "流程图编辑区" })).toBeVisible(); });
@@ -60,7 +60,8 @@ test("English creation, gallery previews and persisted content survive language 
   const dialog = page.getByRole("dialog", { name: "Choose a diagram template", exact: true });
   expect(await dialog.innerText()).not.toMatch(/\p{Script=Han}/u);
   await dialog.getByRole("button", { name: "User sign-in sequence", exact: true }).click();
-  await expect(dialog.locator(".qk-flow-templates__large-preview img")).toBeVisible();
+  await dialog.getByRole("button", { name: "Enlarge preview", exact: true }).click();
+  await expect(dialog.getByRole("img", { name: "User sign-in sequence enlarged preview" })).toBeVisible();
   await dialog.getByRole("button", { name: "Use template", exact: true }).click();
   const source = await page.evaluate(() => window.flowFixture.editor().getDocument());
   expect(source.nodes.map(node => node.text).join()).not.toMatch(/\p{Script=Han}/u);
@@ -81,12 +82,13 @@ test("localized formatting, public color picker, shortcuts, library and export w
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Shape properties", exact: true }).click();
   expect(await page.locator(".qk-flow-object-panel").innerText()).not.toMatch(/\p{Script=Han}/u); await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Shortcuts", exact: true }).click();
+  await page.getByRole("button", { name: "Shortcuts and gestures", exact: true }).click();
   expect(await page.getByRole("dialog", { name: "Shortcuts and gestures" }).innerText()).not.toMatch(/\p{Script=Han}/u);
   await page.screenshot({ path: info.outputPath("flow-english-shortcuts.png") }); await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Diagram", exact: true }).click(); await page.getByRole("menuitem", { name: "My library…" }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click(); await page.getByRole("menuitem", { name: "Shape library…" }).click();
   expect(await page.getByRole("dialog", { name: "My library", exact: true }).innerText()).not.toMatch(/\p{Script=Han}/u); await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Diagram", exact: true }).click(); await page.getByRole("menuitem", { name: "Export image (PNG)…" }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click(); await page.getByRole("menuitem", { name: "Export", exact: true }).hover();
+  await page.getByRole("menuitem", { name: "Image…", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Export image", exact: true });
   await expect(dialog.getByRole("button", { name: "Download image", exact: true })).toBeEnabled();
   expect(await dialog.innerText()).not.toMatch(/\p{Script=Han}/u);

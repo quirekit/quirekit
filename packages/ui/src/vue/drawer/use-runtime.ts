@@ -1,6 +1,6 @@
 import { useDrawer, type UseDrawerProps } from "@ark-ui/vue/drawer";
 import { computed, provide, ref } from "vue";
-import { createDrawerCloseBoundary } from "./close-boundary";
+import { createDrawerCloseBoundary } from "../../components/drawer/close-boundary";
 import { drawerInteractionKey, drawerSideKey } from "./context";
 import type { DrawerRuntime, DrawerRuntimeEvents, DrawerRuntimeIdentity, DrawerRuntimeProps } from "./types";
 

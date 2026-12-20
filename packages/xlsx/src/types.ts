@@ -26,7 +26,11 @@ export interface XlsxFloatingPicture {
 
 /** Controls how the caller observes imported worksheet inputs and saved calculations. */
 export interface XlsxOpenOptions {
-  /** Share immutable source cells with the write baseline. The default detaches all cells. */
+  /** Opt in only when the host enforces protectedChartSheets on every edit and preserves the native source. */
+  readonly protectChartSheets?: boolean;
+  /** Opt in only with a row-bounded evaluator. Requires shared cells and a verified independent-row workbook. */
+  readonly rowCalculation?: boolean;
+  /** Share immutable cells and image assets with the write baseline. The default detaches both. */
   readonly shareCellInputs?: boolean;
   /** @param entry - Native formula result. Its spill values are complete when the file has been opened. */
   readonly onSavedFormulaResult?: ((entry: WorkbookStoredFormulaResult) => void) | undefined;
@@ -38,7 +42,9 @@ export interface XlsxWorkbookFile {
   readonly snapshot: WorkbookSnapshot;
   /** Worksheet dimensions and cell presentation from native file parts. */
   readonly appearance: WorkbookAppearance;
-  /** Native chart previews resolved from local caches. */
+  /** Visible sheet IDs reserved for static charts and their literal inputs. Never writable. */
+  readonly protectedChartSheets?: readonly string[];
+  /** Native chart previews resolved from local caches or verified protected literals. */
   readonly charts: readonly XlsxChart[];
   /** Embedded picture previews in their original order, when present. */
   readonly pictures?: readonly XlsxFloatingPicture[];
@@ -72,6 +78,8 @@ export interface XlsxWorkbookFile {
 
 /** Optional cache access bound to the exact revision being serialized. */
 export interface XlsxWriteOptions {
+  /** Check the local reader's capacity before handing a saved revision back to an editing session. */
+  readonly checkOpenCapacity?: boolean | undefined;
   /** Width of the widest Normal-font digit in CSS pixels, from hosts with a font measurement context. */
   readonly drawingDigitWidth?: number | undefined;
   /** @param address - Authored formula location. @returns Formula result at the saved revision. */

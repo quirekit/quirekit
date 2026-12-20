@@ -1,3 +1,4 @@
+import type { EditorState } from "@quirekit/pm";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type {
   ClassicEditorRibbonItemContribution,
@@ -36,3 +37,6 @@ export type ClassicToolbarEntryMeta =
   | { readonly kind: "menu"; readonly groupId: string; readonly controls: readonly ClassicToolbarControl[] }
   | { readonly kind: "widget"; readonly contribution: ClassicEditorRibbonWidgetContribution }
   | { readonly kind: "feature"; readonly featureKey: string; readonly original: QuireKitToolbarEntry; readonly path: readonly string[] };
+
+/** Document facts a toolbar popup may change while it is open. */
+export type ClassicToolbarEditState = Pick<EditorState, "doc" | "selection" | "storedMarks">;

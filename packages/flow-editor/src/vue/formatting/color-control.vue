@@ -2,7 +2,8 @@
 import { useFlowMessages } from "../messages";
 import { computed, ref, watch } from "vue";
 import { normalizeHexColor } from "@quirekit/ui";
-import { QuireColorPicker, QuireIcon, QuireToolbarColorPickerDisclosure, QuireToolbarSplitButton, type QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
+import { EditorUIColorSplitButton } from "@quirekit/editor-ui/vue/formatting";
+import type { QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
 import type { FlowchartColorTarget } from "@quirekit/flowchart-x6";
 import type { FlowColorIntent, FlowFormattingContext } from "./types";
 
@@ -56,18 +57,10 @@ watch([() => context.value.editor, selection, () => props.scope.disabled], () =>
 </script>
 
 <template>
-  <QuireToolbarSplitButton :label="scope.item.label" :action-label="t('应用{label}', { label: scope.item.label })" :disclosure-label="disclosureLabel"
-    :action-tooltip="t('应用{label} {color}', { label: scope.item.label, color: applied })" v-bind="scope.item.text === undefined ? {} : { text: scope.item.text }" :disabled="scope.disabled" :expanded="scope.expanded" popup="dialog" @action="commit(applied, true)">
-    <QuireIcon :name="scope.item.icon" :accent-color="applied" />
-    <template #disclosure>
-      <QuireColorPicker :model-value="draft" :open="scope.expanded" :label="disclosureLabel" :disabled="scope.disabled" :recent-colors="recent"
-        :show-alpha="false" :allow-reset="false" @update:model-value="preview" @update:open="setOpen" @commit="commit">
-        <template #trigger>
-          <QuireToolbarColorPickerDisclosure class="qk-toolbar__split-disclosure" :label="disclosureLabel" :disabled="scope.disabled">
-            <QuireIcon name="chevronDown" />
-          </QuireToolbarColorPickerDisclosure>
-        </template>
-      </QuireColorPicker>
-    </template>
-  </QuireToolbarSplitButton>
+  <EditorUIColorSplitButton :label="scope.item.label" :action-label="t('应用{label}', { label: scope.item.label })"
+    :disclosure-label="disclosureLabel" :disabled="scope.disabled" :open="scope.expanded"
+    :action-state="{ actionTooltip: t('应用{label} {color}', { label: scope.item.label, color: applied }), text: scope.item.text }"
+    :icon="scope.item.icon" :accent-color="applied" :color="draft" :recent-colors="recent"
+    :reset-active="false" :picker-props="{ allowReset: false }"
+    @action="commit(applied, true)" @preview="preview" @update:open="setOpen" @commit="commit" />
 </template>

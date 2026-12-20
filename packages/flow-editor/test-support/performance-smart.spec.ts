@@ -6,7 +6,7 @@ import type {} from "./performance/types";
 
 for (const selected of [false, true]) test(`100/500/1000 smart routes: every drag frame, deferred unrelated paths and no whole-source work (${selected ? "selected overlay" : "native body with alignment"})`, async ({ page }, info) => {
   test.setTimeout(180_000);
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "画布缩略图", exact: true }).click();
   await page.getByRole("button", { name: "查找图形", exact: true }).click(); await page.getByRole("textbox", { name: "查找画布文字" }).fill("节点");
   const measurements = [];

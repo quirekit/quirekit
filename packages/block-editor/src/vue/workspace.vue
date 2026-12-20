@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { EditorUISideToggle } from "@quirekit/editor-ui/vue/workspace";
 import { useBlockLocale } from "./localization/use-locale";
 import "@quirekit/whiteboard-editor/styles.css";
 import "@quirekit/mind-editor/styles.css";
 import "@quirekit/flow-editor/styles.css";
 import { EditorUIFloatingPanel, provideEditorUIOverlayHost } from "@quirekit/editor-ui/vue";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { ownBlockTheme } from "../ui/theme";
 import { createTheme, quireIconRegistry } from "@quirekit/ui";
-import { createQuireKitToaster, QuireToaster, provideQuireOverlayHost, QuireOverlayProvider, QuireButton, QuireIcon, QuireIconButton, QuireIconProvider, QuireThemeProvider, QuireMenu, QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent, useQuireKitLocale } from "@quirekit/ui/vue";
+import { createQuireKitToaster, QuireToaster, provideQuireOverlayHost, QuireOverlayProvider, QuireButton, QuireIcon, QuireIconButton, QuireIconProvider, QuireThemeProvider, QuireMenu, QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent, useQuireKitTheme, useQuireKitLocale } from "@quirekit/ui/vue";
 import type { BlockEditorProps, BlockEditorSlots } from "./types";
 import { useBlockEditorState } from "./use-editor-state";
 import { useBlockLinks } from "./outline/use-block-links";
@@ -106,11 +108,49 @@ function focusDocumentEnd(event: PointerEvent): void {
   if (last.type.name === "paragraph") editor.commands.focus("end");
   else editor.chain().closeHistory().insertContentAt(doc.content.size, { type: "paragraph" }).focus("end").run();
 }
-const dark = ref(false);
-const theme = computed(() => createTheme({ scheme: dark.value ? "dark" : "light" }));
+const inheritedTheme = useQuireKitTheme();
+const localScheme = ref<"dark" | "light">();
+const dark = computed({
+  get: () => (localScheme.value ?? inheritedTheme?.value.scheme) === "dark",
+  set: value => { localScheme.value = value ? "dark" : "light"; }
+});
+const theme = computed(() => {
+  const base = inheritedTheme?.value;
+  const scheme: "dark" | "light" = dark.value ? "dark" : "light";
+  if (base?.scheme === scheme) return base;
+  if (!base) return createTheme({ scheme });
+  const palette = createTheme({ scheme, profile: base.profile, sources: base.sources });
+  return { ...base, scheme: palette.scheme, color: palette.color, scales: palette.scales, alphaScales: palette.alphaScales, elevation: palette.elevation };
+});
+let releaseTheme: (() => void) | undefined;
+onMounted(() => { if (host.value) releaseTheme = ownBlockTheme(host.value, () => theme.value); });
+onBeforeUnmount(() => releaseTheme?.());
 const currentHeading = computed(() => editable.value
   ? headings.value.reduce<number | undefined>((current, item) => item.pos <= head.value ? item.pos : current, undefined)
   : reading.current.value);
+const assistantOpen = ref(false);
+const assistantMounted = ref(false);
+const assistantButton = ref<InstanceType<typeof EditorUISideToggle>>();
+const compact = ref(false);
+const outlineButton = ref<HTMLElement>();
+/** Keep the running conversation mounted when the panel is hidden. */
+function toggleAssistant(): void {
+  assistantOpen.value = !assistantOpen.value;
+  if (assistantOpen.value) {
+    assistantMounted.value = true;
+    if (!wide) setOutlineOpen(false);
+  }
+}
+/** Restore the right launcher after a close from inside the panel. */
+function closeAssistant(): void {
+  assistantOpen.value = false;
+  void nextTick(() => assistantButton.value?.focus());
+}
+/** Restore keyboard access to the collapsed outline in the document area. */
+function collapseOutline(): void {
+  setOutlineOpen(false);
+  void nextTick(() => outlineButton.value?.querySelector("button")?.focus({ preventScroll: true }));
+}
 const shell = ref<HTMLElement>();
 let resize: ResizeObserver | undefined;
 let wide: boolean | undefined;
@@ -120,6 +160,7 @@ let wide: boolean | undefined;
  * @param width - Current workspace width in CSS pixels.
  */
 function syncWidth(width: number): void {
+  compact.value = width <= 620;
   const next = width >= 900;
   if (next === wide) return;
   if (wide === undefined || !next) setOutlineOpen(next);
@@ -145,15 +186,20 @@ onBeforeUnmount(() => { toaster.remove(); resize?.disconnect(); props.instance.u
         <BlockCodeViews :editor="instance.editor" />
         <BlockContainers :editor="instance.editor" :editable="editable" />
       </QuireOverlayProvider>
-      <section ref="shell" :lang="locale" class="qk-block-editor qk-type-body" :data-editable="editable" :class="{ 'is-full-width': fullWidth, 'is-focus-mode': focusMode }" @keydown="workspaceKey" :aria-label="t('Block Editor 文档工作区')">
+      <section ref="shell" :lang="locale" class="qk-block-editor qk-scrollbars qk-type-body" :data-editable="editable" :data-compact="compact || undefined" :class="{ 'is-full-width': fullWidth, 'is-focus-mode': focusMode }" @keydown="workspaceKey" :aria-label="t('Block Editor 文档工作区')">
         <header class="qk-block-editor__header">
           <div class="qk-block-editor__identity">
-            <QuireIconButton :label="t('切换目录')" variant="ghost" :aria-expanded="outlineOpen" @click="setOutlineOpen(!outlineOpen)"><QuireIcon name="documentOutline" /></QuireIconButton>
+            <BlockFiles :editor="instance.editor" :title="title" :editable="editable" @title="emit('update:title', $event)" @feedback="showFeedback" />
+          <div v-if="compact && !outlineOpen && !focusMode" ref="outlineButton" class="qk-block-editor__outline-trigger">
+            <QuireIconButton :label="t('展开目录')" :title="t('展开目录')" variant="ghost" size="sm" @mousedown.prevent @click="setOutlineOpen(true)">
+              <QuireIcon name="documentOutline" />
+            </QuireIconButton>
+          </div>
             <!-- QuireKit mark shared with Classic and the website: Q shell, ruled lines and quill on the brand tile. -->
-            <span class="qk-block-editor__brand" aria-hidden="true"><svg viewBox="0 0 13 13" focusable="false">
-              <g fill="none" stroke="currentColor" stroke-width=".5" stroke-linecap="round" opacity=".58"><line x1="4.15" y1="4.75" x2="7.45" y2="4.75" /><line x1="4.15" y1="6.75" x2="6.7" y2="6.75" /></g>
+            <span class="qk-block-editor__brand" aria-hidden="true"><svg viewBox="-.45 -.45 13 13" focusable="false">
+              <g fill="none" stroke="currentColor" stroke-width=".65" stroke-linecap="round"><line x1="4.4" y1="5.05" x2="7.7" y2="5.05" /><line x1="4.4" y1="7.05" x2="6.95" y2="7.05" /></g>
               <path d="M2.15 2.15H7.7a2.25 2.25 0 0 1 2.25 2.25v5.55H4.4a2.25 2.25 0 0 1-2.25-2.25v-5.55Z" fill="none" stroke="currentColor" stroke-width="1.4" />
-              <g transform="translate(9.45 9.4) scale(.4) translate(-23.2 -21.25)"><path d="M23.2 21.25c.9-1.1 1.9-1.05 2.6-.5l-.35.8c.8-.25 1.55.25 1.85 1l-.55.3c.75.35 1.25 1.3 1.6 2.95-1.2-.15-2.1-.5-2.8-1.05l.35-.5c-.8-.05-1.5-.5-1.85-1.1l.45-.33c-.75-.27-1.25-.87-1.3-1.57Z" fill="currentColor" /></g>
+              <path d="M8.13 10.65C9.87 10.59 11.38 11.21 12.61 12.61C11.21 11.38 10.59 9.87 10.65 8.13Z" fill="currentColor" />
             </svg></span>
             <span class="qk-block-editor__product">QuireKit <span>Block</span></span>
             <span class="qk-block-editor__header-divider">/</span>
@@ -171,8 +217,8 @@ onBeforeUnmount(() => { toaster.remove(); resize?.disconnect(); props.instance.u
               @select="value => { if (value === 'width') fullWidth = !fullWidth; if (value === 'focus') focusMode = !focusMode; }">
               <template #trigger><QuireIconButton :label="t('文档视图')" variant="ghost"><QuireIcon name="slidersHorizontal" /></QuireIconButton></template>
             </QuireMenu>
+            <EditorUISideToggle v-if="compact && $slots.assistant && !focusMode" inline ref="assistantButton" icon="bot" :label="t('AI 助手')" :active="assistantOpen" @toggle="toggleAssistant" />
             <slot name="header-actions" />
-            <BlockFiles :editor="instance.editor" :title="title" :editable="editable" @title="emit('update:title', $event)" @feedback="showFeedback" />
             <BlockLanguage :instance="instance" />
           </div>
         </header>
@@ -187,9 +233,10 @@ onBeforeUnmount(() => { toaster.remove(); resize?.disconnect(); props.instance.u
         <AttachmentMention v-if="host" :editor="instance.editor" :root="host" />
         <BlockLinks v-if="host" :editor="instance.editor" :root="host" :editable="editable" />
         <BlockListMarkerMenu v-if="host" :editor="instance.editor" :root="host" :editable="editable" />
+        <div class="qk-block-editor__body" data-qk-chat-resize>
         <div class="qk-block-editor__workspace" :class="{ 'is-outline-open': outlineOpen }">
           <aside v-if="outlineOpen" class="qk-block-editor__outline" :aria-label="t('文档目录')">
-            <div class="qk-block-editor__outline-label">{{ t("文档目录") }}<QuireIconButton :label="t('收起目录')" size="xs" variant="ghost" @click="setOutlineOpen(false)"><QuireIcon name="close" /></QuireIconButton></div>
+            <div class="qk-block-editor__outline-label">{{ t("文档目录") }}<QuireIconButton inline class="qk-panel-close" :label="t('收起目录')" @click="collapseOutline"><QuireIcon name="panelLeftClose" /></QuireIconButton></div>
             <nav :aria-label="t('章节')">
               <QuireButton v-for="item in headings" :key="item.pos" variant="ghost" class="qk-block-editor__outline-item"
                 :style="{ paddingInlineStart: `${12 + (item.level - 1) * 12}px` }" :aria-current="currentHeading === item.pos ? 'location' : undefined"
@@ -197,6 +244,11 @@ onBeforeUnmount(() => { toaster.remove(); resize?.disconnect(); props.instance.u
               <p v-if="!headings.length" class="qk-block-editor__empty-outline">{{ t("添加标题后，章节会显示在这里") }}</p>
             </nav>
           </aside>
+          <div v-if="!compact && !outlineOpen && !focusMode" ref="outlineButton" class="qk-block-editor__outline-reveal">
+            <QuireIconButton :label="t('展开目录')" :title="t('展开目录')" variant="ghost" size="sm" @mousedown.prevent @click="setOutlineOpen(true)">
+              <QuireIcon name="documentOutline" />
+            </QuireIconButton>
+          </div>
           <main ref="viewport" class="qk-block-editor__scrollport" @pointerdown.self="focusDocumentEnd">
             <div class="qk-block-editor__scroll-content" @pointerdown.self="focusDocumentEnd">
             <article class="qk-block-editor__document" @pointerdown.self="focusDocumentEnd">
@@ -216,6 +268,11 @@ onBeforeUnmount(() => { toaster.remove(); resize?.disconnect(); props.instance.u
           <BlockNoteToolbar v-if="viewport" :editor="instance.editor" />
           <BlockQuickToolbar v-if="viewport" :editor="instance.editor" :viewport="viewport" :format="format" :editable="editable" :undo="undo" :redo="redo" @feedback="showFeedback" />
           <slot v-if="viewport" name="tools" :editor="instance.editor" :editable="editable" :viewport="viewport" />
+        </div>
+        <aside v-if="$slots.assistant && assistantMounted" v-show="assistantOpen && !focusMode" class="qk-block-editor__assistant" :aria-label="t('AI 助手')">
+          <slot name="assistant" :editor="instance.editor" :theme="theme" :locale="instance.locale" :close="closeAssistant" />
+        </aside>
+        <EditorUISideToggle v-if="$slots.assistant && !focusMode && !compact" ref="assistantButton" icon="bot" :label="t('AI 助手')" :active="assistantOpen" @toggle="toggleAssistant" />
         </div>
         <div ref="workspaceOverlay" class="qk-block-editor__workspace-overlays" data-block-workspace-overlays />
         <Teleport v-if="workspaceOverlay" :to="workspaceOverlay"><QuireToaster :toaster="toaster" /></Teleport>

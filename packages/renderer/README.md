@@ -54,8 +54,8 @@ are licensed separately and are not included here.
 
 ## Install
 
-This is a alpha developer preview. Run `pnpm render:preview` in the repository
-to produce packages, an independent example, lockfiles, and rebuildable source
+Install with `pnpm add @quirekit/renderer`. To try it outside the monorepo, run
+`pnpm render:preview` in the repository to produce packages, an independent example, lockfiles, and rebuildable source
 under `outputs/quire-render-preview/`. The command installs and verifies Canvas/SVG
 output outside the repository without publishing anything.
 
@@ -114,7 +114,7 @@ native `fillText` fallback by default. For diagnostics, you can pass
 clusters at shaped offsets. This is an opt-in bridge for validating shaped
 placement; it is not a full glyph-id or glyph-outline backend.
 
-For exact paint experiments, pass `createCanvasPathGlyphRunPainter(source)`.
+For exact glyph-outline painting, pass `createCanvasPathGlyphRunPainter(source)`.
 The `source` resolves `{ glyphId, fontId?, fontFamily? }` to glyph-local
 CSS-pixel path segments. The painter only takes over runs whose
 `glyphCoverage` is `"complete"`; partial coverage, missing outlines, or missing
@@ -373,14 +373,14 @@ SVG output, and qkView widgets.
 
 ## Stability
 
-This package is still experimental. Prefer imports from the package root:
+Prefer imports from the package root:
 
 ```ts
 import { qkView, renderCanvasDisplayList } from "@quirekit/renderer";
 ```
 
-Subpath imports are not public yet. The root exports are the compatibility
-surface QuireKit will preserve first.
+The public surface is the root export plus the subpath entries declared in
+`package.json` `exports`; internal source paths are not public.
 
 ## Standalone text spacing
 

@@ -3,7 +3,7 @@ import { workbookColumns } from "../../model/range";
 import type { WorkbookRange } from "../../model/types";
 import type { WorkbookAppearance, WorkbookCellAppearance, WorkbookCellFont, WorkbookCellFormat, WorkbookSelectionFont } from "../types";
 import { indexWorkbookStyleDeltas } from "./deltas";
-import type { FontSelectionCategory, FontSelectionField } from "./types";
+import type { FontSelectionCategory, FontSelectionField, WorkbookSelectionVisibility } from "./types";
 
 /** Direct font and fill properties shared by format storage and selection reads. */
 export const workbookFontSelectionFields = ["fontFamily", "fontSize", "bold", "italic", "underline", "strike", "color", "background"] as const;
@@ -29,24 +29,12 @@ function countIn(positions: readonly number[], first: number, last: number): num
   return firstWorkbookRowAtOrAfter(positions, last + 1) - firstWorkbookRowAtOrAfter(positions, first);
 }
 
-/** @param row - Start of the selection. @param hidden - Sorted excluded rows. @param first - First index inside selection.
- * @param end - First index beyond the selected rows. @returns The first gap in the hidden prefix. */
-function firstVisible(row: number, hidden: readonly number[], first: number, end: number): number {
-  let start = first;
-  while (start < end) {
-    const middle = Math.floor((start + end) / 2);
-    if (hidden[middle] === row + (middle - first)) start = middle + 1;
-    else end = middle;
-  }
-  return row + (start - first);
-}
-
 /** @param sheetId - Worksheet whose style positions are retained. @param source - Current imported style basis.
- * @param overrides - Published patches keyed by row and column. @param hiddenRows - Sorted rows skipped by format commands.
+ * @param overrides - Published patches keyed by row and column. @param view - Visible selection axes.
  * @returns Exact common values for a rectangle without visiting its implicit cells. */
 export function indexWorkbookSelectionFont(sheetId: string, source: WorkbookAppearance | undefined,
-  overrides: ReadonlyMap<number, WorkbookCellFormat> | undefined, hiddenRows: readonly number[]) {
-  const sheet = source?.sheets.get(sheetId), hidden = new Set(hiddenRows);
+  overrides: ReadonlyMap<number, WorkbookCellFormat> | undefined, view: WorkbookSelectionVisibility) {
+  const sheet = source?.sheets.get(sheetId), hidden = view.rows;
   const styles = new Map<number, WorkbookCellFont>();
   const groups = Object.fromEntries(workbookFontSelectionFields.map(field => [field, new Map()])) as
     Record<FontSelectionField, Map<WorkbookCellFont[FontSelectionField], FontSelectionCategory>>;
@@ -76,6 +64,7 @@ export function indexWorkbookSelectionFont(sheetId: string, source: WorkbookAppe
   if (columns) {
     for (const { first, last, style: id } of sheet!.columns) columns.fill(id ?? 0, first, last + 1);
     for (let column = 0; column < columns.length; column++) {
+      if (view.columns.has(column)) continue;
       const font = style(columns[column]!);
       for (const field of workbookFontSelectionFields) groupFor(field, font[field]).columns.push(column);
     }
@@ -90,6 +79,7 @@ export function indexWorkbookSelectionFont(sheetId: string, source: WorkbookAppe
   /** @param row - Row of an authored style. @param column - Column of an authored style.
    * @param sourceStyle - Explicit source style ID if present. @param override - Committed direct patch. */
   function addPoint(row: number, column: number, sourceStyle?: number, override?: WorkbookCellFormat): void {
+    if (view.columns.has(column)) return;
     const inherited = sheet?.rows.get(row)?.style ?? columns?.[column] ?? 0;
     const id = sourceStyle ?? inherited;
     const before = style(inherited);
@@ -116,18 +106,17 @@ export function indexWorkbookSelectionFont(sheetId: string, source: WorkbookAppe
     if (!hidden.has(row) && sheet?.cellStyles[row]?.[column] === undefined) addPoint(row, column, undefined, override);
   }
 
-  /** @param range - Rectangle on the indexed sheet. @returns The common style, or null when every row is excluded. */
+  /** @param range - Rectangle on the indexed sheet. @returns The common style, or null when no cells are visible. */
   return function read(range: WorkbookRange): WorkbookSelectionFont | null {
     const { startRow, endRow, startColumn, endColumn } = range;
-    const first = firstWorkbookRowAtOrAfter(hiddenRows, startRow);
-    const end = firstWorkbookRowAtOrAfter(hiddenRows, endRow + 1);
-    const visible = endRow - startRow + 1 - (end - first);
-    if (!visible) return null;
-    const width = endColumn - startColumn + 1;
+    const visible = hidden.count(startRow, endRow);
+    const width = view.columns.count(startColumn, endColumn);
+    if (!visible || !width) return null;
     const inheritedRows = visible - countIn(styledRows, startRow, endRow);
-    const firstRow = firstVisible(startRow, hiddenRows, first, end);
-    const id = sheet?.cellStyles[firstRow]?.[startColumn] ?? sheet?.rows.get(firstRow)?.style ?? columns?.[startColumn] ?? 0;
-    const override = overrides?.get(firstRow * workbookColumns + startColumn);
+    const firstRow = hidden.firstVisible(startRow);
+    const firstColumn = view.columns.firstVisible(startColumn);
+    const id = sheet?.cellStyles[firstRow]?.[firstColumn] ?? sheet?.rows.get(firstRow)?.style ?? columns?.[firstColumn] ?? 0;
+    const override = overrides?.get(firstRow * workbookColumns + firstColumn);
     const candidate = override ? workbookCellFont(source?.styles[id] ?? source?.normal, override) : style(id);
 
     /** @param field - Property tested against the first included cell. @returns Its value if the count covers the rectangle. */

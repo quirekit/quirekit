@@ -1,4 +1,4 @@
-import type { QuireLayoutHeightIndex } from "./height-index";
+import type { QuireLayoutHeightIndex } from "@quirekit/layout/block-flow";
 import { resolveQuireRetainedProjectedExtraHeight } from "./flow";
 import type {
   QuireRetainedBlockLayoutRecord,

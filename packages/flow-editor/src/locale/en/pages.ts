@@ -1,5 +1,6 @@
 /** Physical page and explicit print interface messages. */
 export const pages: Readonly<Record<string, string>> = {
+  "预览分页、下载 PDF 或打印": "Preview pages, download a PDF or print",
   "页面与打印…": "Page setup and print…", "页面与打印": "Page setup and print",
   "设置纸张并预览分页，可直接下载 PDF 或打印。": "Set up paper and preview pages. Download a PDF directly or print.",
   "下载 PDF": "Download PDF", "应用尚未配置 PDF 字体": "The application has not configured PDF fonts.",

@@ -90,10 +90,11 @@ describe("createQuireSubLayoutQueryProducts", () => {
       { pos: 6, bias: 0 },
       { pos: 8, bias: -1 }
     ]);
+    // Carets span the font's caret metrics, as in the body flow, not the run's ascent and descent.
     expect(products.caretStops.map((stop) => stop.rect)).toEqual([
-      { x: 20, y: 31, width: 1, height: 13 },
-      { x: 40, y: 31, width: 1, height: 13 },
-      { x: 60, y: 31, width: 1, height: 13 }
+      { x: 20, y: 29.75, width: 1, height: 14.25 },
+      { x: 40, y: 29.75, width: 1, height: 14.25 },
+      { x: 60, y: 29.75, width: 1, height: 14.25 }
     ]);
     expect(products.caretStops.map((stop) => stop.lineBaseline)).toEqual([
       41,

@@ -26,14 +26,19 @@ async function mountEditable(props: { readonly label: string } & Record<string, 
 
 it("renders the placeholder, edit action and feedback in the provider language", async () => {
   const host = await mountEditable({ label: "Title", invalid: true }, "en");
-  expect(host.textContent).toContain("Click to edit");
+  expect(host.textContent).toContain("Not set");
   expect(host.textContent).toContain("Check this value");
-  expect(host.querySelector('[data-part="edit-trigger"]')?.getAttribute("aria-label")).toBe("Edit Title");
+  expect(host.querySelector('[data-part="edit-trigger"]')?.getAttribute("aria-label")).toBe("Edit title");
   expect(host.innerHTML).not.toMatch(/[\p{Script=Han}]/u);
 });
 
 it("keeps Chinese without a provider", async () => {
   const host = await mountEditable({ label: "标题" });
-  expect(host.textContent).toContain("点击编辑");
+  expect(host.textContent).toContain("未填写");
   expect(host.querySelector('[data-part="edit-trigger"]')?.getAttribute("aria-label")).toBe("编辑标题");
+});
+
+it("keeps initialisms when the label follows the English verb", async () => {
+  const host = await mountEditable({ label: "PDF title" }, "en");
+  expect(host.querySelector('[data-part="edit-trigger"]')?.getAttribute("aria-label")).toBe("Edit PDF title");
 });

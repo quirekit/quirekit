@@ -1,9 +1,6 @@
 import type { ArchiveFacts } from "./facts";
-import type { ArchiveRasterEvidence } from "./raster/types";
 import type { ArchiveFinding, OFDArchiveCheckItem, OFDArchiveCheckLevel, OFDArchiveCheckStatus } from "./types";
-
-/** Tables 6.2.6 c asks a font subset to keep, besides its outlines. */
-const fontTables = ["cmap", "head", "hhea", "hmtx", "maxp", "name", "OS/2", "post"];
+import { fontTables, sfntTables } from "./font-tables";
 
 /**
  * Decides every GB/T 42133-2022 item from the gathered facts.
@@ -122,7 +119,7 @@ export function decideArchiveItems(facts: ArchiveFacts): OFDArchiveCheckItem[] {
    * @param success - Message when every resource passes.
    * @param handling - Guidance for unverified or failed items.
    */
-  const raster = (field: keyof ArchiveRasterEvidence, id: string, clause: string, title: string, failure: string, success: string, handling: string): void => {
+  const raster = (field: "format" | "customData", id: string, clause: string, title: string, failure: string, success: string, handling: string): void => {
     const failed: ArchiveFinding[] = [];
     const unresolved: (ArchiveFinding | string)[] = [...unreadableGraphics];
     for (const { path, raster } of facts.media) {
@@ -144,7 +141,7 @@ export function decideArchiveItems(facts: ArchiveFacts): OFDArchiveCheckItem[] {
   check("color-spaces", "6.3.1 b", "颜色空间限于灰度、RGB、CMYK", facts.colorSpaces, "有 {n} 个其他类型的颜色空间。", "颜色空间都是灰度、RGB 或 CMYK。", "归档时转换为这三种颜色空间之一。");
   const clips = [...facts.graphics.clips, ...unreadableGraphics], text = [...facts.graphics.text, ...unreadableGraphics];
   add("clips", "6.3.2", "去除覆盖整个外框或面积为 0 的裁剪区", "required", clips.length ? "unverified" : "pass",
-    clips.length ? "文件含裁剪区或图元部件尚不可读，需要核对实际生效范围。" : "可达图元部件没有裁剪区。",
+    clips.length ? "文件含裁剪区或图元部件尚不可读，需要核对实际生效范围。" : "可达图元没有裁剪区，或仅保留已核实的部分裁剪。",
     "归档时去除这类裁剪区，面积为 0 的同时设为不可见。", clips);
   add("text-boundary", "6.3.3 a", "文字外接矩形取包住可见部分的最小矩形", "required", text.length ? "unverified" : "pass",
     text.length ? "文件含文字对象或图元部件尚不可读，需要按字体测量墨迹。" : "可达图元部件没有文字对象。",
@@ -177,11 +174,7 @@ export function decideArchiveItems(facts: ArchiveFacts): OFDArchiveCheckItem[] {
     "仅在省略后完整页面设置一致时省略 Area。", [...repeated, ...omissionUnverified]);
   add("block-depth", "6.2.3 e", "页面块嵌套不超过 3 层", "recommended", facts.deepBlocks.length ? "fail" : "pass",
     facts.deepBlocks.length ? `有 ${facts.deepBlocks.length} 处嵌套超过 3 层。` : "没有超过 3 层的嵌套。", "归档时展开多余的嵌套。", facts.deepBlocks);
-  for (const [id, clause, title] of [["layers", "6.2.4", "正文在正文层、背景在背景层，内容流按语义顺序"], ["resource-placement", "6.2.6 a", "颜色空间、字型放公共资源，多媒体、绘制参数放文档资源"],
-    ["charset", "6.2.6 d", "字型字符集与 GB 18030 一致"], ["color-profile", "6.3.1 c", "颜色空间带颜色配置文件"], ["paint-attributes", "6.3.3 c–e、6.4、6.6", "去除无用的修饰属性，重复属性注册为绘制参数"],
-    ["shared-images", "6.5 a、6.8", "共用图像与矢量图像按使用范围注册"], ["custom-tags", "6.11", "自定义标引保留且内容自包含"]] as const) {
-    add(id, clause, title, "recommended", "unverified", "尚未实现自动检查。", "归档处理时按条款整理。");
-  }
+  items.push(...facts.guidance);
 
   // External evidence: decided outside the file.
   add(
@@ -203,24 +196,4 @@ export function decideArchiveItems(facts: ArchiveFacts): OFDArchiveCheckItem[] {
     "由归档方确认。"
   );
   return items;
-}
-
-/**
- * @param data - TrueType or OpenType bytes.
- * @returns Table tags of its directory.
- */
-function sfntTables(data: Uint8Array): Set<string> {
-  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
-  const tags = new Set<string>();
-
-  if (data.length < 12) {
-    return tags;
-  }
-
-  const count = view.getUint16(4);
-
-  for (let index = 0; index < count && 12 + index * 16 + 4 <= data.length; index++) {
-    tags.add(String.fromCharCode(...data.subarray(12 + index * 16, 12 + index * 16 + 4)));
-  }
-  return tags;
 }

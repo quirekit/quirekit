@@ -1,6 +1,5 @@
 import { workbookLiteralResult } from "../../model/cell";
-import { WorkbookError } from "../../model/error";
-import { validateWorkbookRange } from "../../model/range";
+import { workbookSearchAreas } from "./areas";
 import type { WorkbookAddress, WorkbookCell, WorkbookCellResult, WorkbookRange, WorkbookStoredCell } from "../../model/types";
 import { createWorkbookSearchBudget } from "./budget";
 import { compileWorkbookSearch } from "./pattern";
@@ -18,7 +17,7 @@ export function workbookSearchInput(input: WorkbookCell): string {
   return input.kind === "formula" ? input.formula : input.kind === "value" ? resultText(workbookLiteralResult(input)) : "";
 }
 
-/** @param ranges - One target rectangle per worksheet, in requested sheet order. @param options - Matching and order.
+/** @param ranges - Selected areas, in requested worksheet order. @param options - Matching and order.
  * @param inputs - Sparse cell iterator. @param calculated - The current revision's formula results.
  * @param formatValue - Optional host formatter for values. @returns Matching cells in sheet and search order. */
 export function findWorkbookCells(ranges: readonly WorkbookRange[], options: WorkbookSearchOptions,
@@ -28,13 +27,10 @@ export function findWorkbookCells(ranges: readonly WorkbookRange[], options: Wor
   const match = compileWorkbookSearch(options, budget.text);
   const lookIn = options.lookIn ?? "all";
   const matches: WorkbookSearchMatch[] = [];
-  const sheetIds = new Set<string>();
-  for (const range of ranges) {
-    validateWorkbookRange(range);
-    if (sheetIds.has(range.sheetId)) throw new WorkbookError("invalid-input", "Search one range per worksheet.");
-    sheetIds.add(range.sheetId);
+  for (const { range, includes } of workbookSearchAreas(ranges)) {
     const sheetMatches: WorkbookSearchMatch[] = [];
     for (const { row, column, input } of inputs(range)) {
+      if (!includes(row, column)) continue;
       budget.cell();
       if (input.kind === "image") continue;
       const address = { sheetId: range.sheetId, row, column };

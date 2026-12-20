@@ -25,7 +25,7 @@ export function markAutomaticSpacing(
   const sizes = new Map<string, number>();
   return graphemes.map((right, index) => {
     const left = graphemes[index - 1];
-    if (left === undefined || left.replacementInlineSize !== undefined || right.replacementInlineSize !== undefined
+    if (left === undefined || left.inlineFit || right.inlineFit || left.replacementInlineSize !== undefined || right.replacementInlineSize !== undefined
       || (left.level ?? 0) !== (right.level ?? 0) || (left.level ?? 0) % 2 !== 0) return right;
     const ideograph = han.test(left.text) ? left : han.test(right.text) ? right : undefined;
     if (ideograph === undefined) return right;

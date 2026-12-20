@@ -12,7 +12,7 @@ test("XMind download preserves edited content, groups and free trees and reopens
     annotations: [{ id: "rel", kind: "relation", from: "a", to: "b", text: "依赖", color: "#884422" }, { id: "group", kind: "boundary", topicIds: ["a", "b"], text: "阶段" }] };
   await importMindFile(page, { name: "验证.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(source)) });
   await expect(page.locator(".smm-node")).toHaveCount(4);
-  const received = page.waitForEvent("download"); await chooseExport(page, "XMind 文件（.xmind）");
+  const received = page.waitForEvent("download"); await chooseExport(page, "XMind 文件");
   const download = await received; expect(download.suggestedFilename()).toBe("互操作验证.xmind");
   const file = info.outputPath("quire-mind-roundtrip.xmind"); await download.saveAs(file);
   const result = await importXmindFile(new Uint8Array(await readFile(file)));
@@ -33,7 +33,7 @@ test("export differences open a popup and preserve the complete original source"
     annotations: [{ id: "g", kind: "boundary", topicIds: ["r", "a"], text: "跨层级外框" }] };
   await importMindFile(page, { name: "群组.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(source)) });
   const surface = page.locator(".qk-mind-editor__surface"), bounds = await surface.boundingBox();
-  const received = page.waitForEvent("download"); await chooseExport(page, "XMind 文件（.xmind）"); await received;
+  const received = page.waitForEvent("download"); await chooseExport(page, "XMind 文件"); await received;
   const warning = page.getByRole("alertdialog", { name: "导出完成，部分内容未保留", exact: true });
   await expect(warning).toBeVisible(); await expect(warning).toContainText("当前脑图未修改"); expect(await surface.boundingBox()).toEqual(bounds);
   await warning.getByRole("button", { name: "返回编辑", exact: true }).click();

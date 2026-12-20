@@ -52,3 +52,12 @@ function unverifiedRaster(note: string): ArchiveRasterEvidence {
   const finding: ArchiveRasterFinding = { status: "unverified", note };
   return { format: finding, customData: finding };
 }
+
+/** @param data - Saved attachment bytes. @returns Checked dimensions for a lossless page placement, if supported. */
+export function archiveImageDimensions(data: Uint8Array) {
+  const evidence = inspectRasterBytes(data);
+  if (evidence.format.status === "pass" && evidence.customData.status === "pass" && evidence.dimensions) {
+    return { ...evidence.dimensions, format: rasterSignature(data)! };
+  }
+  return undefined;
+}

@@ -1,0 +1,15 @@
+.md-mobile-dock { padding: var(--qk-space-inline); padding-bottom: max(var(--qk-space-inline), var(--md-dock-safe-area, env(safe-area-inset-bottom))); background: var(--qk-color-surface-page); box-shadow: 0 -1px 0 var(--qk-color-border-subtle); z-index: var(--qk-layer-chrome); }
+.md-mobile-dock[data-fixed=true] { position: fixed; }
+.md-mobile-list-anchor { position: fixed; width: 44px; height: 1px; pointer-events: none; }
+
+.md-insertion-boundaries { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: var(--qk-space-inline); }
+.md-insertion-boundary { min-height: 44px; white-space: normal; }
+.md-insertion-icon--media { color: var(--qk-color-success-text); }
+.md-insertion-icon--warning { color: var(--qk-color-warning-text); }
+.md-insertion-icon--accent { color: var(--qk-color-text-accent); }
+.md-insertion-icon--diagram { color: var(--qk-color-info-text); }
+.md-insertion-icon--neutral { color: var(--qk-color-text-secondary); }
+
+.md-mobile-selection-anchor { position: fixed; width: 1px; height: 1px; pointer-events: none; }
+.md-mobile-toolbar-panel { overflow: visible; }
+.md-mobile-selection-actions { -webkit-touch-callout: none; }

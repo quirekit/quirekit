@@ -10,7 +10,7 @@ import {
   type QuireSourceFlowClip
 } from "@quirekit/layout/pagination";
 import { summarizeQuireTableCellSourceFlowSlice } from "../table/cell-content";
-import { createQuireSplitTablePartId } from "../table/part-ids";
+import { createQuireSplitTablePartId } from "@quirekit/layout/table";
 import type { QuirePageBodyProjection } from "../types";
 import { resolveQuireProjectionOccurrence } from "../occurrence";
 

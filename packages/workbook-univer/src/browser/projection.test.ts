@@ -86,3 +86,44 @@ it("replays native styles on sorted cells and styled blanks, without replacing t
     expect(grid.getRange("C3").getCellStyleData()).toMatchObject({ bg: { rgb: "#F5B942" }, bl: 1 });
   } finally { univer.dispose(); await session.close(); }
 });
+
+it("refreshes the displayed cross-sheet subtotals on hiding, filtering and undo without taking a snapshot", async () => {
+  const session = await openWorkbook({ version: 1, revision: 0, id: "book", name: "Workbook", sheets: [
+    { id: "orders", name: "Orders", cells: ["Amount", 10, 20, 30].map((value, row) => ({
+      row, column: 0, input: { kind: "value", value }
+    })) },
+    { id: "totals", name: "Totals", cells: [9, 109].map((mode, row) => ({
+      row, column: 0, input: { kind: "formula", formula: `=SUBTOTAL(${mode},Orders!A2:A4)` }
+    })) }
+  ] }, { calculation: openUniverWorkbookCalculation });
+  const univer = new Univer();
+  try {
+    univer.registerPlugin(UniverSheetsPlugin);
+    const snapshot = vi.fn(() => { throw new Error("Visibility changes must not remount the grid."); });
+    const projection = createGridProjection({
+      parent: document.createElement("div"), workbook: { ...session, snapshot },
+      onSelection: vi.fn(), onEdit: vi.fn(), onHistory: vi.fn(), onError: vi.fn()
+    }, FUniver.newAPI(univer));
+    const applied: boolean[] = [];
+    session.subscribe(event => { applied.push(!requiresGridProjection(event) && projection.apply(event)); });
+    const grid = projection.workbook.getSheetBySheetId("totals")!;
+    /** @returns Committed values in the native sheet, including and excluding manually hidden rows. */
+    const totals = () => ["A1", "A2"].map(cell => grid.getRange(cell).getValue());
+    expect(totals()).toEqual([60, 60]);
+    await session.commit(session.prepare({ operationId: "hide", baseRevision: 0, commands: [
+      { name: "setWorksheetDimension", target: parseWorkbookRange("orders", "A2"), params: { axis: "row", hidden: true } }
+    ] }).id);
+    expect(totals()).toEqual([60, 50]);
+    await session.commit(session.prepare({ operationId: "filter", baseRevision: 1, commands: [
+      { name: "setWorksheetFilter", target: parseWorkbookRange("orders", "A1:A4"),
+        params: { columns: [{ column: "A", rule: { kind: "values", values: ["10", "30"], blanks: false } }] } }
+    ] }).id);
+    expect(totals()).toEqual([40, 30]);
+    await session.undo("remove-filter");
+    expect(totals()).toEqual([60, 50]);
+    await session.undo("show");
+    expect(totals()).toEqual([60, 60]);
+    expect(applied).toEqual([true, true, true, true]);
+    expect(snapshot).not.toHaveBeenCalled();
+  } finally { univer.dispose(); await session.close(); }
+});

@@ -8,7 +8,7 @@ export type QuireKitSegmentedSize = QuireKitControlSize;
 export type QuireKitSegmentedOrientation = "horizontal" | "vertical";
 
 /** Segmented Control 轨道、选中片和选项共用的外形。 */
-export type QuireKitSegmentedShape = "rounded" | "pill" | "square";
+export type QuireKitSegmentedShape = "rounded" | "pill";
 
 /** 一个可被 Segmented Control 选择的稳定选项。 */
 export interface QuireKitSegmentedItem {

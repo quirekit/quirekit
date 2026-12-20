@@ -214,7 +214,7 @@ export interface SetWordTableAttrsOptions {
   readonly attrs: Readonly<Partial<WordTableAttrs>>;
 }
 
-/** Border topology presets applied relative to one semantic cell rectangle. */
+/** Border topology presets applied relative to one semantic cell rectangle; left and right are the sides the reader sees. */
 export type WordTableCellBorderPreset =
   | "none"
   | "all"

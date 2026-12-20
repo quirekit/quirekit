@@ -35,6 +35,7 @@ export const emptyStateShortcuts = [
   ["qk-empty-state__art", "block size-full", { layer: "qk-recipes" }],
   ["qk-empty-state__copy", "grid w-full max-w-sm min-w-0 gap-qk-inline", { layer: "qk-recipes" }],
   ["qk-empty-state__title", ["m-0 min-w-0 break-words text-qk-text-secondary", {
+    "text-wrap": "balance",
     "font-weight": themeVariableReferences.typography.control.fontWeight
   }], { layer: "qk-recipes" }],
   ["qk-empty-state__title--sm", "text-qk-compact leading-qk-compact", { layer: "qk-recipes" }],

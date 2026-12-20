@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CalendarDateTime, parseZonedDateTime } from '@internationalized/date';
-import { normalizeCivilDateTime, parseCivilDateTime, serializeCivilDateTime } from './value';
-import { dateTimeError, dateTimeTimeRules } from './rules';
-import { CivilDateTimeFormatter } from './formatter';
-import { availableTimes, clockSeconds } from '../time-picker/value';
+import { normalizeCivilDateTime, parseCivilDateTime, serializeCivilDateTime } from '../../components/date-time-picker/value';
+import { dateTimeError, dateTimeTimeRules } from '../../components/date-time-picker/rules';
+import { CivilDateTimeFormatter } from '../../components/date-time-picker/formatter';
+import { availableTimes, clockSeconds } from '../../components/time-picker/value';
 
 describe('civil date-time contract', () => {
   it('preserves leap days, midnight and calendar year boundaries without a zone', () => {

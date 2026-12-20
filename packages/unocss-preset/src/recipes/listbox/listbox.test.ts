@@ -24,6 +24,7 @@ describe("Listbox recipe", () => {
     expect(css).toContain("grid-template-columns:var(--qk-listbox-grid-template,repeat(var(--qk-listbox-columns,1),minmax(0,1fr)))");
     expect(css).toContain("display:var(--qk-listbox-item-display,flex)");
     expect(css).toContain(".qk-listbox__indicator");
+    expect(css).toMatch(/\.qk-listbox__group-label\{[^}]*color:var\(--qk-color-text-muted\)/u);
     // Consumers assert this semantic class to hide a label, so the recipe must
     // keep resolving to the visually-hidden utilities the preset publishes.
     expect(css).toMatch(/\.qk-listbox__visually-hidden\{[^}]*position:absolute/u);

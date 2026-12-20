@@ -1,25 +1,37 @@
 import { paintQuireStoryGlyphCommands } from "@quirekit/layout/block-flow";
-import type { QuireDisplayCommand } from "@quirekit/renderer";
+import { resolveQuirePointBounds, resolveQuireRectCorners, transformQuirePoint, type QuireDisplayCommand } from "@quirekit/renderer";
 import type { QuireLayoutNode } from "../../layout";
+import type { QuireDisplayListOptions } from "../types";
 import type { QuireContentClip } from "./types";
 
 /**
  * Creates the persistent inner-frame and page clips for a drawing occurrence.
  * @param root - Attached drawing-text root paired with an accepted object.
+ * @param options - Host outline service and active editing session.
  * @returns Stable occurrence-specific clip descriptor.
  */
-export function createDrawingTextContentClip(root: QuireLayoutNode): QuireContentClip {
+export function createDrawingTextContentClip(root: QuireLayoutNode, options?: QuireDisplayListOptions): QuireContentClip {
   const region = root.layoutOwner?.region;
+  // In text edit the original layout is the single authority for ink, caret,
+  // hit testing and selection. Other occurrences keep their display paint.
+  const editing = root.paintGlyphs?.kind === "warp" && options?.activeAuxiliaryStorySourceId !== undefined
+    && root.layoutOwner?.source.sourceId === options.activeAuxiliaryStorySourceId;
+  const glyphs = editing ? undefined : root.paintGlyphs;
+  const offset = glyphs?.kind === "warp" ? glyphs.frameOffsetY : undefined;
+  const rect = offset ? { ...root.rect, y: root.rect.y + offset } : root.rect;
+  const transform = root.paintTransform;
   return {
     id: ["drawing-text-content-clip", region?.rootId.value ?? root.id,
       region?.visualInstanceId ?? "single"].join(":"),
-    rect: root.rect,
+    rect,
     ...(root.paintOpacity === undefined ? {} : { opacity: root.paintOpacity }),
     ...(root.paintClipRect === undefined ? {} : { pageRect: root.paintClipRect }),
-    ...(root.paintGlyphs === undefined ? {} : { glyphs: root.paintGlyphs }),
-    ...(root.paintTransform === undefined ? {} : {
-      transform: root.paintTransform,
-      visualBounds: root.paintBounds ?? root.rect
+    ...(glyphs === undefined ? {} : { glyphs }),
+    ...(glyphs?.kind === "warp" ? { outline: options?.surfaceConfig?.createWordArtOutline?.() } : {}),
+    ...(transform === undefined ? {} : {
+      transform,
+      visualBounds: offset ? resolveQuirePointBounds(resolveQuireRectCorners(rect).map(point => transformQuirePoint(point, transform)))
+        : root.paintBounds ?? rect
     })
   };
 }
@@ -54,7 +66,9 @@ export function appendContentCommandBatch(
       transform: contentClip.transform,
       visualBounds: contentClip.visualBounds ?? contentClip.rect
     }),
-    commands: paintQuireStoryGlyphCommands(clippedCommands, contentClip.glyphs, contentClip.rect),
+    // Warps consume all owner batches after traversal to share line bounds.
+    commands: contentClip.glyphs?.kind === "warp" ? clippedCommands
+      : paintQuireStoryGlyphCommands(clippedCommands, contentClip.glyphs, contentClip.rect),
     ...(layer === undefined ? {} : { layer })
   };
   // The page is an untransformed outer boundary. Applying it inside the text

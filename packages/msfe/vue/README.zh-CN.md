@@ -172,7 +172,7 @@ const { editor, host } = useMsfeEditor(parent, () => ({
 
 ## 当前限制
 
-- `0.x` alpha 尚未稳定；Vue peer 范围为 `^3.5.40`，不是任意 Vue 3 版本。
+- Vue peer 范围为 `^3.5.40`，不是任意 Vue 3 版本。
 - `options` 的后续变更不会重建或重置实例，没有全文 `v-model` 协议。
 - 这是浏览器编辑组件，不提供服务端渲染后的完整静态 Markdown 阅读内容。
 - 自定义组件视图不是任意可编辑的富文本容器，不能由 Vue 接管 CodeMirror 的正文 DOM。

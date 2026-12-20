@@ -11,6 +11,8 @@ import type {
 import type {
   QuireDocumentPosition,
   QuireDocumentRange,
+  QuirePoint,
+  QuireSize,
   QuireRect
 } from "@quirekit/renderer";
 
@@ -24,41 +26,25 @@ export type QuireViewCoordinateSpaceKind =
 /** Coordinate-space-tagged point used by retained view graph products. */
 export interface QuireViewCoordinatePoint<
   Space extends QuireViewCoordinateSpaceKind = QuireViewCoordinateSpaceKind
-> {
-  /** Coordinate space that owns the numeric point. */
+> extends QuirePoint {
+  /** Coordinate space that owns this geometry. */
   readonly space: Space;
-  /** Horizontal coordinate inside the owning space. */
-  readonly x: number;
-  /** Vertical coordinate inside the owning space. */
-  readonly y: number;
 }
 
 /** Coordinate-space-tagged rectangle used by retained view graph products. */
 export interface QuireViewCoordinateRect<
   Space extends QuireViewCoordinateSpaceKind = QuireViewCoordinateSpaceKind
-> {
-  /** Coordinate space that owns the numeric rectangle. */
+> extends QuireRect {
+  /** Coordinate space that owns this geometry. */
   readonly space: Space;
-  /** Horizontal rectangle origin inside the owning space. */
-  readonly x: number;
-  /** Vertical rectangle origin inside the owning space. */
-  readonly y: number;
-  /** Rectangle width inside the owning space. */
-  readonly width: number;
-  /** Rectangle height inside the owning space. */
-  readonly height: number;
 }
 
 /** Coordinate-space-tagged size used for surfaces and backing stores. */
 export interface QuireViewCoordinateSize<
   Space extends QuireViewCoordinateSpaceKind = QuireViewCoordinateSpaceKind
-> {
-  /** Coordinate space that owns the numeric size. */
+> extends QuireSize {
+  /** Coordinate space that owns this geometry. */
   readonly space: Space;
-  /** Width inside the owning coordinate space. */
-  readonly width: number;
-  /** Height inside the owning coordinate space. */
-  readonly height: number;
 }
 
 /** One explicit coordinate conversion step preserved for diagnostics and tests. */

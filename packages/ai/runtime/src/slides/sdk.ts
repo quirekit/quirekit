@@ -13,12 +13,12 @@ import { createQuireAiSlidesLookTool } from "./look";
 import { createQuireAiSlidesEditTool, createQuireAiSlidesHelpTool, createQuireAiSlidesReadTool } from "./tools";
 import type { QuireAiSlidesDocument, QuireAiSlidesWriteDecision } from "./types";
 import { createQuireAiSlidesIdentity, renderQuireAiSlidesView, type QuireAiSlidesIdentity } from "./view/view";
-
-/** Slides listed in request context; longer decks are read with document_read. */
-const contextSlideLimit = 30;
+import { describeSlidesRequest } from "./view/request";
 
 /** Options of a slides document SDK. */
 export interface QuireAiSlidesDocumentSdkOptions {
+  /** Optional per-binding ID table shared with native page and object links. */
+  readonly identity?: QuireAiSlidesIdentity | undefined;
   /** Stable application document identity; a new document needs a new SDK. */
   readonly documentId: string;
   /** Optional read policy applied before document data is exposed. */
@@ -46,7 +46,7 @@ export interface QuireAiSlidesDocumentSdk extends QuireDocumentSdk {
  * @returns Document SDK.
  */
 export function createQuireAiSlidesDocumentSdk(document: QuireAiSlidesDocument, options: QuireAiSlidesDocumentSdkOptions): QuireAiSlidesDocumentSdk {
-  const identity = createQuireAiSlidesIdentity();
+  const identity = options.identity ?? createQuireAiSlidesIdentity();
   const recorder = createQuireAiSlidesRecorder();
   const checkpoints = new Map<string, unknown>();
   const contexts = new Map<string, string>();
@@ -65,7 +65,7 @@ export function createQuireAiSlidesDocumentSdk(document: QuireAiSlidesDocument, 
       // Pictures need an editor that draws slides; models without image input never get the tool.
       ...(document.picture === undefined ? [] : [createQuireAiSlidesLookTool(document as Parameters<typeof createQuireAiSlidesLookTool>[0], identity)]),
       // Without an enabled skill the tool would only cost tokens.
-      ...(options.skills === undefined || options.skills.enabledEntries().length === 0 ? [] : [createQuireAiSkillTool(options.skills)])
+      ...(options.skills === undefined || options.skills.enabledEntries().length === 0 ? [] : [createQuireAiSkillTool(options.skills, "reference")])
     ];
     return {
       isOpen: () => document.isOpen(),
@@ -124,23 +124,6 @@ function createSlidesRequests(document: QuireAiSlidesDocument, documentId: strin
       requests.clear();
     }
   };
-}
-
-/**
- * Describes the deck and what the user is looking at, so short decks and requests about the
- * current slide need no read first.
- * @param document - Slide document port.
- * @param identity - Id table.
- * @returns Model-facing context.
- */
-function describeSlidesRequest(document: QuireAiSlidesDocument, identity: QuireAiSlidesIdentity): string {
-  const snapshot = document.read();
-  const deck = renderQuireAiSlidesView(snapshot, identity, { limit: contextSlideLimit });
-  const more = deck.next === undefined ? "" : `\n(first ${deck.listed} of ${deck.total} slides; call document_read with from="${deck.next}" for more)`;
-  const { slide, shapes } = document.selection();
-  const current = slide === null ? "none" : identity.slide(slide);
-  const selected = slide === null || shapes.length === 0 ? "none" : shapes.map(shape => identity.shape(slide, shape)).join(", ");
-  return `<document>\n${deck.text}${more}\n</document>\n<selection>\ncurrent slide: ${current}\nselected shapes: ${selected}\n</selection>`;
 }
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { QuireDisplayCommand, QuireTextCommand } from "@quirekit/renderer";
 import type { QuireTextFragment } from "../text/types";
-import { prepareQuireUprightPaintNodes, wrapQuireWritingModeCommands } from "./paint";
+import { prepareQuireUprightPaintNodes, standQuireUprightCommands, wrapQuireWritingModeCommands } from "./paint";
 
 /**
  * Creates a logical fragment with one caret stop per UTF-16 unit, 16px apart.
@@ -42,5 +42,14 @@ describe("upright vertical paint", () => {
     const inner = (clip as Extract<QuireDisplayCommand, { kind: "clip" }>).commands;
     expect(inner[0]).toMatchObject({ kind: "clip", transform: { a: 0, b: -1, c: 1, d: 0 } });
     expect(inner[1]).toMatchObject({ kind: "text", text: "A" });
+  });
+
+  it("keeps an upright glyph in its column when spacing before Western text follows it", () => {
+    const text = (width: number): QuireTextCommand => ({
+      id: "年", kind: "text", text: "年", origin: { x: 100, y: 36 }, rect: { x: 100, y: 20, width, height: 20 },
+      font: "16px serif", fillStyle: "#000"
+    });
+    const stand = (width: number) => (standQuireUprightCommands([text(width)])[0] as Extract<QuireDisplayCommand, { kind: "clip" }>).rect;
+    expect(stand(20)).toEqual(stand(16));
   });
 });

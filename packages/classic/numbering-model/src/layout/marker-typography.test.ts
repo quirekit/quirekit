@@ -3,8 +3,8 @@ import type { ResolvedWordNumberingMarker } from "../types";
 import { describe, expect, it } from "vitest";
 import {
   resolveWordNumberingMarkerTypography
-} from "./marker-typography";
-import { resolveWordNumberingMarkerImage } from "./marker-image";
+} from "./marker/typography";
+import { resolveWordNumberingMarkerImage } from "./marker/image";
 
 const documentFontTheme: QuireDocumentFontTheme = {
   body: {
@@ -56,6 +56,14 @@ describe("Word numbering marker typography", () => {
       "16px Paragraph Font",
       documentFontTheme
     ).font).toBe(`16px "${expected}"`);
+  });
+
+  it("quotes a marker family that is not a CSS identifier", () => {
+    expect(resolveWordNumberingMarkerTypography(
+      { ...markerBase, markerStyle: { fonts: { ascii: "仿宋_GB2312;仿宋" } } },
+      "16px Paragraph Font",
+      undefined
+    ).font).toBe('16px "仿宋_GB2312;仿宋"');
   });
 
   it("falls back from an unresolved theme slot to the matching literal family", () => {
@@ -162,5 +170,69 @@ describe("Word numbering marker typography", () => {
       textColor: "#FF0000",
       textDecoration: ["line-through"]
     });
+  });
+});
+
+describe("Word numbering marker script font slots", () => {
+  const inheritance = { fontSet: { latin: "Mark Latin", eastAsia: "Mark East Asia" }, fontSelectionHint: "eastAsia" };
+  const resolveFont = (text: string, markerStyle?: ResolvedWordNumberingMarker["markerStyle"]) => resolveWordNumberingMarkerTypography(
+    { ...markerBase, text, ...(markerStyle === undefined ? {} : { markerStyle }) }, "bold 16px Paragraph Font", undefined, inheritance
+  ).font;
+
+  it("draws a counted East Asian marker with the paragraph mark's East Asian font", () => {
+    // A level that only resets the hint keeps every inherited slot family.
+    expect(resolveFont("五、", { fonts: { hint: "default" } })).toBe("bold 16px \"Mark East Asia\"");
+  });
+
+  it("keeps a digit marker on the Latin slot", () => {
+    expect(resolveFont("1.")).toBe("bold 16px \"Mark Latin\"");
+  });
+
+  it("lets a level slot override the inherited family of that slot only", () => {
+    expect(resolveFont("一、", { fonts: { eastAsia: "Level East Asia" } })).toBe("bold 16px \"Level East Asia\"");
+    expect(resolveFont("a)", { fonts: { eastAsia: "Level East Asia" } })).toBe("bold 16px \"Mark Latin\"");
+  });
+
+  it("lists Latin before East Asian families for a mixed marker", () => {
+    expect(resolveFont("第1条")).toBe("bold 16px \"Mark Latin\", \"Mark East Asia\"");
+  });
+
+  it("gives every script run of a mixed marker its own slot font", () => {
+    const typography = resolveWordNumberingMarkerTypography(
+      { ...markerBase, text: "第12条" }, "bold 16px Paragraph Font", undefined, inheritance
+    );
+    expect(typography.fontRuns).toEqual([
+      { text: "第", font: "bold 16px \"Mark East Asia\"" },
+      { text: "12", font: "bold 16px \"Mark Latin\"" },
+      { text: "条", font: "bold 16px \"Mark East Asia\"" }
+    ]);
+    // A slot without a family keeps the paragraph family for its run.
+    expect(resolveWordNumberingMarkerTypography({ ...markerBase, text: "1、" }, "16px Body", undefined,
+      { fontSet: { eastAsia: "Mark East Asia" } }).fontRuns).toEqual([
+      { text: "1", font: "16px Body" }, { text: "、", font: "16px \"Mark East Asia\"" }
+    ]);
+  });
+
+  it("draws characters a right-to-left paragraph orders right to left in the complex-script font", () => {
+    const rtl = { fontSet: { latin: "Mark Latin", complexScript: "Mark Complex" }, baseDirection: "rtl" as const };
+    const runs = (text: string, direction: typeof rtl = rtl) =>
+      resolveWordNumberingMarkerTypography({ ...markerBase, text }, "16px Body", undefined, direction).fontRuns;
+
+    expect(runs("(1)")).toEqual([
+      { text: "(", font: "16px \"Mark Complex\"" }, { text: "1", font: "16px \"Mark Latin\"" }, { text: ")", font: "16px \"Mark Complex\"" }
+    ]);
+    expect(runs("1.")).toEqual([{ text: "1", font: "16px \"Mark Latin\"" }, { text: ".", font: "16px \"Mark Complex\"" }]);
+    // The same number in a left-to-right paragraph stays on the Latin slot.
+    expect(runs("(1)", { ...rtl, baseDirection: "ltr" as never })).toBeUndefined();
+  });
+
+  it("keeps a single font when every run shares one family", () => {
+    expect(resolveWordNumberingMarkerTypography({ ...markerBase, text: "第1条" }, "16px Body", undefined,
+      { fontSet: { latin: "Same", eastAsia: "Same" } }).fontRuns).toBeUndefined();
+  });
+
+  it("keeps the paragraph family when no slot names one", () => {
+    expect(resolveWordNumberingMarkerTypography({ ...markerBase, text: "五、" }, "16px Paragraph Font").font)
+      .toBe("16px Paragraph Font");
   });
 });

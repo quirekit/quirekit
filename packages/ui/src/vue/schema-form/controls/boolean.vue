@@ -2,7 +2,7 @@
 import { Checkbox } from "@ark-ui/vue/checkbox";
 import { Switch } from "@ark-ui/vue/switch";
 import { computed, useAttrs } from "vue";
-import QuireIcon from "../../icon/icon.vue";
+import CheckboxMark from "../../checkbox/mark.vue";
 
 defineOptions({ inheritAttrs: false });
 /** Label-free boolean adapter: the enclosing QuireField owns the only label. */
@@ -37,8 +37,8 @@ const rootProps = computed(() => ({
   <Checkbox.Root v-if="kind === 'checkbox'" v-bind="rootProps"
     class="qk-checkbox qk-checkbox--sm" @update:checked="emit('update:modelValue', $event === true)">
     <Checkbox.HiddenInput v-bind="inputAttrs" />
-    <Checkbox.Control class="qk-checkbox__control qk-checkbox__control--sm">
-      <Checkbox.Indicator class="qk-checkbox__indicator"><QuireIcon name="check" :size="12" /></Checkbox.Indicator>
+    <Checkbox.Control as-child>
+      <CheckboxMark :checked="modelValue" size="sm" />
     </Checkbox.Control>
   </Checkbox.Root>
   <Switch.Root v-else v-bind="rootProps" class="qk-switch qk-switch--sm"

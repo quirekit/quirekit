@@ -10,6 +10,8 @@ export interface QuireTextMetricStyle {
   readonly baselineOffset?: string | undefined;
   /** Positive finite horizontal glyph-width ratio. */
   readonly horizontalScale?: number | undefined;
+  /** Contiguous fixed-width text group after document-specific unit conversion. */
+  readonly inlineFit?: import("@quirekit/renderer").QuireTextRun["inlineFit"];
 }
 
 /** Resolved metrics before a script-specific font is selected. */
@@ -24,4 +26,6 @@ export interface QuireResolvedTextMetricStyle {
   readonly baselineOffset?: number | undefined;
   /** Last valid horizontal ratio, including explicit one to reset inheritance. */
   readonly horizontalScale?: number | undefined;
+  /** Contiguous fixed-width text group after document-specific unit conversion. */
+  readonly inlineFit?: import("@quirekit/renderer").QuireTextRun["inlineFit"];
 }

@@ -3,6 +3,8 @@
 // Helpers used by only one module live with that module. Anything
 // referenced from two or more split files is centralized here.
 
+import { serializeSlideDocument } from '../../internal/presentationml/timing/branches.ts';
+import { syncDiagramTransforms } from '../../internal/diagram/compatibility/branches.ts';
 import type { OpcPackage } from '../../internal/parts/index.ts';
 import {
   REL_TYPES,
@@ -10,6 +12,7 @@ import {
   classifyShapeElement,
   readSlideLayoutPart,
   readSlidePart,
+  readShapeTreeFromCsldRoot,
 } from '../../internal/presentationml/index.ts';
 import {
   NS,
@@ -87,14 +90,27 @@ export const SLD_ID_MAX = 2147482623;
 // dependency.
 
 export const commitSlideData = (slide: SlideData): void => {
-  const xml = serializeXml(slide[SLIDE_DOCUMENT]);
+  const common = firstChildElement(slide[SLIDE_DOCUMENT].root, NAME_CSLD);
+  const tree = common && firstChildElement(common, NAME_SP_TREE);
+  if (tree) syncDiagramTransforms(tree);
+  const xml = serializeSlideDocument(slide[SLIDE_DOCUMENT]);
   const part = slide[INTERNAL_PACKAGE].getPart(slide[SLIDE_PART_NAME]);
   if (!part) throw new Error(`slide part missing: ${slide[SLIDE_PART_NAME]}`);
   part.data = encode(xml);
 };
 
+/**
+ * @param slide - Slide or an isolated master drawing being authored.
+ * @returns Fresh shape snapshots from the owner's common slide data.
+ */
+function readDrawingOwner(slide: SlideData) {
+  const root = slide[SLIDE_DOCUMENT].root;
+  if (root.name.localName === 'sldMaster') return { root, shapes: readShapeTreeFromCsldRoot(root, 'sldMaster').shapes };
+  return readSlidePart(root);
+}
+
 export const refreshSlideData = (slide: SlideData): void => {
-  const fresh = readSlidePart(slide[SLIDE_DOCUMENT].root);
+  const fresh = readDrawingOwner(slide);
   slide[SLIDE_PART] = fresh;
   const shapes = slide[SLIDE_SHAPES];
   for (let i = 0; i < shapes.length; i++) {
@@ -118,7 +134,7 @@ export const commitLayoutData = (layout: SlideLayoutData): void => {
 // SHAPE_SLIDE back-pointers stay consistent because the SlideData
 // reference is preserved.
 export const rebuildShapesFromDocument = (slide: SlideData): void => {
-  const fresh = readSlidePart(slide[SLIDE_DOCUMENT].root);
+  const fresh = readDrawingOwner(slide);
   slide[SLIDE_PART] = fresh;
   const shapes: SlideShapeData[] = [];
   for (const snap of fresh.shapes) {

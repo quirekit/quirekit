@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/license",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -17,7 +17,7 @@
       "name": "上海轻书远行信息科技有限公司"
     }
   ],
-  "description": "Offline license keys and evaluation notices for QuireKit commercial components.",
+  "description": "Offline license keys and Developer Edition marks for QuireKit commercial components.",
   "type": "module",
   "sideEffects": false,
   "files": [

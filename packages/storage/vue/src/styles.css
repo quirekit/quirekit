@@ -1,0 +1,32 @@
+.storage-text { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+
+.storage-link { color: var(--qk-color-action-primary); text-decoration: none; }
+.storage-link:hover { text-decoration: underline; }
+
+.storage-picker__layout { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: var(--qk-space-surface); height: 100%; min-height: 0; }
+.storage-picker__sidebar { display: flex; flex-direction: column; gap: var(--qk-space-inline); min-height: 0; overflow-y: auto; }
+/* Lines up with the names in the list above. */
+.storage-picker__add { align-self: start; margin-inline-start: 14px; }
+.storage-picker__files { display: flex; flex-direction: column; gap: var(--qk-space-group); min-width: 0; min-height: 0; }
+.storage-picker__remove, .storage-conflict__risky { margin-inline-end: auto; }
+
+.storage-browser { display: flex; flex: 1; flex-direction: column; gap: var(--qk-space-inline); min-height: 0; }
+.storage-browser__bar { flex-shrink: 0; }
+.storage-browser__path { flex: 1; min-width: 0; }
+.storage-browser__list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.storage-browser__state { padding-block: 48px; text-align: center; }
+.storage-browser__more { margin-block-start: var(--qk-space-inline); }
+
+.storage-entry { display: flex; align-items: center; gap: var(--qk-space-inline); width: 100%; min-width: 0; }
+.storage-entry--disabled { opacity: .5; }
+.storage-entry__icon { flex: 0 0 20px; }
+.storage-entry__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.storage-entry__details { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  .storage-picker { --storage-picker-height: calc(100dvh - 32px); }
+  .storage-picker__layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: var(--qk-space-group); }
+  .storage-picker__sidebar { max-height: 144px; }
+  .storage-entry { flex-wrap: wrap; row-gap: 0; }
+  .storage-entry__details { flex-basis: 100%; padding-inline-start: 28px; }
+}

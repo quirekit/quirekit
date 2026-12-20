@@ -22,7 +22,7 @@ export function flowStructureItems(state: FlowchartEditorState): readonly QuireK
     { value: "sequence-async", label: "添加异步消息", disabled: !pair }, { value: "sequence-self", label: "添加自调用", disabled: !single },
     { value: "sequence-edit", label: "编辑时序消息", kind: "submenu", disabled: state.selectedKind !== "edge" || state.selectedIds.length !== 1 || state.selectionLocked, children: [
       { value: "sequence-insert-before", label: "在前面插入请求" }, { value: "sequence-insert-after", label: "在后面插入请求" },
-      { value: "sequence-move-up", label: "消息行上移", icon: "arrowUp" }, { value: "sequence-move-down", label: "消息行下移", icon: "arrowDown" },
+      { value: "sequence-move-up", label: "消息行上移", icon: "moveUp" }, { value: "sequence-move-down", label: "消息行下移", icon: "moveDown" },
       { value: "sequence-remove-message", label: "删除消息并收拢", tone: "danger" },
     ] },
     { value: "sequence-destroy", label: "销毁参与者", disabled: !single },

@@ -22,6 +22,8 @@ export interface QuireInfiniteLayoutCompilation {
   readonly textMeasurer: QuireTextMeasurer;
   /** View-graph version and performance contract owned by this pass. */
   readonly viewGraphOptions: QuireLayoutSnapshotViewGraphOptions;
+  /** Space after the flow's last block, which the next section's leading space before collapses with. */
+  readonly trailingSpacingAfter?: number | undefined;
 }
 
 /**

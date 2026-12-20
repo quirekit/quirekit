@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, shallowRef, watch } from 'vue';
-import type { ImageLoadState } from '../image-preview/types';
+import type { ImageLoadState } from '../../components/image-preview/types';
 const props = defineProps<{
   /** Requested source; parent keys each request generation. */ src: string;
   /** Image alternative text. */ alt: string;

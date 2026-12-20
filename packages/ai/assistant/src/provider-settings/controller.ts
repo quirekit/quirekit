@@ -1,3 +1,5 @@
+import type { AiChatLocale } from "@quirekit/ai-chat";
+import { defaultTheme } from "@quirekit/ui";
 import { createApp, shallowReactive } from "vue";
 import QuireAiProviderSettings from "./dialog/settings-dialog.vue";
 import { loadQuireAiProviderSettings, saveQuireAiProviderSettings } from "./storage";
@@ -27,7 +29,7 @@ export function createQuireAiProviderSettings(
     initialDraft,
     options.defaultHostUrl
   );
-  const state = shallowReactive({ open: false });
+  const state = shallowReactive({ open: false, theme: defaultTheme, locale: "zh-CN" as AiChatLocale });
   // Each provider saves on its own; the application reconnects once, when the dialog closes after a change.
   let changed = false;
   const host = options.ownerDocument.createElement("div");
@@ -37,6 +39,7 @@ export function createQuireAiProviderSettings(
     state,
     initialDraft,
     managed: options.persistence ? options.persistence.scope ?? "team" : undefined,
+    description: options.persistence?.description,
     providers: options.providers,
     ownerDocument: options.ownerDocument,
     onClose: () => {
@@ -60,7 +63,9 @@ export function createQuireAiProviderSettings(
     get connection() {
       return connection;
     },
-    open() {
+    open(presentation) {
+      state.theme = presentation?.theme ?? defaultTheme;
+      state.locale = presentation?.locale ?? "zh-CN";
       state.open = true;
     },
     destroy() {

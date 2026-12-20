@@ -1,15 +1,15 @@
-import { textFragmentStylesEqual } from "./fragment-style";
+import { translateQuireDocumentRange } from "@quirekit/layout/identity";
+import { countMatchingTextFragmentPrefix, type QuireTextFragment } from "@quirekit/layout/text";
 import { minimumQuireMeasuredTextBoxEntries as minimumTextBoxEntries, resolveQuireMeasuredTextBoxBudget, trimQuireMeasuredTextBoxStore } from "./text-box-budget";
 import type { QuireLayoutBox } from "../engine";
 import { paragraphBorderMeasurementKey } from "../engine/pagination/measured-source/paragraph-borders";
-import { createQuireSpannedContainerItemStore } from "../engine/pagination/measured-source/container-items";
-import { readMaterializedQuireLayoutSignature } from "@quirekit/layout/block-flow";
-import type { QuireTextFragment } from "@quirekit/layout/text";
 import {
+  createQuireSpannedContainerItemStore,
   readQuireMeasuredItemList,
   type QuireMeasuredContainer,
   type QuireMeasuredContainerItem
 } from "@quirekit/layout/pagination";
+import { readMaterializedQuireLayoutSignature } from "@quirekit/layout/block-flow";
 import type {
   QuireMeasuredSourceBodyBoxSpan,
   QuireMeasuredSourceBodySuffixAppendRequest,
@@ -120,7 +120,7 @@ export class CanvasMeasuredSourceCache implements QuireMeasuredSourceCacheAdapte
   private bodyStore: CanvasMeasuredSourceBodyEntry | undefined;
 
   /** Measured items of spanned containers kept for the next frame. */
-  readonly containerItems = createQuireSpannedContainerItemStore();
+  readonly containerItems = createQuireSpannedContainerItemStore<QuireLayoutBox>();
 
   /** Text-box entries kept after each body build; sized from that body. */
   private textBoxBudget = minimumTextBoxEntries;
@@ -1016,7 +1016,7 @@ function shiftMeasuredLeafItem(
   return {
     ...item,
     id: box.id,
-    range: shiftDocumentRange(item.range, rangeDelta),
+    range: translateQuireDocumentRange(item.range, rangeDelta),
     ...(item.flowTop === undefined ? {} : { flowTop: item.flowTop + dy }),
     ...(item.flowBottom === undefined ? {} : { flowBottom: item.flowBottom + dy })
   };
@@ -1040,7 +1040,8 @@ function createShiftedMeasuredTextReuse(
   if (
     rangeShift === 0 ||
     entry.range.to - entry.range.from !== box.range.to - box.range.from ||
-    !areTextFragmentRangesShifted(entry.fragments, currentFragments, rangeShift)
+    entry.fragments.length !== currentFragments.length ||
+    countMatchingTextFragmentPrefix(entry.fragments, currentFragments, rangeShift) !== currentFragments.length
   ) {
     return undefined;
   }
@@ -1126,97 +1127,6 @@ function createMeasuredTextPrefixReuse(options: {
 }
 
 /**
- * Counts matching text fragment signatures from the start of two arrays.
- *
- * @param previous - Previous measured text fragments.
- * @param current - Current measured text fragments.
- * @returns Number of leading fragments with equivalent measured signatures.
- */
-function countMatchingTextFragmentPrefix(
-  previous: readonly QuireTextFragment[],
-  current: readonly QuireTextFragment[]
-): number {
-  const count = Math.min(previous.length, current.length);
-  for (let index = 0; index < count; index += 1) {
-    const previousFragment = previous[index];
-    const currentFragment = current[index];
-
-    if (
-      previousFragment === undefined ||
-      currentFragment === undefined ||
-      !areShiftedTextFragmentSignaturesEqual(previousFragment, currentFragment, 0)
-    ) {
-      return index;
-    }
-  }
-
-  return count;
-}
-
-/**
- * Checks whether current fragments are identical except for document positions.
- *
- * @param previous - Previous text fragments.
- * @param current - Current text fragments.
- * @param rangeShift - Document-position delta from previous to current.
- * @returns Whether the fragments can reuse measured text-line items by shifting ranges.
- */
-function areTextFragmentRangesShifted(
-  previous: readonly QuireTextFragment[],
-  current: readonly QuireTextFragment[],
-  rangeShift: number
-): boolean {
-  if (previous.length !== current.length) {
-    return false;
-  }
-
-  for (let index = 0; index < previous.length; index += 1) {
-    const previousFragment = previous[index]!;
-    const currentFragment = current[index];
-
-    if (
-      currentFragment === undefined ||
-      !areShiftedTextFragmentSignaturesEqual(
-        previousFragment,
-        currentFragment,
-        rangeShift
-      )
-    ) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-/**
- * Checks whether two fragments differ only by document range translation.
- *
- * @param previous - Previous fragment.
- * @param current - Current fragment.
- * @param rangeShift - Document-position delta from previous to current.
- * @returns Whether the fragments have equivalent measured geometry and shifted ranges.
- */
-function areShiftedTextFragmentSignaturesEqual(
-  previous: QuireTextFragment,
-  current: QuireTextFragment,
-  rangeShift: number
-): boolean {
-  return (
-    previous.id === current.id &&
-    previous.text === current.text &&
-    textFragmentStylesEqual(previous, current) &&
-    previous.range.from + rangeShift === current.range.from &&
-    previous.range.to + rangeShift === current.range.to &&
-    previous.rect.x === current.rect.x &&
-    previous.rect.y === current.rect.y &&
-    previous.rect.width === current.rect.width &&
-    previous.rect.height === current.rect.height &&
-    previous.baseline === current.baseline
-  );
-}
-
-/**
  * Shifts a cached measured text-line item to a new document position.
  *
  * @param item - Cached measured item.
@@ -1239,34 +1149,17 @@ function shiftMeasuredTextLineItem(
 
   const shiftedSource = {
     ...source,
-    range: shiftDocumentRange(source.range, rangeShift),
+    range: translateQuireDocumentRange(source.range, rangeShift),
     flowTop: source.flowTop + dy,
     flowBottom: source.flowBottom + dy
   };
 
   return {
     ...item,
-    range: shiftDocumentRange(item.range, rangeShift),
+    range: translateQuireDocumentRange(item.range, rangeShift),
     ...(item.flowTop === undefined ? {} : { flowTop: item.flowTop + dy }),
     ...(item.flowBottom === undefined ? {} : { flowBottom: item.flowBottom + dy }),
     sourceFragments: [shiftedSource]
-  };
-}
-
-/**
- * Shifts a document range by a fixed delta.
- *
- * @param range - Original document range.
- * @param delta - Position delta to apply.
- * @returns Shifted document range.
- */
-function shiftDocumentRange(
-  range: QuireLayoutBox["range"],
-  delta: number
-): QuireLayoutBox["range"] {
-  return {
-    from: range.from + delta,
-    to: range.to + delta
   };
 }
 

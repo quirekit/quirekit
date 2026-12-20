@@ -146,12 +146,12 @@ describe("canvas table cell child projection", () => {
         caretStops: [
           {
             position: { pos: 4, bias: 1 },
-            rect: { x: 110, y: 240, width: 1, height: 10 },
+            rect: { x: 110, y: 236.75, width: 1, height: 14.25 },
             fragmentId: "cell-a#p1"
           },
           {
             position: { pos: 8, bias: -1 },
-            rect: { x: 200, y: 240, width: 1, height: 10 },
+            rect: { x: 200, y: 236.75, width: 1, height: 14.25 },
             fragmentId: "cell-a#p1"
           }
         ],
@@ -170,12 +170,12 @@ describe("canvas table cell child projection", () => {
         inputAnchors: [
           {
             position: { pos: 4, bias: 1 },
-            rect: { x: 110, y: 240, width: 1, height: 10 },
+            rect: { x: 110, y: 236.75, width: 1, height: 14.25 },
             role: "caret"
           },
           {
             position: { pos: 8, bias: -1 },
-            rect: { x: 200, y: 240, width: 1, height: 10 },
+            rect: { x: 200, y: 236.75, width: 1, height: 14.25 },
             role: "caret"
           }
         ]

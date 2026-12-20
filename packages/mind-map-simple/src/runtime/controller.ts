@@ -1,6 +1,6 @@
 import { setSimpleMindMapLocale } from "../vendor/locale";
 import { mindMapRuntimeMessages } from "./locale";
-import { applyMindMapContent, type MindMapDocument } from "@quirekit/mind-map";
+import { applyMindMapContent, readMindMapDocument, type MindMapDocument } from "@quirekit/mind-map";
 import { fromSimpleTree } from "../codec/mapping";
 import { simpleKindLabel } from "../codec/details";
 import type { MindMapCommandOptions, MindMapEditor, MindMapEditorCommand, MindMapEditorState, SimpleMindMapOptions } from "../types";
@@ -11,7 +11,7 @@ import { createMindMapOverview } from "./overview/session";
 import { createMindMapViewportController } from "./viewport/controller";
 import { bindMindMapViewport } from "./viewport/binding";
 import { projectMindMapAppearance, projectMindMapFoldControl } from "./appearance";
-import { settleMindMapLayout } from "./layout";
+import { disposeMindMapLayout, settleMindMapLayout } from "./layout";
 import { captureMindMapSvg } from "./snapshot";
 import { createMindMapStructure } from "./structure";
 import { bindMindMapGestures } from "./gestures/binding";
@@ -26,7 +26,8 @@ import { bindSimpleLayout } from "../vendor/layout";
 import { bindMindMapClipboard } from "./input/clipboard/binding";
 import { createMindMapQueue } from "./queue";
 import { createMindMapCommandHandler } from "./authoring/commands";
-import { mindMapStructureState } from "./authoring/state";
+import { bindStateEvents } from "./state/events";
+import { readEditorState } from "./state/read";
 import { createMindMapProperties } from "./authoring/properties";
 import { bindMindMapAnnotationRuntime } from "./annotations/runtime";
 import { captureMindMapDraft } from "./checkpoint";
@@ -45,27 +46,14 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
   let disposal: Promise<void> | undefined;
   let changes = 0;
   let selectionVersion = 0;
+  let events: ReturnType<typeof bindStateEvents> | undefined;
   let readOnly = options.readOnly === true;
   /** @returns Small UI state; structural availability only scans the selected node's siblings. */
-  let editingText = false;
   function getState(): MindMapEditorState {
-    // A commit clears the selection silently and restores it after layout; until then the last announced selection stands.
-    const active = queue.busy() && !instance.renderer.activeNodeList.length ? instance.renderer.lastActiveNodeList ?? [] : instance.renderer.activeNodeList;
-    const node = active[0];
-    return { rootText: instance.renderer.renderTree.data.text, structure: mindMapStructureState(instance),
-      layout: instance.renderer.renderTree.data._quirekitLayout ?? base.layout, busy: queue.busy(), geometryVersion: overview.version(),
-      selectedId: node ? String(node.getData("uid")) : null, selectedIsRoot: node?.isRoot ?? false,
-      selectedCount: active.length, selectionVersion, editingText, selectedAnnotation: selectedAnnotation(),
-      composing: input.isComposing(), readOnly,
-      canUndo: instance.command.activeHistoryIndex > 0,
-      canRedo: instance.command.activeHistoryIndex < instance.command.history.length - 1,
-      scale: instance.view.scale, x: instance.view.x, y: instance.view.y };
-  }
-  /** @returns Identity and kind of the selected relation, summary or boundary. */
-  function selectedAnnotation(): NonNullable<MindMapEditorState["selectedAnnotation"]> | null {
-    const id = annotations?.selected();
-    const item = id ? instance.renderer.renderTree.data._quirekitAnnotations?.find(entry => entry.id === id) : undefined;
-    return item ? { id: item.id, kind: item.kind } : null;
+    return readEditorState(instance, base, annotations?.selected(), {
+      busy: queue.busy(), geometryVersion: overview.version(), selectionVersion,
+      editingText: events?.editingText ?? false, composing: input.isComposing(), readOnly
+    });
   }
   let handles: ReturnType<typeof bindMindMapHandles> | undefined;
   let relationPick: AbortController | undefined;
@@ -83,8 +71,10 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
   }
   /** Rejects writes after closure, during composition or after a permission change. */
   function assertWritable(): void { assertActive(); if (readOnly) throw new Error("Mind map editor is readonly"); }
+  /** True while a version saved elsewhere is being shown; its history events are not local edits. */
+  let accepting = false;
   /** Publishes only invalidation; full source conversion is explicit. */
-  function changed(): void { if (!closed) { options.onChange?.(++changes); options.onDraftChange?.(); } }
+  function changed(): void { if (!closed && !accepting) { options.onChange?.(++changes); options.onDraftChange?.(); } }
   /** @param error - Failure from an event-owned command. */
   function reportError(error: unknown): void { if (!closed) (options.onError ?? console.error)(error); }
   /** Closes an instance whose owning request has been aborted. */
@@ -102,18 +92,8 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
     if (disposal) return disposal;
     closed = true; relationPick?.abort(); handles?.dispose(); disposeMarks(); overlay.dispose(); gestures.dispose(); overview.dispose(); annotations?.dispose(); disposeTextEdit(); disposeClipboard(); disposeLayout(); input.dispose(); viewport.dispose();
     options.signal?.removeEventListener("abort", aborted);
-    instance.off("data_change", changed);
-    instance.off("node_active", selectionChanged);
-    instance.off("before_show_text_edit", textEditStarted); instance.off("hide_text_edit", textEditEnded);
-    stateEvents.forEach(event => instance.off(event, stateChanged));
-    mount.inert = true;
-    instance.command.pause();
-    instance.renderer.textEdit.hideEditTextBox();
-    // The vendor's multi-stage layout retains DOM references. Drain it before
-    // destroy rather than letting a late layout callback touch a removed surface.
-    disposal = settleMindMapLayout(instance).then(() => {
-      try { instance.destroy(); } finally { disposeSelection(); mount.remove(); }
-    });
+    events?.dispose();
+    disposal = disposeMindMapLayout(instance, mount, disposeSelection);
     return disposal;
   }
   const queue = createMindMapQueue(queueChanged);
@@ -142,7 +122,8 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
   const structure = createMindMapStructure(instance, base, assertActive, assertWritable, () => mount.lang, simpleKindLabel(options.topicKinds));
   const applyCommand = createMindMapCommandHandler({ instance, structure, assertWritable, assertActive, cancel: () => gestures.cancel() });
   let pointerMode = options.pointerMode ?? "pan";
-  const gestures = bindMindMapGestures(instance, mount, { blocked: () => closed || readOnly || input.isComposing() || queue.busy(), marquee: () => pointerMode === "select",
+  const gestures = bindMindMapGestures(instance, mount, { blocked: () => closed || input.isComposing() || queue.busy(), readOnly: () => readOnly,
+    marquee: () => pointerMode === "select",
     drop: drop => mutate(async () => { assertWritable(); await structure.drop(drop); }),
     add: point => mutate(async () => { assertWritable(); await structure.add(point); }), report: reportError });
   const disposeClipboard = bindMindMapClipboard(mount, instance, {
@@ -167,17 +148,21 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
     save: annotation => queue.run(async () => { assertWritable(); gestures.cancel(); await structure.annotate(structuredClone(annotation)); }),
     remove: id => queue.run(async () => { assertWritable(); gestures.cancel(); await structure.annotate(id); }) });
   if (base.annotations?.length) viewport.fit();
-  const stateEvents = ["back_forward", "view_data_change", "data_change"];
-  /** @param editing - Whether a topic's text overlay is open. */
-  const textEditing = (editing: boolean) => () => { editingText = editing; stateChanged(); };
-  const textEditStarted = textEditing(true), textEditEnded = textEditing(false);
-  instance.on("before_show_text_edit", textEditStarted); instance.on("hide_text_edit", textEditEnded);
-  instance.on("node_active", selectionChanged);
-  stateEvents.forEach(event => instance.on(event, stateChanged));
-  instance.on("data_change", changed);
+  events = bindStateEvents(instance, stateChanged, selectionChanged, changed);
   options.signal?.addEventListener("abort", aborted, { once: true });
   return {
     getDocument, execute, destroy, getState,
+    /** @param document - Version saved elsewhere. @returns Whether it is shown; false while local input owns the map. */
+    acceptDocument(document) {
+      if (closed || events?.editingText || input.isComposing() || queue.busy()) return Promise.resolve(false);
+      const value = readMindMapDocument(document);
+      return queue.run(async () => {
+        gestures.cancel(); accepting = true;
+        // Indexes cached per source generation, such as the outline, must see the new version.
+        try { await structure.accept(value); } finally { accepting = false; changes++; }
+        return true;
+      });
+    },
     /** @returns Passive stable source, without flushing properties, input or renderer history. */
     captureDraft() { return closed || input.isComposing() || queue.busy() ? null : captureMindMapDraft(instance, base); },
     /** @returns Detached cached silhouettes for an explicitly opened overview. */
@@ -195,7 +180,7 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
     /** @param layout - Canonical layout. @returns Serialized layout change. */
     setLayout: layout => queue.run(async () => { assertWritable(); gestures.cancel(); await structure.setLayout(layout); }),
     /** @param next - Requested authoring mode. */
-    setReadOnly(next) { assertActive(); gestures.cancel(); readOnly = next; instance.setMode(next ? "readonly" : "edit"); stateChanged(); },
+    setReadOnly(next) { assertActive(); gestures.cancel(); readOnly = next; instance.setMode(next ? "readonly" : "edit"); gestures.refreshCursor(); stateChanged(); },
     getSelectionBounds: () => closed ? null : annotations?.selected() ? annotations.bounds() : mindMapSelectionBounds(instance),
     selectAnnotation(id) { assertActive(); gestures.cancel(); annotations?.select(id); },
     editAnnotationCaption(id) { assertWritable(); annotations?.editCaption(id); },

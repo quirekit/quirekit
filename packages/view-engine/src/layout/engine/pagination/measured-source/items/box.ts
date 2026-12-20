@@ -1,10 +1,15 @@
 import type { QuireLayoutBox } from "../../../types";
-import type { QuireMeasuredContainerItem, QuireMeasuredItemList } from "@quirekit/layout/pagination";
-import { groupQuireTextFragmentsIntoLines } from "@quirekit/layout/pagination";
-import { readQuireLayoutBoxSpans, type QuireChildSpanList } from "../../../../spans";
+import {
+  groupQuireTextFragmentsIntoLines,
+  buildQuireSpannedContainerItemRuns,
+  createQuireSpannedItemList,
+  type QuireMeasuredContainerItem,
+  type QuireMeasuredItemList
+} from "@quirekit/layout/pagination";
+import { readQuireLayoutBoxSpans } from "../../../../spans";
+import { type QuireChildSpanList } from "@quirekit/layout/block-flow";
 import type { QuireMeasuredSourceCacheAdapter, QuireMeasuredSourceTextPrefixReuse } from "../adapter-types";
 import { readQuireLayoutBoxChildren } from "../children";
-import { buildQuireSpannedContainerItemRuns, createQuireSpannedItemList } from "../container-items";
 import { extendQuireMeasuredItemListToContainerRange } from "../container-range";
 import {
   appendQuireMeasuredBoxItems,

@@ -2,7 +2,7 @@
 import QuireField from "../field/field.vue";
 import { computed } from "vue";
 import { useFormFieldBinding } from "./use-binding";
-import { normalizeFormFieldPath } from "./path";
+import { normalizeFormFieldPath } from "../../components/form-field/path";
 import type { QuireKitFieldSlotProps } from "../../components/field";
 import type { QuireKitFormFieldFeedbackSlotProps, QuireKitFormFieldProps, QuireKitFormFieldSlotProps } from "./types";
 

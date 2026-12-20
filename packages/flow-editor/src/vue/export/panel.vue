@@ -7,6 +7,7 @@ import { flowchartImageSize, flowchartSnapshotBackground, rasterizeFlowchartSnap
 import { useFlowExportPreview } from "./preview";
 import { downloadFlowBlob } from "../../ui/download";
 import type { FlowExportRequest } from "./types";
+import "./panel.css";
 
 const { t, locale, failure } = useFlowMessages();
 const props = defineProps<{ /** Frozen source and initial file choice. */ request: FlowExportRequest; /** Opening visual theme. */ theme: QuireKitTheme }>();
@@ -34,12 +35,12 @@ async function download(): Promise<void> {
 </script>
 <template>
   <QuireDialogContent :title="t('导出图片')" :description="t('选择导出范围、背景和清晰度。')" size="large" class="qk-flow-export" :error-text="failure(error)" :busy="busy">
-    <div class="qk-flow-export__body">
+    <div class="qk-flow-export__body qk-layout-section">
       <div class="qk-flow-export__preview" :class="{ 'qk-flow-export__preview--transparent': backgroundMode === 'transparent' }" :style="backgroundMode === 'solid' ? { backgroundColor: color } : undefined">
         <img v-if="url" :src="url" :alt="t('导出图片预览')" />
         <span v-else>{{ loading ? t('生成预览…') : t('预览暂不可用') }}</span>
       </div>
-      <div class="qk-flow-export__settings">
+      <div class="qk-flow-export__settings qk-layout-panel">
         <QuireField :label="t('文件格式')"><QuireSegmented v-model="format" :label="t('文件格式')" :disabled="busy" :items="[{ value: 'png', label: 'PNG' }, { value: 'svg', label: 'SVG' }]" /></QuireField>
         <QuireField :label="t('导出范围')"><QuireSegmented v-model="range" :label="t('导出范围')" :disabled="busy" :items="[{ value: 'all', label: t('整张图') }, { value: 'selection', label: t('当前选区'), disabled: !request.ids.length }]" /></QuireField>
         <QuireField :label="t('背景')"><QuireSegmented v-model="backgroundMode" :label="t('图片背景')" :disabled="busy" :items="[{ value: 'transparent', label: t('透明') }, { value: 'solid', label: t('指定颜色') }]" /></QuireField>
@@ -61,14 +62,3 @@ async function download(): Promise<void> {
     </template>
   </QuireDialogContent>
 </template>
-<style scoped>
-.qk-flow-export__body { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 24px; }
-.qk-flow-export__preview { display: flex; align-items: center; justify-content: center; height: 360px; min-width: 0; border: 1px solid var(--qk-color-border-subtle); border-radius: var(--qk-radius-control); overflow: hidden; }
-.qk-flow-export__preview--transparent { background-color: var(--qk-color-surface-page); background-image: conic-gradient(var(--qk-color-border-subtle) 25%, transparent 0 50%, var(--qk-color-border-subtle) 0 75%, transparent 0); background-size: 16px 16px; }
-.qk-flow-export__preview img { width: 100%; height: 100%; object-fit: contain; }
-.qk-flow-export__settings { display: grid; align-content: start; gap: 16px; }
-.qk-flow-export__settings p { margin: 0; font-size: 12px; color: var(--qk-color-text-secondary); }
-.qk-flow-export__settings output { font-size: 13px; font-variant-numeric: tabular-nums; }
-.qk-flow-export__renderer { position: fixed; left: -20000px; top: 0; width: 1200px; height: 900px; visibility: hidden; pointer-events: none; }
-@media (max-width: 700px) { .qk-flow-export__body { grid-template-columns: minmax(0, 1fr); gap: 16px; } .qk-flow-export__preview { height: 190px; } .qk-flow-export__settings { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-</style>

@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import TooltipRoot from "./root.vue";
 import TooltipTrigger from "./trigger.vue";
 import TooltipContent from "./content.vue";
-import { forwardTooltipFocus } from "./focus-reveal";
+import { forwardTooltipFocus } from "../../components/tooltip/focus-reveal";
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {

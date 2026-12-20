@@ -40,7 +40,7 @@ export function compileStandardSchemas(files: ReadonlyMap<string, string>): Stan
 }
 
 /**
- * Compiles the base appendix with the explicit OFD-A declarations of GB/T 42133-2022.
+ * Compiles the verified appendix with OFD-A declarations and the supported industry signature digest.
  * @param files - Unmodified GB/T 33190 appendix schema texts by file name.
  * @returns Schema set for a declared OFD-A package. Use the archive checks for cross-part archive requirements.
  * @throws Error when any appendix file is missing or differs from the standard.
@@ -66,6 +66,11 @@ function archiveAttributes(owner: string, attributes: XsdAttribute[]): XsdAttrib
   // GB/T 42133 6.2.1 a specifies OFD-A for the root. Table 3 already names it, although the annex schema fixes OFD.
   if (owner === "OFD.xsd/OFD") return attributes.map(attribute => attribute.name === "DocType"
     ? { ...attribute, fixed: "OFD-A", type: { ...attribute.type, enumerations: ["OFD-A"] } }
+    : attribute);
+  // GB/T 33190 table 68 and GM/T 0099 allow the industry digest. Limit the archive profile
+  // to the specific additional SM3 OID that the retention verifier can check.
+  if (owner === "Signature.xsd/Signature/SignedInfo/References") return attributes.map(attribute => attribute.name === "CheckMethod"
+    ? { ...attribute, type: { ...attribute.type, enumerations: ["MD5", "SHA1", "1.2.156.10197.1.401"] } }
     : attribute);
   // GB/T 42133 6.5 b permits explicit interpolation only in its false form.
   if (owner === "CT_Image") return [...attributes, { name: "Interpolate", required: false,

@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ColorPicker, useColorPickerContext } from "@ark-ui/vue/color-picker";
 import { computed, onMounted, ref } from "vue";
-import type { QuireKitColorInputFormat } from "../../components/color-picker";
+import type { QuireKitColorInputFormat, QuireKitColorPickerProps } from "../../components/color-picker";
 import QuireColorChannelInputs from "./color-channel-inputs.vue";
+import PaletteBack from "./back.vue";
+import QuireIconButton from "../button/icon-button.vue";
 import QuireIcon from "../icon/icon.vue";
 import QuireInputNumber from "../input-number/input-number.vue";
+import { useMenuChildLayerOffset } from "../menu/surface/use-layer";
 import QuireSelect from "../select/select.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
 
@@ -22,6 +25,8 @@ interface Props {
   readonly inputFormats?: readonly QuireKitColorInputFormat[];
   /** 文本输入区初始格式。 */
   readonly defaultInputFormat?: QuireKitColorInputFormat;
+  /** 格式选项浮层的宿主归属标记。 */
+  readonly formatContentAttributes?: QuireKitColorPickerProps["formatContentAttributes"];
 }
 
 /** 精确颜色编辑器的公开事件。 */
@@ -38,10 +43,15 @@ const props = withDefaults(defineProps<Props>(), {
   defaultInputFormat: "hex"
 });
 const emit = defineEmits<Emits>();
+defineSlots<{
+  /** 显示在返回按钮旁的操作，例如确认当前颜色。 */
+  headerActions?: () => unknown;
+}>();
 const text = useQuireKitMessages("colorPicker");
 const picker = useColorPickerContext();
 const inputState = computed(() => picker.value.getChannelInputProps({ channel: "hex" }));
 const inputFormat = ref<QuireKitColorInputFormat>(props.defaultInputFormat);
+const formatLayerOffset = useMenuChildLayerOffset();
 const eyedropperSupported = ref(false);
 const alphaValue = computed(() => picker.value.value.getChannelValue("alpha"));
 const inputFormatItems = computed(() => props.inputFormats.map((format) => ({
@@ -77,11 +87,9 @@ function updateAlpha(value: string): void {
 
 <template>
   <section class="qk-color-picker__editor" :aria-label="label ?? text.editor">
-    <div v-if="showBack" class="qk-color-picker__editor-header">
-      <button type="button" class="qk-color-picker__back" @click="emit('back')">
-        <span aria-hidden="true">‹</span>
-        <span>{{ text.back }}</span>
-      </button>
+    <div v-if="showBack || $slots.headerActions" class="qk-color-picker__editor-header">
+      <PaletteBack v-if="showBack" @click="emit('back')" />
+      <slot name="headerActions" />
     </div>
 
     <ColorPicker.Area
@@ -95,15 +103,17 @@ function updateAlpha(value: string): void {
     </ColorPicker.Area>
 
     <div class="qk-color-picker__slider-row">
-      <ColorPicker.EyeDropperTrigger
-        v-if="showEyedropper"
-        type="button"
-        :disabled="!eyedropperSupported"
-        :aria-label="text.eyedropper"
-        :title="eyedropperSupported ? text.eyedropper : text.eyedropperUnsupported(text.eyedropper)"
-        class="qk-color-picker__eye-dropper"
-      >
-        <QuireIcon name="pipette" :size="20" />
+      <ColorPicker.EyeDropperTrigger v-if="showEyedropper" as-child>
+        <QuireIconButton
+          class="qk-color-picker__eye-dropper"
+          variant="outline"
+          color="neutral"
+          :disabled="!eyedropperSupported || Boolean(inputState.disabled || inputState.readonly)"
+          :label="text.eyedropper"
+          :title="eyedropperSupported ? text.eyedropper : text.eyedropperUnsupported(text.eyedropper)"
+        >
+          <QuireIcon name="pipette" />
+        </QuireIconButton>
       </ColorPicker.EyeDropperTrigger>
       <div class="qk-color-picker__sliders">
         <ColorPicker.ChannelSlider channel="hue" class="qk-color-picker__slider" :aria-label="text.hue">
@@ -116,10 +126,7 @@ function updateAlpha(value: string): void {
           class="qk-color-picker__slider"
           :aria-label="text.alpha"
         >
-          <ColorPicker.TransparencyGrid
-            class="qk-color-picker__transparency-grid"
-            :style="{ left: '-7px', width: 'calc(100% + 14px)' }"
-          />
+          <ColorPicker.TransparencyGrid class="qk-color-picker__transparency-grid" />
           <ColorPicker.ChannelSliderTrack class="qk-color-picker__slider-track" />
           <ColorPicker.ChannelSliderThumb class="qk-color-picker__slider-thumb" />
         </ColorPicker.ChannelSlider>
@@ -138,8 +145,10 @@ function updateAlpha(value: string): void {
           :model-value="inputFormat"
           :items="inputFormatItems"
           :label="text.formatLabel"
+          :layer-offset="formatLayerOffset"
+          :content-props="formatContentAttributes ?? {}"
           size="md"
-          width="64px"
+          width="100%"
           content-width="88px"
           @update:model-value="updateInputFormat"
         />
@@ -159,7 +168,7 @@ function updateAlpha(value: string): void {
           :model-value="String(Math.round(alphaValue * 100) / 100)"
           :disabled="Boolean(inputState.disabled)"
           :read-only="Boolean(inputState.readonly)"
-          label="Alpha"
+          :label="text.alpha"
           :min="0"
           :max="1"
           :step="0.01"

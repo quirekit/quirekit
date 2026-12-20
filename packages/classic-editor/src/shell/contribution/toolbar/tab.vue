@@ -42,7 +42,7 @@ const items = computed(() => {
 </script>
 
 <template>
-  <QuireToolbar :label="label" :mode="mobile ? 'mobile' : 'desktop'" variant="elevated" preserve-focus align="center" :overflow="overflow ?? 'scroll'"
+  <QuireToolbar :label="label" :mode="mobile ? 'mobile' : 'desktop'" variant="outlined" preserve-focus align="center" :overflow="overflow ?? 'scroll'"
     :items="items" :renderers="classicToolbarRenderers" :context="adapter"
     class="qk-classic-editor__ribbon-panel" @execute="emit('execute', $event)" @open-change="emit('openChange', $event)" />
 </template>

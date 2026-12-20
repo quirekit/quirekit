@@ -3,7 +3,7 @@ import { Plugin, TextSelection, type EditorState, type EditorView } from "@quire
 import { StarterKit } from "@quirekit/starter-kit";
 import type { QuireImePreedit } from "@quirekit/view-engine";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FakeCanvasMountDocument, FakeCanvasMountWindow } from "../mount/canvas";
+import { FakeCanvasMountWindow } from "../mount/canvas";
 import type { QuireMountedEditorViewOptions } from "../../src/mounted-backend";
 
 /** Mounted view surface exercised by the committed post-update contract. */

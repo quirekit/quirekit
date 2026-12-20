@@ -31,7 +31,7 @@ export interface QuireKitChatMessageProps {
   readonly showHeader?: boolean;
   /** 宿主格式化的尾部时间或次要说明。 */
   readonly meta?: string;
-  /** 有序稳定 Part；default slot 存在时由该 slot 接管内容。 */
+  /** 按顺序展示的消息片段。自定义内容优先。 */
   readonly parts?: readonly QuireKitChatMessagePart[];
   /** 整条消息的展示状态，不从 Part 状态推断。 */
   readonly state?: QuireKitChatMessageState;

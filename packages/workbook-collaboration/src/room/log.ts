@@ -10,6 +10,33 @@ export const workbookRoomRevisionLimit = pageBytes - 2048;
 /** @param value - Detached JSON contract. @returns UTF-8 byte count, including Unicode cell values. */
 export function workbookRoomBytes(value: unknown): number { return encoding.encode(JSON.stringify(value)).length; }
 
+/** @param snapshot - Native workbook reopened with the same options as the room authority.
+ * @param limit - Inclusive UTF-8 byte limit for the entire baseline.
+ * @returns Whether the exact wire JSON fits, stopping early on large repeated cell values. */
+export function fitsWorkbookRoomBaseline(snapshot: WorkbookSnapshot, limit: number): boolean {
+  if (!Number.isSafeInteger(limit) || limit <= 0) return false;
+  const exceeded = new Error();
+  let remaining = limit;
+  /** @param key - Property name, array index or root. @param value - Plain snapshot field.
+   * @returns The unchanged JSON value while the lower bound fits. */
+  function charge(this: unknown, key: string, value: unknown): unknown {
+    if (value === undefined) return value;
+    // Array indices and the root key have no wire representation. Count only guaranteed bytes
+    // before JSON escaping, separators and multibyte characters are measured by the native codec.
+    if (key && !Array.isArray(this)) remaining -= key.length + 3;
+    remaining -= typeof value === "string" ? value.length + 2 : typeof value === "object" ? 2 : 1;
+    if (remaining < 0) throw exceeded;
+    return value;
+  }
+  try {
+    const json = JSON.stringify(snapshot, charge);
+    return json.length <= limit && encoding.encode(json).length <= limit;
+  } catch (error) {
+    if (error === exceeded) return false;
+    throw error;
+  }
+}
+
 /** @param record - Private stored receipt. @returns The confirmed transition visible to all authorized readers. */
 export function workbookRoomRevision({ sequence, actorId, author, entry }: WorkbookRoomRecord): WorkbookRoomRevision {
   return { sequence, actorId, author, entry };

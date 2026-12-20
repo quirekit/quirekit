@@ -26,7 +26,7 @@ export const inputNumberShortcuts = [
   [
     "qk-input-number__control",
     [
-      "relative flex h-full min-w-0 items-center overflow-hidden border border-solid border-qk-border-default bg-qk-surface-page focus-within:border-qk-border-strong data-[disabled]:cursor-not-allowed data-[disabled]:border-qk-border-disabled data-[disabled]:bg-qk-surface-disabled data-[disabled]:text-qk-text-disabled",
+      "relative flex h-full min-w-0 items-center overflow-hidden border border-solid border-qk-border-control bg-qk-surface-page focus-within:border-qk-border-strong data-[disabled]:cursor-not-allowed data-[disabled]:border-qk-border-disabled data-[disabled]:bg-qk-surface-disabled data-[disabled]:text-qk-text-disabled",
       controlFocusWithin,
       { ...resetInteractive, "border-radius": "var(--qk-radius-control)" }
     ],
@@ -37,7 +37,7 @@ export const inputNumberShortcuts = [
   [
     "qk-input-number__input",
     [
-      "size-full min-w-0 appearance-none border-0 bg-transparent px-qk-inline py-0 tabular-nums text-inherit placeholder:text-qk-text-placeholder placeholder:opacity-100 disabled:placeholder:text-qk-text-disabled disabled:cursor-not-allowed",
+      "size-full min-w-0 appearance-none border-0 bg-transparent px-[var(--qk-field-inset)] py-0 tabular-nums text-inherit placeholder:text-qk-text-placeholder placeholder:opacity-100 disabled:placeholder:text-qk-text-disabled disabled:cursor-not-allowed",
       resetInteractive
     ],
     { layer: "qk-recipes" }

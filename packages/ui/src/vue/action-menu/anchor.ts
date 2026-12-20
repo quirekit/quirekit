@@ -1,8 +1,8 @@
 import { watch } from "vue";
 import type { Ref } from "vue";
 import type { UseMenuReturn } from "@ark-ui/vue/menu";
-import { trackContextMenuRegion } from "../menu/context/anchor";
-import { contextMenuKeyboardPoint } from "../menu/context/keyboard";
+import { trackContextMenuRegion } from "../../components/menu/context/anchor";
+import { contextMenuKeyboardPoint } from "../../components/menu/context/keyboard";
 
 /**
  * Reuses context-menu observation while keeping each opening source's correct rectangle.

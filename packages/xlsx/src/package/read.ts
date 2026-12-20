@@ -1,11 +1,11 @@
-import { copyWorkbookCalculationSettings, workbookDefinedNameLookup, workbookTransactionCellLimit,
+import { validateWorkbookRowCalculation, copyWorkbookCalculationSettings, workbookDefinedNameLookup, workbookTransactionCellLimit,
   type WorkbookSnapshot, type WorkbookStoredFormulaResult } from "@quirekit/workbook";
 import { v4 as uuidv4 } from "uuid";
 import { readXlsxCommentPackage } from "../comments/package/read";
 import { readXlsxExternalLinks } from "../external-links/read";
 import { createXlsxCellImageImport } from "../image/read";
 import { readXlsxArrayMetadataPart } from "../metadata/package";
-import { openArchive } from "../opc/archive";
+import { assertXlsxInputSize, openArchive } from "../opc/archive";
 import { readRelationships, relationshipOfType, relationshipsPath } from "../opc/relationships";
 import { child, children, parsePart, rootOf, spreadNs } from "../opc/xml";
 import { readXlsxPivotPackage } from "../pivot/package/read";
@@ -35,7 +35,9 @@ import { readXlsxWorksheetParts } from "./open/worksheets";
  * @returns Editable workbook or a read-only projection and its retained original.
  */
 export function openXlsx(name: string, input: Uint8Array, options: XlsxOpenOptions = {}): XlsxWorkbookFile {
+  assertXlsxInputSize(input.byteLength);
   // Own the archived bytes even when callers pass a Node Buffer, whose slice shares storage.
+  const rowCalculation = options.rowCalculation === true && options.shareCellInputs === true;
   const original = new Uint8Array(input);
   const parts = openArchive(original);
   const rootRels = relationshipsPath("");
@@ -87,12 +89,17 @@ export function openXlsx(name: string, input: Uint8Array, options: XlsxOpenOptio
   const conditionalNames = createXlsxConditionalNameResolver(names, entries, definedNames);
   const print = readXlsxWorksheetPrintNames(printNames, entries, relationships, worksheetRestrictions);
   // Resolve worksheet ownership before parsing the PivotTable caches and source formats that depend on it.
-  const { sheets, namedViewPaths, sourceTables, sheetAppearance, cellImages, drawings, backgrounds, hyperlinkRelations, sheetSlicerLinks,
+  const { sheets, importedResults, numericIndexes, namedViewPaths, sourceTables, sheetAppearance, cellImages, drawings, backgrounds, hyperlinkRelations, sheetSlicerLinks,
     axisRestrictions, cellShiftRestrictions, sortRestrictions, freezeRestrictions, printLayoutRestrictions } =
-    readXlsxWorksheetParts({ parts, entries, presentation, print, dateSystem, wpsLists, conditionalNames,
+    readXlsxWorksheetParts({ parts, rowCalculation, protectChartSheets: options.protectChartSheets === true && !rowCalculation,
+      shared: options.shareCellInputs === true, archiveBytes: original.byteLength, entries, presentation, print, dateSystem, wpsLists, conditionalNames,
       resolveHyperlinkName, comments, images, retainResult: retainedCalculation || options.onSavedFormulaResult ? retainResult : undefined, arrays, external },
     restrictions, worksheetRestrictions);
-  const { charts: editableCharts, drawingGraphs, previews, pictures, shapes, groups, editablePictures, editableShapes, pictureAssets } = drawings.finish(restrictions);
+  const { protectedGraph, charts: editableCharts, drawingGraphs, previews, pictures, shapes, groups, editablePictures, editableShapes, pictureAssets } = drawings.finish(restrictions, workbookPath);
+  if (protectedGraph) {
+    worksheetRestrictions.add("需原样保留的图表工作表");
+    if (!entries.some(entry => !entry.visibility && !protectedGraph.locked.has(entry.id))) restrictions.add("所有可见工作表均含受保护图表");
+  }
   const pivots = readXlsxPivotPackage(parts, workbook, workbookPath, relationships, entries, sheetPaths, dateSystem,
     { ...styles, sheets: sheetAppearance }, restrictions, drawingGraphs, sheetSlicerLinks, slicers?.parts ?? []);
   if (!validateFilterDatabaseNames(filterNames, sheets)) restrictions.add("筛选名称与工作表范围不一致");
@@ -105,6 +112,8 @@ export function openXlsx(name: string, input: Uint8Array, options: XlsxOpenOptio
   const formulaResults = fitsCache && (manualCalculation || retainedCalculation?.length) ? retainedCalculation : undefined;
   const calculationPending = manualCalculation && formulaResults?.length
     && (xlsxCalculationIsPending(workbook) || formulaResults.some(entry => entry.result.status === "unavailable"));
+  // A pending manual calculation may have saved results from an earlier set of literals.
+  if (!manualCalculation || fitsCache && !calculationPending) importedResults.finish();
   const tableMergeRecipes = readXlsxMergeRecipes(workbook, entries);
   const dashboards = readXlsxDashboards(workbook, entries);
   const reconciliationRules = readXlsxReconciliationRules(workbook, entries);
@@ -133,6 +142,10 @@ export function openXlsx(name: string, input: Uint8Array, options: XlsxOpenOptio
   }
   const baseline = !restrictions.size && sourceTables.length
     ? { ...content, structuredTables: xlsxStructuredTableDefinitions(sourceTables) } : content;
+  if (rowCalculation) {
+    if (arrays || manualCalculation || restrictions.size || sourceTables.length) throw new Error("该工作簿不支持按行分批计算。");
+    validateWorkbookRowCalculation(baseline);
+  }
   const worksheetRestriction = worksheetRestrictions.size
     ? `原文件含${[...worksheetRestrictions].join("、")}，当前无法安全操作工作表目录。` : undefined;
   // Keep the originating spill footprint for write-back. Auto files with a requested recalculation open on newly calculated values.
@@ -141,11 +154,12 @@ export function openXlsx(name: string, input: Uint8Array, options: XlsxOpenOptio
   return {
     snapshot: projectXlsxSnapshot(snapshot, options.shareCellInputs), restrictions: [...restrictions], axisRestrictions: new Map(axisRestrictions), sortRestrictions: new Map(sortRestrictions),
     cellShiftRestrictions: new Map(cellShiftRestrictions),
+    ...(protectedGraph && !restrictions.size && { protectedChartSheets: [...protectedGraph.locked] }),
     appearance, charts: previews, pictures, shapes, ...(groups.length && { groups }), cellImages, initialWorksheetId, freezeRestrictions: new Map(freezeRestrictions),
     printLayoutRestrictions: new Map(printLayoutRestrictions),
     ...(worksheetRestriction && { worksheetRestriction }),
     original: () => original.slice(),
-    write: createXlsxSourceWriter({ workbookPath, workbookXml, relationships, sheetPaths, backgroundPaths: backgrounds.paths, baseline,
+    write: createXlsxSourceWriter({ protectedParts: protectedGraph?.paths, rowCalculation, numericIndexes, workbookPath, workbookXml, relationships, sheetPaths, backgroundPaths: backgrounds.paths, baseline,
       externalLinkParts: external?.native, appearance, drawingGraphs, checkboxStyles,
       hyperlinkRelations, imageGraph: images?.graph, arrayMetadata: arrays?.owned ? arrays.relation : undefined,
       pivotGraph: pivots.graph, commentGraph: comments.graph, namedViewPaths, sourceTables, printLayoutRestrictions },

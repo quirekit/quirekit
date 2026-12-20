@@ -80,11 +80,19 @@ describe("per-line spacing independent of glyph bounds", () => {
     expect(lines({ lineSpacing: { mode: "at-least", value: 8 } })[0]!.rect.height).toBe(16);
   });
 
-  it("includes the font line gap and applies the multiplier after the final mark", () => {
+  it("includes the font line gap and ignores the paragraph mark on a line with text", () => {
     const result = lines({ lineSpacing: { mode: "multiple", value: 2 }, runs: [
       { text: "A\nB", font: "16px Arial", ascent: 12, descent: 4, lineHeight: 20 }
     ], finalLineMetricContribution: { ascent: 24, descent: 8 } });
-    expect(result.map(line => line.rect.height)).toEqual([40, 64]);
+    expect(result.map(line => line.rect.height)).toEqual([40, 40]);
+  });
+
+  it("sizes an object-only final line by the paragraph mark's ascent without its descent", () => {
+    const result = lines({ lineSpacing: { mode: "multiple", value: 1 }, runs: [
+      { text: "\ufffc", font: "16px Arial", ascent: 40, descent: 0, replacement: { inlineSize: 20 } },
+      { text: "   ", font: "16px Arial", ascent: 12, descent: 4 }
+    ], finalLineMetricContribution: { ascent: 24, descent: 8 } });
+    expect(result[0]!.rect.height).toBe(40);
   });
 
   it("does not multiply an inline object's physical height", () => {

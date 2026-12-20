@@ -3,7 +3,7 @@ import "./types";
 
 /** @param page - Private browser. Installs three overlapping ordinary nodes and a bent connection. */
 async function setup(page: Page): Promise<void> {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(() => {
     const editor = window.flowFixture.editor();
     editor.replaceDocument({ format: "quirekit-flowchart", version: 1, revision: 0, nodes: [
@@ -49,7 +49,7 @@ test("grouping moves children and internal bends once, ungroup preserves them an
   expect(snapshot.svg).not.toContain("qk-flow-hit");
   await page.screenshot({ path: info.outputPath("group.png") });
   await page.getByRole("button", { name: "保存到本机" }).click(); await page.reload();
-  await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   expect((await page.evaluate(() => window.flowFixture.editor().getDocument())).nodes).toEqual(moved.nodes);
 });
 
@@ -68,7 +68,7 @@ test("locks stop direct and mixed-selection dragging, formatting and deletion an
   await expect(page.getByRole("menuitem", { name: /^删除/ })).toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "保存到本机" }).click(); await page.reload();
-  await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   expect((await page.evaluate(() => window.flowFixture.editor().getDocument())).nodes[0]!.locked).toBe(true);
   await item(page, "全部解锁"); await drag(page, "a", 60, 30);
   expect((await page.evaluate(() => window.flowFixture.editor().getDocument())).nodes[0]!.x).not.toBe(before.nodes[0]!.x);

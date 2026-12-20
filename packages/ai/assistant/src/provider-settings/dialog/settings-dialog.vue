@@ -1,19 +1,30 @@
 <script setup lang="ts">
-import { defaultTheme, quireIconRegistry } from "@quirekit/ui";
-import { QuireDialogContent, QuireDialogRoot, QuireIcon, QuireIconProvider, QuireThemeProvider } from "@quirekit/ui/vue";
+import { defaultTheme, quireIconRegistry, type QuireKitTheme } from "@quirekit/ui";
+import { QuireDialogContent, QuireDialogRoot, QuireIconProvider, QuireLocaleProvider, QuireThemeProvider } from "@quirekit/ui/vue";
+import type { AiChatLocale } from "@quirekit/ai-chat";
 import { computed, ref } from "vue";
 import type { fetchQuireAiProviderModels } from "../catalog";
 import { quireAiBuiltinProviders } from "../providers";
 import type { QuireAiProviderPlugin, QuireAiProviderSettingsDraft } from "../types";
 import ModelsPage from "./models-page.vue";
+import "./styles.css";
 
 const props = defineProps<{
   /** Dialog visibility owned by the controller. */
-  readonly state: { readonly open: boolean };
+  readonly state: {
+    /** Whether the dialog is open. */
+    readonly open: boolean;
+    /** Current editor theme, including product-specific colors. */
+    readonly theme?: QuireKitTheme;
+    /** Current editor language. */
+    readonly locale?: AiChatLocale;
+  };
   /** Settings loaded when the page started. */
   readonly initialDraft: QuireAiProviderSettingsDraft;
   /** Host-kept settings: a team's models or one person's own. */
   readonly managed?: "team" | "personal" | undefined;
+  /** Host's own sentence on where the models work and how keys are kept. */
+  readonly description?: string | undefined;
   /** Provider plugins offered for adding; the built-in ones when omitted. */
   readonly providers?: readonly QuireAiProviderPlugin[] | undefined;
   /** Document that owns the dialog, for sign-in windows and key pages. */
@@ -28,15 +39,28 @@ const emit = defineEmits<{
   close: [];
 }>();
 
-/** Wording of host-kept settings. */
-const MANAGED = {
-  team: { title: "团队 AI 模型", description: "由管理员统一配置，成员无需设置。密钥保存在服务端。" },
-  personal: { title: "个人 AI 模型", description: "为本机配置模型，密钥保存在系统钥匙串。" }
-} as const;
-const sections = [{ id: "models", label: "模型", icon: "bot" }] as const;
-const section = ref<(typeof sections)[number]["id"]>("models");
 const current = ref(props.initialDraft);
-const managedText = computed(() => props.managed ? MANAGED[props.managed] : undefined);
+const english = computed(() => props.state.locale === "en");
+const plugins = computed(() => {
+  const available = props.providers ?? quireAiBuiltinProviders;
+  if (!english.value) return available;
+  return available.map(plugin => plugin.englishLabel ? { ...plugin, label: plugin.englishLabel } : plugin);
+});
+const title = computed(() => {
+  if (props.managed === "team") return english.value ? "Team AI models" : "团队 AI 模型";
+  if (props.managed === "personal") return english.value ? "Personal AI models" : "个人 AI 模型";
+  return english.value ? "Model settings" : "模型设置";
+});
+const description = computed(() => {
+  if (props.description !== undefined) return props.description;
+  if (props.managed === "team") return english.value
+    ? "Administrators configure models for the team. Keys are stored on the server."
+    : "由管理员统一配置，成员无需设置。密钥保存在服务端。";
+  if (props.managed === "personal") return english.value
+    ? "Configure models for this device. Keys are stored in your system keychain."
+    : "为本机配置模型，密钥保存在系统钥匙串。";
+  return undefined;
+});
 
 /** @param draft - Settings to store; the page shows them once stored. */
 async function save(draft: QuireAiProviderSettingsDraft): Promise<void> {
@@ -45,35 +69,16 @@ async function save(draft: QuireAiProviderSettingsDraft): Promise<void> {
 </script>
 
 <template>
-  <QuireThemeProvider :theme="defaultTheme">
-    <QuireIconProvider :registry="quireIconRegistry">
-      <QuireDialogRoot :open="state.open" @update:open="!$event && emit('close')">
-        <QuireDialogContent :title="managedText?.title ?? '设置'" size="large" class="qk-ai-settings" data-ai-provider-settings-dialog="true">
-          <div class="qk-ai-settings__layout">
-            <nav class="qk-ai-settings__nav" aria-label="设置分类">
-              <button v-for="item in sections" :key="item.id" type="button" class="qk-ai-settings__nav-item"
-                :aria-current="section === item.id ? 'page' : undefined" @click="section = item.id">
-                <QuireIcon :name="item.icon" :size="16" />{{ item.label }}
-              </button>
-            </nav>
-            <ModelsPage v-if="section === 'models'" :draft="current" :plugins="providers ?? quireAiBuiltinProviders" :managed="managed !== undefined"
-              :description="managedText?.description" :owner-document="ownerDocument" :save="save" :fetch-models="fetchModels" />
-          </div>
-        </QuireDialogContent>
-      </QuireDialogRoot>
-    </QuireIconProvider>
+  <QuireThemeProvider :theme="state.theme ?? defaultTheme">
+    <QuireLocaleProvider :locale="state.locale ?? 'zh-CN'">
+      <QuireIconProvider :registry="quireIconRegistry">
+        <QuireDialogRoot :open="state.open" @update:open="!$event && emit('close')">
+          <QuireDialogContent :title="title" size="medium" :width="560" height="auto" class="qk-ai-settings" data-ai-provider-settings-dialog="true">
+            <ModelsPage :draft="current" :plugins="plugins" :managed="managed !== undefined"
+              :description="description" :owner-document="ownerDocument" :save="save" :fetch-models="fetchModels" />
+          </QuireDialogContent>
+        </QuireDialogRoot>
+      </QuireIconProvider>
+    </QuireLocaleProvider>
   </QuireThemeProvider>
 </template>
-
-<style scoped>
-.qk-ai-settings__layout { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 28px; }
-.qk-ai-settings__nav { display: flex; flex-direction: column; gap: 2px; align-self: start; position: sticky; top: 0; }
-.qk-ai-settings__nav-item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border: 0; border-radius: var(--qk-radius-control);
-  background: none; color: var(--qk-color-text-secondary); font: inherit; font-size: var(--qk-type-compact-font-size); text-align: start; cursor: pointer; }
-.qk-ai-settings__nav-item:hover { background: var(--qk-color-surface-hover); }
-.qk-ai-settings__nav-item[aria-current="page"] { background: var(--qk-color-surface-selected); color: var(--qk-color-text-primary); font-weight: 500; }
-@media (max-width: 640px) {
-  .qk-ai-settings__layout { grid-template-columns: 1fr; gap: 12px; }
-  .qk-ai-settings__nav { position: static; flex-direction: row; }
-}
-</style>

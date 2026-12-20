@@ -1,3 +1,5 @@
+import type { AiChatProviderSettingsAction } from "@quirekit/ai-chat";
+
 /** Connection family selected in AI settings. */
 export type QuireAiProviderConnectionMode = "browser" | "host" | "local";
 
@@ -122,9 +124,7 @@ export type QuireAiResolvedProviderConnection =
     };
 
 /** Settings action and initial connection snapshot. */
-export interface QuireAiProviderSettingsHandle {
-  /** Opens the settings surface. */
-  open(): void;
+export interface QuireAiProviderSettingsHandle extends AiChatProviderSettingsAction {
   /** Resolved connection: the one the page started with, then the last one saved in the dialog. */
   readonly connection: QuireAiResolvedProviderConnection;
   /** Releases the mounted settings surface. */
@@ -157,6 +157,8 @@ export interface CreateQuireAiProviderSettingsOptions {
 export interface QuireAiProviderSettingsPersistence {
   /** Whose models these are, which the dialog wording follows; defaults to the team. */
   readonly scope?: "team" | "personal" | undefined;
+  /** Sentence under the heading saying where the models work and how keys are kept; the scope's own wording when omitted. */
+  readonly description?: string | undefined;
   /** Editable server snapshot; a host may mask stored credentials. */
   readonly initialDraft: QuireAiProviderSettingsDraft;
   /** Validates permissions and saves the complete draft; rejects to keep the form open. @param draft - Validated settings. */
@@ -200,6 +202,8 @@ export interface QuireAiProviderSignInResult {
  * optionally an account sign-in that issues one. Hosts choose which plugins to offer.
  */
 export interface QuireAiProviderPlugin extends QuireAiProviderPreset {
+  /** Optional English display name. Saved profiles keep their original provider label. */
+  readonly englishLabel?: string | undefined;
   /** Provider mark shown in settings: SVG markup or an image URL; the label's first letter when omitted. */
   readonly logo?: string | undefined;
   /** Page where people create an API key for this provider. */

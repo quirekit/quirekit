@@ -1,3 +1,4 @@
+import { resolveQuireLayoutCullRect } from "@quirekit/layout/pagination";
 import { doesQuireRectIntersectAny, type QuireRect } from "@quirekit/renderer";
 import type { QuireLayoutNode } from "../../layout";
 
@@ -14,7 +15,7 @@ export function doesQuireContentNodeIntersectClip(
   clips: readonly QuireRect[] | undefined
 ): boolean {
   if (clips === undefined
-    || doesQuireRectIntersectAny(node.paintBounds ?? node.table?.rect ?? node.rect, clips)) {
+    || doesQuireRectIntersectAny(resolveQuireLayoutCullRect(node), clips)) {
     return true;
   }
   // A container can end at its zero-height flow anchor while a descendant is

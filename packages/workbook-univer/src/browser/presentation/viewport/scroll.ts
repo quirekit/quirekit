@@ -4,7 +4,7 @@ import type { UniverGridWorksheet } from "../../types";
 import type { GridScrollAnchor } from "./types";
 
 /** @param sheet - Active worksheet and its installed layout.
- * @returns The first scrolling cell and its exact clipping before the axes are resized. */
+ * @returns The scrolling origin and exact clipping before the axes are resized or hidden. */
 export function readGridScrollAnchor(sheet: UniverGridWorksheet): GridScrollAnchor | undefined {
   const skeleton = sheet.getSkeleton();
   if (!skeleton) return;
@@ -12,8 +12,11 @@ export function readGridScrollAnchor(sheet: UniverGridWorksheet): GridScrollAnch
   const { startX, startY } = skeleton.getCellWithCoordByIndex(sheetViewStartRow, sheetViewStartColumn, false);
   const { ySplit, xSplit } = sheet.getSheet().getFreeze();
   // Native scroll state omits the frozen prefix. Add it to find the cell actually clipped by the scrolling pane.
-  return skeleton.getOffsetRelativeToRowCol(startX + offsetX + (skeleton.columnWidthAccumulation[xSplit - 1] ?? 0),
-    startY + offsetY + (skeleton.rowHeightAccumulation[ySplit - 1] ?? 0));
+  const x = startX + offsetX, y = startY + offsetY;
+  const anchor = skeleton.getOffsetRelativeToRowCol(x + (skeleton.columnWidthAccumulation[xSplit - 1] ?? 0),
+    y + (skeleton.rowHeightAccumulation[ySplit - 1] ?? 0));
+  // At the pane origin, hidden entries share an offset with the next cell. Revealing them must not scroll them out again.
+  return { ...anchor, ...(x === 0 && { column: xSplit, columnOffset: 0 }), ...(y === 0 && { row: ySplit, rowOffset: 0 }) };
 }
 
 /** @param api - Native grid command service. @param unitId - Mounted workbook identity.

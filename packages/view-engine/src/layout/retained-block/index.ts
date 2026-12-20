@@ -1,11 +1,11 @@
 export { createQuireRetainedBlockLayoutGraph } from "./graph";
-export { createQuireLayoutHeightIndex } from "./height-index";
+export { createQuireLayoutHeightIndex } from "@quirekit/layout/block-flow";
 export type {
   QuireLayoutHeightDelta,
   QuireLayoutHeightIndex,
   QuireLayoutHeightIndexEntry,
   QuireLayoutHeightIndexUpdate
-} from "./height-index";
+} from "@quirekit/layout/block-flow";
 
 export type {
   QuireRetainedBlockDependencyEpochs,

@@ -4,9 +4,9 @@ import QuireTextarea from '../../textarea/textarea.vue';
 import CandidateList from '../../candidate-list/candidate-list.vue';
 import type { QuireKitTextareaInstance } from '../../../components/textarea';
 import type { QuireKitChatInputSelection, QuireKitChatInputSnapshot, QuireKitChatInputToken, QuireKitChatRichInputProps } from '../../../components/chat/rich-input/types';
-import { equalChatInputTokens, insertChatInputToken, rebaseChatInputTokens } from './model';
+import { deleteChatInputToken, equalChatInputTokens, insertChatInputToken, rebaseChatInputTokens } from '../../../components/chat/rich-input/model';
 import { useChatInputCandidates } from './use-candidates';
-import { createChatInputHistory } from './history';
+import { createChatInputHistory } from '../../../components/chat/rich-input/history';
 import { useChatCandidatePosition } from './use-candidate-position';
 import { useQuireKitMessages } from '../../locale-provider/context';
 
@@ -176,15 +176,9 @@ function replace(text: string, nextTokens: readonly QuireKitChatInputToken[], ca
  * @returns Whether a token was removed.
  */
 function removeToken(direction: 'backward' | 'forward'): boolean {
-  const { from, to } = selection.value;
-  const touched = tokens.value.filter(token => from === to
-    ? direction === 'backward' ? token.from < from && from <= token.to : token.from <= from && from < token.to
-    : token.from < to && token.to > from);
-  if (!touched.length) return false;
-  const start = Math.min(from, ...touched.map(token => token.from));
-  const end = Math.max(to, ...touched.map(token => token.to));
-  const text = draft.value.slice(0, start) + draft.value.slice(end);
-  replace(text, rebaseChatInputTokens(draft.value, text, tokens.value), start);
+  const result = deleteChatInputToken(getSnapshot(), direction);
+  if (!result) return false;
+  replace(result.text, result.tokens, result.caret);
   pendingBefore = null;
   return true;
 }
@@ -261,11 +255,12 @@ watch([() => props.disabled, () => props.readOnly], () => {
     :aria-controls="open ? listId : undefined" :data-candidates-open="open || undefined">
     <QuireTextarea ref="textarea" :model-value="draft" :aria-label="label" :placeholder="placeholder ?? text.composer.placeholder" variant="embedded"
       size="md" width="100%" :rows="rows" :max-rows="maxRows" auto-resize :disabled="disabled" :read-only="readOnly"
+      :enterkeyhint="submitMode === 'enter' && !open && !candidates.loading.value ? 'send' : 'enter'"
       aria-autocomplete="list" :aria-controls="open ? listId : undefined" :aria-activedescendant="activeId"
       @focus="onFocus" @blur="onBlur" @beforeinput="onBeforeInput" @input="onInput" @keydown="onKeydown"
       @keyup="readSelection" @click="readSelection" @select="readSelection"
       @compositionstart="onCompositionStart" @compositionend="onCompositionEnd" />
-    <div v-if="open" ref="popup" class="qk-chat-rich-input__candidates" style="visibility: hidden">
+    <div v-if="open" ref="popup" class="qk-chat-rich-input__candidates">
       <CandidateList :id="listId" :label="text.composer.candidates" :items="candidates.items.value"
         :active-key="candidates.active.value?.key" @select="selectCandidate" />
     </div>

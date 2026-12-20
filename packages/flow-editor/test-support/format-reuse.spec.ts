@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import "./types";
 /** @param page - Private workspace. @returns Completion of distinct-style nodes and two edges. */
 async function setup(page: Page): Promise<void> {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(() => { const e = window.flowFixture.editor(); e.replaceDocument({ format: "quirekit-flowchart", version: 1, revision: 0, nodes: [
     { id: "a", shape: "note", x: 100, y: 100, width: 160, height: 100, text: "源样式", style: { fill: "#ffcc88", stroke: "#aa4400", drawing: "sketch" } },
     { id: "b", shape: "process", x: 400, y: 100, width: 180, height: 100, text: "保留此文字", style: { bold: true, fill: "#00ffff" } },

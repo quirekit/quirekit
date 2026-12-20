@@ -29,11 +29,14 @@ export function resolveQuireTableColumnLineAllowance(source: QuireTableSource): 
   // The outside edges are the table's leftmost and rightmost grid lines, as the paint candidates classify them.
   const first = Math.min(...source.semanticCells.map(cell => cell.gridRect.startColumn));
   const last = Math.max(...source.semanticCells.map(cell => endColumn(cell)));
+  // A right-to-left table draws its first grid line at the right edge.
+  const leading = source.direction === "rtl" ? "right" : "left";
+  const trailing = source.direction === "rtl" ? "left" : "right";
   if (bordered) {
     for (const cell of source.semanticCells) {
       for (const row of coveredRows(cell)) {
-        for (const [side, column] of [["left", cell.gridRect.startColumn], ["right", endColumn(cell)]] as const) {
-          const width = resolveQuireTableBorderOccupancy(resolveCellEdgeBorder(source, cell, side, row, column === (side === "left" ? first : last)));
+        for (const [side, column] of [[leading, cell.gridRect.startColumn], [trailing, endColumn(cell)]] as const) {
+          const width = resolveQuireTableBorderOccupancy(resolveCellEdgeBorder(source, cell, side, row, column === (side === leading ? first : last)));
           lines.set(key(row, column), Math.max(lines.get(key(row, column)) ?? 0, width));
         }
       }
@@ -42,10 +45,9 @@ export function resolveQuireTableColumnLineAllowance(source: QuireTableSource): 
   const side = (cell: QuireTableSourceCell, column: number) => bordered
     ? Math.max(0, ...coveredRows(cell).map(row => lines.get(key(row, column)) ?? 0))
     : defaultQuireTableBorderWidth;
-  const allowance = {
-    left: new Map(source.semanticCells.map(cell => [cell.id, side(cell, cell.gridRect.startColumn)])),
-    right: new Map(source.semanticCells.map(cell => [cell.id, side(cell, endColumn(cell))]))
-  };
+  const atStart = new Map(source.semanticCells.map(cell => [cell.id, side(cell, cell.gridRect.startColumn)]));
+  const atEnd = new Map(source.semanticCells.map(cell => [cell.id, side(cell, endColumn(cell))]));
+  const allowance = leading === "left" ? { left: atStart, right: atEnd } : { left: atEnd, right: atStart };
   allowances.set(source, allowance);
   return allowance;
 }

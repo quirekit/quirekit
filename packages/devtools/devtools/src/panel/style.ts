@@ -12,6 +12,9 @@ export function renderPanelStyles(): string {
 .qk-devtools-logo{width:24px;height:24px;flex:0 0 auto;filter:drop-shadow(0 0 10px rgba(0,220,130,.24))}
 .qk-devtools-launcher{position:fixed;right:var(--qk-devtools-launcher-inline-end,18px);bottom:var(--qk-devtools-launcher-block-end,18px);z-index:2147483000;display:inline-flex;align-items:center;gap:9px;height:40px;max-width:calc(100vw - 36px);padding:0 12px 0 9px;border:1px solid #234031;border-radius:8px;background:#09120f;color:var(--qk-text);box-shadow:0 12px 32px rgba(0,0,0,.36);font:750 12px/1 ui-sans-serif,system-ui,sans-serif;cursor:pointer;pointer-events:auto}
 .qk-devtools-root[data-open="true"] .qk-devtools-launcher{display:none}
+@media(max-width:720px),(max-height:500px) and (pointer:coarse){
+  body:has([role="dialog"]:not([hidden],[inert],[aria-hidden="true"],[data-state="closed"])) .qk-devtools-launcher{visibility:hidden}
+}
 .qk-devtools-launcher:focus-visible,.qk-devtools-icon-button:focus-visible,.qk-devtools-rail button:focus-visible,.qk-devtools-page__actions button:focus-visible,.qk-devtools-json-tree__toggle:focus-visible,.qk-devtools-interaction-row:focus-visible,.qk-devtools-export-bar button:focus-visible,.qk-devtools-export-count input:focus-visible,.qk-devtools-drag-handle:focus-visible{outline:2px solid var(--qk-green);outline-offset:-2px}
 .qk-devtools-launcher__label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qk-devtools-launcher__count{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:1px solid #20332a;padding-left:9px;color:#9fb8ad;font-weight:700;text-align:right}

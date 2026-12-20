@@ -7,7 +7,7 @@ import type {} from "./types";
 async function apply(page: Page, label: string): Promise<void> {
   await openFlowTemplates(page);
   const dialog = page.getByRole("dialog", { name: "选择图表模板" });
-  await dialog.getByRole("group", { name: "模板列表" }).getByRole("button", { name: label, exact: true }).click();
+  await dialog.getByRole("listbox", { name: "模板列表" }).getByRole("option", { name: label, exact: true }).click();
   await dialog.getByRole("button", { name: "使用模板", exact: true }).click();
 }
 /** @param page - Independent acceptance tab. @param label - Executable item. @param group - Optional submenu. */
@@ -18,7 +18,7 @@ async function structure(page: Page, label: string, group?: string): Promise<voi
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
 });
 
 test("advanced sequence template keeps open strokes, actual self-call and guards through styles and export", async ({ page }, info) => {
@@ -42,7 +42,7 @@ test("advanced sequence template keeps open strokes, actual self-call and guards
     await page.screenshot({ path: info.outputPath(`sequence-${style}-workspace.png`) });
   }
   await page.getByRole("button", { name: "保存到本机" }).click(); await page.reload();
-  await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   const restored = await page.evaluate(() => window.flowFixture.editor().getDocument());
   expect(restored.nodes.map(n => n.shape)).toEqual(before.nodes.map(n => n.shape));
   expect(restored.edges.find(e => e.id === self.id)?.vertices).toEqual(self.vertices);
@@ -134,7 +134,7 @@ for (const vertical of [false, true]) test(`lane menu reorders, sizes, inserts p
   await page.getByRole("button", { name: "适应画布", exact: true }).click();
   await page.screenshot({ path: info.outputPath("swimlane-operations.png") });
   await page.getByRole("button", { name: "保存到本机" }).click(); await page.reload();
-  await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   const reopened = await page.evaluate(() => window.flowFixture.editor().getDocument());
   expect(reopened.nodes).toEqual(equal.nodes); expect(reopened.edges).toEqual(equal.edges);
 });

@@ -10,11 +10,13 @@
 //     content parts to pay the cost of round-tripping every relationship.
 //     Higher-level edits that need a typed view go through `getRels` / `setRels`,
 //     which parse on read and re-serialize on write back into the part.
-//   - The package never invents content types. Callers must register an
+//   - Loading tolerates a few known untyped producer artifacts as opaque bytes. Callers must register an
 //     override (or rely on the extension default) before adding a part whose
 //     extension isn't already covered. Otherwise `validate()` will surface
 //     the gap.
 
+import { matchMediaOverrides, opaquePartType } from './producer-parts.ts';
+import { strictWriter } from './dialect.ts';
 import {
   type ContentTypes,
   type PartName,
@@ -80,6 +82,8 @@ export class OpcPackage {
     return this.partList;
   }
   private readonly partList: Part[];
+  /** Original Strict markup for unchanged parts and a reverse projection for edits. */
+  strict: ReturnType<typeof strictWriter>;
   /** Mutable Content_Types map. Direct mutation is allowed. */
   contentTypes: ContentTypes;
   /** Lowercased part name → first part with that name, for `getPart`. */
@@ -143,9 +147,10 @@ export class OpcPackage {
       throw new Error('package is missing [Content_Types].xml');
     }
 
+    matchMediaOverrides(contentTypes, parts);
     const resolveContentType = contentTypeResolver(contentTypes);
     for (const part of parts) {
-      const ct = resolveContentType(part.name);
+      const ct = resolveContentType(part.name) ?? opaquePartType(contentTypes, part);
       if (ct === null) {
         throw new Error(
           `part "${part.name}" has no content type registered in [Content_Types].xml`,
@@ -154,7 +159,36 @@ export class OpcPackage {
       part.contentType = ct;
     }
 
-    return new OpcPackage(parts, contentTypes);
+    const pkg = new OpcPackage(parts, contentTypes);
+    pkg.strict = strictWriter(parts);
+    return pkg;
+  }
+
+  /**
+   * Stage a synchronous multi-part edit. Writers replace immutable byte arrays.
+   * Retaining existing part objects keeps unrelated open handles valid.
+   * @param edit - Edit a private directory, replacing bytes rather than mutating them.
+   * @returns The command result. If it throws, no new relationships or parts escape.
+   */
+  stage<T>(edit: (draft: OpcPackage) => T): T {
+    const draft = new OpcPackage(this.parts.map(part => ({ ...part })), {
+      defaults: this.contentTypes.defaults.map(item => ({ ...item })),
+      overrides: this.contentTypes.overrides.map(item => ({ ...item })),
+    });
+    draft.strict = this.strict;
+    const result = edit(draft);
+    const parts = draft.parts.map(part => {
+      const previous = this.getPart(part.name);
+      if (!previous) return part;
+      previous.data = part.data;
+      previous.contentType = part.contentType;
+      return previous;
+    });
+    this.partList.length = 0;
+    for (const part of parts) this.partList.push(part);
+    this.indexParts();
+    this.contentTypes = draft.contentTypes;
+    return result;
   }
 
   /** Serialize the package to a `.pptx` byte stream. */
@@ -165,7 +199,7 @@ export class OpcPackage {
       data: encode(serializeContentTypes(this.contentTypes)),
     });
     for (const part of this.parts) {
-      entries.push({ name: toZipPath(part.name), data: part.data });
+      entries.push({ name: toZipPath(part.name), data: this.strict?.(part) ?? part.data });
     }
     return writeZip(entries);
   }

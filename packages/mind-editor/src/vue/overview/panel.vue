@@ -76,7 +76,7 @@ onBeforeUnmount(cancel);
 
 <template>
   <aside class="qk-mind-editor__overview" :aria-label="t('overview')" @mousedown.stop @click.stop @contextmenu.stop @keydown.stop>
-    <header><strong>{{ t('overview') }}</strong><QuireIconButton :label="t('closeOverview')" variant="ghost" size="sm" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
+    <header><strong>{{ t('overview') }}</strong><QuireIconButton inline class="qk-panel-close" :label="t('closeOverview')" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
     <svg ref="svg" :viewBox="viewBox" tabindex="0" role="application" :aria-label="t('overviewHint')" :aria-disabled="unavailable"
       @pointerdown.stop="start" @pointermove.stop="move" @pointerup.stop="end" @pointercancel.stop="cancel" @lostpointercapture="cancel" @keydown="key">
       <path :d="silhouettes.other" class="qk-mind-editor__overview-topics" />

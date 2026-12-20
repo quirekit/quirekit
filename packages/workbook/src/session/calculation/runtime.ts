@@ -1,10 +1,11 @@
 import { WorkbookError } from "../../model/error";
 import { captureWorkbookFormulaResults } from "../../formula/results/cache";
-import type { WorkbookAddress, WorkbookCalculation, WorkbookCalculationFactory, WorkbookCellChange, WorkbookCellResult, WorkbookRange, WorkbookSnapshot } from "../../model/types";
+import type { WorkbookAddress, WorkbookCalculation, WorkbookCalculationFactory, WorkbookCalculationSource, WorkbookCellChange, WorkbookCellResult, WorkbookRange, WorkbookSnapshot } from "../../model/types";
 import type { WorkbookAppearance } from "../../presentation/types";
 import type { WorkbookConditionalFormatChange } from "../../presentation/conditional/types";
 import type { WorkbookFormulaFunction, WorkbookFormulaHelpLocale, WorkbookFormulaProbe, WorkbookFormulaTraceDirection } from "../../formula/types";
 import type { WorkbookCalculationPreparation, WorkbookCalculationPublication } from "./types";
+import { publishCalculatedValues, replaceWorkbookProjection } from "./candidate";
 import { createWorkbookReferenceRewriter } from "./references";
 
 const noFormulaFunctions: readonly WorkbookFormulaFunction[] = Object.freeze([]);
@@ -49,27 +50,27 @@ export function createWorkbookCalculation(
     return rows === 0 && columns === 0 ? formula : projection.translate(formula, rows, columns);
   }
 
+  /** @param next - Fully checked projection installed at the canonical publication boundary. */
+  function install(next: WorkbookCalculation): void {
+    const previous = projection;
+    projection = next;
+    try { previous?.close(); } catch { /* Disposal cannot roll back a published revision. */ }
+  }
+
   /**
    * Stages the changes in the projection, then publishes canonical inputs in the same turn.
    * @param changes - Validated patch.
    * @param publish - Synchronous final checks and mutation of the authoritative inputs.
    * @param prepare - Optional verification against the candidate's calculated values.
    * @param conditionalFormats - Formula rule changes to stage alongside any edited cells.
+   * @param restore - Supplies exact history only if a new solve diverged from the recorded outputs.
    * @returns The result recorded at publication.
    */
   async function apply<Result>(changes: readonly WorkbookCellChange[], publish: WorkbookCalculationPublication<Result>,
-    prepare?: WorkbookCalculationPreparation, conditionalFormats?: readonly WorkbookConditionalFormatChange[]): Promise<Result> {
-    /** @returns Publication after checks finish on the same calculated projection. */
-    async function finish(): Promise<Result> {
-      const staged = projection;
-      /** @param address - Input in the current candidate. @returns Its staged result. */
-      const result = (address: WorkbookAddress): WorkbookCellResult => staged?.read(address) ?? { status: "unavailable" };
-      const spills = staged?.spills?.() ?? [];
-      const checked = prepare?.(result, spills, staged?.testFormulas?.bind(staged));
-      if (checked) await checked;
-      return publish(result, spills);
-    }
-    if (!factory || !changes.length && !conditionalFormats?.length) return finish();
+    prepare?: WorkbookCalculationPreparation, conditionalFormats?: readonly WorkbookConditionalFormatChange[],
+    restore?: () => WorkbookSnapshot | undefined): Promise<Result> {
+    if (!factory || !changes.length && !conditionalFormats?.length) return publishCalculatedValues(projection, publish, prepare);
+    projection?.validateChanges?.(changes, conditionalFormats);
     updating = true;
     try {
       try {
@@ -79,12 +80,14 @@ export function createWorkbookCalculation(
       } catch (cause) {
         throw new WorkbookError("calculation-failed", "The calculation engine could not apply the edit. The saved revision is available for retry.", { cause });
       }
-      return await finish();
+      const exact = restore?.();
+      if (exact) return await replaceWorkbookProjection(factory, exact, appearance(), publish, prepare, install);
+      return await publishCalculatedValues(projection, publish, prepare);
     } catch (error) {
       const failed = projection;
       projection = undefined;
+      try { failed?.close(); } catch { /* A damaged solver must not prevent recovery of the confirmed revision. */ }
       try {
-        failed?.close();
         projection = await factory(checkpoint(), appearance());
       } catch {
         // Inputs remain authoritative when the calculation adapter cannot reopen.
@@ -97,6 +100,15 @@ export function createWorkbookCalculation(
 
   return {
     read, translate, apply,
+    /** @param address - Formula input. @returns Only the settled projection's comparison for this revision. */
+    savedInputsMatch: (address: WorkbookAddress) => updating ? undefined : projection?.savedInputsMatch?.(address),
+    /** @returns Stable result identity if the installed projection verifies complete equality. */
+    resultIdentity: () => projection?.resultIdentity?.(),
+    /** @param changes - Candidate inputs. @param rules - Candidate conditional styles.
+     * @returns Whether the current projection needs an isolated replacement for this revision. */
+    requiresRebuild(changes: readonly WorkbookCellChange[], rules?: readonly WorkbookConditionalFormatChange[]) {
+      return projection?.requiresRebuild?.(changes, rules) ?? false;
+    },
     /** @param result - Resolved value or error. @param pattern - Current cell format.
      * @returns Display text when the installed adapter provides a formatter. */
     formatResult: (result: WorkbookCellResult, pattern: string | undefined) => projection?.formatResult?.(result, pattern),
@@ -182,31 +194,14 @@ export function createWorkbookCalculation(
       return result;
     },
     ...createWorkbookReferenceRewriter(() => projection),
-    /** @param next - Authored snapshot with changed worksheet identities or row visibility.
+    /** @param next - Authored snapshot or temporary input reader for an isolated projection.
      * @param publish - Last checks and synchronous publication. @param layout - Staged layout at the new revision.
      * @param prepare - Optional verification against the isolated projection's values.
      * @returns Result of publication. */
-    async replace<Result>(next: WorkbookSnapshot, publish: WorkbookCalculationPublication<Result>, layout = appearance(),
+    async replace<Result>(next: WorkbookSnapshot | WorkbookCalculationSource, publish: WorkbookCalculationPublication<Result>, layout = appearance(),
       prepare?: WorkbookCalculationPreparation): Promise<Result> {
       if (!factory) return apply([], publish, prepare);
-      let staged;
-      try { staged = await factory(next, layout); }
-      catch (cause) {
-        throw new WorkbookError("calculation-failed", "The worksheet change could not be calculated. The current workbook is still available.", { cause });
-      }
-      try {
-        const read = staged.read.bind(staged), spills = staged.spills?.() ?? [];
-        const checked = prepare?.(read, spills, staged.testFormulas?.bind(staged));
-        if (checked) await checked;
-        const result = publish(read, spills);
-        const previous = projection;
-        projection = staged;
-        try { previous?.close(); } catch { /* Disposal cannot roll back a published revision. */ }
-        return result;
-      } catch (error) {
-        try { staged.close(); } catch { /* Preserve the original publication error. */ }
-        throw error;
-      }
+      return replaceWorkbookProjection(factory, next, layout, publish, prepare, install);
     },
     /** Disposes the projection after the write queue drains. */
     close(): void {

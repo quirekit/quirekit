@@ -67,6 +67,12 @@ export function normalizeArchiveActions(owner: SourceElement, scope: Scope, reso
         blockArchivePart(part, scope === "OutlineElem" ? "6.2.5 b" : clause, `${owner.localName} 的文档内跳转目标无法确认。`);
       }
     }
+    if (removed.at(-1)?.element === action) {
+      const id = owner.attributes.get("ID")?.value;
+      const locator = id && /^\d+$/u.test(id) ? " ID " + id : " @" + owner.outerStart;
+      part.changes.push({ path: part.path, clause: "6.9 b",
+        message: owner.localName + locator + " 移除 " + effect.localName + " 动作" });
+    }
   }
   if (removed.length === container.children.length) {
     // The schema requires at least one Action whenever its optional wrapper exists.

@@ -38,6 +38,15 @@ export const avatarShortcuts = [
   ["qk-avatar-group__overflow", "relative inline-grid shrink-0 place-items-center rounded-full border-2 border-qk-surface-page bg-qk-surface-selected font-semibold tabular-nums text-qk-text-secondary", { layer: "qk-recipes" }]
 ] satisfies UserShortcuts;
 
+// A group's frame and overflow counter belong inside the same diameter as an individual avatar.
+const avatarMetrics = {
+  xs: { diameter: 20, text: 9, status: 7, count: 9 },
+  sm: { diameter: 24, text: 10, status: 8, count: 10 },
+  md: { diameter: 32, text: 12, status: 10, count: 11 },
+  lg: { diameter: 40, text: 13, status: 12, count: 12 },
+  xl: { diameter: 56, text: 16, status: 14, count: 14 }
+};
+
 /** Avatar 尺寸、文字比例、状态点和 Group 叠放使用的静态 CSS。 */
 export const avatarStaticCss = [
   // Lazy images need a layout box before loading. Ark retains state ownership;
@@ -46,9 +55,15 @@ export const avatarStaticCss = [
   // Size steps are tuned for two initials; a lone glyph, typically one CJK
   // character, scales to about half the diameter so small avatars stay legible.
   ".qk-avatar__fallback[data-single-glyph]{font-size:1.4em}",
-  ".qk-avatar--xs{width:24px;height:24px;font-size:9px}.qk-avatar--sm{width:32px;height:32px;font-size:11px}.qk-avatar--md{width:40px;height:40px;font-size:13px}.qk-avatar--lg{width:48px;height:48px;font-size:14px}.qk-avatar--xl{width:64px;height:64px;font-size:18px}",
-  ".qk-avatar--xs .qk-avatar__status{width:8px;height:8px}.qk-avatar--sm .qk-avatar__status{width:10px;height:10px}.qk-avatar--md .qk-avatar__status{width:12px;height:12px}.qk-avatar--lg .qk-avatar__status{width:14px;height:14px}.qk-avatar--xl .qk-avatar__status{width:16px;height:16px}",
+  ...Object.entries(avatarMetrics).map(([size, { diameter, text, status, count }]) => `
+    .qk-avatar--${size}{width:${diameter}px;height:${diameter}px;font-size:${text}px;line-height:1}
+    .qk-avatar--${size} .qk-avatar__status{width:${status}px;height:${status}px}
+    .qk-avatar-group__overflow.qk-avatar--${size}{font-size:${count}px}
+  `),
   ".qk-avatar__status--offline{background:var(--qk-color-icon-disabled)}",
-  ".qk-avatar-group>*+*{margin-inline-start:-8px}.qk-avatar-group>.qk-avatar{box-sizing:content-box;border:2px solid var(--qk-color-surface-page)}",
-  ".qk-avatar-group__overflow.qk-avatar--xs{font-size:9px}.qk-avatar-group__overflow.qk-avatar--sm{font-size:10px}.qk-avatar-group__overflow.qk-avatar--md{font-size:11px}.qk-avatar-group__overflow.qk-avatar--lg{font-size:12px}.qk-avatar-group__overflow.qk-avatar--xl{font-size:14px}"
+  ".qk-avatar-group .qk-avatar__status{z-index:1}",
+  ".qk-avatar-group>*+*{margin-inline-start:-8px}.qk-avatar-group>.qk-avatar{border:2px solid var(--qk-color-surface-page)}",
+  ".qk-avatar-group>:is(.qk-avatar,.qk-avatar-group__overflow){box-sizing:border-box}",
+  ".qk-avatar-group>*+:is(.qk-avatar--xs,.qk-avatar--sm){margin-inline-start:-4px}",
+  ".qk-avatar-group>:is(.qk-avatar--xs,.qk-avatar--sm),:is(.qk-avatar--xs,.qk-avatar--sm) .qk-avatar__status{border-width:1px}"
 ].join("");

@@ -9,6 +9,10 @@ export interface PopoverRuntimeProps {
   readonly defaultOpen?: boolean;
   /** 浮层相对锚点的首选方位。 */
   readonly placement?: QuireKitPopoverPlacement;
+  /** 空间不足时能否换到锚点另一端对齐；关闭后只换上下侧，并整体平移以留在视口内。 */
+  readonly flipAlignment?: boolean | undefined;
+  /** 浮层与锚点之间的距离，单位为 CSS 像素。 */
+  readonly gutter?: number | undefined;
   /** 是否把浮层内容传送到文档 body。 */
   readonly portalled?: boolean;
   /** 是否禁用外部交互并把焦点约束在浮层内。 */

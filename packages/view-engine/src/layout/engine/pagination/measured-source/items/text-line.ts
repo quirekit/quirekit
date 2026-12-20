@@ -41,6 +41,11 @@ export function pushQuireTextLineMeasuredItems(request: QuireTextLineMeasuredIte
     const [top, bottom] = paragraphBorderLineEnvelope(
       box, line.top, line.bottom, prefixLineCount === 0 && index === 0, index === lines.length - 1
     );
+    // A closing page marker alone has no ink to fit below the last printed
+    // line. Preserve its line box and caret on the outgoing page.
+    const markerOnly = line.breakAfter === "page" && prefixLineCount === 0 && lines.length === 1
+      && box.textFragments?.every(fragment => fragment.rect.width === 0 && fragment.text === "");
+    const textBottom = markerOnly ? line.top : line.textBottom;
     pushItem(
       `${box.id}:line:${prefixLineCount + index}`,
       {
@@ -51,6 +56,8 @@ export function pushQuireTextLineMeasuredItems(request: QuireTextLineMeasuredIte
       bottom,
       {
         group,
+        ...(pagination?.lineFitsByText === true && bottom === line.bottom && textBottom !== undefined && textBottom < bottom
+          ? { pageEndOverhang: bottom - textBottom } : {}),
         ...(line.breakAfter === undefined ? {} : { breakAfter: line.breakAfter }),
         ...(prefixLineCount === 0 && index === 0 ? { ...pagination?.breakBefore === undefined ? {} : { breakBefore: pagination.breakBefore },
           ...reach > 0 ? { anchoredObjectReach: reach } : {} } : {}),

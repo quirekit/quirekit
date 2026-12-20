@@ -9,5 +9,5 @@ export { readCodeBody } from "./rendering/code";
 export { useMarkdownSource } from "./stream/source";
 export type { MarkdownReadingContext, MarkdownReadingDefinition } from "./contributions/types";
 export type { ReadingContext as MarkdownRenderContext } from "./rendering/types";
-export type { QuireMarkdownProps, MarkdownRenderOptions, MarkdownNodeRenderer, MarkdownNodeInfo, MarkdownComponents, MarkdownHtmlOptions, MarkdownSourceInput } from "./types";
+export type { QuireMarkdownProps, MarkdownRenderOptions, MarkdownNodeRenderer, MarkdownNodeInfo, MarkdownComponents, MarkdownHtmlOptions, MarkdownSourceInput, MarkdownSourceRefs } from "./types";
 export type { MarkdownReadingError, MarkdownLocale, MarkdownStatus } from "../types";

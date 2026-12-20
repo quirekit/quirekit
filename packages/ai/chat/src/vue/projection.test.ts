@@ -11,6 +11,27 @@ function facts(parts: readonly QuireKitChatMessagePart[] = []): QuireKitChatMess
     ? (part.data as ProcessSequence).steps : [part]);
 }
 
+it("keeps sent attachments in selection order above the optional user text", () => {
+  const base = createAiChatController(createChatFixture().options).getSnapshot();
+  const attachments = [
+    { id: "photo", name: "photo.png", kind: "image", mediaType: "image/png", size: 3, data: "YWJj" },
+    { id: "notes", name: "notes.txt", kind: "text", mediaType: "text/plain", size: 4, data: "text" },
+    { id: "slide", name: "slide.png", kind: "image", mediaType: "image/png", size: 3, data: "ZGVm" }
+  ] as const;
+  /** @param content - Optional caption from the conversation. @returns Visible message parts. */
+  const project = (content: string) => projectChatMessages({ ...base, messages: [
+    { role: "user", id: "sent", createdAt: "2026-11-20", content, attachments }
+  ] }, "en")[0]!.parts;
+  const media = { kind: "attachment", id: "sent:attachments", layout: "wrap", items: [
+    { id: "photo", url: "data:image/png;base64,YWJj" },
+    { id: "notes", actions: ["open"], name: "notes.txt", size: 4 },
+    { id: "slide", url: "data:image/png;base64,ZGVm" }
+  ] };
+  expect(project("Compare")).toMatchObject([media, { kind: "text", id: "sent:text", text: "Compare" }]);
+  expect(project("")).toMatchObject([media]);
+  expect(project("  ")).toMatchObject([media]);
+});
+
 it("restores assistant answers once, settles earlier reasoning and only offers copy for actual text", () => {
   const base = createAiChatController(createChatFixture().options).getSnapshot();
   const assistant = { role: "assistant" as const, createdAt: "2026-11-20", id: "answer", content: "Restored answer" };
@@ -22,6 +43,9 @@ it("restores assistant answers once, settles earlier reasoning and only offers c
   expect(facts(project([{ ...assistant, parts: [reasoning] }]).parts)).toMatchObject([{ state: "complete" }, { text: assistant.content }]);
   expect(facts(project([{ ...assistant, parts: [reasoning, text], pending: true, status: "streaming" }]).parts))
     .toMatchObject([{ state: "complete" }, { state: "streaming" }]);
+  const working = { ...assistant, content: "", pending: true, status: "streaming" as const };
+  expect(project([{ ...working, parts: [reasoning] }]).statusText).toBe("");
+  expect(project([{ ...working, parts: [{ ...reasoning, status: "available" }] }]).statusText).toBeUndefined();
   const stopped = project([{ ...assistant, content: "", parts: [reasoning], status: "stopped" }]);
   expect(facts(stopped.parts)).toMatchObject([{ state: "stopped" }]);
   expect(stopped.statusText).toContain("stopped");
@@ -242,4 +266,15 @@ it("shows how many blocks a transform has finished while it runs", async () => {
   controller.setDraft("Translate everything");
   await controller.submit();
   expect(during![1]!.parts!.find(part => part.kind === "tool")).toMatchObject({ title: "逐段处理文档", stateLabel: "已处理 3/12" });
+});
+
+it("explains an expired view approval without showing raw provider content in either locale", async () => {
+  const fixture = createChatFixture({ respond: vi.fn().mockRejectedValue({ code: "stale-view", message: "private response" }) });
+  const controller = createAiChatController(fixture.options);
+  controller.setDraft("Fill in display order");
+  await controller.submit();
+  const snapshot = controller.getSnapshot();
+  expect(projectChatMessages(snapshot, "zh-CN").at(-1)?.statusText).toContain("个人排序或筛选已更改，本次修改未写入");
+  expect(projectChatMessages(snapshot, "en").at(-1)?.statusText).toContain("The personal sort or filter changed");
+  await controller.destroy();
 });

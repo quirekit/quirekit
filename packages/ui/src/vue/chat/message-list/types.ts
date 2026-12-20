@@ -1,14 +1,6 @@
 import type { Ref } from 'vue';
 import type { QuireKitChatMessageListHandle } from '../../../components/chat';
 
-/** An item position in the viewport's physical Y coordinate space. */
-export interface ReadingAnchor {
-  /** Stable host-owned identity. */
-  readonly key: string;
-  /** Item top relative to viewport top, possibly negative. */
-  readonly offset: number;
-}
-
 /** Reactive inputs to the scroll policy; the ScrollArea owns the native viewport. */
 export interface MessageListScrollOptions {
   /** Public ScrollArea viewport getter. */
@@ -27,7 +19,7 @@ export interface MessageListScrollOptions {
 export interface MessageListScrollController extends QuireKitChatMessageListHandle {
   /** Whether new geometry should keep the viewport at its end. */
   readonly following: Ref<boolean>;
-  /** Whether the latest content is below the viewport, beyond the follow threshold. */
+  /** Whether the reading distance warrants showing the jump control. */
   readonly latestBelow: Ref<boolean>;
   /** Item elements updated by Vue template refs. */
   readonly nodes: Map<string, HTMLElement>;

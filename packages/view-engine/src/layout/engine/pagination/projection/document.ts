@@ -1,10 +1,9 @@
 import {
   doesQuireRectIntersectAny,
-  doQuireDocumentRangesIntersect,
   normalizeQuirePositiveAreaRects,
   type QuireRect
 } from "@quirekit/renderer";
-import type { QuireLayoutBox, QuireLayoutDocument } from "../../types";
+import type { QuireLayoutDocument } from "../../types";
 import { collectQuireTableHitTargets } from "../../table";
 import {
   createQuirePageBodyProjections,
@@ -22,7 +21,7 @@ import type {
   QuirePageBodyProjection
 } from "./types";
 import { traceQuireLayoutPhase } from "../../trace";
-import { hasQuirePageMeasuredSourceFlowBand } from "@quirekit/layout/pagination";
+import { hasQuirePageMeasuredSourceFlowBand, resolveQuireLayoutCullRect } from "@quirekit/layout/pagination";
 import { resolveQuireProjectionOccurrence } from "./occurrence";
 import { containsQuireFloatingTable } from "./translate/floating-table";
 
@@ -168,7 +167,7 @@ function filterQuireProjectedLayoutBoxesByClip(
 
   for (let index = 0; index < boxes.length; index += 1) {
     const box = boxes[index]!;
-    const clipRect = box.paintBounds ?? box.table?.rect ?? box.rect;
+    const clipRect = resolveQuireLayoutCullRect(box);
     if (
       (doesQuireRectIntersectAny(clipRect, clipRects)
         || (box.table === undefined && containsQuireFloatingTable(box))) &&

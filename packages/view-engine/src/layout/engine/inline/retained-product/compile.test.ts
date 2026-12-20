@@ -257,6 +257,37 @@ describe("inline retained product compiler", () => {
       .toBe("page:4");
   });
 
+  it("lays an inline drawing's frame inside its footprint and cuts it with the receiving cell", () => {
+    const source = createAnchor();
+    const capability = createCapability();
+    const clip = { x: 0, y: 180, width: 400, height: 20 };
+    const compile = (layoutMode: "inline" | "anchored") => compileQuireInlineRetainedProducts(
+      [{ ...source, placementReferences: { ...source.placementReferences, clip } }],
+      [{
+        ...capability,
+        placement: { ...capability.placement, layoutMode, extent: { inlineSize: 40, blockSize: 80 } },
+        presentation: {
+          ...capability.presentation,
+          frame: { x: -20, y: 20, width: 80, height: 40 },
+          interactionTransform: { rotation: 90 },
+          selectedView: qkView.surface({ id: "diagram-selection", width: 80, height: 40 })
+        }
+      }]
+    ).products;
+    const inline = compile("inline");
+    const footprint = inline.regions[0]!.rect!;
+    expect(inline.gaps).toEqual([]);
+    // The region bounds the 40 x 80 footprint and the 80 x 40 frame centred on it.
+    expect(footprint).toMatchObject({ width: 80, height: 80 });
+    expect(inline.layerContributions[0]).toMatchObject({
+      rect: { x: footprint.x, y: footprint.y + 20, width: 80, height: 40 },
+      commands: [{ kind: "clip", rect: { y: 180, height: 20 } }]
+    });
+    // Selected chrome is not cut by the cell.
+    expect(inline.layerContributions[1]?.commands[0]?.kind).not.toBe("clip");
+    expect(compile("anchored").layerContributions[0]?.commands[0]?.kind).not.toBe("clip");
+  });
+
   it("hard-clips one generic page occurrence without rewriting its source frame", () => {
     const source = createAnchor();
     const capability = createCapability();

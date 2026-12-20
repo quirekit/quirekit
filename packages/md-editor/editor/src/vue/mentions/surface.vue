@@ -7,6 +7,7 @@ import type { MdMentionSession } from "./types";
 import { mdEditorMessages } from "../messages";
 import MentionPicker from "./picker.vue";
 import { useMdCaretPopup } from "../overlays/caret-popup";
+import "./surface.css";
 const props = defineProps<{
   /** Mounted source owner. */ editor: MsfeEditor;
   /** Original source anchor and measured opening location. */ session: MdMentionSession;
@@ -45,8 +46,3 @@ function focusout(event: FocusEvent): void {
     <div class="md-mention-menu__body"><MentionPicker :editor="editor" :anchor="session.anchor" :source="source" :locale="locale" :kind="kind" @inserted="close" /></div>
   </div>
 </template>
-<style scoped>
-/* Above the other surfaces of the layer; the layer itself ignores the pointer. */
-.md-mention-menu { position: absolute; z-index: 7; max-width: calc(100% - 16px); padding: 0; gap: 0; overflow: visible; pointer-events: auto; }
-.md-mention-menu__body { box-sizing: border-box; max-height: var(--md-caret-popup-height, 60dvh); padding: var(--qk-space-inline-tight); overflow: auto; overscroll-behavior: contain; border-radius: inherit; }
-</style>

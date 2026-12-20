@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Link from './link.vue';
-import type { NavigationMenuSlots, QuireKitNavigationMenuItem, QuireKitNavigationMenuLink } from './types';
+import type { NavigationMenuSlots, QuireKitNavigationMenuItem, QuireKitNavigationMenuLink } from '../../components/navigation-menu/types';
 defineProps<{ items: readonly QuireKitNavigationMenuItem[]; currentKey?: string | undefined; disabled?: boolean | undefined; owner: string }>();
 const emit = defineEmits<{ navigate: [item: QuireKitNavigationMenuLink, event: MouseEvent] }>();
 defineSlots<NavigationMenuSlots>();

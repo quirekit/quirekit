@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue';
 import type { QuireKitChatAction, QuireKitChatActionDetails, QuireKitChatMessageActionsProps } from '../../../components/chat';
-import type { QuireKitMenuEntry } from '../../../components/menu';
+import { chatActionPresentation } from '../../../components/chat/message-actions/presentation';
 import type { QuireKitClipboardErrorDetails } from '../../../components/clipboard';
 import QuireChatMessageAction from '../message-action/message-action.vue';
 import QuireClipboard from '../../clipboard/clipboard.vue';
@@ -23,15 +23,12 @@ const emit = defineEmits<{
 const text = useQuireKitMessages('chat');
 const labels = computed(() => text.value.message);
 const root = shallowRef<HTMLElement | null>(null);
-const active = computed(() => props.state === 'pending' || props.state === 'streaming');
-const available = computed(() => props.actions?.filter(action => action.when === 'always' || (action.when === 'active' ? active.value : !active.value)) ?? []);
-const inline = computed(() => available.value.filter(action => action.placement !== 'more' || action.pressed !== undefined));
-const essential = computed(() => available.value.some(action => action.when === 'always' || action.when === 'active') || props.state === 'error');
-const reveal = computed(() => !essential.value && (props.visibility === 'hover' || (props.visibility === 'auto' && !props.latest)));
-const more = computed<QuireKitMenuEntry[]>(() => available.value.filter(action => action.placement === 'more' && action.pressed === undefined).map(action => ({
-  value: action.id, label: action.label, disabled: !!(action.disabled || action.busy),
-  ...(action.icon ? { icon: action.icon } : {}), ...(action.danger ? { tone: 'danger' as const } : {})
-})));
+const presentation = computed(() => chatActionPresentation(props));
+const active = computed(() => presentation.value.active);
+const available = computed(() => presentation.value.available);
+const inline = computed(() => presentation.value.inline);
+const more = computed(() => presentation.value.more);
+const reveal = computed(() => presentation.value.reveal);
 
 /** Dispatches an available command without claiming business success.
  * @param action - Current action configuration, rechecked at activation time.

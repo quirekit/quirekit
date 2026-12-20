@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { equalImageCrop, fullImageCrop, isImageCrop, projectImageCrop, sourceImageCrop } from './geometry';
+import { equalImageCrop, fullImageCrop, isImageCrop, projectImageCrop, sourceImageCrop } from '../../components/image-cropper/geometry';
 describe('non-destructive image crop geometry', () => {
   it('round trips insets through a viewport independently of source resolution', () => {
     const crop = { top: .1, right: .15, bottom: .2, left: .25 };

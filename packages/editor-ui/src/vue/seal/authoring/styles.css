@@ -1,0 +1,6 @@
+.qk-editor-seal-placement-controls h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.qk-editor-seal-placement-controls p { margin: 0; color: var(--qk-color-text-secondary); font-size: 12px; line-height: 1.6; }
+
+.qk-editor-signing-pane__inspector { flex: 1; min-height: 0; }
+.qk-editor-signing-pane__content { padding: var(--qk-space-surface); }
+.qk-editor-signing-pane__actions { flex-wrap: wrap; }

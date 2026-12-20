@@ -31,10 +31,10 @@ export function bindGridOutline(univer: Univer, api: FUniver, grid: UniverGridWo
     });
   }
 
-  /** Changes the reserved gutters only while moving between committed worksheet projections. */
-  function sync(): void {
+  /** @param changed - Whether a revision changed the active worksheet's outline. */
+  function sync(changed = false): void {
     const next = grid.getActiveSheet().getSheetId();
-    if (sheetId === next) return;
+    if (sheetId === next && !changed) return;
     sheetId = next;
     const outline = workbook.worksheetView(next).showHeadings ? workbook.worksheetOutline(next) : undefined;
     row = indexGridOutline(outline?.row, "row");

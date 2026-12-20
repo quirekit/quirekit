@@ -3,7 +3,7 @@ import { createApp, h, nextTick, reactive, ref } from 'vue';
 import { afterEach, expect, it } from 'vitest';
 import { useHierarchyPicker } from './use-picker';
 import { useHierarchyForm } from './use-form';
-import type { QuireKitHierarchyPickerProps } from './types';
+import type { QuireKitHierarchyPickerProps } from '../../components/hierarchy-picker/types';
 
 const dispose: Array<() => void> = [];
 afterEach(() => dispose.splice(0).forEach(fn => fn()));

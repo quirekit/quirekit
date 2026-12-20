@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/layout",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -87,6 +87,7 @@
     "test": "vitest run src"
   },
   "dependencies": {
+    "@quirekit/drawing-geometry": "workspace:*",
     "@quirekit/renderer": "workspace:*",
     "fontkit": "2.0.4",
     "harfbuzzjs": "1.4.0"

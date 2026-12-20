@@ -1,3 +1,4 @@
+import type { Node as PMNode } from "@quirekit/pm";
 import {
   createWordTableMap,
   type WordTableGridRect,
@@ -38,7 +39,26 @@ export const explicitNilBorder: WordTableBorder = Object.freeze({
 });
 
 /**
- * Resolves the physical edges addressed by one selection-relative preset.
+ * Maps a side as the reader sees it to the side Word stores.
+ *
+ * A right-to-left table draws its first column at the right edge while the
+ * stored left border still belongs to that column, so the two sides trade
+ * places. Symmetric presets address the same edges in both directions.
+ *
+ * @param table - Table receiving the border.
+ * @param preset - Preset named by its visible side.
+ * @returns Preset named by its stored side.
+ */
+export function resolveStoredBorderPreset(
+  table: PMNode,
+  preset: SetWordTableCellBordersOptions["preset"]
+): SetWordTableCellBordersOptions["preset"] {
+  if (table.attrs.bidiVisual !== true) return preset;
+  return preset === "left" ? "right" : preset === "right" ? "left" : preset;
+}
+
+/**
+ * Resolves the stored edges addressed by one selection-relative preset.
  *
  * @param cell - Selected semantic cell.
  * @param selection - Expanded selected rectangle.

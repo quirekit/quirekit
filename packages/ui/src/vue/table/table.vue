@@ -1,10 +1,11 @@
 <script setup lang="ts" generic="Row">
+import { defaultControlSize } from "../../components/control";
 import { computed, useId } from "vue";
 import { getCoreRowModel, useVueTable } from "@tanstack/vue-table";
 import type { QuireKitTableCellContext, QuireKitTableHeaderContext, QuireKitTableProps, QuireKitTableSorting } from "../../components/table";
 import { QuireScrollArea } from "../scroll-area";
 import { QuireEmptyState } from "../empty-state";
-import { tableColumns } from "./model";
+import { tableColumns } from "../../components/table/model";
 import { useTableInteraction } from "./use-table-interaction";
 import { QuireButton } from "../button";
 import { QuireCheckbox } from "../checkbox";
@@ -13,7 +14,7 @@ import ChoiceFieldItem from "../shared/choice-state/field-item.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
 
 const props = withDefaults(defineProps<QuireKitTableProps<Row>>(), {
-  size: "sm", loading: false, stickyHeader: false, sortingMode: "manual", selectable: false,
+  size: defaultControlSize, loading: false, stickyHeader: false, sortingMode: "manual", selectable: false,
   minWidth: "100%", maxHeight: "none"
 });
 const emit = defineEmits<{
@@ -69,7 +70,7 @@ const viewportStyle = computed(() => ({ "--qk-table-max-height": props.maxHeight
         <caption v-if="caption" class="qk-table__caption">{{ caption }}</caption>
         <colgroup><col v-if="selectable" class="qk-table__selection-column"><col v-for="column in props.columns" :key="column.id" :style="{ width: column.width }"></colgroup>
         <thead><tr>
-          <th v-if="selectable" scope="col" style="text-align: start" :class="['qk-table__heading', { 'qk-table__heading--sticky': stickyHeader }]">
+          <th v-if="selectable" scope="col" :class="['qk-table__heading', { 'qk-table__heading--sticky': stickyHeader }]">
             <ChoiceFieldItem :value="`${selectionId}-page`"><QuireCheckbox :label="text.selectPage" :size="size" :checked="pageChecked" :disabled="loading || !enabledKeys.length" @update:checked="select(enabledKeys, $event === true)"><span class="sr-only">{{ text.selectPage }}</span></QuireCheckbox></ChoiceFieldItem>
           </th>
           <th v-for="column in props.columns" :key="column.id" scope="col" :aria-sort="headerContext(column).direction === 'asc' ? 'ascending' : headerContext(column).direction === 'desc' ? 'descending' : undefined" :class="['qk-table__heading', { 'qk-table__heading--sticky': stickyHeader }]" :style="{ textAlign: column.align || 'start' }">

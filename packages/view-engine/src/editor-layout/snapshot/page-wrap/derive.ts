@@ -5,14 +5,14 @@ import { createQuireColumnWidthExclusions, resolveQuireColumnWidthDeficits } fro
 import { resolveQuireTableFloatingExclusion } from "@quirekit/layout/table";
 import { createQuireFloatingTableFrame } from "../../../layout/engine/pagination/projection/translate/floating-table";
 import type { QuireLayoutBox, QuireLayoutContainer } from "../../../layout/engine/types";
-import type { QuireBlockFlowExclusion, QuireBlockFlowExclusionBand } from "../../../layout/engine/block-types";
+import type { QuireBlockFlowExclusion } from "../../../layout/engine/block-types";
 import { compileQuireInlineSourceVisualOccurrences } from "../../../layout/engine/pagination/projection/anchor-occurrence";
 import { resolveQuireProjectionOccurrence } from "../../../layout/engine/pagination/projection/occurrence";
 import { createQuirePageBodyProjections } from "../../../layout/engine/pagination/projection/page";
 import { createQuireBlockFlowSlotSignature, resolveQuireBlockFlowRowSlots } from "../../../layout/engine/flow-exclusion/slots";
 import { expandQuireTextblockExclusionRect } from "../../prosemirror/textblock/flow-exclusion/slots";
 import type { SectionLayoutSource } from "../sections/types";
-import type { QuirePageWrapFeedback, QuirePageWrapSlots } from "./types";
+import type { QuirePageWrapBand, QuirePageWrapFeedback, QuirePageWrapSlots } from "./types";
 
 /** @param placement - Neutral placement declaration. @returns Whether an anchored object removes text space. */
 export function isQuireAnchoredExclusion(placement: QuireInlineSourcePlacementDeclaration): boolean {
@@ -41,7 +41,7 @@ export function deriveQuirePageWrapFeedback(source: SectionLayoutSource): QuireP
   const document = source.compilation.document;
   const capabilities = new Map(document.sourceCapabilities?.filter(item => item.status === "resolved"
     && isQuireAnchoredExclusion(item.placement)).map(item => [item.sourceAnchorId, item]));
-  const bands = new Map<string, QuireBlockFlowExclusionBand>(), slots = new Map<number, QuirePageWrapSlots>(), placements = new Map<string, QuirePagePlacementRecord>();
+  const bands = new Map<string, QuirePageWrapBand>(), slots = new Map<number, QuirePageWrapSlots>(), placements = new Map<string, QuirePagePlacementRecord>();
   const deficits = resolveQuireColumnWidthDeficits(source.paginatedDocument.pages, source.paginationPageGeometry?.columns);
   const tables = document.children.flatMap(collectQuireSideFlowTables);
   if (!capabilities.size && !deficits.length && !tables.length || !source.paginationPageGeometry) return { slots, bands, placements };
@@ -72,7 +72,8 @@ export function deriveQuirePageWrapFeedback(source: SectionLayoutSource): QuireP
       if (banded.has(anchor.sourceAnchorId) || owner?.page.sourceFlowY === undefined || owner.page.sourceFlowHeight === undefined) continue;
       banded.add(anchor.sourceAnchorId);
       const start = owner.page.sourceFlowY - (expanded.y - owner.dy), end = start + owner.page.sourceFlowHeight;
-      if (start > 1e-6 || end < expanded.height - 1e-6) bands.set(anchor.sourceAnchorId, { start, end });
+      if (end < expanded.height - 1e-6) bands.set(anchor.sourceAnchorId, { start, end, endPosition: owner.page.range.to });
+      else if (start > 1e-6) bands.set(anchor.sourceAnchorId, { start, end });
       continue;
     }
     const geometry = resolveQuireInlineExclusionGeometry(placed.placement.rect, intent), page = anchor.placementReferences.page;

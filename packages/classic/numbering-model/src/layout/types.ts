@@ -1,4 +1,4 @@
-import type { QuireDocumentFontTheme } from "@quirekit/core";
+import type { QuireDocumentFontSet, QuireDocumentFontTheme } from "@quirekit/core";
 import type { Node } from "@quirekit/pm";
 import type { ResolvedWordNumberingMarker } from "../types";
 
@@ -14,6 +14,8 @@ export interface WordNumberingMarkerTypography {
   readonly textDecoration?: readonly ("underline" | "line-through")[];
   /** Explicit marker font size in CSS pixels, when the numbering level sets one. */
   readonly explicitFontSize?: number | undefined;
+  /** Consecutive runs with their own slot fonts when the marker mixes script families; their texts join to `text`. */
+  readonly fontRuns?: readonly { readonly text: string; readonly font: string }[] | undefined;
 }
 
 /** Picture drawn by a picture-bullet marker, sized in CSS pixels. */
@@ -32,6 +34,14 @@ export interface WordNumberingMarkerInheritanceTypography {
   readonly textColor?: string | undefined;
   /** Direct paragraph-mark decoration lines. */
   readonly textDecoration?: readonly ("underline" | "line-through")[] | undefined;
+  /** Script font slots inherited from the paragraph mark, absent when none is named. */
+  readonly fontSet?: QuireDocumentFontSet | undefined;
+  /** Inherited `w:rFonts/@hint` token. */
+  readonly fontSelectionHint?: unknown;
+  /** Inherited East Asian language consulted by the hint. */
+  readonly languageEastAsia?: string | undefined;
+  /** Paragraph base direction the marker text resolves its bidirectional order against. */
+  readonly baseDirection?: "ltr" | "rtl" | "auto" | undefined;
 }
 
 /**

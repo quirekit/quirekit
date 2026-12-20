@@ -28,7 +28,7 @@ test("language changes preserve the canvas, history and an unapplied form", asyn
   await page.getByRole("button", { name: "File", exact: true }).click();
   await page.getByRole("menuitem", { name: "New from template…", exact: true }).click();
   const gallery = page.getByRole("complementary", { name: "New from template", exact: true });
-  await expect(gallery.getByRole("button", { name: "Project planning", exact: true })).toBeVisible();
+  await expect(gallery.getByRole("option", { name: "Project planning", exact: true })).toBeVisible();
   await gallery.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "File", exact: true }).click();
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: "Import…", exact: true }).click()]);

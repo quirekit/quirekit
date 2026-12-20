@@ -4,8 +4,8 @@ import type { QuireKitActionDirectoryProps as Props, QuireKitActionDirectorySlot
 import QuireInput from "../input/input.vue";
 import QuireIcon from "../icon/icon.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
-import { groupActionMenu } from "./path";
-import { filterActionDirectory } from "./search";
+import { groupActionMenu } from "../../components/action-menu/path";
+import { filterActionDirectory } from "../../components/action-menu/search";
 const props = withDefaults(defineProps<Props>(), { layout: "list", searchable: false, busy: false, query: undefined });
 const emit = defineEmits<{ /** Executes no business work. */ activate: [value: string]; /** Complete query value, including IME input. */ "update:query": [query: string] }>();
 defineSlots<QuireKitActionDirectorySlots>();

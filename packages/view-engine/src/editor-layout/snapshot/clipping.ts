@@ -3,7 +3,7 @@ import type { QuireLayoutBox } from "../../layout/engine/types";
 import { clipQuireSubLayoutTextLine } from "../../layout/engine/sub-layout/text-line-clip";
 
 /**
- * Keeps a transformed subtree complete after its visual envelope is accepted.
+ * Keeps a transformed or upright subtree complete after its visual envelope is accepted.
  * Descendant rectangles precede the root's affine transform; pruning those
  * source-space rows against the document window would discard visible ink.
  *
@@ -15,7 +15,7 @@ export function resolveLayoutSnapshotClipRects(
   box: QuireLayoutBox,
   clipRects: readonly QuireRect[] | undefined
 ): readonly QuireRect[] | undefined {
-  return box.paintTransform === undefined ? clipRects : undefined;
+  return box.paintTransform === undefined && box.table?.floating?.upright !== true ? clipRects : undefined;
 }
 
 /**

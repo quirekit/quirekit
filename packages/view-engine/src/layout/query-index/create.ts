@@ -1,3 +1,8 @@
+import {
+  resolveQuirePageQueryRect,
+  findQuirePageCandidateEnd,
+  findQuirePageCandidateStart
+} from "@quirekit/layout/pagination";
 import { doQuireRectsIntersect } from "@quirekit/renderer";
 import type { QuireRect } from "@quirekit/renderer";
 import type {
@@ -7,7 +12,6 @@ import type {
   QuireLayoutNode,
   QuireLayoutPage
 } from "../types";
-import { findQuirePageCandidateEnd, findQuirePageCandidateStart } from "../geometry/page-rect-order";
 
 /** Options used to create a retained layout interaction query index. */
 export interface CreateQuireLayoutInteractionQueryIndexOptions {
@@ -135,29 +139,15 @@ function createQuireLayoutInteractionQueryBuckets(
       const rect = entries[entryIndex]!.rect;
       const end = findQuirePageCandidateEnd(pages, rect);
       for (let index = findQuirePageCandidateStart(pages, rect); index < end; index += 1) {
-        if (doQuireRectsIntersect(rect, pages[index]!.pageRect)) (entryIndexes[index] ??= []).push(entryIndex);
+        if (doQuireRectsIntersect(rect, resolveQuirePageQueryRect(pages[index]!))) (entryIndexes[index] ??= []).push(entryIndex);
       }
     }
-    return pages.map((page, index) => ({
-      bucketId: `page:${page.pageIndex}`,
-      pageIndex: page.pageIndex,
-      rect: page.pageRect,
-      entryIndexes: entryIndexes[index] ?? []
-    }));
+    return pages.map((page, index) => ({ bucketId: `page:${page.pageIndex}`, pageIndex: page.pageIndex,
+      rect: resolveQuirePageQueryRect(page), entryIndexes: entryIndexes[index] ?? [] }));
   }
 
-  return viewportRect === undefined
-    ? []
-    : [
-        {
-          bucketId: "viewport:snapshot",
-          rect: viewportRect,
-          entryIndexes: createQuireLayoutInteractionQueryBucketEntryIndexes(
-            entries,
-            viewportRect
-          )
-        }
-      ];
+  return viewportRect === undefined ? [] : [{ bucketId: "viewport:snapshot", rect: viewportRect,
+    entryIndexes: createQuireLayoutInteractionQueryBucketEntryIndexes(entries, viewportRect) }];
 }
 
 /**

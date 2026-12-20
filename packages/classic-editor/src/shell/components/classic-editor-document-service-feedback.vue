@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, toRef, watch } from "vue";
 import {
+  useClipboardAction,
   QuireButton,
   QuireDialogContent,
   QuireDialogRoot,
@@ -35,6 +36,7 @@ const { message } = useClassicEditorShellContributions(model);
 const { execute } = useClassicEditorDocumentServices(model);
 const { feedback, dismiss } = useClassicEditorDocumentServiceFeedback(model, root);
 const detailsOpen = ref(false);
+const { copy: writeReport } = useClipboardAction(() => detailsOpen.value ? feedback.value : null);
 const copyResult = ref<"copied" | "failed" | null>(null);
 const sourceDocument = shallowRef(props.model.context?.editor.state.doc);
 const location = ref<number>();
@@ -81,15 +83,13 @@ function recover(): void {
 /** Copies only the report the user is currently reading. */
 async function copyReport(): Promise<void> {
   const current = feedback.value;
-  if (current === null) return;
-  try {
-    const clipboard = props.root?.ownerDocument.defaultView?.navigator.clipboard;
-    if (clipboard === undefined) throw new Error("Clipboard is unavailable.");
-    await clipboard.writeText(formatDocumentServiceFeedbackForClipboard(current));
-    if (feedback.value === current && detailsOpen.value) copyResult.value = "copied";
-  } catch {
-    if (feedback.value === current && detailsOpen.value) copyResult.value = "failed";
-  }
+  if (!current || !detailsOpen.value || !props.root) return;
+  await writeReport({
+    ownerDocument: props.root.ownerDocument, timeout: 2000,
+    readValue: () => formatDocumentServiceFeedbackForClipboard(current),
+    onSuccess: () => { copyResult.value = "copied"; },
+    onError: () => { copyResult.value = "failed"; }
+  });
 }
 
 /** @param position - First admitted location in one result category. */
@@ -137,7 +137,7 @@ function revealLocation(): void {
           <QuireDialogTrigger v-if="hasResult" as-child>
             <QuireButton size="xs" variant="text">{{ message("documentReviewResult") }}</QuireButton>
           </QuireDialogTrigger>
-          <QuireIconButton v-if="dismissible" size="xs" variant="text" :label="message('close')" @click="dismissNotice">
+          <QuireIconButton inline class="qk-panel-close" v-if="dismissible" :label="message('close')" @click="dismissNotice">
             <QuireIcon name="close" :size="16" />
           </QuireIconButton>
         </div>

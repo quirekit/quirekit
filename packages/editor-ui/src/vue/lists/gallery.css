@@ -1,0 +1,3 @@
+.qk-editor-list-gallery { width: min(280px, calc(100vw - 64px)); max-width: 100%; }
+
+.qk-editor-list-gallery__presets { padding-block-start: var(--qk-space-surface-compact); }

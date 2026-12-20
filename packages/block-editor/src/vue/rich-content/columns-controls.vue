@@ -14,7 +14,7 @@ const widths=computed(()=>props.node.attrs.widths as number[]);
 const preview=shallowRef<{ index:number; widths:number[] }|null>(null);
 const displayed=computed(()=>preview.value?.widths??widths.value);
 const tools=computed<readonly QuireKitToolbarEntry[]>(()=>props.editable?[
-  {value:'layout',label:'分栏布局',icon:'columns2'},
+  {value:'layout',label:'分栏布局',icon:'columns'},
   {value:'unwrap',label:'解除分栏',icon:'rows2'}
 ]:[]);
 /** @param value - Shared floating toolbar intent. */

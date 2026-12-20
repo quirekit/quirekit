@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateSchemaTree } from "./validate-tree";
+import { validateSchemaTree } from "../../components/schema-form/validate-tree";
 
 describe("schema ownership validation", () => {
   it("rejects duplicate field names across groups even when hidden", () => {

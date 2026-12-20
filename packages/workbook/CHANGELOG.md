@@ -1,5 +1,125 @@
 # @quirekit/workbook
 
+## 0.4.0
+
+### Patch Changes
+
+- Large local workbooks now show progress while preparing the grid. You can cancel after calculation and keep the previous workbook, its unsaved edits and undo history. The browser only installs completed grid data from one revision.
+
+  打开本地大表时，网格准备阶段会显示进度。计算结束后仍可取消打开，保留原工作簿、未保存的修改和撤销历史。浏览器只会安装同一修订下准备完整的网格数据。
+
+- The browser can now yield between large batches while preparing the initial calculation for a local workbook. Row-wise formulas are checked across all worksheets before calculation begins. Hosts can opt into scheduled opening without enabling bulk numeric edits.
+
+  本地大表首次计算时，工作台会分批读取输入，让浏览器有机会响应取消操作。按行计算会先核对所有工作表的公式依赖。宿主可以单独启用分批打开，不会因此开放批量数值修改。
+
+- Desktop users can try editing existing values in large numeric XLSX sheets. Packed rows and targeted writes reduce the memory needed to open and save files. The editor checks whether the output can reopen before delivering it.
+
+  桌面端可尝试编辑大型数值明细中的已有单元格。工作簿紧凑存储连续数值，按修改行写回，交付前检查保存结果的重开容量。
+
+- Desktop users can add to or multiply up to one million numbers in a contiguous local range. The editor checks every value and write permission before publishing, supports cancellation, and undoes the entire adjustment in one step.
+
+  桌面端可对本地连续区域中最多一百万个数值统一加上或乘以指定数字。编辑器在提交前核对全部数值和写入权限，执行期间可取消，完成后可一步撤销。
+
+- Eligible large workbooks now calculate cross-sheet dependencies in a local browser worker. You can cancel during recalculation and keep your current file and undo history. Pasting plain text immediately after entering a cell waits for that edit to finish before checking the destination.
+
+  符合条件的本地大表会在浏览器后台计算跨表引用。重算期间可以取消打开，保留当前文件和撤销历史。单格输入后立即粘贴纯文本，会等待这次输入提交后再检查目标区域。
+
+- Desktop users can open large XLSX ledgers with same-row arithmetic and cross-sheet references in a local, cancellable calculation mode. Editing an input recalculates the affected rows, and saved copies include refreshed formula results.
+
+  桌面端可在本地分批重算含同行算术及跨表引用的大型 XLSX 台账。打开时可查看进度和取消，改值后重算涉及的行，保存副本时写入新的公式结果。
+
+- Cutting cells within a workbook now updates dropdown sources, validation formulas, conditional formatting and internal links that reference the moved cells. Row-specific options stay tied to their own data, and destination cells still enforce their input rules. Undo restores the data and references together.
+
+  在同一工作簿中剪切单元格时，引用被移动区域的下拉选项、校验公式、条件格式和内部链接会同步更新。按行设置的选项仍对应各自的数据，目标格继续校验输入。一次撤销即可恢复数据和引用。
+
+- Cut and paste within a workbook now moves fully selected comments and notes with the cells, including replies and resolution status. A conflicting destination leaves both discussions intact so you can retry elsewhere. AI reviews show the old and new discussion ranges before approval.
+
+  在同一工作簿内剪切粘贴时，完整选中的评论和批注会随单元格移动，保留回复和解决状态。目标位置发生冲突时，两边的讨论都保留，可换个位置继续粘贴。AI 审阅会在批准前展示讨论的原位置和新位置。
+
+- Cutting a complete named range or editable chart data series now keeps its references attached to the moved cells. Charts stay in place. Formulas moved between sheets retain their original local names. If a conflicting name would change a calculation, the editor preserves the source and lets you paste elsewhere.
+
+  剪切完整的命名区域或可编辑图表的数据系列时，引用会随数据移动，图表留在原位。跨表移动公式时会保留原工作表的局部名称。遇到无法保留原计算含义的同名冲突时，编辑器保留源数据并提示用户换位置粘贴。
+
+- Copying or cutting from a row or column heading stops at the last visible cell with content, preserving gaps within the data. Pasting on a heading writes one copy and leaves later cells intact. A warning tells you when the selection is too large to update the clipboard.
+
+  通过行标或列标复制、剪切时，范围截至最后一个有内容的可见单元格，保留数据间的空格子。粘贴到行标或列标时只写入一份，保留后面的数据。选区过大时会提示系统剪贴板未更新。
+
+- Undo and redo requested while an edit is pending now follow that edit. A rejected, cancelled or unchanged input, or a fill that returns to its original values and formatting, leaves earlier work intact. Local and shared workbooks also accept an optional revision for undo and redo so a delayed shortcut cannot reverse a newer host edit.
+
+  编辑尚未完成时按下撤销或重做，操作会跟随这笔编辑。输入被拒绝、被取消、内容未变，或切换填充方式后恢复原值和格式时，先前的修改会保留。本地和协作工作簿的撤销与重做支持指定版本，避免延迟的快捷键撤销宿主刚提交的内容。
+
+- In a personally sorted view, drag the fill handle or use the ribbon or keyboard to fill in the order you see. Formula references and write permissions follow the original records. Fill previews show the actual worksheet addresses. Changing the view invalidates a pending fill, and blank cells no longer display text from another record. Workbook integrations can pass explicit row offsets to `fillCells` with `visibleOnly`.
+
+  在个人排序视图中，拖动填充柄、使用工具栏或快捷键都能按显示顺序填充。公式引用和写入权限以原记录为准，预览显示原表地址。切换视图后，待确认的填充会失效。修复了排序后空白格显示其他记录内容的问题。工作簿接口可在 `fillCells` 中搭配 `visibleOnly` 和 `rowOffsets` 指定行序。
+
+- Undoing or redoing edits back to the last saved state now clears the unsaved indicator and the leave prompt. Changes made while saving, new edits after undo, pending drafts and recovered copies still receive protection.
+
+  撤销或重做到上次保存的内容时，表格会清除未保存标记和离开提醒。保存期间的新修改、撤销后重新编辑的内容、待提交的草稿和未另存的恢复副本仍受保护。
+
+- The formula bar and save dialog distinguish verified errors from results invalidated by a source edit. An unchanged imported forecast or language formula with a saved #N/A or #NAME? error no longer triggers a recalculation warning. Editing a source still triggers a warning even if the error stays #N/A.
+
+  公式栏和保存窗口现在能区分文件中的原始错误与修改源数据后失效的结果。核对通过的预测和语言公式即使原来是 #N/A 或 #NAME?，也不会误报需要重算。修改源数据后，即使错误码仍是 #N/A，也会提示结果已失效。
+
+- Sheets can open saved TRANSLATE and DETECTLANGUAGE results without contacting a translation service. Formulas that reference them use the original text until the source or language changes. The editor warns you before saving results that need recalculation.
+
+  表格可直接读取文件中 TRANSLATE 和 DETECTLANGUAGE 的保存值，无需调用翻译服务。引用这些结果的公式会使用文件中的文本。当原文或语言参数改变时，受影响的结果会失效，保存前会提示需要重算的单元格。
+
+- Find and replace now keeps multiple selected areas and follows the displayed order after a personal sort. Hidden cells are skipped by default. Including them shows their count before replacing. AI search uses only visible values in the chosen scope. The assistant can preview and replace text in a filtered or sorted selection, with the original cells checked again before approval.
+
+  查找与替换保留多区域选区，按个人排序后的显示顺序定位，默认跳过隐藏单元格。主动包含隐藏项后，确认框会显示其中隐藏的格数。AI 查找仅使用指定范围内的可见显示值。助手支持在筛选或排序后的选区中预览和替换文字，批准时复核原表位置。
+
+- Fill down with Ctrl+D or Command+D, use the ribbon, or drag the fill handle to copy into visible cells while preserving filtered, hidden and collapsed rows and columns. Series advance by visible steps and relative formulas follow the actual destination. The fill dialog previews the affected cells. One undo restores the entire fill. Workbook integrations can opt in with `fillCells.visibleOnly`.
+
+  按 Ctrl+D 或 ⌘D、使用工具栏或拖动填充柄时，自动跳过筛选隐藏、手动隐藏和折叠的行列。序列按可见格递增，公式按实际位置调整相对引用。填充设置可预览实际范围，整次填充可一次撤销。使用工作簿接口时，可在 `fillCells` 参数中启用 `visibleOnly`。
+
+- Copy and Format Painter now skip hidden rows and columns. Cut and ordinary paste stop before changing hidden cells. Choose Paste only to visible cells to fill the visible positions. If the browser blocks menu access to the clipboard, a paste prompt keeps your chosen action and destination. The assistant can preview and apply distinct values or formulas to a filtered or sorted selection in display order.
+
+  复制和格式刷会跳过隐藏的行列。剪切和普通粘贴遇到隐藏位置时会停止，可通过「仅粘贴到可见单元格」写入可见位置。浏览器限制菜单读取剪贴板时，可在提示框中手动粘贴，保留原操作和目标。AI 助手能按筛选或排序后的显示顺序，预览并写入各格不同的值或公式。
+
+- Clearing contents and applying cell formats now skip filtered, hidden and collapsed rows and columns. Number format and indent dialogs show how many visible cells will change and stop if the view changes. The assistant can preview and apply these edits to the visible selection, with localized format descriptions and one-step undo.
+
+  清除内容和设置单元格格式会跳过筛选隐藏、手动隐藏及分组折叠的行列。数字格式与缩进弹窗会提示受影响的可见格数，视图变化后会停止应用。AI 助手也能按可见选区预览和执行这些操作，审批时按界面语言展示格式变化，提交后可一次撤销。
+
+- Bulk number adjustments can be cancelled while the calculator reads the workbook, even after it has checked the entire selection. The editor reports that second phase separately and keeps earlier edits and undo history on cancellation.
+
+  批量调整数值时，检查完选区后仍可在准备计算期间取消。编辑器单独显示这一阶段的读取进度，取消后保留先前编辑和撤销历史。
+
+- If a workbook edit fails and the damaged calculation engine also fails to close, the workbook now still tries to restore formula results from the last confirmed revision.
+
+  工作簿编辑失败时，即使旧计算引擎在清理时再次报错，工作簿也会继续尝试从最后确认的版本恢复公式结果。
+
+- Sheets now displays saved FORECAST.ETS results when the referenced numbers can be checked, including references to other sheets. Changing an input invalidates the old result and warns you before saving. You can download the original local file or undo the edit to restore the saved values.
+
+  表格现在会在引用的数值可核对时显示文件保存的 FORECAST.ETS 系列预测结果，支持跨表引用。修改源数据后，旧预测值会失效，保存前会提示受影响的单元格。可以下载本地原件，也可以撤销修改来恢复原值。
+
+- Workbooks with nested MAP and LAMBDA formulas can be reopened and recalculated after saving. Editing an unrelated header also preserves saved Excel forecast results and their dependents when the same-sheet inputs can be verified as unchanged.
+
+  包含 MAP 嵌套 LAMBDA 公式的工作簿可以在保存后重新打开并继续计算。修改无关表头时，若能确认同表引用的输入未变，导出的 XLSX 会保留原有预测值和相应下游结果。
+
+- The bulk number dialog can preview and paste up to one million tab-separated numbers over a matching, populated numeric range. You can cancel before the change takes effect or undo the entire replacement once. The original destination formats are preserved.
+
+  「批量调整数值」现在可预览并粘贴最多 100 万个用制表符分隔的数字。目标必须是行列数一致的连续数值区域。生效前可取消，成功后可一次撤销，保留目标格式。
+
+- Large workbooks with row-local formulas can now use parentheses, ROUND with a literal precision, and SUM over a single horizontal range. These formulas can refer to the same row on another worksheet. Edited rows recalculate before the workbook saves its formula results.
+
+  大表分批重算现支持带括号的四则运算、指定位数的 ROUND 四舍五入，以及对单行连续区域使用 SUM 求和。可引用同一工作簿中其他工作表的同行数据。修改后按受影响的行重算，保存时写入最新公式结果。
+
+- Large local workbooks with dynamic arrays can keep their background calculator through edits, undo and redo when every calculated value and array remains unchanged. History restores the recorded results if a new calculation differs.
+
+  带动态数组的本地大表在全部公式和数组结果都未变化时，可在修改、撤销与重做期间继续使用后台计算器。再次计算出现差异时，仍按历史记录恢复原结果。
+
+- Selection summaries keep standard spreadsheet errors in previews, generated sheets and independent XLSX files. AVERAGE reports the original range error. When manual recalculation is pending, Sheets asks you to recalculate before summarizing formulas or their spill results. Selections containing only literal values remain available.
+
+  选区汇总在预览、生成结果表和下载独立 XLSX 时保留标准错误值，AVERAGE 会显示区域内的原始错误。手动计算模式下，汇总公式或溢出结果前会提示先完成待处理的重算。仅含普通数值或文本的选区仍可直接汇总。
+
+- TypeScript consumers can import the types used by workbook split previews, skipped formula cells and forecast charts directly from `@quirekit/workbook`.
+
+  TypeScript 项目可直接从 `@quirekit/workbook` 导入分列预览、跳过的公式单元格和预测图表对应的类型。
+
+- Open and import local XLSX files up to 128 MiB, including larger image workbooks. The reader checks the expanded size, image data, populated cells and formulas across sheets before accepting a workbook. Oversized files are flagged before replacing current edits.
+
+  本地打开和导入普通 XLSX 的文件上限提高至 128 MiB，支持包含更多图片的工作簿。读取时会检查解压体积、图片、各表的单元格和公式。选择超出文件大小限制的工作簿时，会在替换当前编辑前提示。
+
 ## 0.3.3
 
 ## 0.3.2

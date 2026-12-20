@@ -1,13 +1,14 @@
 import { v4 as uuidv4 } from "uuid";
-import { copyWorkbookDefinedNames, sameWorkbookDefinedName } from "../../formula/names/model";
+import { copyWorkbookDefinedNames, mapWorkbookNamedRanges, sameWorkbookDefinedName } from "../../formula/names/model";
 import { mapWorkbookNameReferences, workbookDefinedNameLookup } from "../../formula/names/references";
 import type { WorkbookDefineNameOptions, WorkbookDefinedName, WorkbookDefinedNameChange, WorkbookDefinedNameTarget } from "../../formula/names/types";
 import { WorkbookError } from "../../model/error";
 import { copyWorkbookCell } from "../../model/cell";
-import type { WorkbookAddress, WorkbookRange } from "../../model/types";
+import type { WorkbookRange } from "../../model/types";
 import { mapWorkbookShiftReference } from "../../structure/cell-shift";
 import { mapWorkbookMovedReference, WorkbookAxisMoveConfirmationRequired } from "../../structure/move";
 import { mapWorkbookRange } from "../../structure/map";
+import { mapWorkbookTransferredRange } from "../../structure/transfer";
 import type { WorkbookAxisMove, WorkbookAxisSplice, WorkbookCellShift } from "../../structure/types";
 import { worksheetWriteRange } from "../../structure/worksheets";
 import type { createWorkbookOverlay } from "../overlay";
@@ -79,24 +80,11 @@ export function createWorkbookNamesDraft(overlay: ReturnType<typeof createWorkbo
   /** @param removed - Named references being retired in this transaction. */
   function removeLinks(removed: ReadonlySet<string>): void {
     if (!removed.size) return;
-    const activeSheets = new Set(overlay.worksheetList().map(sheet => sheet.id));
     const affected: WorkbookRange[] = [];
-    const pending = overlay.changes();
-    /** @param address - Source cell carrying a committed or draft link. */
-    function clear(address: WorkbookAddress): void {
-      const cell = overlay.get(address);
-      const target = cell.hyperlink?.target;
-      if (target?.kind !== "definedName" || !removed.has(target.nameId)) return;
+    for (const address of overlay.hyperlinkAddresses(({ target }) => target.kind === "definedName" && removed.has(target.nameId))) {
       const { sheetId, row, column } = address;
       affected.push({ sheetId, startRow: row, endRow: row, startColumn: column, endColumn: column });
-      overlay.set({ ...cell, hyperlink: null });
-    }
-    // Only link anchors matter. Include links added or moved by earlier commands in the same draft.
-    for (const address of source.namedLinkAddresses(removed)) {
-      if (activeSheets.has(address.sheetId)) clear(address);
-    }
-    for (const { address, hyperlink } of pending) {
-      if (hyperlink?.after && activeSheets.has(address.sheetId)) clear(address);
+      overlay.set({ ...overlay.get(address), hyperlink: null });
     }
     if (affected.length) {
       source.authorize(affected);
@@ -131,42 +119,37 @@ export function createWorkbookNamesDraft(overlay: ReturnType<typeof createWorkbo
       removeLinks(new Set([id]));
       current = current.filter(name => name.id !== id);
     },
+    /** @param from - Cut cells. @param to - Paste area. A name's scope is independent of the sheet storing its data. */
+    transfer(from: WorkbookRange, to: WorkbookRange): void {
+      current = mapWorkbookNamedRanges(current, ({ range }) => {
+        const next = mapWorkbookTransferredRange(range, from, to);
+        if (next !== range) authorize();
+        return next;
+      });
+    },
     /** @param splice - Validated worksheet coordinate edit. */
     relocate(splice: WorkbookAxisSplice): void {
-      current = current.map(name => {
-        const { target } = name;
-        if (target.kind !== "range" || target.range.sheetId !== splice.sheetId
-          || target.wholeAxis !== undefined && target.wholeAxis !== splice.axis) return name;
-        const next = mapWorkbookRange(target.range, splice);
-        return { ...name, target: next ? { ...target, range: next } : { kind: "error" } };
-      });
+      current = mapWorkbookNamedRanges(current, ({ range, wholeAxis }) =>
+        range.sheetId !== splice.sheetId || wholeAxis && wholeAxis !== splice.axis ? range : mapWorkbookRange(range, splice));
     },
     /** @param shift - Regional movement of explicit named references. */
     shift(shift: WorkbookCellShift): void {
-      current = current.map(name => {
-        const { target } = name;
-        if (target.kind !== "range" || target.wholeAxis) return name;
-        const next = mapWorkbookShiftReference(target.range, shift);
-        if (next === target.range) return name;
-        return { ...name, target: next ? { ...target, range: next } : { kind: "error" } };
-      });
+      current = mapWorkbookNamedRanges(current, ({ range, wholeAxis }) => wholeAxis ? range : mapWorkbookShiftReference(range, shift));
     },
     /** @param move - Whole-axis move on an existing worksheet. @param replace - Whether targets can become invalid. */
     move(move: WorkbookAxisMove, replace: boolean): void {
-      current = current.map(name => {
-        const { target } = name;
-        if (target.kind !== "range" || target.wholeAxis && target.wholeAxis !== move.axis) return name;
-        const next = mapWorkbookMovedReference(target.range, move);
-        if (next === target.range) return name;
+      current = mapWorkbookNamedRanges(current, ({ range, wholeAxis }) => {
+        if (wholeAxis && wholeAxis !== move.axis) return range;
+        const next = mapWorkbookMovedReference(range, move);
         if (!next && !replace) throw new WorkbookAxisMoveConfirmationRequired("移动会使指向目标的名称失效。请确认后再移动。");
-        return { ...name, target: next ? { ...target, range: next } : { kind: "error" } };
+        return next;
       });
     },
     /** @param sheetId - Removed worksheet identity. */
     removeWorksheet(sheetId: string): void {
       removeLinks(new Set(current.filter(name => name.scopeSheetId === sheetId).map(name => name.id)));
-      current = current.filter(name => name.scopeSheetId !== sheetId).map(name =>
-        name.target.kind === "range" && name.target.range.sheetId === sheetId ? { ...name, target: { kind: "error" } } : name);
+      current = mapWorkbookNamedRanges(current.filter(name => name.scopeSheetId !== sheetId),
+        ({ range }) => range.sheetId === sheetId ? null : range);
     },
     /** @param sheetId - Original worksheet. @param copyId - New worksheet identity. */
     duplicateWorksheet(sheetId: string, copyId: string): void {

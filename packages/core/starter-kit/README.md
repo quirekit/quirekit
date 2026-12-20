@@ -120,7 +120,7 @@ editor.destroy()
 
 ## Current limitations
 
-- `0.x` alpha is not stable. Keep companion QuireKit packages on the same version.
+- Keep companion QuireKit packages on the same version.
 - Links, images, tables, placeholders, and character counting are not included by default. Install their extensions separately.
 - Before disabling basic structures such as `document`, `paragraph`, or `text`, provide replacements that form a valid schema. List children also have structural dependencies; removing them arbitrarily can break lists.
 - The preset does not supply persistence, a toolbar, pagination, or collaboration services, and does not promise lossless import of arbitrary HTML or unknown JSON.

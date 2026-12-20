@@ -6,11 +6,13 @@ import type { WorkbookDraftSource, WorkbookSession } from "../types";
 
 /** Methods that share operation identities, native candidate receipts and one writer lane. */
 export type WorkbookSessionEditMethods = Pick<WorkbookSession,
-  "prepare" | "changeFillMode" | "beginStagedEdit" | "inspectCandidate" | "commit"
-  | "cancel" | "getReceipt" | "undo" | "redo" | "history">;
+  "prepare" | "transformNumbers" | "changeFillMode" | "beginStagedEdit" | "inspectCandidate" | "commit"
+  | "cancel" | "getReceipt" | "undo" | "redo" | "history" | "historyPosition">;
 
 /** Session-owned ports used by edit candidates, staged edits and history. */
 export interface WorkbookSessionEditOptions {
+  /** Local session without replication or journal hooks. */
+  local: boolean;
   /** Published workbook whose revision every operation checks. */
   workbook: Awaited<ReturnType<typeof openWorkbookPublication>>;
   /** Trusted session settings for detaching candidate views. */

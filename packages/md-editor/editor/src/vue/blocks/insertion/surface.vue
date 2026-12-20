@@ -12,6 +12,7 @@ import InsertList from "./list.vue";
 import MobileInsertion from "../../mobile/insertion.vue";
 import { useNarrowToolbar } from "../../toolbar/presentation";
 import type { MdMentionSource } from "../../../commands/types";
+import "./styles.css";
 const props = defineProps<{
   /** Current admitted empty source line. */ controls: SourceInsertionControls;
   /** Host-owned menu visibility. */ open: boolean;
@@ -64,9 +65,3 @@ function insert(value: string): void {
   </div>
   <MobileInsertion v-if="mobile" :editor="controls.editor" :state="controls.editor.state" :locale="locale" :open="open" :target="target" :anchor-el="() => entry" :mentions="mentionSource" @update:open="menu" @insert="emit('insert', $event)" />
 </template>
-<style scoped>
-.md-empty-insert { position: absolute; z-index: 3; pointer-events: auto; }
-/* Matches the block handle: hairline edge on the page, fill only on hover. */
-.md-empty-insert__button { border-color: var(--qk-color-border-subtle); background: var(--qk-color-surface-page); box-shadow: none; }
-.md-empty-insert__button:hover, .md-empty-insert__button[aria-expanded="true"] { background: var(--qk-color-surface-hover); }
-</style>

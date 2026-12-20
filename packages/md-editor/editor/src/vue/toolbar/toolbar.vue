@@ -92,7 +92,7 @@ function execute(event: QuireKitToolbarExecuteEvent): void {
 </script>
 <template>
  <div data-qk-not-prose>
-  <QuireToolbar :label="text.toolbar" :items="items" :context="context" :renderers="renderers" :variant="narrow && preset !== 'selection' ? 'plain' : 'elevated'" :align="narrow || preset === 'selection' ? 'start' : 'center'" :overflow="preset === 'selection' ? 'visible' : narrow ? 'collapse' : 'scroll'" preserve-focus :class="preset === 'selection' ? undefined : 'w-full'"
+  <QuireToolbar :label="text.toolbar" :items="items" :context="context" :renderers="renderers" :variant="preset === 'selection' ? 'elevated' : narrow ? 'plain' : 'outlined'" :align="narrow || preset === 'selection' ? 'start' : 'center'" :overflow="preset === 'selection' ? 'visible' : narrow ? 'collapse' : 'scroll'" preserve-focus :class="preset === 'selection' ? undefined : 'w-full'"
     data-qk-not-prose @execute="execute" @open-change="open" />
   <p v-if="feedback" role="status" class="m-0 p-qk-inline qk-type-helper text-qk-text-secondary" data-qk-not-prose>{{ feedback }}</p>
  </div>

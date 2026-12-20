@@ -1,10 +1,11 @@
+import { missingFormValue } from "../../components/form-field/required";
 import { computed, onBeforeUnmount, watch } from "vue";
 import { useField } from "vee-validate";
 import type { FieldContext } from "vee-validate";
 import { useQuireForm } from "../form/context";
 import { useFormLifecycle } from "../form/lifecycle";
 import { useQuireKitMessages } from "../locale-provider/context";
-import { readFormPath } from "./path";
+import { readFormPath } from "../../components/form-field/path";
 import type { QuireKitFormRule } from "../form/types";
 import type { QuireKitFormFieldProps } from "./types";
 
@@ -42,7 +43,7 @@ export function useFormFieldBinding(props: QuireKitFormFieldProps) {
       // errors also keeps late silent runs from changing the new baseline's validity.
       if (cancelled) { await Promise.resolve(); return [...field.errors.value]; }
       if (skip) return true;
-      if (required && (value == null || value === false || (typeof value === "string" && !value.trim()) || (Array.isArray(value) && !value.length))) return requiredMessage;
+      if (required && missingFormValue(value)) return requiredMessage;
       for (const rule of rules) {
         try {
           const result = await rule(value, context);

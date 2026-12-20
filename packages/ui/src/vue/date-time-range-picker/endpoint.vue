@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { DateInput, type DateInputDateValue } from "@ark-ui/vue/date-input";
+import PickerValue from "../shared/picker/value.vue";
 import SegmentedInputRoot from "../shared/segmented-input/root.vue";
-import { CivilDateTimeFormatter } from "../date-time-picker/formatter";
-import { parseCivilDateTime, serializeCivilDateTime } from "../date-time-picker/value";
-import type { DateTimeRangeEndpointProps } from "./types";
-import { useQuireKitLocale, useQuireKitMessages } from "../locale-provider/context";
-import { segmentLabel } from "../shared/segmented-input/label";
+import { CivilDateTimeFormatter } from "../../components/date-time-picker/formatter";
+import { parseCivilDateTime, serializeCivilDateTime } from "../../components/date-time-picker/value";
+import type { DateTimeRangeEndpointProps } from "../../components/date-time-range-picker/types";
+import { useQuireKitLocale } from "../locale-provider/context";
 const props = defineProps<DateTimeRangeEndpointProps>();
 const emit = defineEmits<{ /** Complete or incomplete endpoint, without affecting its sibling. */ "update:modelValue": [value: string | null] }>();
 const locale = useQuireKitLocale();
-const text = useQuireKitMessages("picker");
 const formatter = computed(() => new CivilDateTimeFormatter(locale.value, props.granularity, props.hourCycle));
 const dates = computed(() => {
   const date = parseCivilDateTime(props.modelValue);
@@ -25,10 +24,8 @@ function update(values: DateInputDateValue[]): void { if (!props.disabled && !pr
   <SegmentedInputRoot class="qk-date-time-range-picker__endpoint qk-date-time-range-picker__active-endpoint" :model-value="dates" :formatter="formatter" :granularity="granularity" time-zone="UTC" :disabled="disabled" :read-only="readOnly" :required="required" :invalid="invalid" v-bind="bindings" @update:model-value="update">
     <DateInput.Label class="sr-only">{{ label }}</DateInput.Label>
     <DateInput.Control class="qk-date-time-range-picker__endpoint-control">
-      <DateInput.Context v-slot="date"><DateInput.SegmentGroup class="qk-date-input__segments">
-        <DateInput.Segment v-for="(segment, index) in date.getSegments()" :key="index" :segment="segment" :class="['qk-date-input__segment', segment.type === 'literal' && 'qk-date-input__literal', segment.type === 'year' && 'qk-date-time-picker__year', segment.type === 'literal' && segment.text === ' ' && 'qk-date-time-picker__space', segment.type === 'dayPeriod' && 'qk-time-input__period', /^[\u2066-\u2069]+$/.test(segment.text) && 'qk-time-input__direction-marker']" :aria-label="segmentLabel(label, segment.type, text)" :aria-describedby="describedBy" />
-      </DateInput.SegmentGroup></DateInput.Context>
+      <DateInput.Context v-slot="date"><PickerValue kind="date-time" :segments="date.getSegments()" :label="label" :endpoint="endpoint" :described-by="describedBy" :disabled="disabled" :read-only="readOnly" :required="required" :invalid="invalid" /></DateInput.Context>
     </DateInput.Control>
-    <DateInput.HiddenInput :value="serializeCivilDateTime(dates[0], granularity) ?? ''" />
+    <DateInput.HiddenInput :value="formValue ?? ''" />
   </SegmentedInputRoot>
 </template>

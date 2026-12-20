@@ -1,31 +1,10 @@
-import type { QuirePageModelProfile } from "../../../document-profile/types";
-import type { Node as ProseMirrorNode } from "@quirekit/pm";
-import type { QuireTextMeasurer } from "@quirekit/layout/text";
-import { doesQuireRectIntersectAny, type QuireRect } from "@quirekit/renderer";
+import { doesQuireRectIntersectAny } from "@quirekit/renderer";
 import type { QuireLayoutDocument } from "../../../layout/engine/types";
+import { instantiateBandDrawings } from "../word-drawing-text/page-fields";
 import { appendQuireStoryDrawingProducts } from "./drawings";
 import { createQuirePageBandStoryInstance } from "./occurrence";
-import type { QuirePageBandStoryInstanceResult, QuirePageBandStorySourceLayout } from "./types";
-import type { SectionLayoutContext } from "../sections/types";
+import type { AttachQuirePageBandInstancesOptions, QuirePageBandStoryInstanceResult } from "./types";
 import { omitPageBandRanges } from "./omit";
-
-/** Options for attaching derived story occurrences to paginated body layout. */
-export interface AttachQuirePageBandInstancesOptions {
-  /** Actual multi-section page owner and final whole-document page count. */
-  readonly sectionContext?: SectionLayoutContext | undefined;
-  /** Shared ProseMirror document containing the section and story references. */
-  readonly documentNode: ProseMirrorNode;
-  /** Already paginated body layout document. */
-  readonly layoutDocument: QuireLayoutDocument;
-  /** Canonical measured story sources from the infinite-layout pass. */
-  readonly sources: readonly QuirePageBandStorySourceLayout[];
-  /** Canonical measurer shared with source paragraph layout. */
-  readonly textMeasurer: QuireTextMeasurer;
-  /** Page semantics supplied by the document profile. */
-  readonly pageModel: QuirePageModelProfile;
-  /** Document-space projection window; pages outside it receive no occurrences. */
-  readonly clipRects?: readonly QuireRect[] | undefined;
-}
 
 /**
  * Attaches repeated page-local header/footer story layout occurrences.
@@ -60,12 +39,13 @@ export function attachQuirePageBandInstances(
     if (options.clipRects !== undefined && !doesQuireRectIntersectAny(page.pageRect, options.clipRects)) {
       continue;
     }
+    const pageIndex = page.pageIndex - (options.sectionContext?.pageIndexOffset ?? 0);
     for (const kind of ["header", "footer"] as const) {
       const storyId = pageModel.bandStory({
         doc: options.documentNode,
         section,
         band: kind,
-        sectionPageIndex: page.pageIndex - (options.sectionContext?.pageIndexOffset ?? 0)
+        sectionPageIndex: pageIndex
       });
       const source = storyId === null
         ? undefined
@@ -79,8 +59,20 @@ export function attachQuirePageBandInstances(
         continue;
       }
 
+      // The band and the drawings it owns share one numbering context, even
+      // after a section restart or a change to the visible page window.
+      const facts = {
+        pageIndex,
+        physicalPageIndex: page.pageIndex,
+        pageCount: options.sectionContext?.pageCount() ?? options.layoutDocument.pages.length,
+        sectionNumber: options.sectionContext?.sectionNumber ?? 1,
+        sectionPageCount: options.sectionContext?.sectionPageCount?.() ?? options.layoutDocument.pages.length,
+        documentNode: options.documentNode,
+        bodyRanges: options.sectionContext?.pageBodyRanges?.(page.pageIndex) ?? [page.range]
+      };
+      const band = omitPageBandRanges(source, options.sectionContext?.omittedBandRanges);
       const result = createQuirePageBandStoryInstance(
-        omitPageBandRanges(source, options.sectionContext?.omittedBandRanges),
+        instantiateBandDrawings(band, facts, section, options, paginationTextDiagnostics),
         kind,
         {
           position: options.sectionContext?.section.position ?? 0,
@@ -90,15 +82,12 @@ export function attachQuirePageBandInstances(
         page,
         distance,
         section,
-        options.sectionContext?.pageCount() ?? options.layoutDocument.pages.length,
+        facts.pageCount,
         options.textMeasurer,
         pageModel,
-        page.pageIndex - (options.sectionContext?.pageIndexOffset ?? 0),
+        pageIndex,
         undefined,
-        { sectionNumber: options.sectionContext?.sectionNumber ?? 1,
-          sectionPageCount: options.sectionContext?.sectionPageCount?.() ?? options.layoutDocument.pages.length,
-          documentNode: options.documentNode,
-          bodyRanges: options.sectionContext?.pageBodyRanges?.(page.pageIndex) ?? [page.range] }
+        facts
       );
       occurrences.push(result);
       paginationTextDiagnostics.push(...result.paginationTextDiagnostics ?? []);

@@ -5,6 +5,8 @@ import type { AiChatConversationSummary } from "../../conversations/types";
 import ConversationList from "./list.vue";
 
 const props = defineProps<{
+  /** Use a compact title beside phone navigation. */
+  readonly phone?: boolean;
   /** The document's conversations, pinned first and most recent first. */
   readonly conversations: readonly AiChatConversationSummary[];
   /** Displayed conversation. */
@@ -29,7 +31,7 @@ const emit = defineEmits<{
 
 const zh = computed(() => props.locale === "zh-CN");
 const open = ref(false);
-const newTitle = computed(() => zh.value ? "新对话" : "New conversation");
+const newTitle = computed(() => zh.value ? "新对话" : props.phone ? "New chat" : "New conversation");
 /** @param id - Conversation to show. */
 function choose(id: string): void {
   open.value = false;

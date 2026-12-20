@@ -1,0 +1,3 @@
+/* Above the other surfaces of the layer; the layer itself ignores the pointer. */
+.md-mention-menu { position: absolute; z-index: 7; max-width: calc(100% - 16px); padding: 0; gap: 0; overflow: visible; pointer-events: auto; }
+.md-mention-menu__body { box-sizing: border-box; max-height: var(--md-caret-popup-height, 60dvh); padding: var(--qk-space-inline-tight); overflow: auto; overscroll-behavior: contain; border-radius: inherit; }

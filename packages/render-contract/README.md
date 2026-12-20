@@ -29,7 +29,7 @@ algorithms; it is also MIT. This package does not depend on Renderer or bring in
 implementation.
 Renderer still re-exports these types for existing consumers.
 
-This is a alpha developer preview, not a claim of public release or stable APIs.
+Install with `pnpm add @quirekit/render-contract`.
 Run `pnpm render:preview` in the repository to generate local packages, an independent
 example, and rebuildable source. With a standalone source package and Node 22, run
 `npm install --ignore-scripts` and `npm run build`; a standalone `tsconfig.json` is included.

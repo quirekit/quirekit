@@ -21,4 +21,13 @@ describe("Editable recipe", () => {
       expect(css).toMatch(new RegExp(`\\.qk-editable__${part}\\{[^}]*padding-top:0`));
     }
   });
+
+  it("keeps the hover surface to the block variant and paints plain actions on their icon", async () => {
+    const generator = await createGenerator(defineQuireKitUnoConfig());
+    const { css } = await generator.generate("");
+    expect(css).toMatch(/\[data-variant=block\] \.qk-editable__row\[data-preview=inline\]:has\(\[data-interactive\]\):hover\{/);
+    expect(css).not.toMatch(/(?:^|[},])\.qk-editable__row\[data-preview=inline\]:has/);
+    expect(css).toMatch(/\.qk-editable\[data-variant=plain\] \[data-part=preview\]:hover[,{]/);
+    expect(css).toMatch(/\[data-variant=plain\] \.qk-editable__action\[data-part=edit-trigger\]:is\(:hover:enabled,:focus-visible\)::?before/);
+  });
 });

@@ -8,7 +8,8 @@ import ChatBranch from '../message-branch/message-branch.vue';
 import LocaleScope from '../shared/locale-scope.vue';
 import QuireIcon from '../../icon/icon.vue';
 import QuireShimmer from '../../shimmer/shimmer.vue';
-import { stateIcon } from '../shared/state-icon';
+import { chatActionPresentation } from '../../../components/chat/message-actions/presentation';
+import { stateIcon } from '../../../components/chat/shared/state-icon';
 import { useQuireKitMessages } from '../../locale-provider/context';
 import { vChatFocusRecovery } from '../shared/focus-recovery';
 
@@ -41,8 +42,11 @@ const root = shallowRef<HTMLElement | null>(null);
 const text = useQuireKitMessages('chat');
 const identity = computed(() => JSON.stringify([props.messageId, props.branch?.selectedId]));
 const status = computed(() => props.statusText ?? (props.state === 'complete' ? '' : text.value.status[props.state]));
-const active = computed(() => props.state === 'pending' || props.state === 'streaming');
-const hasActions = computed(() => !!slots.actions || (!active.value && !!props.copyText) || props.actions?.some(action => action.when === 'always' || (action.when === 'active' ? active.value : !active.value)));
+const presentation = computed(() => chatActionPresentation({
+  actions: props.actions, state: props.state, visibility: props.actionsVisibility, latest: props.latest
+}));
+const active = computed(() => presentation.value.active);
+const hasActions = computed(() => !!slots.actions || (!active.value && !!props.copyText) || presentation.value.available.length > 0);
 const hasFooter = computed(() => hasActions.value || props.meta || (props.branch?.ids.length ?? 0) > 1);
 // A lone copy button fits beside a sent text bubble; richer action groups keep a row of their own.
 const sideCopy = computed(() => props.align === 'end' && props.variant === 'soft' && props.copyText &&
@@ -51,9 +55,7 @@ const sideCopy = computed(() => props.align === 'end' && props.variant === 'soft
 /** Reveal the whole footer together, preserving emergency actions and its layout slot.
  * @returns Whether this message footer waits for pointer or keyboard focus.
  */
-const footerReveal = computed(() => props.state !== 'error' && !props.actions?.some(action =>
-  action.when === 'always' || (action.when === 'active' && active.value)) &&
-  (props.actionsVisibility === 'hover' || (props.actionsVisibility === 'auto' && !props.latest)));
+const footerReveal = computed(() => presentation.value.reveal);
 const announcement = ref('');
 // Historical initial content is not announced. Only an existing message's state transitions are.
 watch(() => [props.state, props.statusText], () => { announcement.value = status.value; });

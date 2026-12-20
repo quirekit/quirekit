@@ -1,0 +1,18 @@
+.qk-editor-activity__filters { flex-wrap: wrap; }
+.qk-editor-activity__note { margin: 0; }
+.qk-editor-activity__date { margin: 0; font-size: var(--qk-type-body-font-size); font-weight: var(--qk-type-heading-font-weight); color: var(--qk-color-text-primary); }
+.qk-editor-activity__name { margin-inline-end: var(--qk-space-inline); color: var(--qk-color-text-secondary); font-weight: inherit; }
+.qk-editor-activity__summary { padding: 0; border: 0; background: none; font: inherit; color: var(--qk-color-text-primary); text-align: start; }
+button.qk-editor-activity__summary { cursor: pointer; }
+button.qk-editor-activity__summary:hover { color: var(--qk-color-text-accent); }
+.qk-editor-activity__actions { display: flex; gap: var(--qk-space-inline-tight); margin-inline-start: calc(-1 * var(--qk-space-inline)); }
+.qk-editor-activity__detail pre { margin: 0; padding: var(--qk-space-inline); border-radius: var(--qk-radius-control); white-space: pre-wrap; overflow-wrap: anywhere;
+  font: var(--qk-type-code-font-size) / var(--qk-type-code-line-height) var(--qk-type-code-font-family); max-height: 12em; overflow: auto; }
+.qk-editor-activity__detail pre[data-side="before"] { background: var(--qk-color-danger-surface); text-decoration: line-through; text-decoration-color: var(--qk-color-text-tertiary); }
+.qk-editor-activity__detail pre[data-side="after"] { background: var(--qk-color-success-surface); }
+.qk-editor-activity__detail pre[data-side="inline"] { background: var(--qk-color-surface-subtle); }
+.qk-editor-activity__detail [data-change="delete"] { background: var(--qk-color-danger-surface); color: var(--qk-color-danger-text); text-decoration: line-through; }
+.qk-editor-activity__detail [data-change="insert"] { background: var(--qk-color-success-surface); color: var(--qk-color-success-text); }
+.qk-editor-activity__nested { margin: 0; padding: 0; list-style: none; font-size: var(--qk-type-helper-font-size); }
+.qk-editor-activity__nested li { display: flex; gap: var(--qk-space-inline); }
+.qk-editor-activity__nested time { color: var(--qk-color-text-tertiary); font-variant-numeric: tabular-nums; }

@@ -3,7 +3,7 @@ import { createApp, h, nextTick, shallowRef } from 'vue';
 import type { VNode } from 'vue';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { QuireAnchor } from './index';
-import { resolveAnchorContainer } from './dom';
+import { resolveAnchorContainer } from '../../components/anchor/dom';
 
 const cleanup: Array<() => void> = [];
 beforeEach(() => {

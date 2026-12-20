@@ -18,6 +18,7 @@ export {
   fromZipPath,
   partName,
   partNamesEqual,
+  ownerOfRels,
   relsPartNameFor,
   resolveTarget,
   toZipPath,

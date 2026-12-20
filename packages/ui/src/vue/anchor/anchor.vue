@@ -2,7 +2,7 @@
 import AnchorList from './list.vue';
 import { useAnchor } from './use-anchor';
 import { useQuireKitMessages } from '../locale-provider/context';
-import type { QuireKitAnchorItem, QuireKitAnchorProps } from './types';
+import type { QuireKitAnchorItem, QuireKitAnchorProps } from '../../components/anchor/types';
 const props = withDefaults(defineProps<QuireKitAnchorProps>(), { offset: 16, behavior: 'smooth', history: 'push' });
 const emit = defineEmits<{
   /** Geometry-derived location changed; empty means no visible targets. */

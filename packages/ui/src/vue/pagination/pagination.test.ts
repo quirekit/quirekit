@@ -48,3 +48,20 @@ it("keeps a host-provided accessible name", () => {
   expect(host.querySelector("nav")?.getAttribute("aria-label")).toBe("Orders");
   expect(host.querySelector('[aria-label="Orders page number"]')).not.toBeNull();
 });
+
+it("announces the unit for compact navigation between sheets", async () => {
+  const host = mount(() => h(QuirePagination, { count: 3, pageSize: 1, previousLabel: "上一表", nextLabel: "下一表",
+    layout: ["previous", "compact", "next"] }));
+  await nextTick();
+  expect(host.querySelector('[aria-label="上一表"]')?.hasAttribute("disabled")).toBe(true);
+  expect(host.querySelector('[aria-label="下一表"]')).not.toBeNull();
+});
+
+it("keeps a custom range inside the navigation group on narrow touch screens", () => {
+  const host = mount(() => h(QuirePagination, { count: 2, pageSize: 1, layout: ["previous", "range", "next"] },
+    { range: () => "1/2" }));
+  const controls = host.querySelectorAll(".qk-pagination__controls");
+  expect(controls).toHaveLength(1);
+  expect(controls[0]?.querySelectorAll("button")).toHaveLength(2);
+  expect(controls[0]?.textContent).toContain("1/2");
+});

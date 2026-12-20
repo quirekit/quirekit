@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { Field } from "@ark-ui/vue/field";
 import { computed, useAttrs } from "vue";
 import type { QuireKitInputNumberUnitProps } from "../../components/input-number-unit";
@@ -9,7 +10,7 @@ import QuireSpace from "../space/space.vue";
 
 defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<QuireKitInputNumberUnitProps>(), {
-  size: "sm", width: "100%", unitWidth: "6em",
+  size: defaultControlSize, width: "100%", unitWidth: "6em",
   disabled: false, invalid: false, step: 1, precision: 2
 });
 const emit = defineEmits<{
@@ -32,14 +33,14 @@ function updateUnit(value: string | number | null | undefined): void {
 <template>
   <QuireSpace class="qk-input-number-unit" block :wrap="false" gap="inlineTight"
     role="group" :aria-label="label" :style="{ width }">
-    <QuireInputNumber v-bind="{ ...attrs, ...bounds }" width="100%" style="flex: 1 1 0; min-width: 0"
+    <QuireInputNumber v-bind="{ ...attrs, ...bounds }" width="100%" class="qk-layout-grow"
       :label="label" :model-value="modelValue !== null && Number.isFinite(modelValue) ? String(modelValue) : ''"
       :size="size" :disabled="disabled" :invalid="invalid" :step="step"
       :format-options="{ maximumFractionDigits: precision }"
       @value-change="emit('update:modelValue', Number.isFinite($event.valueAsNumber) ? $event.valueAsNumber : null)" />
     <!-- A compound field needs a separate Ark field identity for its hidden select. -->
     <Field.Root as-child :disabled="disabled">
-    <QuireSelect :width="unitWidth" style="flex: 0 0 auto" :size="size"
+    <QuireSelect :width="unitWidth" class="qk-layout-fixed" :size="size"
       :label="unitLabel" :model-value="unit" :items="units" :disabled="disabled"
       :content-props="{ lang: locale }" @update:model-value="updateUnit" />
     </Field.Root>

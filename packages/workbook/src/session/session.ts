@@ -20,20 +20,21 @@ import { createWorkbookSessionEdits } from "./edit/runtime";
  * @returns An evaluated workbook ready to read and edit.
  */
 export async function openWorkbook(initial: WorkbookSnapshot, options: WorkbookSessionOptions = {}): Promise<WorkbookSession> {
-  return (await openWorkbookRuntime(initial, options)).session;
+  return (await openWorkbookRuntime(initial, options, true)).session;
 }
 
 /** @param initial - Known baseline of the authoritative room or a replica.
  * @param options - Engine policy and trusted synchronous durability hook. @returns A native session and exact journal access. */
 export function openWorkbookJournal(initial: WorkbookSnapshot, options: WorkbookJournalOptions = {}): Promise<WorkbookJournal> {
-  return openWorkbookRuntime(initial, options, options.persist);
+  return openWorkbookRuntime(initial, options, false);
 }
 
 /** @param initial - Sparse authored baseline. @param options - Trusted workbook configuration.
- * @param persist - Optional durable write after successful calculation and authorization.
+ * @param local - Allows local-only operations that have no serialized journal representation.
  * @returns The workbook session and journal methods sharing the same writer lane. */
 async function openWorkbookRuntime(initial: WorkbookSnapshot, options: WorkbookJournalOptions,
-  persist?: WorkbookJournalOptions["persist"]): Promise<WorkbookJournal> {
+  local: boolean): Promise<WorkbookJournal> {
+  const persist = local ? undefined : options.persist;
   let open = true;
   let tail = Promise.resolve();
   const axisRestrictions = new Map(options.axisRestrictions);
@@ -48,7 +49,7 @@ async function openWorkbookRuntime(initial: WorkbookSnapshot, options: WorkbookJ
   if (!options.worksheetRestriction) ports.add("worksheet-edit");
   const localAuthor = Object.freeze({ id: uuidv4(), name: "本机编辑者", moderate: true });
   const commentActor = options.commentActor ?? (() => localAuthor);
-  const workbook = await openWorkbookPublication(initial, options, assertWrite, commentActor);
+  const workbook = await openWorkbookPublication(initial, options, assertWrite, commentActor, options.yieldDuringOpen);
   const { calculation } = workbook;
   if (calculation.supportsIteration()) ports.add("formula-iteration");
   if (calculation.supportsRecalculation()) ports.add("recalculation");
@@ -87,7 +88,7 @@ async function openWorkbookRuntime(initial: WorkbookSnapshot, options: WorkbookJ
   const draftSource = createWorkbookDraftSource(workbook, options, {
     axisRestrictions, cellShiftRestrictions, sortRestrictions, freezeRestrictions, printLayoutRestrictions
   }, assertWrite, commentActor);
-  const edits = createWorkbookSessionEdits({ workbook, options, draftSource, commands, inspect, assertOpen, enqueue, persist });
+  const edits = createWorkbookSessionEdits({ local, workbook, options, draftSource, commands, inspect, assertOpen, enqueue, persist });
 
   /**
    * Reserves the session writer until the candidate and its calculation finish.

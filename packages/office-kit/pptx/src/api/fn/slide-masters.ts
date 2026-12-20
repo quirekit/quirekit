@@ -19,6 +19,7 @@ import {
   nextRelId,
   partName,
   partNamesEqual,
+  ownerOfRels,
   relsPartNameFor,
   resolveTarget,
 } from '../../internal/opc/index.ts';
@@ -86,6 +87,7 @@ import {
   requirePartSpTree,
 } from './_part-placeholders.ts';
 import type { ShapeBounds } from './shape-read-base.ts';
+import { commitTheme } from './theme.ts';
 import { getSlideMasterPartNames } from './shape-read-base.ts';
 import { getSlideSize } from './slide-size.ts';
 
@@ -121,7 +123,7 @@ const slideCanvas = (pres: PresentationData): { w: number; h: number } => {
   return size ? { w: size.width, h: size.height } : DEFAULT_SLIDE;
 };
 
-const requireMaster = (pres: PresentationData, master: string): PartName => {
+export const requireMaster = (pres: PresentationData, master: string): PartName => {
   const name = getSlideMasterPartNames(pres).find((n) =>
     partNamesEqual(partName(n), partName(master)),
   );
@@ -176,7 +178,7 @@ const themePartOf = (pkg: OpcPackage, from: PartName): PartName | null => {
  * `count` fresh ids for `<p:sldMasterId>` / `<p:sldLayoutId>`, above every id
  * the presentation and its masters already use.
  */
-const allocateMasterLayoutIds = (
+export const allocateMasterLayoutIds = (
   pkg: OpcPackage,
   presentation: XmlElement,
   count: number,
@@ -268,7 +270,7 @@ export const setSlideMasterName = (pres: PresentationData, master: string, name:
   if (themeName === null) throw new Error(`setSlideMasterName: ${master} has no theme`);
   const theme = readPartDoc(pkg, themeName);
   setAttribute(theme.doc.root, ATTR_NAME, name);
-  commitPartDoc(theme);
+  commitTheme(pkg, master, encode(serializeXml(theme.doc)));
 };
 
 /** Sets or clears Preserve Master. */
@@ -387,12 +389,6 @@ const referencedParts = (pkg: OpcPackage, except: ReadonlySet<string>): Set<stri
     }
   }
   return out;
-};
-
-// `/a/b/_rels/c.xml.rels` belongs to `/a/b/c.xml`; the package's `/_rels/.rels` to no part.
-const ownerOfRels = (rels: PartName): PartName | null => {
-  const match = /^(.*)\/_rels\/([^/]+)\.rels$/.exec(rels);
-  return match?.[2] ? partName(`${match[1]}/${match[2]}`) : null;
 };
 
 const removePartWithRels = (pkg: OpcPackage, name: PartName): void => {

@@ -2,8 +2,9 @@ import type { MindEditorMessages } from "./types";
 
 /** English workspace messages. */
 export const en: MindEditorMessages = {
+  wholeMap: "Entire map",
   exportPdf: "PDF map (image)", printMap: "Print map",
-  exportMarkdown: "Markdown outline (.md)", exportOutline: "Text outline (.txt)",
+  exportMarkdown: "Markdown outline", exportOutline: "Text outline",
   organization: "Organization chart", timeline: "Timeline", wholeTheme: "Map theme", themeHelp: "Replace all topic styles, keep content; undo to restore.", themeBlue: "Classic blue", themeSlate: "Business slate", themeInk: "Minimal ink", themeCoral: "Coral", themeOcean: "Ocean", themeForest: "Forest", themeAmber: "Amber", themeViolet: "Violet", themeSpectrum: "Colorful branches",
 
   "processing": "Please wait…",
@@ -65,10 +66,10 @@ export const en: MindEditorMessages = {
   "pointerSelect": "Select mode",
   "pointerSelectHint": "When on, drag empty canvas to select topics; when off, drag to move the canvas · V",
   "export": "Export",
-  "exportPng": "Image (PNG)",
-  "exportSvg": "Vector image (SVG)",
-  "exportJson": "Mind map (JSON)",
-  "exportXmind": "XMind file (.xmind)",
+  "exportPng": "Image",
+  "exportSvg": "Vector image",
+  "exportJson": "Mind map source",
+  "exportXmind": "XMind file",
   "exportPartial": "Exported with differences",
   "exportDifferences": "Exported {title} with {count} conversion differences. The current mind map is unchanged.",
   "exportConversionHelp": "The following content cannot be fully represented in this format. Native JSON preserves the complete mind map.",

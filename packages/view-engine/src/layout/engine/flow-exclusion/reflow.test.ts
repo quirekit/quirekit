@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { QuireBlockFlowExclusion, QuireBlockFlowExclusionBand } from "../block-types";
-import { createOwnedActiveExclusions } from "./reflow";
+import type { QuireBlockFlowExclusion, QuireBlockFlowExclusionBand, QuireBlockLayoutInput } from "../block-types";
+import { createOwnedActiveExclusions, reflowInputAgainstActiveExclusions } from "./reflow";
 
 describe("page-owned block flow exclusions", () => {
   it("leaves an exclusion unbounded until pagination supplies its page band", () => {
@@ -41,6 +41,55 @@ describe("page-owned block flow exclusions", () => {
     expect(result?.placementY).toBe(80);
   });
 });
+
+describe("sibling textblock reflow", () => {
+  it("keeps a cycling column break local to the reflowed paragraph", () => {
+    const { input } = createParagraph(3);
+    const exclusion = createExclusion({ x: 0, y: 0, width: 40, height: 40 }, { start: 0, end: 40, breakAt: 8 });
+    const result = reflowInputAgainstActiveExclusions(input, createOwnedActiveExclusions([exclusion], 0), 0, 200);
+
+    expect(result.textFragments?.map(line => line.breakAfter)).toEqual([undefined, "column", undefined]);
+    expect(input.textFragments?.[1]?.breakAfter).toBeUndefined();
+  });
+
+  it("keeps a paragraph whose lines all end above the rows an exclusion narrows", () => {
+    const { input, calls } = createParagraph(2);
+    const exclusion = { ...createExclusion({ x: 0, y: 100, width: 40, height: 40 }), rect: { x: 0, y: 100, width: 40, height: 40 } };
+
+    expect(reflowInputAgainstActiveExclusions(input, [exclusion], 0, 200)).toBe(input);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("reflows a paragraph once an exclusion narrows a row one of its lines takes", () => {
+    const { input, calls } = createParagraph(2);
+    const exclusion = { ...createExclusion({ x: 0, y: 30, width: 40, height: 40 }), rect: { x: 0, y: 30, width: 40, height: 40 } };
+
+    expect(reflowInputAgainstActiveExclusions(input, [exclusion], 0, 200)).not.toBe(input);
+    expect(calls).toHaveLength(1);
+  });
+});
+
+/**
+ * Creates a paragraph input of 20px lines whose reflow records its calls.
+ *
+ * @param lines - Visual line count.
+ * @returns Input and the row slots each reflow received.
+ */
+function createParagraph(lines: number): { readonly input: QuireBlockLayoutInput; readonly calls: unknown[] } {
+  const calls: unknown[] = [];
+  const textFragments = Array.from({ length: lines }, (_, line) => ({
+    id: `fragment-${line}`, text: "text", range: { from: line * 4, to: line * 4 + 4 },
+    rect: { x: 0, y: line * 20, width: 100, height: 20 }, lineHeight: 20, baseline: 16
+  }));
+  const input = {
+    id: "paragraph", range: { from: 0, to: lines * 4 }, textFragments,
+    textFlowReflow: {
+      lineHeight: 20,
+      reflow: (slots: unknown) => (calls.push(slots), { textFragments, localFlowExclusions: [] })
+    }
+  } as unknown as QuireBlockLayoutInput;
+  return { input, calls };
+}
 
 /**
  * Creates one rectangle exclusion in an anchor-owning block's local space.

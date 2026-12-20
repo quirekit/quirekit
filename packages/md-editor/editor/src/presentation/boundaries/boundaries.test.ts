@@ -25,7 +25,7 @@ it.each(["**word**", "*word*", "~~word~~", "==word==", "++word++", "~word~", "^w
   expect(selected.update({ ...selected.replaceSelection("new"), userEvent: "input.paste" }).state.doc.toString()).toBe(`L ${source.replace("word", "new")} R`);
 });
 
-it.each(["# ", "### ", "> ", "- ", "1. "])("removes the complete %s prefix at Backspace without damaging its text", prefix => {
+it.each(["# ", "#\t", "### ", "> ", "- ", "1. "])("removes the complete %s prefix at Backspace without damaging its text", prefix => {
   const value = editor(`${prefix}word`), from = prefix.length;
   value.setSelection(EditorSelection.single(from));
   const state = value.state;

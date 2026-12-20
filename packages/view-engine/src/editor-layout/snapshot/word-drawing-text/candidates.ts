@@ -3,7 +3,7 @@ import type { Node as ProseMirrorNode } from "@quirekit/pm";
 import { resolveQuireWordShapeTextInsets } from "../../../drawing/geometry";
 import type { QuireDrawingModelProfile } from "../../../document-profile/types";
 import type { QuireWordDrawingTextCandidate } from "./types";
-import { resolveQuireDrawingTextInnerFrame } from "@quirekit/layout/block-flow";
+import { isQuireTextWarpDrawn, resolveQuireDrawingTextInnerFrame } from "@quirekit/layout/block-flow";
 
 /**
  * Collects valid text-box references in document order.
@@ -52,9 +52,13 @@ export function collectDrawingTextCandidates(
       ...(attrs.textFlow === undefined ? {} : { textFlow: attrs.textFlow }),
       position,
       extent: attrs.drawing.extent,
+      floating: placement.layoutMode === "anchored",
       ...(textFrameGrowth === undefined ? {} : { textFrameGrowth }),
       insets: textInsets,
       rotation: attrs.drawing.transform.rotation,
+      ...(!textBody.wrapInside && textBody.warp && textBody.writingMode === undefined
+        && textBody.autofit === "none" && !attrs.textFlow && isQuireTextWarpDrawn(textBody.warp)
+        ? { preserveInlineExtent: true } : {}),
       fitFrame: textBody.autofit === "fit-frame", verticalAlignment: textBody.verticalAlignment,
       opacity: textBody.opacity ?? 1, ...(textBody.warp === undefined ? {} : { warp: textBody.warp }),
       ...(textBody.defaultColor === undefined ? {} : { defaultColor: textBody.defaultColor }),

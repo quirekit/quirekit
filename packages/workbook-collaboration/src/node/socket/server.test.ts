@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { WorkbookValidationError, parseWorkbookRange, type WorkbookSnapshot } from "@quirekit/workbook";
 import { expect, it } from "vitest";
-import { connectWorkbookRoom, createWorkbookSocketTransport, openWorkbookRoom } from "../../index";
+import { connectWorkbookRoom, createWorkbookSocketTransport, openWorkbookRoom, type WorkbookRoom } from "../../index";
 import { openSqliteWorkbookRoomStore } from "../sqlite";
 import { WorkbookSocketServer } from "./server";
 
@@ -10,6 +10,61 @@ const data: WorkbookSnapshot = { version: 1, id: "work", revision: 0, name: "共
     validations: [{ range: parseWorkbookRange("source", "B2"),
       definition: { type: "whole", operator: "between", first: 1, second: 10, alert: { level: "warning", title: "数量" } } }] }
 ] };
+
+it("only queries uncertain writes on rooms advertising receipts and never overrides a rejection", async () => {
+  const store = openSqliteWorkbookRoomStore(":memory:");
+  const calls: string[] = [];
+  for (const id of ["modern", "legacy"]) store.create(id, data);
+  const gateway = new WorkbookSocketServer({
+    acceptOrigin: origin => origin === undefined,
+    authenticate: () => ({ actorId: "Alice", tenantId: "orders-test" }),
+    async openRoom(id): Promise<WorkbookRoom> {
+      const room = await openWorkbookRoom({ id, store, term: store.acquire(id),
+        member: actor => ({ id: actor, name: actor, readable: true, writable: true }) });
+      const { lookupReceipt, ...base } = room;
+      return {
+        ...base,
+        async submit(actor, operation) {
+          calls.push(id + "/submit");
+          await room.submit(actor, operation);
+          throw new Error("Lost acknowledgement");
+        },
+        ...(id === "modern" && { lookupReceipt: (actor, operation) => {
+          calls.push(id + "/lookup");
+          return lookupReceipt!(actor, operation);
+        } })
+      };
+    }
+  });
+  const server = createServer();
+  server.on("upgrade", (request, socket, head) => {
+    if (!gateway.handleUpgrade(request, socket, head)) socket.destroy();
+  });
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("No loopback workbook socket");
+  const url = "ws://127.0.0.1:" + address.port + "/workbook-collaboration";
+  const modern = createWorkbookSocketTransport({ url, room: "modern", credential: "Alice" });
+  const legacy = createWorkbookSocketTransport({ url, room: "legacy", credential: "Alice" });
+  const operation = { kind: "edit", basis: { sequence: 0, revision: 0 }, operationId: "order",
+    commands: [{ name: "setCells", target: parseWorkbookRange("source", "B2"), params: { value: 1.5 } }] } as const;
+  try {
+    await expect(modern.submit(operation)).rejects.toBeInstanceOf(WorkbookValidationError);
+    expect(calls).toEqual(["modern/submit"]);
+    const accepted = { ...operation, acceptValidationWarnings: true };
+    const result = modern.submit(accepted);
+    accepted.acceptValidationWarnings = false;
+    await expect(result).resolves.toMatchObject({ sequence: 1, receipt: { revision: 1 } });
+    await expect(legacy.submit({ ...operation, acceptValidationWarnings: true })).rejects.toThrow("unavailable");
+    expect(calls).toEqual(["modern/submit", "modern/submit", "modern/lookup", "legacy/submit"]);
+    for (const id of ["modern", "legacy"]) expect(store.entries(id, 0, 5)).toHaveLength(1);
+  } finally {
+    modern.close(); legacy.close();
+    await gateway.close();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    store.close();
+  }
+});
 
 it("admits distinct authorized room sockets and propagates saved edits and membership to another client", async () => {
   const store = openSqliteWorkbookRoomStore(":memory:");

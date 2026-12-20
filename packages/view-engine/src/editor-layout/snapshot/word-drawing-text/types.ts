@@ -17,6 +17,8 @@ export interface QuireWordDrawingTextStorySourceLayout extends QuireStorySourceL
   readonly storyId: string;
   /** Native text fill opacity. */
   readonly opacity?: number;
+  /** Axes that follow the reflowed text of an independent floating frame. */
+  readonly autoFit?: DrawingTextFrameGrowth;
   /** Effective outer extent when content fitting changes the stored drawing frame. */
   readonly frameExtent?: DrawingExtent;
 }
@@ -49,6 +51,8 @@ export interface QuireWordDrawingTextCandidate extends QuireDrawingTextFlowFrame
   readonly position: number;
   /** Stored outer dimensions in drawing-local CSS pixels. */
   readonly extent: DrawingExtent;
+  /** Floating objects can shrink without changing an inline reservation. */
+  readonly floating: boolean;
   /** Supported frame growth axes, when placement does not impose a hard bound. */
   readonly textFrameGrowth?: DrawingTextFrameGrowth;
   /** Text fill opacity. */
@@ -59,6 +63,8 @@ export interface QuireWordDrawingTextCandidate extends QuireDrawingTextFlowFrame
 
 /** Options for attaching drawing-text story occurrences to accepted objects. */
 export interface AttachQuireWordDrawingTextInstancesOptions {
+  /** Repeated drawing text keyed by physical page and anchor. */
+  readonly instances?: ReadonlyMap<number, ReadonlyMap<string, QuireWordDrawingTextStorySourceLayout>>;
   /** Already paginated body layout containing accepted anchor products. */
   readonly layoutDocument: QuireLayoutDocument;
   /** Canonical measured drawing-text story sources. */

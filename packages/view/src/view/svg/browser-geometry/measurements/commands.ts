@@ -25,7 +25,8 @@ export function collectSvgTextPaintCommands(
       continue;
     }
 
-    if (command.kind === "clip") {
+    // Text under a turned clip, such as a vertical flow, is measured in its own logical frame; the retained geometry stays.
+    if (command.kind === "clip" && (command.transform === undefined || (command.transform.b === 0 && command.transform.c === 0))) {
       for (const [id, child] of collectSvgTextPaintCommands(command.commands)) {
         textCommands.set(id, child);
       }

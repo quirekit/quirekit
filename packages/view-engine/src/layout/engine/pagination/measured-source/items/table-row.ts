@@ -1,10 +1,11 @@
-import { createQuireTableBreakLeadState, resolveQuireTableBreakReserve } from "@quirekit/layout/table";
-import type { QuireLayoutBox } from "../../../types";
-import { createQuireTableCellSourceTextReader } from "../../../table/sub-layout";
 import {
+  createQuireTableBreakLeadState,
+  resolveQuireTableBreakReserve,
   createQuireRepeatedTableHeaderPageLeadingBand,
   createQuireRepeatedTableHeaderState
-} from "../../repeated-table-headers";
+} from "@quirekit/layout/table";
+import type { QuireLayoutBox } from "../../../types";
+import { createQuireTableCellSourceTextReader } from "../../../table/sub-layout";
 import {
   collectQuireTableCellRowLineSlices
 } from "../../table-cell";

@@ -18,6 +18,8 @@ export interface ClassicEditorFixedLayoutGeometry {
 
 /** Inputs for one targetless, content-only Classic frame compilation. */
 export interface BuildClassicEditorFixedLayoutFrameOptions {
+  /** Host-provided system font contours for warped drawing text. */
+  readonly wordArtOutline?: import("@quirekit/layout/block-flow").DrawingWarpInkSource | undefined;
   /** Canonical editor whose current document is compiled. */
   readonly editor: QuireEditor;
   /** Resolved Classic page and viewport policy. */

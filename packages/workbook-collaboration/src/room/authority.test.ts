@@ -60,6 +60,57 @@ it("keeps a durable single undo for a fill mode switch and denies another author
   } finally { room.destroy(); await room.drain(); store.close(); }
 });
 
+it("publishes dependent rules, links, names and chart sources in one reversible cut across a room restart", async () => {
+  const store = openSqliteWorkbookRoomStore(":memory:");
+  const source = parseWorkbookRange("orders", "A2:A3");
+  const target = parseWorkbookRange("report", "D5:D6");
+  store.create("sheet", { ...seed, sheets: [
+    { ...seed.sheets[0]!, cells: [{ row: 1, column: 0, input: { kind: "value", value: 25 } }],
+      hyperlinks: [{ row: 0, column: 1, hyperlink: { target: { kind: "worksheet", range: source } } }],
+      validations: [{ range: parseWorkbookRange("orders", "B2:B6"), definition: { type: "list", source: { kind: "range", a1: "A2:A3" } } }] },
+    { id: "report", name: "Report", cells: [] }
+  ], definedNames: [{ id: "orders-net", name: "Net", target: { kind: "range", range: source } }],
+  charts: [{ id: "cb348d31-3aac-4533-a2cc-746bc4428547", title: "Net", type: "column", legend: "bottom", grouping: "standard",
+    dataLabels: false, blankPolicy: "gap", showHidden: false, binding: { series: [{ values: source }] },
+    anchor: { sheetId: "report", from: { row: 9, column: 0, x: 0, y: 0 }, to: { row: 22, column: 6, x: 0, y: 0 } } }]
+  });
+  let room = await openWorkbookRoom({ id: "sheet", term: store.acquire("sheet"), store, member });
+  const request: WorkbookRoomEdit = { kind: "edit", operationId: "cut", basis: origin, commands: [
+    { name: "moveCells", target, params: { sourceSheetId: "orders", source: "A2:A3" } }
+  ] };
+  try {
+    await expect(room.submit("reader", request)).rejects.toMatchObject({ code: "permission-denied" });
+    const moved = await room.submit("Alice", request);
+    expect(moved.sequence).toBe(1);
+    await expect(room.submit("Alice", request)).resolves.toEqual(moved);
+    const sync = room.sync("reader", origin);
+    expect(sync.revisions).toHaveLength(1);
+    expect(sync.revisions[0]?.entry.draft).toMatchObject({
+      changes: expect.arrayContaining([expect.objectContaining({ hyperlink: {
+        before: { target: { kind: "worksheet", range: source } }, after: { target: { kind: "worksheet", range: target } }
+      } })]),
+      validationChanges: [{ after: [{ definition: { source: { sheetId: "report", a1: "D5:D6" } } }] }],
+      definedNameChanges: [{ after: { target: { range: target } } }],
+      chartChanges: [{ after: { binding: { series: [{ values: target }] } } }]
+    });
+    room.destroy();
+    await room.drain();
+    room = await openWorkbookRoom({ id: "sheet", term: store.acquire("sheet"), store, member });
+    const undo = await room.submit("Alice", { kind: "undo", operationId: "undo-cut", basis: sync.head });
+    expect(undo.receipt).toMatchObject({
+      changedCells: 3, definedNameChanges: [{ after: { target: { range: source } } }],
+      validationChanges: [{ after: [{ definition: { source: { a1: "A2:A3" } } }] }],
+      chartChanges: [{ after: { binding: { series: [{ values: source }] } } }]
+    });
+    const redo = await room.submit("Alice", { kind: "redo", operationId: "redo-cut", basis: room.sync("Alice", origin).head });
+    expect(redo.receipt).toMatchObject({
+      changedCells: 3, definedNameChanges: [{ after: { target: { range: target } } }],
+      validationChanges: [{ after: [{ definition: { source: { sheetId: "report", a1: "D5:D6" } } }] }],
+      chartChanges: [{ after: { binding: { series: [{ values: target }] } } }]
+    });
+  } finally { room.destroy(); await room.drain(); store.close(); }
+});
+
 it("uses the authenticated comment author and prevents undo from deleting someone else's reply", async () => {
   const store = openSqliteWorkbookRoomStore(":memory:");
   store.create("sheet", seed);
@@ -119,6 +170,46 @@ it("orders disjoint direct input, rejects stale reviewed work and keeps another 
   } finally { room.destroy(); await room.drain(); store.close(); }
 });
 
+it("checks an uncertain operation behind the writer without submitting, crossing authors or ignoring revocation", async () => {
+  const store = openSqliteWorkbookRoomStore(":memory:");
+  store.create("sheet", seed);
+  let readable = true;
+  let writable = true;
+  let fail = true;
+  const room = await openWorkbookRoom({
+    id: "sheet", term: store.acquire("sheet"), store: { ...store, append(id, head, record) {
+      if (fail) throw new Error("disk full");
+      return store.append(id, head, record);
+    } },
+    member: id => ({ ...member(id), readable, writable })
+  });
+  const request = edit("lost", origin, "A1", 12);
+  const seen: number[] = [];
+  try {
+    room.subscribe("Alice", event => seen.push(event.sequence));
+    await expect(room.submit("Alice", request)).rejects.toThrow("disk full");
+    fail = false;
+    await expect(room.lookupReceipt!("Alice", request)).resolves.toBeNull();
+    expect(store.head("sheet")).toMatchObject(origin);
+    expect(room.sync("Alice", origin).history.undo).toBe(false);
+    expect(seen).toEqual([]);
+
+    const pending = room.submit("Alice", request);
+    const waiting = room.lookupReceipt!("Alice", request);
+    const accepted = await pending;
+    expect(await waiting).toEqual(accepted);
+    await expect(room.lookupReceipt!("Bob", request)).resolves.toBeNull();
+    await expect(room.lookupReceipt!("Alice", edit("lost", origin, "A1", 13)))
+      .rejects.toMatchObject({ code: "operation-conflict" });
+    writable = false;
+    await expect(room.lookupReceipt!("Alice", request)).resolves.toEqual(accepted);
+    readable = false;
+    await expect(room.lookupReceipt!("Alice", request)).rejects.toMatchObject({ code: "permission-denied" });
+    expect(seen).toEqual([1]);
+    expect(store.entries("sheet", 0, 5)).toHaveLength(1);
+  } finally { room.destroy(); await room.drain(); store.close(); }
+});
+
 it("recovers an acknowledged-by-storage edit after an ambiguous return and fences the old writer", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "quirekit-workbook-room-"));
   const filename = path.join(directory, "rooms.sqlite");
@@ -158,6 +249,7 @@ it("recovers an acknowledged-by-storage edit after an ambiguous return and fence
       expect(initial.revisions[0]?.entry.draft.changes[0]?.after).toEqual({ kind: "value", value: 12 });
       expect(initial.history.undo).toBe(true);
       expect(second.activity("Alice", {}).entries).toMatchObject([{ sequence: 1, author: "Alice", acceptedAt: expect.any(Number) }]);
+      await expect(second.lookupReceipt!("Alice", request)).resolves.toMatchObject({ sequence: 1, receipt: { revision: 1 } });
       await expect(second.submit("Alice", request)).resolves.toMatchObject({ sequence: 1, receipt: { revision: 1 } });
       expect(reopened.entries("sheet", 0, 5)).toHaveLength(1);
     } finally { second?.destroy(); await second?.drain(); reopened.close(); }

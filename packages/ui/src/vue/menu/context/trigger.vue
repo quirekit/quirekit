@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Menu, useMenuContext } from "@ark-ui/vue/menu";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { trackContextMenuRegion } from "./anchor";
-import { collectContextMenuSurfaces } from "./focus";
-import { contextMenuKeyboardPoint, isContextMenuKey } from "./keyboard";
+import { trackContextMenuRegion } from "../../../components/menu/context/anchor";
+import { collectContextMenuSurfaces } from "../../../components/menu/context/focus";
+import { contextMenuKeyboardPoint, isContextMenuKey } from "../../../components/menu/context/keyboard";
 
 /** Adapter-owned context region and focus-return options. */
 interface Props {

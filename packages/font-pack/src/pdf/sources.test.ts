@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { quirePortablePdfFontAssets } from "./assets";
-import { createQuirePortablePdfFontSources } from "./sources";
+import { createQuirePortablePdfFontSources, quirePortablePdfFontSubstitutions } from "./sources";
 
 describe("portable PDF font preset", () => {
   it("declares complete static faces with cross-viewer-safe subsetting", () => {
@@ -100,6 +100,12 @@ describe("portable PDF font preset", () => {
         "FangSong_GB2312"
       ]
     }));
+    expect(quirePortablePdfFontSubstitutions("Zhuque Fangsong")).toEqual(expect.arrayContaining([
+      "仿宋",
+      "FangSong",
+      "FangSong_GB2312",
+      "STFangsong"
+    ]));
     expect(sources.find((source) =>
       source.id === "quire-font-pack-noto-sans-hans-400-normal"
     )).toEqual(expect.objectContaining({

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { resizeDrawingFrame, rotateDrawingFrame, type DrawingFrame, type DrawingResizeHandle } from "@quirekit/drawing-geometry";
 import EditorUISelection from "./selection.vue";
 import type { EditorUIObjectFrameProps } from "./types";
+import "./styles.css";
 // Omitted options keep their documented defaults; Vue would otherwise read an omitted boolean as false.
 const props = withDefaults(defineProps<EditorUIObjectFrameProps>(), { lockAspectRatio: true, rotatable: false });
 const emit = defineEmits<{ resize: [frame: DrawingFrame]; rotate: [frame: DrawingFrame]; preview: [frame: DrawingFrame | null] }>();
@@ -58,8 +59,8 @@ watch(() => props.identity, cancel); onBeforeUnmount(cancel);
  <Teleport :to="portalTarget ?? viewport" :disabled="!portalTarget">
  <div data-editor-object-frame :style="{ position: portalTarget ? 'absolute' : 'fixed', zIndex: 25, pointerEvents: 'none', boxSizing: 'border-box', left: `${current.rect.x - (origin?.left ?? 0)}px`, top: `${current.rect.y - (origin?.top ?? 0)}px`, width: `${current.rect.width}px`, height: `${current.rect.height}px`, transform: `rotate(${current.rotation}deg)` }">
   <EditorUISelection :rotatable="rotatable" :rotation="current.rotation" :object-label="objectLabel ?? '图片'" @press="(handle, event) => start(event, handle)" />
-  <output v-if="preview && current.rotation !== frame.rotation" style="position: absolute; left: 0; top: 100%; margin-top: 8px; background: var(--qk-color-surface-page); color: var(--qk-color-text-primary); padding: 4px 8px; border: 1px solid var(--qk-color-border-subtle); white-space: nowrap">{{ Math.round(current.rotation) }}°</output>
-  <output v-else-if="preview" style="position: absolute; left: 0; top: 100%; margin-top: 8px; background: var(--qk-color-surface-page); color: var(--qk-color-text-primary); padding: 4px 8px; border: 1px solid var(--qk-color-border-subtle); white-space: nowrap">{{ Math.round(current.rect.width) }} × {{ Math.round(current.rect.height) }} px</output>
+  <output v-if="preview && current.rotation !== frame.rotation" class="qk-editor-object-measurement">{{ Math.round(current.rotation) }}°</output>
+  <output v-else-if="preview" class="qk-editor-object-measurement">{{ Math.round(current.rect.width) }} × {{ Math.round(current.rect.height) }} px</output>
  </div>
  </Teleport>
 </template>

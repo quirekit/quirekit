@@ -4,7 +4,25 @@
  * The preference layer follows recipes and remains below application utilities.
  */
 export const appearanceCss = `
+@media (prefers-contrast: more) and (forced-colors: none) {
+  .qk-switch__control[data-state=unchecked]:not([data-disabled]) {
+    background-color: color-mix(in srgb, var(--qk-color-border-strong) 80%, var(--qk-color-text-muted));
+  }
+  .qk-switch__control[data-state=unchecked][data-hover]:not([data-disabled]) {
+    background-color: var(--qk-color-text-muted);
+  }
+}
 @media (forced-colors: active) {
+  .qk-table-size-picker__cell::after { border-color: ButtonText; }
+  .qk-table-size-picker__cell[data-highlighted]::after { border-color: Highlight; }
+  .qk-table-size-picker__cell[data-focus-visible] { outline-color: Highlight; }
+  :is(.qk-dialog__content,.qk-drawer__content,.qk-menu,.qk-popover__content,.qk-select__content,.qk-combobox__content,.qk-toolbar--elevated) {
+    outline: var(--qk-border-width-default) solid CanvasText;
+    outline-offset: calc(-1 * var(--qk-border-width-default));
+  }
+  :is(.qk-input,.qk-textarea,.qk-select__trigger,.qk-combobox__control,.qk-input-number__control,.qk-tags-input__control,.qk-date-input__control,.qk-pin-input__input) {
+    border-color: FieldText;
+  }
   .qk-button { background-color: ButtonFace; color: ButtonText; border-color: ButtonText; }
   .qk-segmented { background-color: Canvas; color: CanvasText; }
   .qk-button:focus-visible,
@@ -31,8 +49,9 @@ export const appearanceCss = `
   .qk-switch__control[data-state=checked] {
     background-color: CanvasText;
     border-color: Highlight;
-    color: Canvas;
   }
+  /* The browser can derive the outside focus outline from currentColor. Invert only the mark. */
+  .qk-checkbox__control[data-state=checked]:not([data-disabled]) svg { color: Canvas; }
   .qk-checkbox__mixed-mark { background-color: Canvas; }
   .qk-radio-group__mark { background-color: CanvasText; }
   .qk-switch__thumb { background-color: ButtonText; outline: none; }
@@ -60,7 +79,7 @@ export const appearanceCss = `
   }
   /* Inverse text uses the system pair without UA text backplates obscuring its glyphs.
      Only these text parts opt out; rows, icons, disabled states and previews retain auto. */
-  .qk-menu__item[data-highlighted]:not([data-disabled]) :is(.qk-menu__label,.qk-menu__shortcut,.qk-action-menu__description),
+  .qk-menu__item[data-highlighted]:not([data-disabled]) :is(.qk-menu__label,.qk-menu__shortcut,.qk-menu__description,.qk-action-menu__description),
   .qk-select__item[data-highlighted]:not([data-disabled]) .qk-select__item-label,
   .qk-combobox__item[data-highlighted]:not([data-disabled]) :is(.qk-combobox__item-label,.qk-combobox__item-description),
   .qk-listbox__item:not(.qk-preset-gallery__item)[data-selected]:not([data-disabled]) :is(.qk-listbox__item-label,.qk-listbox__item-description),
@@ -89,8 +108,8 @@ export const appearanceCss = `
     outline-style: dotted;
   }
   .qk-preset-gallery__item { background-color: Canvas; border-color: Canvas; outline: none; }
-  .qk-preset-gallery__preview { border-color: CanvasText; outline-color: CanvasText; }
-  .qk-preset-gallery__preview[data-selected] { border-color: Highlight; }
+  .qk-preset-gallery__preview { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .qk-preset-gallery__preview[data-selected], .qk-preset-gallery__select[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .qk-slider__track { background-color: Canvas; outline: 1px solid ButtonText; }
   .qk-slider__range { background-color: CanvasText; }
   .qk-slider__thumb { background-color: Canvas; border-color: CanvasText; }
@@ -150,6 +169,7 @@ export const appearanceCss = `
   }
   .qk-button:disabled,
   .qk-segmented__item[data-disabled],
+  .qk-menu__item[data-disabled] .qk-menu__description,
   .qk-menu__item[data-disabled],
   .qk-listbox__item[data-disabled],
   .qk-tree-view__item[data-disabled],
@@ -157,7 +177,7 @@ export const appearanceCss = `
   .qk-listbox__item[data-selected][data-disabled] { background-color: Canvas; color: GrayText; outline-color: GrayText; }
   .qk-listbox__item[data-disabled] :is(.qk-listbox__item-description,.qk-listbox__indicator),
   .qk-preset-gallery__item[data-disabled] :is(.qk-preset-gallery__label,.qk-preset-gallery__description) { color: GrayText; }
-  .qk-preset-gallery__item[data-disabled] .qk-preset-gallery__preview { border-color: GrayText; }
+  .qk-preset-gallery__item[data-disabled] .qk-preset-gallery__preview { outline-color: GrayText; }
   .qk-checkbox__control[data-disabled],
   .qk-radio-group__control[data-disabled],
   .qk-switch__control[data-disabled],

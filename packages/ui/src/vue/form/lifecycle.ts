@@ -1,7 +1,7 @@
 import { inject, provide, ref } from "vue";
 import type { InjectionKey } from "vue";
 import type { QuireKitFormLifecycle } from "./types";
-import { normalizeFormFieldPath } from "../form-field/path";
+import { normalizeFormFieldPath } from "../../components/form-field/path";
 
 const lifecycleKey: InjectionKey<QuireKitFormLifecycle> = Symbol("QuireFormLifecycle");
 

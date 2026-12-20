@@ -40,6 +40,8 @@ export type WorkbookPublicationPlan = ReturnType<typeof prepareWorkbookPublicati
 export interface WorkbookPublicationResults {
   /** Exact patch to serialize in the durable journal. */
   recordedDraft: WorkbookDraft;
+  /** Net patch measured from the original drag, shared by local and room history. */
+  fillUndo: WorkbookDraft | undefined;
   /** Replacement cell store for a structural worksheet edit. */
   nextStore: ReturnType<typeof createWorkbookStore> | undefined;
   /** Replacement format store for a structural worksheet edit. */

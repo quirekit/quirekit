@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
-import { EditorUIFontField } from "@quirekit/editor-ui/vue";
+import { EditorUIFontSizeField } from "@quirekit/editor-ui/vue";
 import { computed } from "vue";
 import {
   resolveBuiltinClassicEditorMessage
@@ -9,10 +9,7 @@ import type { ClassicEditorToolbarContributionState } from "@classic/types";
 import {
   resolveClassicEffectiveFontSize
 } from "@classic/extensions/typography/effective-format";
-import {
-  createClassicFontSizeOptions,
-  resolveClassicFontSizeControlValue
-} from "@classic/extensions/typography/size-presets";
+import { returnClassicToolbarFocus } from "@classic/shell/contribution/toolbar/focus";
 import { applyClassicFontSize } from "./apply";
 
 
@@ -31,17 +28,6 @@ const effectiveSize = computed(() => (
 const currentSize = computed<number | null>(() => (
   effectiveSize.value.kind === "single" ? effectiveSize.value.value : null
 ));
-const options = computed(() => (
-  createClassicFontSizeOptions(locale.value).map((option) => ({
-    label: option.label,
-    value: String(option.value),
-    points: option.points
-  }))
-));
-const controlValue = computed(() => {
-  const value = resolveClassicFontSizeControlValue(locale.value, currentSize.value);
-  return value === null ? null : String(value);
-});
 const menuProps = computed(() => ({
   lang: locale.value,
   class: "qk-classic-editor__font-size-menu",
@@ -51,10 +37,13 @@ const menuProps = computed(() => ({
 /**
  * Applies one product option through the extension-owned point-size action.
  *
- * @param value - Preset identity or editable value emitted by the select.
+ * @param value - Point size selected in the shared field.
  */
-function setSize(value: string | number | null | undefined): void {
-  if (applyClassicFontSize(props.scope.context as ClassicEditorToolbarContributionState, value)) props.scope.setExpanded(false);
+function setSize(value: number): void {
+  if (!applyClassicFontSize(props.scope.context as ClassicEditorToolbarContributionState, value)) return;
+  props.scope.setExpanded(false);
+  // The combobox closes before it reports the choice, so the popup owner sees no edit.
+  returnClassicToolbarFocus(context.value);
 }
 
 /**
@@ -71,6 +60,7 @@ function message(
 </script>
 
 <template>
- <EditorUIFontField :scope="scope" kind="size" control-class="qk-classic-editor__font-size-select" :label="message('fontSize')" :value="controlValue"
-  :placeholder="effectiveSize.kind === 'mixed' ? message('mixed') : message('fontSize')" :options="options" :format-state="effectiveSize.kind" :content-props="menuProps" allow-custom-value @select="setSize" />
+  <EditorUIFontSizeField :scope="scope" :locale="locale" :points="currentSize" control-class="qk-classic-editor__font-size-select"
+    :label="message('fontSize')" :placeholder="effectiveSize.kind === 'mixed' ? message('mixed') : message('fontSize')"
+    :format-state="effectiveSize.kind" :content-props="menuProps" @select="setSize" />
 </template>

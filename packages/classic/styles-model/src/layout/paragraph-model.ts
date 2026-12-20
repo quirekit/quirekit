@@ -62,7 +62,7 @@ export function createWordStylesParagraphModelSemantics(): WordStylesParagraphMo
       const wordParagraph = Object.prototype.hasOwnProperty.call(node.attrs, "wordParagraph");
       const projected = projectWordParagraphLayoutFormatting(formatting, (wordParagraph && authority !== undefined) || node.attrs.wordParagraph != null,
         hasTab ? authority?.defaultTabInterval : undefined, wordParagraph ? authority?.lineFit : undefined,
-        appearance?.namedStyle.style.id);
+        appearance?.namedStyle.style.id, { numId: resolveEffectiveNumId(node.attrs.wordNumbering, appearance?.namedStyle.numbering?.numId), insideTableCell });
       // Table-cell lines ignore the section line grid unless the document adds its pitch to them.
       return insideTableCell === true && authority?.cellLineGrid !== true && projected.snapToGrid !== false
         ? { ...projected, snapToGrid: false, signature: `${projected.signature}|cell-off-grid` } : projected;
@@ -103,4 +103,15 @@ function readRegistry(doc: Node): WordParagraphStyleRegistry | undefined {
   return Object.prototype.hasOwnProperty.call(doc.attrs, "wordStyleRegistry")
     ? resolveWordDocumentStyleRegistry(doc.attrs)
     : undefined;
+}
+
+/**
+ * @param direct - Paragraph-local numbering attribute, if any.
+ * @param styled - Numbering instance inherited from the paragraph style.
+ * @returns Effective numbering instance, or undefined outside a list (`numId="0"` removes it).
+ */
+function resolveEffectiveNumId(direct: unknown, styled: string | undefined): string | undefined {
+  const own = typeof direct === "object" && direct !== null ? (direct as { readonly numId?: unknown }).numId : undefined;
+  const numId = typeof own === "string" ? own : styled;
+  return numId === undefined || numId === "0" ? undefined : numId;
 }

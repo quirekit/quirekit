@@ -5,9 +5,9 @@ import QuireLocaleProvider from "../locale-provider/locale-provider.vue";
 import QuireCommentDraft from "./draft.vue";
 import QuireCommentRail from "./rail.vue";
 import QuireCommentThread from "./thread.vue";
-import { formatCommentTime } from "./presentation";
-import { mentionLink, mentionQuery, mentionsIn } from "./mentions";
-import type { QuireKitCommentMessage } from "./types";
+import { formatCommentTime } from "../../components/comment/presentation";
+import { mentionLink, mentionQuery, mentionsIn } from "../../components/comment/mentions";
+import type { QuireKitCommentMessage } from "../../components/comment/types";
 
 const root: QuireKitCommentMessage = { id: "r", author: { name: "陈思" }, time: "2026-10-15T09:20:00Z", body: "请确认发布时间。" };
 const replies: QuireKitCommentMessage[] = [root, { id: "a", author: { name: "Ada Lovelace" }, time: "2026-10-15T09:30:00Z", body: "已确认。", edited: true }];

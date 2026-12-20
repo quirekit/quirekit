@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarRange, copyDateRange, dateRangeError } from "./value";
+import { calendarRange, copyDateRange, dateRangeError } from "../../components/date-range-picker/value";
 
 describe("date range editing contract", () => {
   it("keeps independently empty endpoints and rejects non-calendar values", () => {

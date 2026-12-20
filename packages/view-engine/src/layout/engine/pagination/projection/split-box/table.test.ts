@@ -9,7 +9,7 @@ import type {
 import {
   createQuireRepeatedTableHeaderPageLeadingBand,
   createQuireRepeatedTableHeaderState
-} from "../../repeated-table-headers";
+} from "@quirekit/layout/table";
 import {
   splitQuireTableLayoutContainerAcrossPages,
   type QuireSplitTableLayoutContainer

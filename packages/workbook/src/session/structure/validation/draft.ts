@@ -1,10 +1,11 @@
+import { WorkbookError } from "../../../model/error";
 import { workbookRangesOverlap } from "../../../model/range";
 import type { WorkbookRange } from "../../../model/types";
 import type { WorkbookDefinedName } from "../../../formula/names/types";
 import { workbookValidationDefinitionForRange, workbookValidationUsesRelativeFormula } from "../../../data/validation/evaluation/formula";
 import { copyWorkbookValidationDefinition } from "../../../data/validation/model";
 import { mapWorkbookValidationRangeSource } from "../../../data/validation/reference";
-import { sameWorkbookValidations } from "../../../data/validation/store";
+import { maximumWorkbookValidationRules, sameWorkbookValidations } from "../../../data/validation/store";
 import type { WorkbookValidationChange, WorkbookValidationDefinition, WorkbookValidationReference, WorkbookValidationRule } from "../../../data/validation/types";
 import { mapWorkbookShiftCoverage, mapWorkbookShiftReference } from "../../../structure/cell-shift";
 import { mapWorkbookRange } from "../../../structure/map";
@@ -14,7 +15,10 @@ import type { WorkbookAxisMove, WorkbookAxisSplice, WorkbookCellShift, WorkbookW
 import type { WorkbookDraftSource } from "../../types";
 import { rewriteWorkbookMovementFormula } from "../axis";
 import { prepareWorkbookValidationDefinition, replaceMatchingWorkbookValidationRules } from "./authoring";
-import { relocateWorkbookValidationCoverage, subtractWorkbookValidationCoverage } from "./coverage";
+import { subtractWorkbookRuleCoverage } from "../rules/coverage";
+import type { createWorkbookRuleTransfer } from "../rules/formulas";
+import { relocateWorkbookValidationCoverage } from "./coverage";
+import { transferWorkbookValidationRule } from "./transfer";
 
 /** @param source - Published rules. @param directory - Sheets present at this point in the draft.
  * @param scopes - Additional rule targets modified by reference and matching-rule edits. @returns Reversible validation editor. */
@@ -31,9 +35,11 @@ export function createWorkbookValidationDraft(source: Pick<WorkbookDraftSource, 
     for (const { id } of directory()) {
       const rules = read(id);
       if (!rules.length) continue;
-      let changed = false;
+      let changed = false, count = 0;
       const next = rules.flatMap(rule => {
         const replacement = update(rule);
+        count += replacement?.length ?? 1;
+        if (count > maximumWorkbookValidationRules) throw new WorkbookError("resource-limit", "移动后数据验证区域过多。");
         changed ||= replacement !== undefined;
         return replacement ?? [rule];
       });
@@ -91,6 +97,10 @@ export function createWorkbookValidationDraft(source: Pick<WorkbookDraftSource, 
 
   return {
     read,
+    /** @param movement - References in a cut, keeping validation targets at their original positions. */
+    transfer(movement: ReturnType<typeof createWorkbookRuleTransfer>): void {
+      updateRules(rule => transferWorkbookValidationRule(rule, movement, scopes));
+    },
     /** @param sheetId - Destination after opening the gap. @param rules - Copied rules wholly within the gap. */
     appendCopies(sheetId: string, rules: readonly WorkbookValidationRule[]): void {
       if (rules.length) staged.set(sheetId, [...read(sheetId), ...rules]);
@@ -115,7 +125,7 @@ export function createWorkbookValidationDraft(source: Pick<WorkbookDraftSource, 
           covered = true;
           return [rule];
         }
-        return subtractWorkbookValidationCoverage(old, target).map(range => ({ range, definition: workbookValidationDefinitionForRange(rule, range) }));
+        return subtractWorkbookRuleCoverage(old, target).map(range => ({ range, definition: workbookValidationDefinitionForRange(rule, range) }));
       });
       if (next && !covered) rules.push({ range: target, definition: next });
       staged.set(sheetId, rules);

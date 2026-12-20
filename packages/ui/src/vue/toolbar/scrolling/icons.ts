@@ -1,1 +1,1 @@
-export { scrollLeftIcon as toolbarScrollLeftIcon, scrollRightIcon as toolbarScrollRightIcon } from "../../shared/horizontal-scroll/icons";
+export { scrollLeftIcon as toolbarScrollLeftIcon, scrollRightIcon as toolbarScrollRightIcon } from "../../../components/control/arrows";

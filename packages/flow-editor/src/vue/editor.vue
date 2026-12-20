@@ -2,7 +2,7 @@
 import { useFlowMessages } from "./messages";
 import { computed, nextTick, ref, watch } from "vue";
 import { createTheme, quireIconRegistry, type QuireKitToolbarOpenChangeEvent, type QuireKitToolbarExecuteEvent } from "@quirekit/ui";
-import { QuireDialogRoot, QuireIcon, QuireIconProvider, QuireThemeProvider, QuireToolbar } from "@quirekit/ui/vue";
+import { QuireDialogRoot, QuireButton, QuireTaskPanel, useQuireNarrowLayout, QuireIcon, QuireIconProvider, QuireThemeProvider, QuireToolbar } from "@quirekit/ui/vue";
 import type { FlowchartNode, FlowchartNodeContent, FlowchartShape } from "@quirekit/flowchart";
 import type { FlowEditorEmits, FlowEditorHandle, FlowEditorProps } from "./types";
 import type { FlowchartTemplateId } from "../templates/types";
@@ -111,10 +111,20 @@ const background = computed(() => {
 function current() { if (!editor.value) throw new Error("流程图尚未就绪"); return editor.value; }
 /** @param event - Public dialog Escape event. Preserves native candidate cancellation before dismissing a draft. */
 function guardNativeEscape(event: KeyboardEvent): void { if (event.isComposing || event.keyCode === 229) event.preventDefault(); }
+const workspace = ref<HTMLElement>();
+const compact = useQuireNarrowLayout(workspace);
+const shapesOpen = ref(false);
 /** @param shape - Chosen palette entry. */
 function add(shape: FlowchartShape): void {
-  // The new shape opens its caption at once, so typing names it instead of keeping the placeholder.
-  try { current().addNode(shape); error.value = ""; current().focus(); current().execute("edit-text"); } catch (reason) { report(reason); }
+  // Desktop opens the caption for typing. Touch insertion leaves the canvas visible until the user edits the label.
+  try {
+    current().addNode(shape);
+    error.value = "";
+    // Preserve the new selection without bringing the phone keyboard over it.
+    if (compact.value) { shapesOpen.value = false; return; }
+    current().focus();
+    current().execute("edit-text");
+  } catch (reason) { report(reason); }
 }
 /** @param shape - Palette source. @param event - Pointer press passed to the shared graph owner. */
 function drag(shape: FlowchartShape, event: PointerEvent): void {
@@ -169,7 +179,8 @@ async function execute(event: Pick<QuireKitToolbarExecuteEvent, "value" | "nativ
     templateApplied = false; templateOpen.value = true; return;
   }
   try {
-    if (applyFlowFormattingIntent(current(), event.value, event.payload)) { objectOpen.value = false; error.value = ""; return; }
+    // Each control owns dismissal. A geometry field commit keeps its siblings available.
+    if (applyFlowFormattingIntent(current(), event.value, event.payload)) { error.value = ""; return; }
     if (event.value === "export-svg" || event.value === "export-png") { await openExport(event.value === "export-svg" ? "svg" : "png"); return; }
   } catch (reason) { report(reason); return; }
   busy.value = true;
@@ -193,16 +204,22 @@ defineExpose(handle);
 <template>
   <QuireThemeProvider :theme="theme">
     <QuireIconProvider :registry="quireIconRegistry">
-      <section class="qk-flow-editor" :lang="locale" :aria-label="title ?? t('流程图')" :aria-busy="loading">
+      <section ref="workspace" class="qk-flow-editor qk-scrollbars" :lang="locale" :aria-label="title ?? t('流程图')" :aria-busy="loading">
         <header v-if="header !== false" class="qk-flow-editor__header">
           <div class="qk-flow-editor__identity"><QuireIcon name="workflow" :size="20" /><h1>{{ title ?? t('流程图') }}</h1></div>
-          <div class="qk-flow-editor__actions"><slot name="actions" /></div>
+          <div class="qk-flow-editor__actions"><slot name="actions" :compact="compact" /></div>
         </header>
         <div v-if="mode !== 'presentation' && !(state.presenting && playbackTrace.presentation === 'motion')" class="qk-flow-editor__toolbar">
-          <QuireToolbar :label="t('流程图工具栏')" :items="items" :renderers="formatRenderers" :context="formatContext" variant="elevated" align="start" preserve-focus overflow="scroll" class="qk-flow-editor__format-toolbar" @execute="execute" @open-change="toolbarOpen" />
+          <QuireTaskPanel v-if="compact && !playbackVisible" v-model:open="shapesOpen" :title="t('图形库')" presentation="bottom" max-height="min(70dvh, 480px)">
+            <template #trigger><QuireButton variant="outline" :disabled="!available || state.readOnly || state.composing || state.presenting">
+              <template #leading><QuireIcon name="plus" /></template>{{ t('图形库') }}
+            </QuireButton></template>
+            <FlowPalette compact :disabled="!available || state.readOnly || state.composing || state.presenting" @insert="add" />
+          </QuireTaskPanel>
+          <QuireToolbar :label="t('流程图工具栏')" :items="items" :renderers="formatRenderers" :context="formatContext" variant="outlined" align="start" preserve-focus :overflow="compact ? 'collapse' : 'scroll'" class="qk-flow-editor__format-toolbar" @execute="execute" @open-change="toolbarOpen" />
         </div>
         <div class="qk-flow-editor__workspace">
-          <FlowPalette v-if="!playbackVisible && mode !== 'presentation'" :disabled="!available || state.readOnly || state.composing || state.presenting" @insert="add" @drag="drag" />
+          <FlowPalette v-if="!compact && !playbackVisible && mode !== 'presentation'" :disabled="!available || state.readOnly || state.composing || state.presenting" @insert="add" @drag="drag" />
           <div class="qk-flow-editor__canvas" :style="background">
             <div ref="container" class="qk-flow-editor__surface"></div>
             <div v-if="loading" class="qk-flow-editor__loading">{{ t('正在打开流程图…') }}</div>

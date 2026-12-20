@@ -312,6 +312,10 @@ export const quireKitEditorIconGroups = [
         "upstream": "file-clock"
       },
       {
+        "name": "fileDiff",
+        "upstream": "file-diff"
+      },
+      {
         "name": "fileLock",
         "upstream": "file-lock"
       },
@@ -332,12 +336,20 @@ export const quireKitEditorIconGroups = [
         "upstream": "file-output"
       },
       {
+        "name": "extractPages",
+        "upstream": "custom"
+      },
+      {
         "name": "fileImage",
         "upstream": "file-image"
       },
       {
         "name": "fileSpreadsheet",
         "upstream": "file-spreadsheet"
+      },
+      {
+        "name": "presentation",
+        "upstream": "presentation"
       },
       {
         "name": "fileCode",
@@ -382,6 +394,10 @@ export const quireKitEditorIconGroups = [
       {
         "name": "save",
         "upstream": "save"
+      },
+      {
+        "name": "saveAs",
+        "upstream": "custom"
       },
       {
         "name": "saveAll",
@@ -1206,6 +1222,10 @@ export const quireKitEditorIconGroups = [
         "upstream": "eraser"
       },
       {
+        "name": "clearContents",
+        "upstream": "custom"
+      },
+      {
         "name": "textColor",
         "upstream": "custom"
       },
@@ -1523,6 +1543,26 @@ export const quireKitEditorIconGroups = [
         "upstream": "omega"
       },
       {
+        "name": "blockInsertAbove",
+        "upstream": "custom"
+      },
+      {
+        "name": "blockInsertBelow",
+        "upstream": "custom"
+      },
+      {
+        "name": "equation",
+        "upstream": "custom"
+      },
+      {
+        "name": "dataValidation",
+        "upstream": "custom"
+      },
+      {
+        "name": "fillSeries",
+        "upstream": "custom"
+      },
+      {
         "name": "sigma",
         "upstream": "sigma"
       },
@@ -1782,6 +1822,10 @@ export const quireKitEditorIconGroups = [
       {
         "name": "messageSquareWarning",
         "upstream": "message-square-warning"
+      },
+      {
+        "name": "stamp",
+        "upstream": "stamp"
       }
     ]
   },

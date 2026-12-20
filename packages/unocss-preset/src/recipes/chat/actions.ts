@@ -6,7 +6,7 @@ export const actionShortcuts: StaticShortcut[] = [
   ['qk-chat-action', '[--qk-button-neutral-foreground:var(--qk-color-text-muted)] [--qk-button-xs-icon-size:14px]', { layer: 'qk-recipes' }],
   ['qk-chat-action__icon', '[&.qk-icon]:w-full [&.qk-icon]:h-full', { layer: 'qk-recipes' }],
   ['qk-chat-branch', 'flex shrink-0 items-center gap-qk-inline-tight text-qk-text-tertiary', { layer: 'qk-recipes' }],
-  ['qk-chat-branch__position', 'text-qk-helper leading-qk-helper tabular-nums whitespace-nowrap [outline:none] focus-visible:bg-qk-surface-hover rounded-qk-control', { layer: 'qk-recipes' }]
+  ['qk-chat-branch__position', 'text-center text-qk-helper leading-qk-helper tabular-nums whitespace-nowrap [outline:none] focus-visible:bg-qk-surface-hover rounded-qk-control', { layer: 'qk-recipes' }]
 ];
 
 /** Progressive emphasis keeps geometry and touch/keyboard access intact. */

@@ -1,8 +1,10 @@
+import { create, type Font } from "fontkit";
+import { measureDrawingWarpInk } from "@quirekit/drawing-geometry";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import type { CanvasGlyphPathOutline } from "@quirekit/renderer";
-import { createFontKitGlyphPathFontLoader } from "./index";
+import { createFontKitGlyphPathFontLoader, createFontKitWarpInkSource } from "./index";
 import type { QuireShaperFontSource } from "../types";
 
 const require = createRequire(import.meta.url);
@@ -70,3 +72,17 @@ function firstMovePoint(outline: CanvasGlyphPathOutline | null | undefined) {
 
   return point;
 }
+
+it("keeps native curves, glyph offsets, and size when a host supplies a resolved face", () => {
+  const face = create(Buffer.from(loadDejaVuSansSource().data)) as Font;
+  const outline = createFontKitWarpInkSource(({ font }) => font === "16px DejaVu Sans" ? face : undefined);
+  const request = { font: "16px DejaVu Sans", size: 16, text: "B", width: 11 };
+  const glyph = outline(request)!;
+  const bounds = measureDrawingWarpInk(glyph)!;
+  expect(glyph.some(segment => segment.kind === "quadratic-curve-to")).toBe(true);
+  expect(bounds.y).toBeLessThan(0);
+  expect(measureDrawingWarpInk(outline({ ...request, size: 32 })!)!.height).toBeCloseTo(2 * bounds.height);
+  expect(measureDrawingWarpInk(outline({ ...request, text: "BB" })!)!.width).toBeGreaterThan(2 * bounds.width);
+  expect(outline({ ...request, font: "16px Unknown" })).toBeUndefined();
+  expect(outline({ ...request, text: "漢" })).toBeUndefined();
+});

@@ -42,6 +42,18 @@ const asked = (context: Context | undefined) => (context?.messages ?? []).filter
   .map(message => typeof message.content === "string" ? message.content : message.content.map(part => part.type === "text" ? part.text : "").join(""));
 
 describe("createQuireAiPiResponder with stored sessions", () => {
+  it("reports unopened documents for full coverage even when the model skips every reader", async () => {
+    const contexts: Context[] = [], events: unknown[] = [];
+    const responder = createQuireAiPiResponder(() => runtime(contexts), { systemPrompt: "system", maxModelTurns: 4 });
+    try {
+      await responder.respond({ ...request(emptyDocument(), "通读所有附件"), onSource: source => events.push(source),
+        attachments: [{ id: "a", kind: "document", name: "memo.docx", data: "", mediaType: "application/test", size: 8,
+          parts: [{ name: "one", text: "first" }, { name: "two", text: "second" }] }] });
+      expect(events).toMatchObject([{ kind: "coverage", complete: 0, missing: [1, 2], total: 2 }]);
+      expect(asked(contexts.at(-1))[0]).toContain("attachment_list");
+    } finally { await responder.destroy(); }
+  });
+
   it("continues each conversation's own model memory after switching and deletes the shown one", async () => {
     const contexts: Context[] = [];
     const sessions = createQuireAiStoredSessions(createQuireAiIndexedDbSessionFiles(createMemoryConversationDatabase()));
@@ -102,15 +114,29 @@ describe("createQuireAiPiResponder with stored sessions", () => {
     await responder.destroy?.();
   });
 
-  it("compacts the conversation with the selected model and keeps answering after it", async () => {
+  it("reopens a focused summary with the newest turn intact and a fresh context estimate", async () => {
     const contexts: Context[] = [];
-    const responder = createQuireAiPiResponder(() => runtime(contexts), { systemPrompt: "system", maxModelTurns: 4, composePrompt: (_document, _id, prompt) => prompt });
+    const sessions = createQuireAiStoredSessions(createQuireAiIndexedDbSessionFiles(createMemoryConversationDatabase()));
+    const responder = createQuireAiPiResponder(() => runtime(contexts), { systemPrompt: "system", maxModelTurns: 4, sessions,
+      composePrompt: (_document, _id, prompt) => prompt });
     const document = emptyDocument();
-    for (const prompt of ["第一句", "第二句", "第三句"]) await responder.respond(request(document, prompt));
-    const compacted = await responder.compact!({ id: "m", label: "m", provider: "p", capabilities: { vision: false } });
-    await responder.respond(request(document, "压缩后"));
-    // Pi keeps the most recent messages verbatim and summarizes what came before them.
-    expect(compacted).toBe(true);
-    expect(asked(contexts.at(-1)).at(-1)).toBe("压缩后");
+    try {
+      for (const prompt of ["第一句", "第二句"]) await responder.respond(request(document, prompt));
+      const last = await responder.respond(request(document, "第三句"));
+      let estimate: unknown;
+      const compacted = await responder.compact!({ id: "m", label: "m", provider: "p", capabilities: { vision: false } },
+        { focus: "保留修订后的标题", measured: usage => { estimate = usage; } });
+      expect(compacted).toBe(true);
+      expect(estimate).toMatchObject({ estimated: true, tokens: expect.any(Number), compactAt: expect.any(Number) });
+      expect(asked(contexts.at(-1)).at(-1)).toContain("保留修订后的标题");
+      await responder.open!(undefined);
+      await responder.open!(last.sessionId);
+      await responder.respond(request(document, "压缩后"));
+      const resumed = asked(contexts.at(-1));
+      expect(contexts).toHaveLength(5);
+      expect(resumed.slice(-2)).toEqual(["第三句", "压缩后"]);
+      expect(resumed).not.toContain("第一句");
+      expect(resumed[0]).toContain("好的");
+    } finally { await responder.destroy?.(); }
   });
 });

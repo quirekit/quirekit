@@ -1,0 +1,5 @@
+.qk-whiteboard-recovery { display:flex; align-items:center; justify-content:space-between; gap:var(--qk-space-surface); padding:var(--qk-space-surface-compact) var(--qk-space-surface); flex-wrap:wrap; border-bottom:1px solid var(--qk-color-border-subtle); background:var(--qk-color-surface-raised); }
+.qk-whiteboard-recovery__copy { display:flex; flex-direction:column; gap:4px; flex:1 1 240px; min-width:0; }
+.qk-whiteboard-recovery__copy strong { font-size:14px; color:var(--qk-color-text-primary); }
+.qk-whiteboard-recovery__copy time { color:var(--qk-color-text-tertiary); }
+.qk-whiteboard-recovery__actions { margin-inline-start:auto; }

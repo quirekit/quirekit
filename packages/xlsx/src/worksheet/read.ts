@@ -1,85 +1,49 @@
-import { emptyWorkbookDimensions, hasWorkbookExternalReference, hasWorkbookFilterConditions, indexWorkbookRanges, usesWorkbookExternalAiFunction, workbookOutlineHides, workbookOutlineSpanAt, type WorkbookSourceTable } from "@quirekit/workbook";
+import { appendNumericRow } from "./data/numeric";
+import {
+  emptyWorkbookDimensions,
+  hasWorkbookFilterConditions,
+  indexWorkbookRanges,
+  workbookOutlineHides,
+  workbookOutlineSpanAt,
+  type WorkbookSourceTable
+} from "@quirekit/workbook";
 import { readXlsxWorksheetOutline, xlsxOutlineColumnAppearance } from "./outline/read";
-import type { Element } from "@xmldom/xmldom";
-import { formatWorkbookSpillReferences, isWorkbookSpreadsheetErrorCode, parseWorkbookRange, workbookColumns, workbookRows, workbookSpillOffset, type WorkbookAddress, type WorkbookAppearance, type WorkbookAutoFilter,
-  type WorkbookAxisAppearance, type WorkbookCell, type WorkbookStoredCell, type WorkbookCellImage, type WorkbookSession,
-  type WorkbookConditionalFormat, type WorkbookRange, type WorkbookStoredFormulaResult, type WorkbookTextCell } from "@quirekit/workbook";
+import {
+  workbookSavedFormulaKind,
+  parseWorkbookRange,
+  workbookColumns,
+  workbookRows,
+  workbookSpillOffset,
+  type WorkbookAppearance,
+  type WorkbookAutoFilter,
+  type WorkbookAxisAppearance,
+  type WorkbookCell,
+  type WorkbookStoredCell,
+  type WorkbookCellImage,
+  type WorkbookSession,
+  type WorkbookConditionalFormat,
+  type WorkbookRange,
+  type WorkbookCachedFormulaResult,
+  type WorkbookStoredFormulaResult,
+  type WorkbookTextCell
+} from "@quirekit/workbook";
 import { child, children, isTrue, readIndex } from "../opc/xml";
 import type { XlsxCellImageResolver } from "../image/types";
 import type { XlsxDifferentialStyle } from "../styles/types";
 import type { styleColorReader } from "../styles/color";
 import { readRowAppearance, readSheetAppearance } from "./appearance";
-import { readXlsxDateSerial } from "../value/date";
 import { readXlsxAutoFilter, readXlsxFilterResult } from "./filters/read";
 import { readXlsxWorksheetSorts } from "./sort/read";
 import { createXlsxFilterIcons } from "./filters/restore-icons";
 import { createXlsxFilterRestores } from "./filters/restore";
 import { readXlsxAdvancedFilter } from "./filters/visibility";
 import { readXlsxMerges } from "./merge";
-import { decodeXlsxText } from "./text";
 import type { XlsxWorksheetSource } from "./data/types";
 import { readXlsxFormulaCache } from "./formula/cache";
 import { createXlsxSharedFormulaReader } from "./formula/shared/read";
 import { readXlsxWorksheetSpills } from "./formula/spill-read";
 import { readXlsxTextCell } from "./rich-text";
-
-/**
- * @param cell - Authored XLSX cell.
- * @param strings - Loaded shared strings.
- * @param color - Theme and palette resolver for inline run colors.
- * @param dateSystem - Serial date system declared by the workbook.
- * @param restrictions - Workbook features which require the original to stay read-only.
- * @param dynamic - Whether the formula is a recognized dynamic source.
- * @param shared - Resolves member expressions against the worksheet's native masters.
- * @param address - Validated zero-based cell address.
- * @param external - Checks known external workbook slots against their cache directory.
- * @returns Authored input for this position, if present.
- */
-function readInput(cell: Element, strings: readonly WorkbookTextCell[], color: ReturnType<typeof styleColorReader>,
-  dateSystem: WorkbookSession["dateSystem"], restrictions: Set<string>, dynamic: boolean,
-  shared: ReturnType<typeof createXlsxSharedFormulaReader>, address: WorkbookAddress,
-  external?: ((formula: string) => boolean) | undefined): WorkbookCell | null {
-  const formula = child(cell, "f");
-  if (formula) {
-    const type = formula.getAttribute("t") || "normal";
-    const authored = type === "shared" ? shared(formula, address.row, address.column)
-      : dynamic || type === "normal" ? formula.textContent : undefined;
-    if (authored) {
-      if (hasWorkbookExternalReference(authored) && !external?.(authored)) restrictions.add("外部工作簿引用");
-      const source = formatWorkbookSpillReferences(authored, "postfix");
-      if (!source.complete) restrictions.add("工作簿含暂未支持的溢出范围引用");
-      const expression = "=" + source.formula;
-      const externalResult = !dynamic && usesWorkbookExternalAiFunction(expression) ? readXlsxFormulaCache(cell, strings, dateSystem) : undefined;
-      return { kind: "formula", formula: expression,
-        ...(externalResult && externalResult.status !== "unavailable" && { externalResult }) };
-    }
-    restrictions.add(type === "shared" ? "共享公式分组或引用无法展开" : "数组公式或模拟运算表");
-  }
-  const type = cell.getAttribute("t") ?? "";
-  if (type === "inlineStr") {
-    const inline = child(cell, "is");
-    return inline ? readXlsxTextCell(inline, color) : { kind: "value", value: "" };
-  }
-  const cached = child(cell, "v")?.textContent;
-  if (cached == null) return null;
-  if (formula && !cached.trim() && (type === "" || type === "n")) return null;
-  if (type === "s") {
-    const shared = /^\d+$/u.test(cached) ? strings[Number(cached)] : undefined;
-    if (shared === undefined) throw new Error("XLSX 的共享字符串索引无效。");
-    return shared;
-  }
-  if (type === "str") return { kind: "value", value: decodeXlsxText(cached) };
-  if (type === "b") return { kind: "value", value: cached === "1" || cached === "true" };
-  if (type === "e" && isWorkbookSpreadsheetErrorCode(cached)) return { kind: "error", code: cached };
-  if (type === "d" || type === "e") {
-    const serial = type === "d" ? readXlsxDateSerial(cached, dateSystem) : undefined;
-    if (serial === undefined) restrictions.add("原生日期或错误常量");
-    return { kind: "value", value: serial ?? cached };
-  }
-  const value = Number(cached);
-  if (cached.trim() !== "" && Number.isFinite(value) && (type === "" || type === "n")) return { kind: "value", value };
-  throw new Error(`不支持的 XLSX 单元格值类型 ${type || "数值"}。`);
-}
+import { readInput } from "./cell/value";
 
 /**
  * @param source - Worksheet metadata and optional bounded source rows.
@@ -99,7 +63,7 @@ function readInput(cell: Element, strings: readonly WorkbookTextCell[], color: R
  * @param supportsSharedNames - Checks native name binding before expanding shared formulas.
  * @returns Sparse authored inputs and separate source-file presentation.
  */
-export function readWorksheet({ root, readRows }: XlsxWorksheetSource, sheetId: string, strings: readonly WorkbookTextCell[], color: ReturnType<typeof styleColorReader>,
+export function readWorksheet({ root, readRows, budget }: XlsxWorksheetSource, sheetId: string, strings: readonly WorkbookTextCell[], color: ReturnType<typeof styleColorReader>,
   dateSystem: WorkbookSession["dateSystem"], restrictions: Set<string>, styles: Omit<WorkbookAppearance, "sheets">,
   imageAt?: XlsxCellImageResolver, sourceTables?: readonly WorkbookSourceTable[],
   filterStyles: readonly (XlsxDifferentialStyle | undefined)[] = [], retainResult?: (entry: WorkbookStoredFormulaResult, authored: boolean) => void,
@@ -118,6 +82,7 @@ export function readWorksheet({ root, readRows }: XlsxWorksheetSource, sheetId: 
   const { outline, manual } = outlineModel;
   const dimensions = outline && { ...emptyWorkbookDimensions, outline };
   const cells: WorkbookStoredCell[] = [];
+  const candidates = new Map<number, WorkbookCachedFormulaResult>();
   const cellImages = new Map<number, Map<number, WorkbookCellImage>>();
   const rows = new Map<number, WorkbookAxisAppearance>();
   const cellStyles: Record<number, Record<number, number>> = {};
@@ -136,7 +101,27 @@ export function readWorksheet({ root, readRows }: XlsxWorksheetSource, sheetId: 
   const nativeRows = readRows ? [] : children(data, "row");
   const filterIcons = filters?.needsIcons && nativeRows.some(row => isTrue(row.getAttribute("hidden")))
     ? createXlsxFilterIcons(sheetId, conditionalFormats) : undefined;
+  const pool: WorkbookCell[] = [];
   for (const row of readRows?.() ?? nativeRows) {
+    if ("inputs" in row) {
+      for (let column = 0; column < row.inputs.length; column++) {
+        const input = row.inputs[column]!, value = row.values[column];
+        budget.consume(input);
+        if (value !== undefined && input.kind === "formula" && workbookSavedFormulaKind(input.formula)) candidates.set(cells.length, { status: "value", value });
+        cells.push({ row: row.row, column, input });
+        if (input.kind === "formula" && retainResult) retainResult({ sheetId, row: row.row, column,
+          result: value === undefined ? { status: "unavailable" } : { status: "value", value } }, true);
+      }
+      nextRow = row.row + 1;
+      continue;
+    }
+    if ("numbers" in row) {
+      budget.consumeNumeric(row.numbers.length, row.styleBytes);
+      if (row.styles) cellStyles[row.row] = row.styles;
+      appendNumericRow(row, cells, pool);
+      nextRow = row.row + 1;
+      continue;
+    }
     const index = row.hasAttribute("r") ? Number(row.getAttribute("r")) - 1 : nextRow;
     if (!Number.isInteger(index) || index < 0 || index >= workbookRows) throw new Error("XLSX 工作表行号无效。");
     nextRow = index + 1;
@@ -168,7 +153,13 @@ export function readWorksheet({ root, readRows }: XlsxWorksheetSource, sheetId: 
       const derived = spill && offset > 0;
       if (!image?.input && (!spill && cell.hasAttribute("cm") || cell.hasAttribute("vm"))) restrictions.add("单元格包含未支持的元数据");
       const input = derived ? null : image?.input ?? readInput(cell, strings, color, dateSystem, restrictions, Boolean(spill), shared, address, external);
-      if (input !== null) cells.push({ row: index, column, input });
+      if (input !== null) {
+        budget.consume(input);
+        if (!spill && input.kind === "formula" && workbookSavedFormulaKind(input.formula)) {
+          candidates.set(cells.length, readXlsxFormulaCache(cell, strings, dateSystem));
+        }
+        cells.push({ row: index, column, input });
+      }
       if (derived) {
         const inline = child(cell, "is");
         arrays!.record(spill, offset, inline ? { status: "value", value: readXlsxTextCell(inline, color).value } : readXlsxFormulaCache(cell, strings, dateSystem));
@@ -193,6 +184,6 @@ export function readWorksheet({ root, readRows }: XlsxWorksheetSource, sheetId: 
   const { writable: managedMerges, ranges: merges } = readXlsxMerges(root, sheetId, cells);
   if (!managedMerges) restrictions.add("合并单元格");
   const sorts = { ...(savedSorts.worksheet && { worksheet: savedSorts.worksheet }), ...(autoFilter && savedSorts.filter && { filter: savedSorts.filter }) };
-  return { cells, cellImages, dimensions, autoFilter, sorts, merges, managedMerges, restoredTables,
+  return { cells, candidates, cellImages, dimensions, autoFilter, sorts, merges, managedMerges, restoredTables,
     appearance: { ...appearance, columns: xlsxOutlineColumnAppearance(appearance.columns, outlineModel) } };
 }

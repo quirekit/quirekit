@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findQuireMeasuredBreakReadEnd } from "./break-read-end";
+import { findQuireMeasuredBreakReadEnd } from "./break/read-end";
 import type { QuireMeasuredContainerItem } from "./types";
 
 /**

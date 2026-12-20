@@ -6,7 +6,7 @@ import { childrenOf, elementsOf, tagOf } from "./nodes";
 /** Characters written as escapes in math mode. */
 const escapes: Readonly<Record<string, string>> = {
   "{": "\\{", "}": "\\}", "#": "\\#", "$": "\\$", "%": "\\%", "&": "\\&", "_": "\\_", "\\": "\\backslash ",
-  " ": "\\ ", "\u2009": "\\,", "\u205F": "\\:", "\u2004": "\;", "\u2003": "\\quad ", "\u00A0": "~", "′": "'"
+  " ": "\\ ", "\u2009": "\\,", "\u205F": "\\:", "\u2004": "\\;", "\u2003": "\\quad ", "\u00A0": "~", "′": "'"
 };
 
 /** Unicode symbol → command, preferring the first spelling declared by the grammar. */

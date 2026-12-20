@@ -14,7 +14,7 @@ export const sliderShortcuts = [
   ["qk-slider--vertical", "h-56 w-fit", { layer: "qk-recipes" }],
   ["qk-slider__header", "flex min-w-0 items-center justify-between gap-3 text-qk-compact leading-qk-compact", { layer: "qk-recipes" }],
   ["qk-slider__label", "min-w-0 font-medium text-qk-text-secondary", { layer: "qk-recipes" }],
-  ["qk-slider__value", "shrink-0 tabular-nums text-qk-text-tertiary", { layer: "qk-recipes" }],
+  ["qk-slider__value", "shrink-0 text-end tabular-nums text-qk-text-tertiary", { layer: "qk-recipes" }],
   ["qk-slider__control", "relative flex cursor-pointer touch-none select-none items-center data-[readonly]:cursor-default data-[disabled]:cursor-not-allowed data-[orientation=horizontal]:h-5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-5 data-[orientation=vertical]:justify-center", { layer: "qk-recipes" }],
   ["qk-slider__track", "relative overflow-hidden rounded-full bg-qk-surface-selected data-[orientation=horizontal]:h-1.5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5", { layer: "qk-recipes" }],
   ["qk-slider__range", "bg-qk-action-primary data-[disabled]:bg-qk-border-disabled data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full", { layer: "qk-recipes" }],

@@ -14,6 +14,7 @@ import FontField from "./font.vue";
 import { EditorUIUnderlineGallery as UnderlineGallery } from "@quirekit/editor-ui/vue";
 import CharacterGridPanel from "./grid/panel.vue";
 import WordArtEffects from "./effects/word-art.vue";
+import "./panel.css";
 const props = defineProps<{
   /** Retained product context. */
   context: ClassicEditorRenderContext;
@@ -63,14 +64,14 @@ function setSpacing(input: string): void { if (input.trim() && Number.isFinite(N
 <template>
   <div class="qk-classic-text" :aria-label="message('title')">
     <QuireInspectorSection :title="message('fonts')">
-      <div class="qk-classic-text__fields">
+      <div class="qk-classic-text__fields qk-layout-form">
         <FontField :context="context" target="eastAsia" /><FontField :context="context" target="latin" />
           <QuireField v-slot="{ controlProps }" width="100%" :label="message('size')" :disabled="disabled"><QuireCombobox v-bind="controlProps" :label="message('size')" size="sm" width="100%" :clearable="false" allow-custom-value
             :show-search-icon="false" :model-value="size === null ? null : String(size)" :placeholder="message('mixed')" :items="sizes" @update:model-value="setSize" /></QuireField>
-          <div class="qk-classic-text__color-row"><span>{{ message('color') }}</span><span class="qk-classic-text__color-value">{{ colorLabel('color') }}
+          <div class="qk-classic-text__color-row qk-layout-row"><span>{{ message('color') }}</span><span class="qk-classic-text__color-value">{{ colorLabel('color') }}
             <QuireColorPicker :label="message('color')" :model-value="color('color')" :reset-label="message('automatic')" :reset-active="value('textStyle', 'color') === null"
               :disabled="disabled" :show-alpha="false" :show-eyedropper="false" @commit="setColor" @reset="setColor(null)" /></span></div>
-          <div v-if="editor.schema.marks.highlight" class="qk-classic-text__color-row"><span>{{ message('highlight') }}</span><span class="qk-classic-text__color-value">{{ highlightLabel }}
+          <div v-if="editor.schema.marks.highlight" class="qk-classic-text__color-row qk-layout-row"><span>{{ message('highlight') }}</span><span class="qk-classic-text__color-value">{{ highlightLabel }}
             <QuireColorPicker :label="message('highlight')" :model-value="highlight ?? '#FFFF00'" :colors="classicHighlightPaletteRows" :show-more="false"
               :reset-label="message('noColor')" :reset-active="highlight === null" :disabled="disabled" :show-alpha="false" :show-eyedropper="false"
               @commit="setHighlight" @reset="setHighlight(null)" /></span></div>
@@ -81,9 +82,9 @@ function setSpacing(input: string): void { if (input.trim() && Number.isFinite(N
       </div>
     </QuireInspectorSection>
     <QuireInspectorSection v-if="editor.schema.marks.underline" :title="message('underline')" :status-text="underlineItems.find(item => underlineValue.includes(item.value))?.label ?? message('mixed')">
-      <div class="qk-classic-text__fields">
+      <div class="qk-classic-text__fields qk-layout-form">
         <UnderlineGallery :locale="context.locale" :model-value="underlineValue" :disabled="disabled" @select="setUnderline" />
-        <div class="qk-classic-text__color-row"><span>{{ message('underlineColor') }}</span>
+        <div class="qk-classic-text__color-row qk-layout-row"><span>{{ message('underlineColor') }}</span>
           <span class="qk-classic-text__color-value">{{ colorLabel('underline') }}<QuireColorPicker :label="message('underlineColor')" :model-value="color('underline')" :disabled="disabled || underlineValue.includes('none')" :reset-label="message('automatic')"
             :reset-active="value('underline', 'color') === null" :show-alpha="false" :show-eyedropper="false" @commit="setUnderlineColor" @reset="setUnderlineColor(null)" /></span></div>
       </div>
@@ -93,11 +94,11 @@ function setSpacing(input: string): void { if (input.trim() && Number.isFinite(N
         :placeholder="message('mixed')" :items="emphasisItems" @update:model-value="setEmphasis" />
     </QuireInspectorSection>
     <QuireInspectorSection v-if="editor.schema.marks.textStyle?.spec.attrs?.textEffect" :title="message('wordArt')">
-      <div class="qk-classic-text__fields"><WordArtEffects :editor="editor" :disabled="disabled" :effect="value('textStyle', 'textEffect')" :message="message" /></div>
+      <div class="qk-classic-text__fields qk-layout-form"><WordArtEffects :editor="editor" :disabled="disabled" :effect="value('textStyle', 'textEffect')" :message="message" /></div>
     </QuireInspectorSection>
     <QuireInspectorSection :title="message('effects')">
-      <div class="qk-classic-text__fields">
-        <div class="qk-classic-text__effects">
+      <div class="qk-classic-text__fields qk-layout-form">
+        <div class="qk-classic-text__effects qk-layout-form">
           <QuireCheckbox v-for="key in textEffects" :key="key" :label="message(key)" :disabled="disabled || !hasTextEffectCommand(editor, key)"
             :checked="effects[key] === undefined ? 'indeterminate' : effects[key]" @update:checked="setEffect(key, $event === true)" />
         </div>
@@ -127,10 +128,3 @@ function setSpacing(input: string): void { if (input.trim() && Number.isFinite(N
       :can-restore="value('textStyle', 'characterGrid') !== null" @change="setCharacterGrid" />
   </div>
 </template>
-<style scoped>
-.qk-classic-text__double-strike { text-decoration: line-through double; font-size: var(--qk-type-helper-font-size); }
-.qk-classic-text__fields { display: grid; gap: var(--qk-space-surface-compact); }
-.qk-classic-text__effects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--qk-space-surface-compact); }
-.qk-classic-text__color-row { display: flex; justify-content: space-between; align-items: center; gap: var(--qk-space-inline); font-size: var(--qk-type-helper-font-size); }
-.qk-classic-text__color-value { display: inline-flex; align-items: center; gap: var(--qk-space-inline); }
-</style>

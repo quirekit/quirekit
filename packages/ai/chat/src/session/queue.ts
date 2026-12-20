@@ -1,3 +1,4 @@
+import { attachmentIssue, policy } from "../attachments/policy";
 import { resolveAiChatSelectedModel } from "../model-selection";
 import type { AiChatQueuedRequest, AiChatSubmitInput, AiChatWorkspaceOptions } from "../types";
 import { createChatId, publish } from "./state";
@@ -12,7 +13,7 @@ export function readDraftTurn(state: ChatState, input: AiChatSubmitInput = {}): 
   const { draft, models, selectedModelId, thinkingLevel, authorizationMode } = state.snapshot;
   const quote = state.selection?.read();
   const { modelPrompt, attachments } = input;
-  return { id: createChatId("turn"), prompt: draft, ...(modelPrompt ? { modelPrompt } : {}), ...(attachments?.length ? { attachments } : {}),
+  return { id: createChatId("turn"), prompt: draft, ...(input.references?.length ? { references: input.references } : {}), ...(modelPrompt ? { modelPrompt } : {}), ...(attachments?.length ? { attachments } : {}),
     model: resolveAiChatSelectedModel(models, selectedModelId), thinkingLevel, authorizationMode,
     ...(quote ? { selectionQuote: quote.excerpt } : {}) };
 }
@@ -30,7 +31,7 @@ export function captureDraftTarget(input: ChatTurnInput, options: AiChatWorkspac
 
 /** @param state - Retained conversation. @returns Public queue rows without SDK handles or execution policy. */
 export function queueRows(state: ChatState): readonly AiChatQueuedRequest[] {
-  return Array.from(state.queue.values(), ({ id, prompt, selectionQuote }) => ({ id, prompt, selectionQuote }));
+  return Array.from(state.queue.values(), ({ id, prompt, selectionQuote, attachments, references }) => ({ id, prompt, selectionQuote, ...(references ? { references } : {}), ...(attachments?.length ? { attachments } : {}) }));
 }
 
 /**
@@ -41,6 +42,7 @@ export function queueRows(state: ChatState): readonly AiChatQueuedRequest[] {
 export function enqueueDraft(state: ChatState, options: AiChatWorkspaceOptions, submit?: AiChatSubmitInput): boolean {
   if (state.destroyed || state.resetting || (!state.active && !state.queue.size) || !hasDraftContent(state, submit)) return false;
   const input = readDraftTurn(state, submit);
+  if (input.attachments?.length && (options.attachments === false || attachmentIssue(input.attachments, policy(options.attachments), input.model.id))) return false;
   let requestId: string;
   try { requestId = captureDraftTarget(input, options); }
   catch { return false; }

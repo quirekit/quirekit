@@ -2,7 +2,7 @@ import { useQuireOverlayHost } from "../overlay-provider";
 import { createListCollection } from "@ark-ui/vue/combobox";
 import { computed, nextTick, ref, watch } from "vue";
 import type { ComboboxEmit, ComboboxModelProps } from "./types";
-import { groupComboboxItems } from "./collection";
+import { comboboxCandidates, comboboxCollectionOptions, groupComboboxItems } from "../../components/combobox/collection";
 
 /**
  * Adapts Ark's array and input state to QuireKit's public single-value contract.
@@ -29,38 +29,11 @@ export function useComboboxModel(
   const selectedValues = computed(() => (
     selectedValue.value == null ? [] : [selectedValue.value]
   ));
-  const availableItems = computed(() => {
-    const items = [...props.items];
-    const value = selectedValue.value;
-    if (props.allowCustomValue && value && !items.some(item => item.value === value)) items.push({ value, label: value });
-    return items;
-  });
-  const selectedItem = computed(() => availableItems.value.find(item => item.value === selectedValue.value));
-  const normalizedQuery = computed(() => {
-    const query = inputValue.value.trim().toLocaleLowerCase();
-    const selectedLabel = (selectedItem.value?.label ?? selectedValue.value)?.trim().toLocaleLowerCase();
-    return query === selectedLabel ? "" : query;
-  });
-  const filteredItems = computed(() => {
-    const query = normalizedQuery.value;
-    const items = props.filter === "none" || query.length === 0 ? [...availableItems.value] : availableItems.value.filter((item) => {
-      const searchableText = [item.label, ...(item.keywords ?? [])].join(" ").toLocaleLowerCase();
-      return props.filter === "startsWith" ? searchableText.startsWith(query) : searchableText.includes(query);
-    });
-    const customValue = inputValue.value.trim();
-    // An actual collection item gives custom input the same keyboard/selection contract as presets.
-    if (props.allowCustomValue && query && customValue && !availableItems.value.some(item => item.value === customValue || item.label === customValue)) {
-      items.unshift({ value: customValue, label: customValue });
-    }
-    return items;
-  });
+  const filteredItems = computed(() => comboboxCandidates(
+    props.items, selectedValue.value, inputValue.value, props.filter, props.allowCustomValue
+  ));
   const groupedItems = computed(() => groupComboboxItems(filteredItems.value));
-  const collection = computed(() => createListCollection({
-    items: filteredItems.value,
-    itemToString: item => item.label,
-    itemToValue: item => item.value,
-    isItemDisabled: item => item.disabled === true
-  }));
+  const collection = computed(() => createListCollection(comboboxCollectionOptions(groupedItems.value)));
   const optionalRootBindings = computed(() => ({
     ...(props.form === undefined ? {} : { form: props.form })
   }));

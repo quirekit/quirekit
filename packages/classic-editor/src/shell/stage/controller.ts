@@ -1,7 +1,9 @@
 import { containsQuirePoint, type QuireRect } from "@quirekit/renderer";
 import type { ClassicEditorZoomMode } from "../../types";
 import type { ClassicEditorShellRegions } from "../types";
-import { calculateResponsiveRailWidth, placeResponsiveStage, projectResponsiveScrollLeft } from "./geometry";
+import {
+  calculateResponsiveRailWidth, classicEditorMarksGap, classicEditorMarksWidth, fitsResponsiveRail, needsMarksStrip, placeResponsiveStage, projectResponsiveScrollLeft
+} from "./geometry";
 import { calculateFitRailWidth, calculateFitZoom, findReadingPage, findReadingStagePage, calculateContentFitZoom } from "./fit";
 import { containsClassicEditorPagePoint, readClassicEditorPageRect } from "./page-hit";
 import { createClassicEditorHeaderProjection } from "./header";
@@ -36,6 +38,11 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
   let viewportHeight = 0;
   let destroyed = false;
   let staged = false;
+  const listeners = new Set<() => void>();
+  /** Bounds object of the current layout. Renders that reuse a layout pass the same object, whatever else they rebuild. */
+  let layout: QuireRect | undefined;
+  /** Values that place the sheets in the scrolled content, as last reported. */
+  let reported: readonly unknown[] = [];
   let anchor: { x: number; y: number; documentX: number; documentY: number } | undefined;
   /** @returns Body geometry of the current reading page, or paper geometry for generic profiles. */
   function readingBody(): QuireRect | undefined {
@@ -48,6 +55,30 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
     const current = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
     if (current > 0 && Math.abs(current - overflow) <= 1) scrollLeft = viewport.scrollLeft + horizontalOffset;
     header.sync();
+  }
+
+  /**
+   * @param marks - Whether the panel beside the paper shows marks instead of its cards.
+   * @param strip - Whether they have a strip of the window of their own.
+   */
+  function showMarks(marks: boolean, strip = false): void {
+    const { root } = elements;
+    if (root === undefined) return;
+    if ((root.dataset.companion === "marks") !== marks) {
+      if (marks) root.dataset.companion = "marks";
+      else delete root.dataset.companion;
+    }
+    if ((root.dataset.companionStrip !== undefined) === strip) return;
+    if (strip) root.dataset.companionStrip = "";
+    else delete root.dataset.companionStrip;
+  }
+
+  /** Tells companions once per change of the sheets or their place in the scrolled content. */
+  function report(): void {
+    const current = [layout, scale, paperStart, horizontalOffset];
+    if (current.every((value, index) => value === reported[index])) return;
+    reported = current;
+    for (const listener of [...listeners]) listener();
   }
 
   /** Reads canonical and client geometry before writing the scaled stage. */
@@ -69,9 +100,15 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
     const automaticMode = mode === "manual" ? undefined : mode;
     const automatic = automaticMode !== undefined;
     const compact = elements.root?.dataset.layout === "compact";
-    const sidebar = compact ? 0 : automatic
-      ? calculateFitRailWidth(viewportWidth, !elements.documentSidebar.hidden)
-      : elements.documentSidebar.hidden ? 0 : calculateResponsiveRailWidth(width * requestedScale, viewportWidth);
+    const companion = !compact && !elements.documentSidebar.hidden;
+    // A fitted paper leaves room for the rail itself; at a chosen scale there may only be room for marks.
+    const marks = companion && !automatic && elements.documentSidebar.dataset.narrow === "marks"
+      && !fitsResponsiveRail(width * requestedScale, viewportWidth);
+    const sidebar = !companion ? 0 : automatic ? calculateFitRailWidth(viewportWidth, true)
+      : marks ? classicEditorMarksWidth : calculateResponsiveRailWidth(width * requestedScale, viewportWidth);
+    const strip = marks && needsMarksStrip(width * requestedScale, viewportWidth);
+    /** Width at the end of the window that the stage never takes. */
+    const reserved = automatic || strip ? sidebar : 0;
     const body = mode === "fit-content" ? readingBody() : undefined;
     const fitted = mode === "fit-content" ? calculateContentFitZoom(body, viewportWidth - sidebar)
       : automaticMode && automaticMode !== "fit-content" ? calculateFitZoom(automaticMode, width, paperHeight, viewportWidth, viewportHeight, sidebar) : undefined;
@@ -88,8 +125,9 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
     // Explicit fit modes reserve both columns inside the viewport. Manual reading
     // centers the paper and moves it toward the start only as far as a fitting
     // companion needs; a companion that cannot fit extends the trailing scroll range.
-    const availableWidth = viewportWidth - (automatic ? sidebar : 0);
-    const { width: stageWidth, start: stageStart } = placeResponsiveStage(width * nextScale, availableWidth, automatic ? 0 : sidebar);
+    // Marks that the paper would reach under take a strip of the window instead.
+    const availableWidth = viewportWidth - reserved;
+    const { width: stageWidth, start: stageStart } = placeResponsiveStage(width * nextScale, availableWidth, sidebar - reserved);
     const nextPaperStart = stageStart + (stageWidth - width * nextScale) / 2;
     const nextCenter = Math.max(0, (stageWidth - availableWidth) / 2);
     const fittedLeft = body && fitted !== undefined
@@ -100,6 +138,9 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
     // offset as the cards, including when the column is outside the viewport.
     elements.workspaceToolbar.style.setProperty("--qk-classic-companion-width", `${sidebar}px`);
     elements.workspaceToolbar.style.setProperty("--qk-classic-companion-start", `${stageStart + stageWidth}px`);
+    showMarks(marks, strip);
+    // Marks stand over the gutter next to the paper, which ends this far before the end of the stage.
+    elements.documentScrollContent.style.setProperty("--qk-classic-marks-inset", `${(stageWidth - width * nextScale) / 2 - classicEditorMarksGap}px`);
     elements.documentScrollContent.style.setProperty("--qk-classic-view-width", `${width}px`);
     elements.documentScrollContent.style.setProperty("--qk-classic-stage-width", `${stageWidth}px`);
     elements.documentScrollContent.style.setProperty("--qk-classic-stage-start", `${stageStart}px`);
@@ -110,7 +151,7 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
     elements.canvasMount.style.setProperty("--qk-classic-body-offset", `${-nextOffset / nextScale}px`);
     // Overlay geometry may settle later than the columns after resize. Its
     // transient overflow must not change the horizontal reading range.
-    const nextOverflow = Math.max(0, stageStart + stageWidth + sidebar - viewportWidth);
+    const nextOverflow = Math.max(0, stageStart + stageWidth + (marks && !strip ? 0 : sidebar) - viewportWidth);
     viewport.scrollLeft = scrollAxis === "y" ? 0 : fittedLeft !== undefined ? fittedLeft
       : anchor ? Math.max(0, nextPaperStart + anchor.documentX * nextScale - anchor.x)
       : projectResponsiveScrollLeft(scrollLeft, overflow, nextOverflow, center, nextCenter);
@@ -130,6 +171,7 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
       onFirstStage?.();
     }
     if (changed) viewport.dispatchEvent(new Event("scroll"));
+    report();
     if (automaticMode && fitted !== undefined && fitted !== Math.round(requestedScale * 100)) onFitZoom(fitted, automaticMode);
   }
 
@@ -166,10 +208,19 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
     setDocumentLayout(next, nextPages) {
       const changedPages = pages !== nextPages;
       pages = nextPages;
+      layout = next;
       if (bounds?.x === next.x && bounds.y === next.y && bounds.width === next.width && bounds.height === next.height
-        && !((mode === "fit-page" || mode === "fit-content") && changedPages)) return;
+        && !((mode === "fit-page" || mode === "fit-content") && changedPages)) {
+        // The same bounds can hold other sheets or other positions on them; a pending commit reports them itself.
+        if (staged && frame === 0) report();
+        return;
+      }
       bounds = { ...next };
       schedule();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
     },
     setZoom(percent, nextMode) {
       if (requestedScale === percent / 100 && mode === nextMode) return;
@@ -184,11 +235,13 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
     schedule,
     destroy() {
       destroyed = true;
+      listeners.clear();
       cancelAnimationFrame(frame);
       observer.disconnect();
       viewport.removeEventListener("scroll", captureScroll);
       header.destroy();
       delete viewport.dataset.scrollAxis;
+      showMarks(false);
     }
   };
 }

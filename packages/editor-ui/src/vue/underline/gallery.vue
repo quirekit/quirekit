@@ -4,6 +4,7 @@ import type { UnderlineStyle } from "@quirekit/extension-underline";
 import { QuireListbox } from "@quirekit/ui/vue";
 import { editorUnderlineStyleLabel, editorUnderlineStyleLabels } from "../../formatting/underline-copy";
 import Preview from "./preview.vue";
+import "./gallery.css";
 const props = defineProps<{
   /** Product language shared with the toolbar and inspector. */
   locale: string;
@@ -27,10 +28,3 @@ const items = computed(() => (props.styles ?? Object.keys(editorUnderlineStyleLa
     <template #item="{ item }"><span class="qk-editor-underline-gallery__choice" :title="item.label"><Preview :value="item.value" /></span></template>
   </QuireListbox>
 </template>
-<style>
-/* Popup surface width shared by every product's underline gallery. */
-.qk-editor-underline-popup { width: calc(var(--qk-control-compact) * 12); }
-.qk-editor-underline-gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--qk-space-inline-tight); }
-.qk-editor-underline-gallery__choice { display: block; width: 100%; }
-.qk-editor-underline-gallery .qk-editor-underline-sample { display: block; width: 100%; height: var(--qk-control-compact); }
-</style>

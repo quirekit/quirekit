@@ -87,7 +87,7 @@ export function createQuireAiSlidesEditParameters(commands: ReadonlyMap<string, 
   const operation = Type.Union([
     ...coreOperations(),
     ...(names.length === 0 ? [] : [Type.Object({
-      op: Type.Union(names.map(name => Type.Literal(name)), { description: "Command as listed under Commands." }),
+      op: Type.Enum(names, { type: "string", description: "Command as listed under Commands." }),
       slide: Type.Optional(slideId),
       block: Type.Optional(Type.String({ pattern: groupPattern, description: "Shape id; a unit or item id for commands that act on groups." })),
       text: Type.Optional(Type.String({ minLength: 1 })),

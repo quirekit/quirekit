@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { QuirePresetGallery, QuireSpace, QuireTabs } from "@quirekit/ui/vue";
+import { indexListPresets } from "../../formatting/lists/gallery";
+import { computed, ref } from "vue";
+import { QuireButton, QuireIcon, QuirePresetGallery, QuireSpace, QuireTabs } from "@quirekit/ui/vue";
 import EditorListPreview from "./preview.vue";
-import type { EditorListPresetItem, EditorListPresetScope } from "./types";
+import type { EditorListAction, EditorListPresetItem, EditorListPresetScope } from "../../formatting/lists/types";
+import "./gallery.css";
 const props = defineProps<{
   /** Accessible gallery label. */
   readonly label: string;
@@ -10,23 +12,34 @@ const props = defineProps<{
   readonly items: readonly EditorListPresetItem[];
   /** Localized single/multilevel tabs. */
   readonly scopes: readonly EditorListPresetScope[];
+  /** Actions shared by ribbon and block lists, in product order. */
+  readonly actions?: readonly EditorListAction[];
   /** Applied preset identity, independent of keyboard browse focus. */
   readonly selected?: string | null;
 }>();
-const emit = defineEmits<{ select: [value: string] }>();
-const activeScope = ref<string | undefined>(props.items.find(item => item.value === props.selected)?.scope ?? props.scopes[0]?.value);
+const emit = defineEmits<{ select: [value: string]; action: [key: EditorListAction["key"]] }>();
+const catalog = computed(() => indexListPresets(props.items));
+const activeScope = ref<string | undefined>(catalog.value.presets.get(props.selected ?? "")?.scope ?? props.scopes[0]?.value);
 </script>
 <template>
-  <QuireSpace class="qk-editor-list-gallery" orientation="vertical" gap="surfaceCompact" style="width: min(280px, calc(100vw - 64px)); max-width: 100%">
+  <QuireSpace class="qk-editor-list-gallery" orientation="vertical" gap="surfaceCompact">
     <QuireTabs v-model="activeScope" :label="label" :items="scopes" lazy-mount unmount-on-exit content-padding="none">
       <template #content="{ item: tab }">
-        <QuirePresetGallery :label="tab.label" hide-label :items="items.filter(item => item.scope === tab.value)"
+        <QuirePresetGallery :label="tab.label" hide-label :items="catalog.groups.get(tab.value) ?? []"
           :model-value="selected ?? null" presentation="icons" :max-columns="3" min-item-width="88px"
-          style="padding-block-start: var(--qk-space-surface-compact); --qk-listbox-max-height: min(380px, 36dvh)" @select="emit('select', $event)">
-          <template #preview="{ item }"><EditorListPreview :lines="items.find(preset => preset.value === item.value)?.lines ?? []" :label="item.label" /></template>
+          class="qk-editor-list-gallery__presets" max-height="min(380px, 36dvh)" @select="emit('select', $event)">
+          <template #preview="{ item }"><EditorListPreview :lines="catalog.presets.get(item.value)?.lines ?? []" :label="item.label" /></template>
         </QuirePresetGallery>
       </template>
     </QuireTabs>
+    <QuireSpace v-if="actions?.length" gap="inline" :wrap="false" block>
+      <QuireButton v-for="action in actions" :key="action.key" block class="qk-layout-grow" size="sm"
+        :variant="action.variant ?? 'soft'" :disabled="action.disabled ?? false" :aria-label="action.accessibleLabel ?? action.label"
+        @click="emit('action', action.key)">
+        <template v-if="action.icon" #leading><QuireIcon :name="action.icon" /></template>
+        {{ action.label }}
+      </QuireButton>
+    </QuireSpace>
     <slot />
   </QuireSpace>
 </template>

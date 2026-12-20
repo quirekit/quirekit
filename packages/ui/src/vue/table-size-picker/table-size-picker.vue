@@ -15,10 +15,14 @@ const gridColumns = computed(() => Math.min(tableQuickGridSize.columnCount, limi
 const initial = normalizeTableSize(props.initialSize?.rowCount ?? null, props.initialSize?.columnCount ?? null, limit.value) ?? { rowCount: 2, columnCount: 2 };
 const active = ref<QuireTableSize>({ rowCount: Math.min(gridRows.value, Math.max(1, initial.rowCount)), columnCount: Math.min(gridColumns.value, Math.max(1, initial.columnCount)) });
 const custom = ref(false);
+const replaceGrid = ref(false);
 const keyboard = ref(false);
 const rows = ref<number | null>(active.value.rowCount);
 const columns = ref<number | null>(active.value.columnCount);
 const size = computed(() => normalizeTableSize(rows.value, columns.value, limit.value));
+// A quick preview must not overwrite a partially entered custom size.
+const previewGrid = ref(false);
+const preview = computed(() => custom.value && !previewGrid.value ? size.value : active.value);
 /** Focuses the one roving tab stop after the panel or mode becomes visible. */
 function focusCell(): void {
   panel.value?.querySelector<HTMLButtonElement>(`[data-table-row="${active.value.rowCount}"][data-table-column="${active.value.columnCount}"]`)?.focus({ preventScroll: true });
@@ -27,6 +31,7 @@ function focusCell(): void {
 function activate(rowCount: number, columnCount: number): void { active.value = { rowCount, columnCount }; }
 /** @param event - Focus arriving from a keyboard or a pointer-opened menu. @param row - One-based row. @param column - One-based column. */
 function focus(event: FocusEvent, row: number, column: number): void {
+  previewGrid.value = true;
   activate(row, column);
   const target = event.target as HTMLElement;
   keyboard.value = target.ownerDocument.documentElement.dataset.qkModality !== "pointer" && target.matches(":focus-visible");
@@ -47,7 +52,9 @@ function navigate(event: KeyboardEvent): void {
 }
 /** Switches to custom sizing while preserving the highlighted tuple. */
 function openCustom(): void {
-  rows.value = active.value.rowCount; columns.value = active.value.columnCount; custom.value = true;
+  // A bottom sheet has room for one task. Remove the grid from the tab order before focusing the form.
+  replaceGrid.value = Boolean(panel.value?.closest(".qk-drawer__content--bottom"));
+  rows.value = active.value.rowCount; columns.value = active.value.columnCount; previewGrid.value = false; custom.value = true;
   void nextTick(() => panel.value?.querySelector<HTMLInputElement>("input")?.focus());
 }
 /** Returns to the keyboard-addressable quick grid. */
@@ -57,23 +64,20 @@ onMounted(() => { void nextTick(focusCell); });
 
 <template>
   <section ref="panel" class="qk-table-size-picker" :aria-label="labels.title" @keydown.esc.stop.prevent="emit('cancel')">
-    <template v-if="!custom">
-      <p class="qk-table-size-picker__size" aria-live="polite">{{ labels.size(active) }}</p>
-      <div class="qk-table-size-picker__grid" role="grid" :aria-label="labels.size(active)" :aria-rowcount="gridRows" :aria-colcount="gridColumns" @pointermove="keyboard = false">
-        <div v-for="row in gridRows" :key="row" role="row" class="qk-table-size-picker__row" :style="{ gridTemplateColumns: `repeat(${gridColumns}, 20px)` }">
-          <button v-for="column in gridColumns" :key="column" type="button" role="gridcell" class="qk-table-size-picker__cell"
-            :data-table-row="row" :data-table-column="column" :data-active="row === active.rowCount && column === active.columnCount"
-            :data-highlighted="isTableGridCellHighlighted({ rowCount: row, columnCount: column }, active) || undefined"
-            :data-focus-visible="keyboard && row === active.rowCount && column === active.columnCount || undefined"
-            :aria-label="labels.size({ rowCount: row, columnCount: column })" :aria-selected="row === active.rowCount && column === active.columnCount"
-            :tabindex="row === active.rowCount && column === active.columnCount ? 0 : -1" :disabled="disabled || row > maxDimension || column > maxDimension"
-            @pointerdown.prevent @pointerenter="keyboard = false; activate(row, column)" @focus="focus($event, row, column)" @keydown="navigate" @click="commit({ rowCount: row, columnCount: column })" />
-        </div>
+    <p class="qk-table-size-picker__size" aria-live="polite">{{ preview ? labels.size(preview) : labels.title }}</p>
+    <div v-if="!custom || !replaceGrid" class="qk-table-size-picker__grid" role="grid" :aria-label="labels.title" :aria-rowcount="gridRows" :aria-colcount="gridColumns" @pointerleave="previewGrid = false" @focusout="previewGrid = false">
+      <div v-for="row in gridRows" :key="row" role="row" class="qk-table-size-picker__row" :style="{ gridTemplateColumns: `repeat(${gridColumns}, minmax(0, var(--qk-table-grid-cell)))` }">
+        <button v-for="column in gridColumns" :key="column" type="button" role="gridcell" class="qk-table-size-picker__cell"
+          :data-table-row="row" :data-table-column="column" :data-active="row === preview?.rowCount && column === preview.columnCount"
+          :data-highlighted="preview && isTableGridCellHighlighted({ rowCount: row, columnCount: column }, preview) || undefined"
+          :data-focus-visible="keyboard && row === active.rowCount && column === active.columnCount || undefined"
+          :aria-label="labels.size({ rowCount: row, columnCount: column })" :aria-selected="row === preview?.rowCount && column === preview.columnCount"
+          :tabindex="row === active.rowCount && column === active.columnCount ? 0 : -1" :disabled="disabled || row > maxDimension || column > maxDimension"
+          @mousedown.left.prevent @pointerenter="previewGrid = true; keyboard = false; activate(row, column)" @focus="focus($event, row, column)" @keydown="navigate" @click="commit({ rowCount: row, columnCount: column })" />
       </div>
-      <QuireButton block size="sm" variant="ghost" :disabled="disabled" @click="openCustom">{{ labels.custom }}</QuireButton>
-    </template>
+    </div>
+    <QuireButton v-if="!custom" block size="sm" variant="ghost" :disabled="disabled" @click="openCustom">{{ labels.custom }}</QuireButton>
     <form v-else class="qk-table-size-picker__form" @submit.prevent="size && commit(size)">
-      <p class="qk-table-size-picker__size">{{ size ? labels.size(size) : labels.title }}</p>
       <QuireField v-slot="{ controlProps }" :label="labels.rows" :disabled="disabled" width="100%">
         <QuireInputNumber v-bind="controlProps" :label="labels.rows" :model-value="rows === null ? '' : String(rows)" :min="1" :max="limit" width="100%" size="sm" data-table-custom-rows
           :format-options="{ maximumFractionDigits: 0, useGrouping: false }" @value-change="rows = Number.isFinite($event.valueAsNumber) ? $event.valueAsNumber : null" />
@@ -84,7 +88,7 @@ onMounted(() => { void nextTick(focusCell); });
       </QuireField>
       <div class="qk-table-size-picker__actions">
         <QuireButton size="sm" variant="ghost" :disabled="disabled" @click="back">{{ labels.back }}</QuireButton>
-        <QuireButton size="sm" type="submit" :disabled="disabled || !size" data-table-custom-submit>{{ labels.submit }}</QuireButton>
+        <QuireButton size="sm" type="submit" color="primary" variant="solid" :disabled="disabled || !size" data-table-custom-submit>{{ labels.submit }}</QuireButton>
       </div>
     </form>
     <p v-if="error" role="alert" class="qk-table-size-picker__error">{{ error }}</p>

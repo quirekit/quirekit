@@ -12,6 +12,16 @@ import {
 } from "./projection";
 
 /**
+ * @param request - Current run and its presentation listener.
+ * @param progress - Run-local identity of the currently displayed block.
+ */
+function endReasoning(request: QuireAiPiRunRequest, progress: QuireAiTraceProgressState): void {
+  if (progress.reasoningIndex === undefined) return;
+  progress.reasoningIndex = undefined;
+  observePresentation(request.onReasoningEnd, undefined);
+}
+
+/**
  * Handles native Pi lifecycle events and emits auditable trace snapshots.
  *
  * @param event - Pi event.
@@ -41,13 +51,27 @@ export function handleAgentEvent(
     });
     return;
   }
+  if (event.type === "message_end" && event.message.role === "assistant") endReasoning(request, progress);
   if (event.type === "message_update") {
-    if (event.event.type === "text_delta") {
-      observePresentation(request.onContentDelta, event.event.delta);
+    // Some providers emit thinking_end only after answer or tool deltas. Close at the first boundary
+    // and ignore delayed end events for an earlier block.
+    const delta = event.event;
+    if (delta.type === "thinking_end") {
+      if (delta.contentIndex === progress.reasoningIndex) endReasoning(request, progress);
       return;
     }
-    if (event.event.type === "thinking_delta") {
-      observePresentation(request.onReasoningDelta, event.event.delta);
+    if (delta.type === "thinking_delta") {
+      if (!delta.delta) return;
+      if (delta.contentIndex !== progress.reasoningIndex) endReasoning(request, progress);
+      progress.reasoningIndex = delta.contentIndex;
+      observePresentation(request.onReasoningDelta, delta.delta);
+      return;
+    }
+    if (delta.type === "text_start" || delta.type === "text_delta" || delta.type === "toolcall_start" || delta.type === "toolcall_delta") {
+      endReasoning(request, progress);
+    }
+    if (event.event.type === "text_delta") {
+      observePresentation(request.onContentDelta, event.event.delta);
       return;
     }
     observeToolCallProgress(event.event, request, progress);

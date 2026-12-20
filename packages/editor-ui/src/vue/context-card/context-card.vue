@@ -6,6 +6,7 @@ import { placeEditorUIContextCard } from "./position";
 import { useEditorUIOverlayHost } from "../overlay/context";
 import type { EditorUIOverlayRect } from "../overlay/types";
 import type { EditorUIContextCardPlacement, EditorUIContextCardProps } from "./types";
+import "./context-card.css";
 
 const props = defineProps<EditorUIContextCardProps>();
 const emit = defineEmits<{
@@ -126,25 +127,3 @@ onBeforeUnmount(() => listen(false));
     </div>
   </Teleport>
 </template>
-
-<style>
-.qk-editor-context-card-surface { position: fixed; z-index: var(--qk-layer-overlay); width: max-content; }
-.qk-editor-context-card { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--qk-space-inline-tight) / 2);
-  max-width: min(720px, calc(100vw - 24px)); padding: 6px var(--qk-space-surface-compact); border-radius: var(--qk-radius-overlay);
-  box-shadow: var(--qk-elevation-overlay); pointer-events: auto; }
-.qk-editor-context-card__header, .qk-editor-context-card__leading { display: flex; min-width: 0; align-items: center; gap: 2px; }
-.qk-editor-context-card__actions { min-width: 0; }
-.qk-editor-context-card__divider { width: 1px; align-self: stretch; margin: 2px 5px; background: var(--qk-color-border-subtle); }
-.qk-editor-context-card__body { min-width: 0; margin: 6px -8px -6px; padding: 10px 12px 12px; border-top: 1px solid var(--qk-color-border-subtle);
-  color: var(--qk-color-text-secondary); font: 13px/1.65 var(--qk-type-compact-font-family); }
-.qk-editor-context-card__body > p { margin: 0; }
-/* A target summary button in the leading slot: the address, shortened to fit. */
-.qk-editor-context-card__target { overflow: hidden; max-width: 320px; padding: 5px 7px; color: var(--qk-color-action-primary); background: none;
-  border: 0; border-radius: 6px; cursor: pointer; font: inherit; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
-.qk-editor-context-card__target:hover, .qk-editor-context-card__target:focus-visible { outline: none; background-color: var(--qk-color-surface-hover); }
-.qk-editor-context-card__target:disabled { color: var(--qk-color-text-secondary); cursor: default; }
-@media (max-width: 640px) {
-  .qk-editor-context-card { max-width: calc(100vw - 16px); }
-  .qk-editor-context-card__header { flex-wrap: wrap; }
-}
-</style>

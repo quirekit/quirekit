@@ -1,5 +1,29 @@
 # @quirekit/drawing-geometry
 
+## 0.4.0
+
+### Patch Changes
+
+- Improve the placement of WordArt on elliptical paths and the spacing of three-line buttons in slide previews. For templates with known PowerPoint endpoint measurements, qo can use an optional local `--wordart-profile` file without changing the presentation.
+
+  优化幻灯片预览中椭圆路径上的艺术字定位和三行按钮的基线间距。对已在 PowerPoint 测量过弧线终点的模板，qo 可通过 `--wordart-profile` 选用本地测量文件，原演示文稿保持不变。
+
+- Classic, the presentation editor and qo now use the same DrawingML paths for WordArt. Curved text follows measured path lengths, and previews respect adjustment handles, sloping sides, reversed rings and multiple bands. PowerPoint previews also use measured ink heights and paragraph alignment when available.
+
+  Classic、演示编辑器和 qo 统一使用 DrawingML 艺术字路径。弯曲文字沿弧长排布，预览能反映调整手柄、斜边、环形背面和多带变形。有实际笔画高度和段落对齐信息时，演示预览也会据此排字。
+
+- Classic, the slide editor and qo now bend long strokes and closing edges around tight WordArt curves. Slide previews also retain glyph outlines along arcs and account for kerning within a run, including spaces between Latin letters.
+
+  Classic、演示编辑器和 qo 的艺术字长笔画与闭合边现在会沿弧线弯曲。幻灯片预览也会保留沿弧排列的字形轮廓，并在同一段格式的文字中计算字偶间距，包括拉丁字母之间的空格。
+
+- Classic, the slide editor and qo now preserve transparent intersections in warped WordArt by filling overlapping outlines together within each line and paint style. Canvas, SVG, PDF and OFD retain the same even-odd fill rule.
+
+  Classic、演示编辑器和 qo 现在会一同填充同一行内样式一致且相交的艺术字轮廓，让交叉处透出背景。Canvas、SVG、PDF 和 OFD 均保留对应的奇偶填充规则。
+
+- Classic, the slide editor and qo now project letter outlines through WordArt envelopes and fit multiple rows together. Both editors offer all 40 transforms. Classic keeps unwrapped arches on one line and temporarily straightens the active text box so selection and typing follow the visible text.
+
+  Classic、演示编辑器和 qo 现在按字形轮廓绘制艺术字，并统一适配多行变形。两个编辑器都可以选择 40 种变形。Classic 对不换行的拱形文字保留自然行宽，进入编辑时临时展平当前文本框，让选区和输入位置贴合文字。
+
 ## 0.3.3
 
 ### Patch Changes

@@ -22,6 +22,8 @@ it('coalesces geometry work, resets sessions, and cancels observers and frames o
     disconnect(): void { disconnect(); }
   });
   const viewport = document.createElement('div'); const host = document.createElement('div');
+  viewport.style.lineHeight = '22px';
+  document.body.append(viewport);
   Object.defineProperties(viewport, { scrollHeight: { value: 1000 }, clientHeight: { value: 200 } });
   const session = ref('a'); const changed = vi.fn(); let api!: MessageListScrollController;
   const keys = ref(['first']);
@@ -34,6 +36,11 @@ it('coalesces geometry work, resets sessions, and cancels observers and frames o
     for (let index = 0; index < 100; index++) resize();
     expect(request).toHaveBeenCalledTimes(1);
     frames[0]!(0); expect(viewport.scrollTop).toBe(1000);
+    viewport.scrollTop = 756; api.onScroll();
+    expect(api.following.value).toBe(false);
+    expect(api.latestBelow.value).toBe(false);
+    viewport.scrollTop = 734; api.onScroll();
+    expect(api.latestBelow.value).toBe(true);
     viewport.scrollTop = 300; api.onScroll(); expect(api.following.value).toBe(false);
     expect(changed).toHaveBeenCalledExactlyOnceWith(false);
     keys.value = []; await nextTick(); expect(api.following.value).toBe(true);
@@ -43,6 +50,7 @@ it('coalesces geometry work, resets sessions, and cancels observers and frames o
     expect(api.scrollToMessage('missing')).toBe(false);
   } finally {
     app.unmount();
+    viewport.remove();
     expect(disconnect).toHaveBeenCalledOnce(); expect(cancel).toHaveBeenCalledWith(2);
     vi.restoreAllMocks(); vi.unstubAllGlobals();
   }
@@ -64,7 +72,8 @@ it('does not recapture changed media geometry from the scroll event of its own c
   const item = document.createElement('div');
   const host = document.createElement('div');
   let scrollHeight = 2000;
-  Object.defineProperties(viewport, { scrollHeight: { get: () => scrollHeight }, clientHeight: { value: 200 } });
+  let height = 200;
+  Object.defineProperties(viewport, { scrollHeight: { get: () => scrollHeight }, clientHeight: { get: () => height } });
   vi.spyOn(viewport, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 300, 200));
   let mediaGrowth = 0;
   const measure = vi.spyOn(item, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 200 + mediaGrowth - viewport.scrollTop, 300, 100));
@@ -92,6 +101,13 @@ it('does not recapture changed media geometry from the scroll event of its own c
     expect(viewport.scrollTop).toBe(680);
     expect(item.getBoundingClientRect().top).toBe(42);
     expect(api.latestBelow.value).toBe(true);
+    // A collapsed workspace reports an empty viewport. Preserve the reader's offset until it reopens.
+    height = 0; viewport.scrollTop = 0;
+    measure.mockClear(); api.onScroll(); resize(); frames.shift()!(0);
+    expect(measure).not.toHaveBeenCalled();
+    height = 200; resize(); frames.shift()!(0);
+    expect(viewport.scrollTop).toBe(680);
+    expect(item.getBoundingClientRect().top).toBe(42);
     // Closing a disclosure can fit the whole conversation without a native scroll event.
     scrollHeight = 200; viewport.scrollTop = 0; resize(); frames.shift()!(0);
     expect(api.latestBelow.value).toBe(false);

@@ -1,7 +1,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { resolveQuireKitToolbarVisibleUnits } from "../../../components/toolbar/collapse";
 import type { ToolbarCollapseBindings, ToolbarCollapseOptions } from "./types";
-import { listToolbarCollapseSlots, splitToolbarCollapseSlots } from "./units";
+import { listToolbarCollapseSlots, splitToolbarCollapseSlots } from "../../../components/toolbar/collapse/units";
 
 /**
  * Moves trailing controls into a "more" panel when the row does not fit.

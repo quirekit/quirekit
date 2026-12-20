@@ -1,5 +1,5 @@
 import type { ImgHTMLAttributes } from 'vue';
-import type { QuireKitImagePreviewOptions } from '../image-preview/types';
+import type { QuireKitImagePreviewOptions } from '../../components/image-preview/types';
 
 /** 原生图片及可选单图预览的公开合同。 */
 export interface QuireKitImageProps {

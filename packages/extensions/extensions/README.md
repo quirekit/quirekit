@@ -153,7 +153,7 @@ Destroying the Editor releases extension plugins and listeners. Put this in the 
 
 ## Current limitations
 
-- APIs in `0.x` alpha are not stable. Keep companion QuireKit packages on the same version.
+- Keep companion QuireKit packages on the same version.
 - Extensions do not generate toolbars, format-painter buttons, block drag handles, or persistence interfaces.
 - Decoration display depends on the view and CSS. The placeholder CSS here is specifically for the native DOM view.
 - Default counting rules are simple. Configure `textCounter` / `wordCounter` for language-specific counting rather than treating the defaults as linguistic analysis.

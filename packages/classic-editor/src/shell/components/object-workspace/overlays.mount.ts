@@ -66,7 +66,7 @@ describe("public object workspace overlay ownership", () => {
     const item = value.root.querySelector<HTMLElement>('[role="menuitemcheckbox"]')!;
     expect(item.getAttribute("aria-checked")).toBe("mixed");
     expect(item.getAttribute("aria-disabled")).toBe("true");
-    expect(item.textContent).toContain("Ctrl+B");
+    expect(item.textContent).toContain("Ctrl + B");
     expect(item.dataset.mixed).toBe("true");
     expect(item.querySelector('[data-part="item-indicator"]')?.hasAttribute("hidden")).toBe(true);
   });

@@ -27,6 +27,16 @@ describe("line fitting at the text boundary", () => {
     expect(layout(["甲", "    "], 40, { hangTrailingSpaces: false }).lines).toHaveLength(2);
   });
 
+  it("aligns right and centred lines without their hanging trailing spaces", () => {
+    const aligned = (alignment: "end" | "center", hangTrailingSpaces: boolean) => layoutQuireText({
+      runs: [{ text: "甲乙", font: "10px serif" }, { text: "   ", font: "10px serif" }], maxWidth: 100, alignment,
+      lineHeight: 14, baselineOffset: 10, measureText: value => ({ width: value.length * 10, height: 10 }), lineFit: { hangTrailingSpaces }
+    }).clusters[0]?.x;
+    expect(aligned("end", true)).toBe(80);
+    expect(aligned("center", true)).toBe(40);
+    expect(aligned("end", false)).toBe(50);
+  });
+
   it("uses only the needed full-width punctuation space when it admits another character", () => {
     const result = layout(["甲，", "乙、丙丁"], 57, { compressPunctuation: true });
     expect(result.lines).toHaveLength(1);

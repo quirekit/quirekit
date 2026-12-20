@@ -22,7 +22,7 @@ const toggleOutlineAction: ClassicEditorActionDefinition = {
 const openDocumentPropertiesAction: ClassicEditorActionDefinition = {
   id: "view.open-document-properties",
   label: copy("documentProperties"),
-  icon: "slidersHorizontal",
+  icon: "circleInfo",
   order: 312,
   canExecute: () => true,
   isActive: ({ ui }) => ui.state.rightSidebar.visible

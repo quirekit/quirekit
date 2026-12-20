@@ -1,0 +1,25 @@
+.md-comment-body .md-comment-link, .md-comment-body .md-comment-mention { color: var(--qk-color-action-primary); text-decoration: none; }
+.md-comment-body .md-comment-link:hover { text-decoration: underline; }
+.md-comment-body code { padding: 0 2px; border-radius: var(--qk-radius-control); background: var(--qk-color-surface-subtle); font-family: var(--qk-type-code-font-family); font-size: .92em; }
+
+.md-editor__document-comments { margin-block-start: var(--qk-space-section); }
+.md-editor__document-comments-title {
+  margin: 0; padding-block-end: var(--qk-space-surface-compact); border-block-end: var(--qk-border-width-default) solid var(--qk-color-border-subtle);
+  color: var(--qk-color-text-primary); font: var(--qk-type-heading-font-weight) var(--qk-type-heading-font-size)/var(--qk-type-heading-line-height) var(--qk-type-heading-font-family);
+}
+
+.md-editor__comment-list, .md-editor__comment-group { display: grid; gap: var(--qk-space-surface-compact); }
+.md-editor__comment-list { gap: var(--qk-space-group); }
+.md-editor__comment-group-title { margin: 0; color: var(--qk-color-text-tertiary); font: var(--qk-type-helper-font-weight) var(--qk-type-helper-font-size)/var(--qk-type-helper-line-height) var(--qk-type-helper-font-family); }
+.md-editor__comment-empty { margin: 0; color: var(--qk-color-text-tertiary); font: var(--qk-type-compact-font-weight) var(--qk-type-compact-font-size)/var(--qk-type-compact-line-height) var(--qk-type-compact-font-family); }
+
+/* Stays in view while the document scrolls; hosts with their own scroller set --md-editor-viewport-height to its height. */
+.md-editor__comment-dock {
+  position: sticky; top: calc(var(--md-editor-toolbar-top, 0px) + var(--md-editor-toolbar-height, 0px));
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  max-height: calc(var(--md-editor-viewport-height, 100vh) - var(--md-editor-toolbar-top, 0px) - var(--md-editor-toolbar-height, 0px));
+  background: var(--qk-color-surface-page);
+}
+.md-editor__comment-dock-header { display: flex; align-items: center; justify-content: space-between; padding-block: var(--qk-space-surface-compact); }
+.md-editor__comment-dock-title { margin: 0; color: var(--qk-color-text-primary); font: var(--qk-type-heading-font-weight) var(--qk-type-heading-font-size)/var(--qk-type-heading-line-height) var(--qk-type-heading-font-family); }
+.md-editor__comment-dock-body { min-height: 0; overflow-y: auto; padding-block-end: var(--qk-space-group); }

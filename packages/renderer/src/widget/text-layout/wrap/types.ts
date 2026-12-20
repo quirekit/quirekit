@@ -7,6 +7,8 @@ export interface LineSlotRun {
   readonly slot: QuireTextLineSlot;
   /** Maximum advance reduction of admitted punctuation, shared with fitting. */
   readonly punctuation?: ReadonlyMap<RunGrapheme, number> | undefined;
+  /** Whether this slot requires a final pass over fixed-width spans. */
+  readonly hasWidthGroup?: boolean;
   /** Source-order graphemes placed into this slot. */
   readonly graphemes: readonly RunGrapheme[];
   /** Final closing mark placed past the slot end; the rest of the slot fills its width. */

@@ -61,7 +61,7 @@ for (const presentation of ["desktop", "bottom"] as const) {
     const fixture = await mountPicker({ presentation, defaultValue: "plain", submit });
     await fixture.open();
     expect(document.querySelector('.qk-preset-picker__header [aria-label="关闭"]')?.classList.contains('qk-button--neutral-text')).toBe(true);
-    expect(fixture.button("取消").classList.contains('qk-button--neutral-text')).toBe(true);
+    expect(fixture.button("取消").classList.contains('qk-button--neutral-soft')).toBe(true);
     const gallery = document.querySelector('.qk-preset-gallery');
     expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
     expect(document.querySelectorAll('[role="listbox"]')).toHaveLength(1);

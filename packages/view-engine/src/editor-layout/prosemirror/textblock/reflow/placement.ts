@@ -1,5 +1,5 @@
 import { rebaseQuireInlineSourceAnchors } from "../../../../layout/cache/block/relocation/identity";
-import type { QuireBlockTextFlowPlacement } from "../../../../layout/engine/block-types";
+import type { QuireBlockTextFlowPlacement } from "@quirekit/layout/block-flow";
 import type { ShapeTextblockFragmentsRequest } from "../shaping/types";
 
 /**

@@ -1,7 +1,11 @@
+import type { QuireTextMeasurer } from "@quirekit/layout/text";
+import type { QuireRect } from "@quirekit/renderer";
+import type { SectionLayoutContext } from "../sections/types";
+import type { QuireWordDrawingTextStorySourceLayout } from "../word-drawing-text/types";
 import type { QuireInlineSourceVisualOccurrenceGap } from "@quirekit/layout/inline";
 import type { QuireInlinePlacementGap } from "@quirekit/layout/inline";
 import type { QuireRetainedRegionProducts } from "../../../layout/region-products";
-import type { QuirePaginationTextDiagnostic } from "../../../layout/engine/types";
+import type { QuireLayoutDocument, QuirePaginationTextDiagnostic } from "../../../layout/engine/types";
 import type { QuireLayoutAnchor, QuireLayoutContainer } from "../../../layout/engine/types";
 import type {
   QuireInlineSourceCapabilitySidecar
@@ -9,10 +13,38 @@ import type {
 import type { QuirePageGeometry } from "@quirekit/layout/pagination";
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
 import type {
+  QuireDrawingModelProfile,
   QuirePageBand,
   QuirePageModelProfile,
   QuirePageSection
 } from "../../../document-profile/types";
+
+/** Options for attaching derived story occurrences to paginated body layout. */
+export interface AttachQuirePageBandInstancesOptions {
+  /** Only frames with page-sensitive text need occurrence-specific products. */
+  readonly drawingFields?: {
+    /** Drawing semantics for rebuilding an auto-sized anchor. */
+    readonly model: QuireDrawingModelProfile;
+    /** Canonical text story by anchor. */
+    readonly sources: ReadonlyMap<string, QuireWordDrawingTextStorySourceLayout>;
+    /** Instance products owned by this projection. */
+    readonly instances: Map<number, Map<string, QuireWordDrawingTextStorySourceLayout>>;
+  };
+  /** Actual multi-section page owner and final whole-document page count. */
+  readonly sectionContext?: SectionLayoutContext | undefined;
+  /** Shared ProseMirror document containing the section and story references. */
+  readonly documentNode: ProseMirrorNode;
+  /** Already paginated body layout document. */
+  readonly layoutDocument: QuireLayoutDocument;
+  /** Canonical measured story sources from the infinite-layout pass. */
+  readonly sources: readonly QuirePageBandStorySourceLayout[];
+  /** Canonical measurer shared with source paragraph layout. */
+  readonly textMeasurer: QuireTextMeasurer;
+  /** Page semantics supplied by the document profile. */
+  readonly pageModel: QuirePageModelProfile;
+  /** Document-space projection window; pages outside it receive no occurrences. */
+  readonly clipRects?: readonly QuireRect[] | undefined;
+}
 
 /** Renderer-neutral measured layout and drawing inputs for one story. */
 export interface QuireStorySourceLayout {

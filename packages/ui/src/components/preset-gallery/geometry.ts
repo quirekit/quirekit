@@ -1,6 +1,6 @@
 import { themeVariableReferences } from "../../theme";
 
-/** Theme-derived default preview width, shared by CSS and the Vue adapter. */
+/** Theme-derived default preview width, shared by CSS and both framework adapters. */
 export const presetGalleryMinimumWidth = `calc(${themeVariableReferences.spacing.major} * 3)`;
 
 /**
@@ -24,4 +24,22 @@ export function countPresetGalleryColumns(template: string): number {
  */
 export function normalizePresetGalleryColumns(value: number): number {
   return Number.isFinite(value) ? Math.max(1, Math.floor(value)) : 4;
+}
+
+/**
+ * Project the public grid's rendered tracks into the keyboard navigation model.
+ * @param root - Gallery after its items and sizing constraints have been committed.
+ * @param update - Publish the number of usable tracks without changing the CSS template.
+ * @returns Cleanup for the current grid or undefined when observation is unavailable.
+ */
+export function observePresetGalleryGrid(root: HTMLElement | null | undefined, update: (columns: number) => void) {
+  const grid = root?.querySelector<HTMLElement>(".qk-preset-gallery__grid");
+  if (!grid) return;
+  /** Count resolved tracks only after the browser has applied the host constraints. */
+  const measure = () => update(countPresetGalleryColumns(getComputedStyle(grid).gridTemplateColumns));
+  measure();
+  if (typeof ResizeObserver === "undefined") return;
+  const observer = new ResizeObserver(measure);
+  observer.observe(grid);
+  return () => observer.disconnect();
 }

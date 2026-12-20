@@ -48,9 +48,10 @@ const knownRoots = new Set<string>([...sites.map(site => site.root), "PageAnnot"
 /**
  * Inspects all standard XML for missing references and traces the members reachable from the main entry.
  * @param base - Source graph with every edit applied.
+ * @param excludeDigests - Require each protected file to be reachable through a separate document edge.
  * @returns Parsed parts and reachability evidence over the same reference index.
  */
-export function inspectArchiveParts(base: SourceBase) {
+export function inspectArchiveParts(base: SourceBase, excludeDigests = false) {
   const parts = new Map<string, ArchivePart>();
   for (const path of base.entries.keys()) if (/\.xml$/iu.test(path)) readPart(path);
   const reachability = readArchiveReachability(base.entries, readPart);
@@ -60,7 +61,12 @@ export function inspectArchiveParts(base: SourceBase) {
   function readPart(path: string): ArchivePart {
     const existing = parts.get(path);
     if (existing) return existing;
-    const result = readPartReferences(base, path);
+    const original = readPartReferences(base, path);
+    // A digital signature's protected appearance is addressed by its own Reference.
+    const directory = path.slice(0, path.lastIndexOf("/") + 1);
+    const result = excludeDigests && original.root?.localName === "Signature"
+      ? { ...original, references: original.references.filter(edge => edge.part !== "auto"
+        || edge.target === directory + "Appearance.png" || edge.target === directory + "Appearance.jpg") } : original;
     parts.set(path, result);
     return result;
   }

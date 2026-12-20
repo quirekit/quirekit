@@ -5,6 +5,7 @@ import type { VersionRecord } from "@quirekit/edit-history";
 import Preview from "./preview.vue";
 import { versionLabels } from "./version-labels";
 import type { MdVersionListProps } from "./version-types";
+import "./styles.css";
 const props = defineProps<MdVersionListProps>();
 const text = computed(() => versionLabels[props.locale]);
 const items = shallowRef<readonly VersionRecord[]>([]), cursor = ref<string>();
@@ -38,36 +39,23 @@ const title = (record: VersionRecord): string => record.name ?? text.value.trigg
 void load(true);
 </script>
 <template>
-  <div ref="root" class="md-versions" data-md-versions>
-    <form v-if="props.controller()" class="md-versions__save" @submit.prevent="save">
+  <div ref="root" class="md-versions qk-layout-section" data-md-versions>
+    <form v-if="props.controller()" class="md-versions__save qk-layout-row" @submit.prevent="save">
       <QuireInput v-model="name" :placeholder="text.name" :aria-label="text.name" size="sm" width="100%" />
       <QuireButton type="submit" size="sm" :loading="saving">{{ text.save }}</QuireButton>
     </form>
-    <p v-if="saveFailed" class="md-versions__note" role="alert">{{ text.saveFailed }}</p>
-    <p v-if="failed" class="md-versions__note" role="alert">{{ text.failed }} <QuireButton size="xs" variant="ghost" @click="load(true)">{{ text.retry }}</QuireButton></p>
-    <p v-else-if="!loading && !items.length" class="md-versions__note">{{ text.empty }}</p>
-    <ol class="md-versions__list">
+    <p v-if="saveFailed" class="md-versions__note qk-layout-caption" role="alert">{{ text.saveFailed }}</p>
+    <p v-if="failed" class="md-versions__note qk-layout-caption" role="alert">{{ text.failed }} <QuireButton size="xs" variant="ghost" @click="load(true)">{{ text.retry }}</QuireButton></p>
+    <p v-else-if="!loading && !items.length" class="md-versions__note qk-layout-caption">{{ text.empty }}</p>
+    <ol class="md-versions__list qk-layout-field-tight">
       <li v-for="record in items" :key="record.id">
-        <button type="button" class="md-versions__item" :data-trigger="record.trigger" @click="selected = record">
+        <QuireButton layout="content" type="button" class="md-versions__item" :data-trigger="record.trigger" @click="selected = record">
           <span class="md-versions__title">{{ title(record) }}</span>
-          <span class="md-versions__meta"><time :datetime="record.createdAt">{{ timeFormat.format(new Date(record.createdAt)) }}</time><template v-if="record.actor"> · {{ record.actor.name ?? record.actor.id }}</template></span>
-        </button>
+          <span class="md-versions__meta qk-layout-caption"><time :datetime="record.createdAt">{{ timeFormat.format(new Date(record.createdAt)) }}</time><template v-if="record.actor"> · {{ record.actor.name ?? record.actor.id }}</template></span>
+        </QuireButton>
       </li>
     </ol>
     <QuireButton v-if="cursor" size="sm" variant="ghost" :loading="loading" @click="load(false)">{{ text.more }}</QuireButton>
     <Preview v-if="selected && root" v-bind="props" :record="selected" :owner="root" @close="selected = undefined" @restored="selected = undefined; load(true)" />
   </div>
 </template>
-<style scoped>
-.md-versions { display: grid; gap: var(--qk-space-group); padding: var(--qk-space-surface); min-width: 0;
-  font-size: var(--qk-type-body-font-size); line-height: var(--qk-type-body-line-height); }
-.md-versions__save { display: flex; gap: var(--qk-space-inline); align-items: center; }
-.md-versions__note { margin: 0; font-size: var(--qk-type-helper-font-size); color: var(--qk-color-text-secondary); }
-.md-versions__list { display: grid; gap: var(--qk-space-inline-tight); margin: 0; padding: 0; list-style: none; }
-.md-versions__item { display: grid; gap: 2px; width: 100%; padding: var(--qk-space-inline); border: 0; border-radius: var(--qk-radius-control);
-  background: none; font: inherit; text-align: start; color: var(--qk-color-text-primary); cursor: pointer; }
-.md-versions__item:hover { background: var(--qk-color-surface-subtle); }
-.md-versions__item:focus-visible { outline: var(--qk-border-width-focus) solid var(--qk-color-border-focus); outline-offset: calc(-1 * var(--qk-border-width-focus)); }
-.md-versions__item[data-trigger="named"] .md-versions__title { font-weight: var(--qk-type-heading-font-weight); }
-.md-versions__meta { font-size: var(--qk-type-helper-font-size); color: var(--qk-color-text-secondary); font-variant-numeric: tabular-nums; }
-</style>

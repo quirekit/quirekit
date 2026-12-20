@@ -220,7 +220,8 @@ function buildLayout(
       ? resolvedVertical
       : quantizeMinimumLineVerticalMetrics(
           resolvedVertical,
-          options.lineHeightStep
+          options.lineHeightStep,
+          defaultVerticalMetrics.height
         );
     const fragments: QuireTextLineFragment[] = [];
     const lineVisualRuns: QuireShapedVisualRun[] = [];
@@ -606,14 +607,20 @@ function mergeLineMetricContributions(
  * content, keeping it centred in the grid line as single-pitch lines are.
  *
  * @param vertical - Fully resolved line ascent, descent, and height.
+ * A line that still fits the strut keeps it, so a fractional strut such as a
+ * 1.15 × pitch grid line is never inflated to whole steps.
+ *
  * @param step - Optional positive block-axis quantum.
+ * @param strutHeight - Height of the layout's own line box.
  * @returns Original metrics or a step-aligned line box with centred content.
  */
 function quantizeMinimumLineVerticalMetrics(
   vertical: { ascent: number; descent: number; height: number },
-  step: number | undefined
+  step: number | undefined,
+  strutHeight: number
 ): { ascent: number; descent: number; height: number } {
   if (step === undefined || !Number.isFinite(step) || step <= 0) return vertical;
+  if (vertical.height <= strutHeight + 1e-6) return vertical;
 
   const stepCount = Math.max(1, Math.ceil(vertical.height / step - 1e-9));
   const height = stepCount * step;

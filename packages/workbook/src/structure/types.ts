@@ -171,6 +171,11 @@ export interface WorkbookCellMoveFormulaEdit {
   readonly from: WorkbookRange;
   /** Same-sized destination block. */
   readonly to: WorkbookRange;
+  /** Called for each source-sheet cell reference before testing containment, including relative rule inputs.
+   * @param first - Authored A1 endpoint with its absolute markers.
+   * @param second - Other endpoint of a range, if present.
+   * @returns Whether to relocate this reference when contained in the moved block. */
+  readonly includeReference?: ((first: string, second?: string) => boolean) | undefined;
 }
 
 /** Source layout inherited by a copy, isolated from future edits to the original. */

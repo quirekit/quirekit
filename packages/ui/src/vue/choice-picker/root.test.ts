@@ -67,7 +67,7 @@ for (const presentation of ["desktop", "bottom"] as const) {
     expect(document.getElementById(content().getAttribute("aria-labelledby")!)?.textContent).toBe("选择成员");
     expect(content().querySelectorAll('[role="listbox"]')).toHaveLength(1);
     expect(content().querySelector('[aria-label="关闭"]')?.classList.contains('qk-button--neutral-text')).toBe(true);
-    expect(button(content(), "取消").classList.contains('qk-button--neutral-text')).toBe(true);
+    expect(button(content(), "取消").classList.contains('qk-button--neutral-soft')).toBe(true);
     expect(entry.getAttribute("aria-controls")).toBe(content().id);
     option(content(), "c").click();
     expect(events.commit).not.toHaveBeenCalled();

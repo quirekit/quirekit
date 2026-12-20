@@ -9,7 +9,7 @@ import type {
 } from "./types";
 import type { QuireLayoutBox, QuireHitTarget } from "../types";
 import {
-  resolveQuireTextFragmentRunRect,
+  resolveQuireTextFragmentCaretRect,
   type QuireTextFragment
 } from "@quirekit/layout/text";
 import {
@@ -71,7 +71,7 @@ export function createQuireSubLayoutQueryProducts(
     const caretStops: QuireSubLayoutCaretStop[] = [];
     const inputAnchors: QuireSubLayoutInputAnchor[] = [];
     for (const { childFragment, textFragment } of owned) {
-      const runRect = resolveQuireTextFragmentRunRect(textFragment);
+      const runRect = resolveQuireTextFragmentCaretRect(textFragment);
 
       for (const caretStop of textFragment.caretStops) {
         const rect = {

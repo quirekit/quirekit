@@ -6,7 +6,7 @@ import QuireCodeBlock from '../../code-block/code-block.vue';
 import QuireIcon from '../../icon/icon.vue';
 import QuireChatMessageActions from '../message-actions/message-actions.vue';
 import { useQuireKitMessages } from '../../locale-provider/context';
-import { actionState, localActions } from '../shared/part-actions';
+import { actionState, localActions } from '../../../components/chat/shared/part-actions';
 const props = withDefaults(defineProps<QuireKitChatToolProps>(), { open: undefined });
 const emit = defineEmits<{ /** Controlled disclosure request. */ 'update:open': [value: boolean]; /** Part-local command request. */ action: [details: QuireKitChatActionDetails] }>();
 const slots = defineSlots<{ /** Parameter renderer. */ input?: (context: { part: QuireKitChatToolPart }) => unknown; /** Result renderer. */ output?: (context: { part: QuireKitChatToolPart }) => unknown }>();

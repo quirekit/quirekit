@@ -3,7 +3,7 @@ import { createApp, defineComponent, h, nextTick, shallowRef } from "vue";
 import { expect, it } from "vitest";
 import type { QuireKitToolbarEntry } from "../../../components/toolbar/types";
 import Toolbar from "../toolbar.vue";
-import { entryReadsContext } from "./memo";
+import { entryReadsContext } from "../../../components/toolbar/items/context";
 
 it("knows which entries read the host context", () => {
   expect(entryReadsContext({ value: "cut", label: "Cut" })).toBe(false);

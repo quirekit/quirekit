@@ -4,6 +4,7 @@ export type { QuireAiOpenRouterProviderOptions, QuireAiProviderPlugin, QuireAiPr
 export { quireAiProviderPresets } from "./provider-settings/presets";
 export { createQuireAiAuthorizationModeStore } from "./stores/authorization";
 export { createQuireAiModelSelectionStore } from "./stores/model-selection";
+export { createQuireAiHistory } from "./stores/conversations/history";
 export { createQuireAiIndexedDbConversationLibrary, createQuireAiIndexedDbSessionFiles, openQuireAiConversationDatabase } from "./stores/conversations";
 export type { QuireAiConversationDatabase, QuireAiConversationDatabaseOptions } from "./stores/conversations";
 export { quireAiHostUrlQueryParameter, resolveQuireAiHostUrl } from "./connection/host-url";

@@ -9,7 +9,7 @@ import QuireToolbarSelector from "../toolbar-selector.vue";
 import { useQuireKitMessages } from "../../locale-provider/context";
 import type { QuireKitToolbarExecuteEvent } from "../../../components/toolbar/types";
 import type { QuireKitToolbarRendererScope, QuireKitToolbarRenderers } from "./types";
-import { toolbarSheetClosesOn, toolbarSheetEntries } from "./sheet-entries";
+import { toolbarSheetClosesOn, toolbarSheetEntries } from "../../../components/toolbar/items/sheet-entries";
 
 // Touch presentation of a menu or popup entry: the same trigger opens a bottom
 // sheet, as the overflow panel does, instead of a small anchored surface.
@@ -73,6 +73,6 @@ function choose(event: QuireKitToolbarExecuteEvent): void {
       <component v-if="item.contentRenderer && renderers[item.contentRenderer]" :is="renderers[item.contentRenderer]" :scope="scope" />
       <slot v-else name="content" v-bind="scope" />
     </template>
-    <template #footer><QuireButton variant="text" class="qk-task__target w-full" @click="emit('update:expanded', false)">{{ cancelText.cancel }}</QuireButton></template>
+    <template #footer><QuireButton variant="soft" class="qk-task__target w-full" @click="emit('update:expanded', false)">{{ cancelText.cancel }}</QuireButton></template>
   </QuireTaskPanel>
 </template>

@@ -13,6 +13,11 @@
 // an effect spanning several targets, a duplicated `<p:cTn id>` — is reported
 // with `editable: false` instead of a handle.
 
+import { animationTextRanges } from '../motion/segment.ts';
+import { textIteration } from '../motion/iteration.ts';
+import { graphicAnimationTarget, graphicTargetKey } from '../motion/graphic.ts';
+import type { GraphicAnimationTarget } from '../motion/types.ts';
+import { motionBehavior } from '../../internal/presentationml/motion/behavior.ts';
 import {
   ANIMATION_PRESET_ENTRIES,
   type AnimationColor,
@@ -37,7 +42,7 @@ import {
   getAttrValue,
   qname,
 } from '../../internal/xml/index.ts';
-import { SLIDE_DOCUMENT, type SlideData } from '../_internal-symbols.ts';
+import { SLIDE_SHAPES, SHAPE_SNAPSHOT, SLIDE_DOCUMENT, type SlideData } from '../_internal-symbols.ts';
 import { rootChildTnLst } from './_media-timing.ts';
 
 const NAME_TIMING = qname('p', 'timing', NS.pml);
@@ -105,11 +110,12 @@ export type AnimationValueAfterEnd = 'held' | 'removed' | 'unstated';
 
 /**
  * What an effect animates. `unsupported` covers targets this library does not
- * model — charts, OLE parts, sub-shapes, and composite effects whose
+ * model — OLE parts, sub-shapes, and composite effects whose
  * behaviours do not all animate the same thing. The step is still listed so a
  * caller can show it, but it cannot be edited.
  */
 export type AnimationTarget =
+  | GraphicAnimationTarget
   | { readonly kind: 'shape'; readonly shapeId: number }
   | {
       readonly kind: 'paragraphs';
@@ -137,6 +143,8 @@ export interface SlideAnimationStep {
   readonly targetShapeIds: readonly number[];
   /** `null` for a preset outside the `AnimationEffect` tokens. */
   readonly effect: AnimationEffect | null;
+  /** Slide-relative absolute commands for one supported whole-shape motion path. */
+  readonly path?: string;
   /**
    * Which edge (or corner) of the slide a fly, wipe or peek comes from or
    * leaves by, or which corner strips start from. `null` for every other
@@ -339,13 +347,19 @@ const targetOfSpTgt = (spTgt: XmlElement): AnimationTarget => {
       return { kind: 'paragraphs', shapeId, firstParagraph: first, lastParagraph: last };
     }
   }
-  // `<p:graphicEl>`, `<p:oleChartEl>`, `<p:subSp>` and a `<p:txEl>` that
+  const graphic = firstChildElement(spTgt, qname('p', 'graphicEl', NS.pml));
+  if (elements.length === 1 && graphic) {
+    const children = graphic.children.filter((n): n is XmlElement => n.kind === 'element');
+    const target = children.length === 1 && graphicAnimationTarget(shapeId, children[0]!);
+    if (target) return target;
+  }
+  // `<p:oleChartEl>`, `<p:subSp>` and a `<p:txEl>` that
   // selects by character range rather than paragraph all land here.
   return { kind: 'unsupported', shapeId };
 };
 
 const targetKey = (target: AnimationTarget): string =>
-  target.kind === 'paragraphs'
+  target.kind === 'chart' || target.kind === 'diagram' ? graphicTargetKey(target) : target.kind === 'paragraphs'
     ? `p:${target.shapeId}:${target.firstParagraph}:${target.lastParagraph}`
     : `${target.kind}:${target.shapeId ?? ''}`;
 
@@ -548,6 +562,7 @@ const toStep = (
   const emphasis = named === null ? null : readAnimationEmphasisOptions(named.effect, node);
   const preset = emphasis === null ? null : named;
   const effect = preset?.effect ?? null;
+  const path = target.kind === 'shape' ? motionBehavior(node)?.path : undefined;
   // An emphasis effect hands its target back on the slide whatever its `fill`
   // says — the reference desktop app's own Color Pulse takes its colour away again
   // (`fill="remove"`) and Transparency states none — so only effects that put
@@ -556,13 +571,14 @@ const toStep = (
     sequence === 'mainSeq' &&
     start !== 'unknown' &&
     target.kind !== 'unsupported' &&
-    effect !== null &&
+    (effect !== null || !!path) &&
     (presetClass === 'emph' || holdsValue(node));
 
   return {
     id,
     target,
     targetShapeIds,
+    ...(path && { path }),
     effect,
     direction: preset?.options.direction ?? null,
     orientation: preset?.options.orientation ?? null,
@@ -595,7 +611,7 @@ const toStep = (
     playable,
     // A preset we cannot name may also hang extra timing references off
     // behaviours we have never seen, so rewriting it is not demonstrably safe.
-    editable: playable && id !== null,
+    editable: id !== null && playable,
   };
 };
 
@@ -711,17 +727,45 @@ const isRescaled = (cTn: XmlElement): boolean =>
  * length, repeats, or hangs off a nested timeline decides the answer on its
  * own: falling back to the readable siblings' maximum would report an effect
  * as shorter than it plays, and everything placed after it would start early.
- * An effect that runs letter by letter (`<p:iterate>`) staggers its behaviours
- * by the length of the text, which the timing does not state either.
+ * An explicit text interval reaches the last visible unit. Use the same
+ * segmentation and unit ceiling as the browser, including combined glyphs.
+ * @param effectPar - Effect wrapper.
+ * @param slide - Owner when the target text is available.
+ * @returns End offset for a finite, unambiguous group member.
  */
-const effectSpanMs = (effectPar: XmlElement): number | null => {
-  const effectCTn = firstChildElement(effectPar, NAME_C_TN);
-  if (effectCTn === null || isRescaled(effectCTn)) return null;
-  if (firstChildElement(effectCTn, qname('p', 'iterate', NS.pml)) !== null) return null;
-  const start = startOffsetMs(effectCTn);
-  if (start === null) return null;
-  const end = lastBehaviourEndMs(effectCTn, true);
-  return end === null ? null : start + end;
+const effectSpanMs = (effectPar: XmlElement, slide?: SlideData): number | null => {
+  const effect = firstChildElement(effectPar, NAME_C_TN);
+  if (!effect || effect.attrs.some(a => !a.name.namespaceURI && a.name.localName !== 'repeatCount' &&
+    RESCALING_ATTRS.has(a.name.localName))) return null;
+  const count = getAttrValue(effect, qname('', 'repeatCount', ''));
+  const times = count === null ? 1 : Number(count) / 1000;
+  if (!Number.isFinite(times) || times <= 0 || firstChildElement(effect, qname('p', 'endCondLst', NS.pml))) return null;
+  const start = startOffsetMs(effect);
+  const duration = lastBehaviourEndMs(effect, true);
+  if (start === null || duration === null) return null;
+  const active = times * duration;
+  let extra = 0;
+  if (firstChildElement(effect, qname('p', 'iterate', NS.pml))) {
+    const iteration = textIteration(effect);
+    const { target } = readTargets(effect);
+    if (!iteration || !slide || (target.kind !== 'paragraphs' && target.kind !== 'shape')) return null;
+    const matches = slide[SLIDE_SHAPES].filter(item => item[SHAPE_SNAPSHOT].id === target.shapeId);
+    if (matches.length !== 1) return null;
+    const text = matches[0]![SHAPE_SNAPSHOT].text;
+    if (!text || text.length > 32768) return null;
+    const paragraphs = text.split('\n');
+    const range = target.kind === 'shape' ? paragraphs : paragraphs.slice(target.firstParagraph, target.lastParagraph + 1);
+    let units = 0;
+    for (const source of range) {
+      const spans = animationTextRanges(source, iteration.by, 512 - units);
+      if (!spans) return null;
+      units += spans.length;
+    }
+    if (!units) return null;
+    extra = (units - 1) * (iteration.intervalMs ?? active * iteration.intervalPercent! / 100);
+  }
+  const end = Math.round(start + active + extra);
+  return Number.isSafeInteger(end) && end <= 2147483647 ? end : null;
 };
 
 /**
@@ -729,7 +773,7 @@ const effectSpanMs = (effectPar: XmlElement): number | null => {
  * click stop that holds it. `null` when any of them runs for a length this
  * library cannot measure, which is what makes "after this one" unanswerable.
  */
-export const groupEndMs = (groupPar: XmlElement): number | null => {
+export const groupEndMs = (groupPar: XmlElement, slide?: SlideData): number | null => {
   const groupCTn = firstChildElement(groupPar, NAME_C_TN);
   if (groupCTn === null || isRescaled(groupCTn)) return null;
   const start = startOffsetMs(groupCTn);
@@ -744,7 +788,7 @@ export const groupEndMs = (groupPar: XmlElement): number | null => {
 
   let longest: number | null = null;
   for (const effectPar of effectPars) {
-    const span = effectSpanMs(effectPar);
+    const span = effectSpanMs(effectPar, slide);
     if (span === null) return null;
     longest = Math.max(longest ?? 0, span);
   }

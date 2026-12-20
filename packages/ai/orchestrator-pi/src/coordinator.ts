@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/pi-agent-core/harness/context";
 import { QuireAiPiError } from "./errors";
 import { executePiRun, type ActivePiRun } from "./run";
+import { compactConversation } from "./session/compaction/manual";
 import { createPiSessionController } from "./session";
 import type { QuireAiAgentCoordinator, QuireAiPiCoordinatorOptions } from "./types";
 
@@ -18,22 +19,27 @@ export function createQuireAiPiCoordinator(options: QuireAiPiCoordinatorOptions)
   if (maxIdleTurns !== undefined && (!Number.isInteger(maxIdleTurns) || maxIdleTurns < 1 || maxIdleTurns > maxModelTurns)) {
     throw new TypeError("The idle-turn budget must be an integer from 1 to the model-turn budget.");
   }
+  if (options.autoCompactWindow !== undefined && (!Number.isSafeInteger(options.autoCompactWindow) || options.autoCompactWindow <= 0)) {
+    throw new TypeError("The automatic compaction window must be a positive token count.");
+  }
   const maxHelpers = options.maxHelpers;
   if (maxHelpers !== undefined && (!Number.isInteger(maxHelpers) || maxHelpers < 2 || maxHelpers > 4)) throw new TypeError("The helper count must be an integer from 2 to 4.");
   const sessions = createPiSessionController(options);
   let active: ActivePiRun | undefined;
+  let compacting: Promise<boolean> | undefined;
   let closed = false;
   let resetting: Promise<void> | undefined;
 
   /** @returns Settlement of all effects admitted by the current run. */
   async function waitForIdle(): Promise<void> {
     await active?.settled.catch(() => undefined);
+    await compacting?.catch(() => undefined);
   }
 
   return {
     run(request) {
       if (closed) return Promise.reject(new QuireAiPiError("closed", "The document conversation is closed."));
-      if (active !== undefined || resetting !== undefined) return Promise.reject(new QuireAiPiError("busy", "The document conversation already has active work."));
+      if (active !== undefined || resetting !== undefined || compacting) return Promise.reject(new QuireAiPiError("busy", "The document conversation already has active work."));
       const cancellation = new AbortController();
       const signal = AbortSignal.any([request.signal, cancellation.signal]);
       // Reserve before asynchronous initialization so two submissions cannot both
@@ -52,12 +58,11 @@ export function createQuireAiPiCoordinator(options: QuireAiPiCoordinatorOptions)
       const queued = await state.lane.steer(text, undefined, BACKGROUND_CONTEXT);
       return queued.ok;
     },
-    async compact() {
+    async compact(focus, runtime, measured) {
       if (closed) throw new QuireAiPiError("closed", "The document conversation is closed.");
-      if (active !== undefined || resetting !== undefined) throw new QuireAiPiError("busy", "The document conversation already has active work.");
-      const state = await sessions.configure();
-      const result = await state.lane.compact(undefined, BACKGROUND_CONTEXT);
-      return result.ok;
+      if (active !== undefined || resetting !== undefined || compacting) throw new QuireAiPiError("busy", "The document conversation already has active work.");
+      compacting = compactConversation(sessions, focus, runtime, measured);
+      try { return await compacting; } finally { compacting = undefined; }
     },
     waitForIdle,
     reset() {

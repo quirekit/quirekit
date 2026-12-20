@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from "vue";
+import { buttonPresentation } from "../../shared/controls";
 import { ark } from "@ark-ui/vue/factory";
 import type { ButtonHTMLAttributes } from "vue";
 import type {
@@ -19,6 +21,8 @@ interface Props {
   readonly color?: QuireKitButtonColor;
   /** 与语义色正交的填充、边界和文字外观。 */
   readonly variant?: QuireKitButtonVariant;
+  /** content 让缩略图或多行摘要直接参与按钮布局，保留原生操作与焦点反馈。 */
+  readonly layout?: "label" | "content";
   /** 是否占满所在容器的可用行内宽度。 */
   readonly block?: boolean;
   /** 是否阻止激活并暴露原生 disabled 语义。 */
@@ -39,37 +43,29 @@ interface Slots {
 
 const {
   type = "button",
-  size = "sm",
-  color = "neutral",
-  variant = "ghost",
+  size,
+  color,
+  variant,
+  layout = "label",
   block = false,
   disabled = false,
   busy = false
 } = defineProps<Props>();
 
 defineSlots<Slots>();
+const presentation = computed(() => buttonPresentation({ size, color, variant, layout, block, disabled, busy }));
 </script>
 
 <template>
   <component
     :is="ArkButton"
     :type="type"
-    data-scope="button"
-    data-part="root"
-    :class="[
-      'qk-button',
-      `qk-button--${color}-${variant}`,
-      `qk-button--${size}`,
-      variant === 'link' && 'qk-button--link',
-      block && 'qk-button--block'
-    ]"
-    :disabled="disabled || busy"
-    :aria-busy="busy || undefined"
-    :data-state="busy ? 'busy' : undefined"
+    v-bind="presentation.attributes"
+    :class="presentation.className"
   >
     <span
       v-if="busy || $slots.leading"
-      :class="['qk-button__icon', `qk-button__icon--${size}`]"
+      :class="presentation.iconClass"
       aria-hidden="true"
       data-slot="leading"
     >
@@ -87,10 +83,11 @@ defineSlots<Slots>();
       </svg>
       <slot v-else name="leading" />
     </span>
-    <span class="qk-button__label" data-slot="label"><slot /></span>
+    <slot v-if="layout === 'content'" />
+    <span v-else class="qk-button__label" data-slot="label"><slot /></span>
     <span
       v-if="$slots.trailing"
-      :class="['qk-button__trailing', `qk-button__trailing--${size}`]"
+      :class="presentation.trailingClass"
       aria-hidden="true"
       data-slot="trailing"
     >

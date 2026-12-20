@@ -5,7 +5,7 @@ import type {
   QuireFillRectCommand,
   QuireLineCommand
 } from "@quirekit/renderer";
-import type { QuireDecorationLine, QuireDecorationTextSpan } from "../../decorations";
+import type { QuireDecorationTextSpan } from "../../decorations";
 import type { QuireLayoutNode } from "../../layout";
 import type { QuireTextFragment } from "@quirekit/layout/text";
 import { resolveQuireTextFragmentRunRect } from "@quirekit/layout/text";
@@ -23,8 +23,6 @@ import {
 import { appendTextDecorationCommands } from "./text-decoration";
 import { appendTextEmphasisMarkCommands } from "./emphasis";
 import { appendLegacyGlyphEffectCommands } from "@quirekit/layout/text";
-
-const emptyDecorationLines: readonly QuireDecorationLine[] = [];
 
 /** Inputs used to append styled text fragment commands. */
 export interface StyledTextFragmentCommandsOptions {

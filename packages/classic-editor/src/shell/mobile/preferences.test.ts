@@ -45,3 +45,17 @@ it("keeps each instance's desktop preference and subsequent entry independent", 
   expect(second.state.zoom).toBe(150);
   expect(second.state.leftSidebar.visible).toBe(true);
 });
+
+it("respects the open and closed states of a responsive right panel across rotations", () => {
+  const ui = new ClassicEditorUiControllerRuntime(false, false);
+  const panel = { kind: "sidebar-panel", side: "right", label: "Chat", id: "chat", preserveOnResize: true, render: () => null } as const;
+  reconcileClassicMobilePreferences(ui, true, [panel]);
+  ui.openSidebarPanel("right", panel.id);
+  reconcileClassicMobilePreferences(ui, false, [panel]);
+  expect(ui.state.rightSidebar.visible).toBe(true);
+  reconcileClassicMobilePreferences(ui, true, [panel]);
+  expect(ui.state.rightSidebar.visible).toBe(true);
+  ui.closeSidebar("right");
+  reconcileClassicMobilePreferences(ui, false, [panel]);
+  expect(ui.state.rightSidebar.visible).toBe(false);
+});

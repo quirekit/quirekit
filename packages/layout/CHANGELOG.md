@@ -1,5 +1,125 @@
 # @quirekit/layout
 
+## 0.4.0
+
+### Patch Changes
+
+- Classic keeps text with a shared DOCX width on one line across formatting changes, including compressed headings with extra spacing after the last character. Changing the character scale releases the shared width and applies the new percentage to the selection. Undo restores the original width.
+
+  Classic 导入 DOCX 时，同一组“调整宽度”的文字会整组排版，即使字距或颜色不同，压缩标题的末字也不会单独换行。手动修改字符缩放时会解除该组定宽，只改变选中文字的比例。撤销可恢复原来的定宽。
+
+- Restoring the original character width percentage on a full fitted heading brings back its DOCX width. Classic now labels this setting “Character width scale”. Repeated header and footer text boxes show each page’s number and center auto-sized labels using their actual width. A standalone page break at the bottom of a page no longer creates an extra blank page.
+
+  选中整组定宽标题并将字宽百分比改回原值时，Classic 会恢复 DOCX 的原始定宽。设置名称改为“字符宽度缩放”。页眉页脚文本框按页显示页码，自动宽度的居中标签按实际内容对齐。页底独立的分页符不再额外产生空白页。
+
+- Floating text boxes set to fit their content now shrink to the measured text height. Selection handles and hit areas follow the fitted frame, including page numbers in headers and footers. Fixed-size boxes retain their dimensions.
+
+  启用自动适应的浮动文本框会随内容缩短而降低高度。选框手柄和点击范围与实际框高一致，页眉页脚中的页码也适用。固定尺寸的文本框保持原大小。
+
+- Documents whose font names are not plain identifiers, such as the `仿宋_GB2312;仿宋` lists LibreOffice writes, now open and lay out instead of failing with "Could not resolve … as a font"; text and list numbers in such fonts keep their font size and weight.
+
+  字体名不是普通标识符的文档（例如 LibreOffice 写出的“仿宋\_GB2312;仿宋”）现在可以正常打开和排版，不再报“Could not resolve … as a font”；使用这类字体的正文和列表编号也保留字号与粗细。
+
+- On a document line grid with multiple line spacing, a line made taller by an inline picture or other tall content now takes whole grid pitches, as in Word, so the lines after it, and the columns of vertical text, sit where Word puts them.
+
+  在设置了行网格且使用倍数行距的文档中，被行内图片等高内容撑高的行与 Word 一样取整数个网格行距，其后的行以及竖排正文的各列都与 Word 位置一致。
+
+- Typing before page-number or other pagination fields keeps each section's retained layout instead of laying the section out again, because remembered field text now follows the positions moved by the edit.
+
+  在页码等分页域之前打字时，记住的域值会随编辑平移位置，各分节的保留排版不再被丢弃重排。
+
+- Reuse paragraph measurements and page geometry across rendering passes. Editing a long paragraph with a known change position avoids rescanning its text. Selection highlights and drawing previews keep their layer order during partial updates.
+
+  编辑器在多次渲染之间复用段落测量结果和页面几何信息。编辑长段落时，已知修改位置即可跳过额外的文本扫描。局部刷新时，选区高亮和绘图预览保持原有图层顺序。
+
+- List numbers in right-to-left paragraphs follow the Unicode bidirectional order as Word does, so “1.” paints its period on the left and “(1)” keeps its brackets facing the right way; each run still uses its own script font.
+
+  从右到左段落的编号按 Word 的 Unicode 双向顺序绘制，“1.”的句点在左侧，“(1)”的括号方向正确；各段仍使用各自文种的字体。
+
+- Classic, the presentation editor and qo now use the same DrawingML paths for WordArt. Curved text follows measured path lengths, and previews respect adjustment handles, sloping sides, reversed rings and multiple bands. PowerPoint previews also use measured ink heights and paragraph alignment when available.
+
+  Classic、演示编辑器和 qo 统一使用 DrawingML 艺术字路径。弯曲文字沿弧长排布，预览能反映调整手柄、斜边、环形背面和多带变形。有实际笔画高度和段落对齐信息时，演示预览也会据此排字。
+
+- A table row with centred or bottom-aligned cells divides at the page end again, as Word does, instead of moving whole to the next page.
+
+  含居中或底端对齐单元格的表格行重新按 Word 在页尾拆开，不再整行挪到下一页。
+
+- Table borders written as `start` and `end`, as Strict documents and some other editors do, are now shown and survive border edits. Right-to-left tables draw the left border on the first column at the right edge, as Word does.
+
+  写成 `start`、`end` 的表格左右边框（Strict 格式和部分编辑器的写法）现在能显示，改过边框再导出也不会丢失。从右到左的表格按 Word 的规则，把左边框画在右侧第一列的外缘。
+
+- Tables whose content, position and width did not change keep their laid-out result between keystrokes instead of being laid out again, so typing in documents with many tables is much faster when the edit is after them.
+
+  内容、位置和宽度都没有变化的表格在按键之间直接沿用上一次的排版结果，不再重新排版；在含大量表格的文档里，编辑点之前的表格不再拖慢打字。
+
+- Text near the end of a column on a vertical page no longer disappears in narrow windows or while an IME composition makes the column overflow: the visible window now also covers the page body in its unturned coordinates.
+
+  竖排页每列靠下的文字在窄窗口中、或输入法预编辑让该列溢出时不再消失：可见区域裁剪同时覆盖竖排页转向前的正文坐标。
+
+- Clicks, the caret, selections and arrow keys in a vertical text box follow the turned text: a click lands on the character under the pointer, the caret lies across the column, and up and down move along the column.
+
+  竖排文本框里的点击、光标、选区和方向键按转向后的文字计算：点击落在指针下的字上，光标横跨列宽，上下键沿列移动。
+
+- An upright character in vertical text no longer shifts out of its column when Western text or IME composition follows it: it stands up around its own em box instead of the run's width, which includes the spacing before Western text.
+
+  竖排中紧挨西文或输入法拼音的汉字不再偏离所在列：直立旋转以字本身的一个字宽为中心，不再计入中西文之间的间距。
+
+- Classic, the slide editor and qo now bend long strokes and closing edges around tight WordArt curves. Slide previews also retain glyph outlines along arcs and account for kerning within a run, including spaces between Latin letters.
+
+  Classic、演示编辑器和 qo 的艺术字长笔画与闭合边现在会沿弧线弯曲。幻灯片预览也会保留沿弧排列的字形轮廓，并在同一段格式的文字中计算字偶间距，包括拉丁字母之间的空格。
+
+- Word documents now keep the first paragraph's space before at the top of the document and of each new section, fit a body line at the page end by its text so multiple line spacing may run into the bottom margin, and size lines as Word does: spaces and the paragraph mark no longer enlarge a line with text, and an image-only line ends at the image's bottom. Headers holding only a picture no longer push the body down, and pages break where Word breaks them.
+
+  Word 文档的文档开头和每节开头首段保留段前距；正文行在页尾按文字底判断能否放下，多倍行距的额外空白可以伸进下边距；行高按 Word 计算：有文字的行不再被空格和段落标记撑高，只有图片的行在图片底部结束。只有图片的页眉不再把正文往下推，分页位置与 Word 一致。
+
+- Paragraphs with automatic spacing before or after (`w:beforeAutospacing`/`w:afterAutospacing`, common in documents converted from HTML) now get Word's 14pt instead of the numeric value next to the switch, dropping to zero at the start of a container, at the end of a table cell and between items of the same list, so such documents paginate like Word.
+
+  段前、段后设为“自动”的段落（`w:beforeAutospacing`/`w:afterAutospacing`，HTML 转换的文档里很常见）改按 Word 的 14pt 排版，不再使用开关旁边的数值；在容器开头、表格单元格末尾以及同一列表的相邻项之间取 0，这类文档的分页与 Word 一致。
+
+- Inline pictures rotated between 45° and 135° (or 225° and 315°) now take their rotated width and height in the line, as Word does in documents saved in its current compatibility mode, so rows and pages reflow around them; the picture, its selection handles and hit area stay centred on that footprint. Documents in older compatibility modes keep the unrotated footprint.
+
+  行内图片旋转到 45° 至 135°（或 225° 至 315°）之间时，按转后的宽高在行内占位，与 Word 当前兼容模式下的效果一致，所在的行和页面随之重新排版；图片、选中手柄与点击区域居中放在这个占位上。旧兼容模式的文档仍按未旋转的尺寸占位。
+
+- Floating pictures in vertical sections are placed as in Word: page and margin positions are measured on the physical page, a column position starts at the anchor line's right edge and keeps the picture inside the body, and a paragraph position moves down from the top of the column. Text wraps around the upright picture.
+
+  竖排节里的浮动图片按 Word 的规则定位：相对页面和页边距按物理页计算；相对栏从锚点所在列的右边算起，并保持在正文范围内；相对段落从列顶向下量。正文绕开正立的图片排列。
+
+- Text in vertical sections can now be edited where it appears: clicks land on the character under the pointer, the caret is a horizontal bar, selections highlight down the columns and across pages, the input method window follows the caret, and the arrow keys follow the columns (down and up move along a column, left and right move to the next or previous column).
+
+  竖排节的文字现在可以在显示位置直接编辑：点击落在指针下的字上，光标是横条，选区沿列高亮并可跨列跨页，输入法候选窗跟随光标；方向键按列走，↓↑ 沿列移动，←→ 换到后一列或前一列。
+
+- On a vertical page printed on landscape paper, the header, the footer and their page numbers stay horizontal at the top and bottom of the page, as in Word, and editing them keeps an upright caret.
+
+  横向纸张的竖排页上，页眉、页脚及其页码与 Word 一样保持横排在页面上下，编辑时光标也不会被转向。
+
+- Vertical sections now lay out and paint as Word shows them: columns run top to bottom and advance from right to left, Chinese and Japanese characters stand upright while Latin text and equations lie on their side, two text columns become a top and a bottom band, footnotes sit at the left of the page, and the header and footer stay horizontal. Canvas and SVG rendering agree.
+
+  竖排节现在按 Word 的样子排版和绘制：每列自上而下、从右向左换列，中日文字直立，西文与公式侧躺；两栏变为上下两段，脚注位于页面左侧，页眉页脚保持横排。Canvas 与 SVG 渲染一致。
+
+- Inline pictures in vertical sections stay upright as in Word: each takes the width of a column and its own height along the column, and the text around it centers on the column.
+
+  竖排节里的行内图片与 Word 一样保持正立：横向占一列宽、沿列占自身高度，前后文字沿列中线对齐。
+
+- Tables in vertical sections stay horizontal as in Word: the table keeps its orientation at the start of the column where it stands, and the following columns start below it. Clicks, arrow keys and table handles work inside it, and clicks reach the full length of every vertical column.
+
+  竖排节里的表格与 Word 一样保持横排：表格按原方向放在所在列的起点，后续各列从表格下方开始排。表格内可以点击、用方向键移动并显示表格操作手柄；竖排列的整列长度都能点中。
+
+- Word documents now collapse paragraph spacing across content controls and section breaks as Word does: the space between a paragraph and the first or last paragraph inside a content control is the larger of the two, a new section's first paragraph keeps only the space before that exceeds the previous section's space after, and a continuous section starts that space below the previous content. Tables in documents without a default table style use Word's built-in Normal Table, so their cells have no top or bottom padding.
+
+  Word 文档的段距跨内容控件和分节符时按 Word 规则折叠：段落与内容控件内首段或末段之间取两者较大的间距；新节首段只保留超出上一节段后距的段前距，连续节从上一节内容下方相应位置开始。没有默认表格样式的文档使用 Word 内置的普通表格，单元格上下不再留空。
+
+- Table cell content is now cut at the cell border sideways and at the cell margins vertically, as Word does: text with a negative indent, hanging markers and inline pictures larger or rotated past the cell no longer paint into neighbouring cells or outside the table. Floating pictures are still drawn in full.
+
+  表格单元格内容按 Word 的方式裁剪：左右裁到单元格边框，上下裁到单元格边距内。负缩进的文字、悬挂的编号以及超出单元格或旋转后越界的行内图片，不再画到相邻单元格或表格外面。浮动图片仍完整显示。
+
+- Classic, the slide editor and qo now preserve transparent intersections in warped WordArt by filling overlapping outlines together within each line and paint style. Canvas, SVG, PDF and OFD retain the same even-odd fill rule.
+
+  Classic、演示编辑器和 qo 现在会一同填充同一行内样式一致且相交的艺术字轮廓，让交叉处透出背景。Canvas、SVG、PDF 和 OFD 均保留对应的奇偶填充规则。
+
+- Classic, the slide editor and qo now project letter outlines through WordArt envelopes and fit multiple rows together. Both editors offer all 40 transforms. Classic keeps unwrapped arches on one line and temporarily straightens the active text box so selection and typing follow the visible text.
+
+  Classic、演示编辑器和 qo 现在按字形轮廓绘制艺术字，并统一适配多行变形。两个编辑器都可以选择 40 种变形。Classic 对不换行的拱形文字保留自然行宽，进入编辑时临时展平当前文本框，让选区和输入位置贴合文字。
+
 ## 0.3.3
 
 ### Patch Changes

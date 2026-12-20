@@ -29,8 +29,8 @@ export {
   ClassicEditorUndoRedo,
   getClassicSearchSession
 } from "./extensions";
-export { resolveClassicEffectiveFontFamily, resolveClassicEffectiveFontSize } from "./extensions/typography/effective-format";
-export type { ClassicEffectiveFormatState } from "./extensions/typography/effective-format";
+export { collectClassicHiddenTextRanges, resolveClassicEffectiveFontFamily, resolveClassicEffectiveFontSize } from "./extensions/typography/effective-format";
+export type { ClassicEffectiveFormatState, ClassicHiddenTextRange } from "./extensions/typography/effective-format";
 export type {
   ClassicEditorClipboardOperation,
   ClassicEditorClipboardOptions,
@@ -75,6 +75,7 @@ export {
   createDefaultClassicEditorWebFontOptions,
   createDefaultClassicEditorMediaServices,
   createDefaultClassicEditorHostServices,
+  resolveClassicEditorExtensions,
   ClassicEditorHostResourceCoordinator,
   ClassicEditorHostResourceTaskRuntime,
   ClassicEditorTargetFreshnessRegistry
@@ -261,6 +262,8 @@ export type {
   ClassicEditorPresetContext,
   ClassicEditorPresetPresentationContext,
   ClassicEditorRegistrySnapshot,
+  ClassicEditorPaperGeometry,
+  ClassicEditorPaperSheet,
   ClassicEditorRenderContext,
   ClassicEditorResolvedFeatures,
   ClassicEditorRulerContribution,

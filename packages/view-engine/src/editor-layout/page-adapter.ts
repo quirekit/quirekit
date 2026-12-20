@@ -14,6 +14,7 @@ export function adaptQuireLayoutPage(page: QuireLayoutDocument["pages"][number])
     range: page.range,
     pageRect: page.pageRect,
     bodyRect: page.bodyRect,
+    ...(page.writingMode === undefined ? {} : { writingMode: page.writingMode }),
     ...(page.marginRect ? { marginRect: page.marginRect } : {}),
     ...(page.terminalPlacement === undefined ? {} : { terminalPlacement: page.terminalPlacement }),
     ...(columnSeparators.length === 0 ? {} : { columnSeparators }), ...(page.pageBorders ? { pageBorders: page.pageBorders } : {}),

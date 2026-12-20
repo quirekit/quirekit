@@ -1,3 +1,4 @@
+import type { QuireKitFileKind } from "../file-icon";
 import type { QuireKitSemanticTypographyRole } from "../../theme";
 
 /** Physical direction used to interpret horizontal toolbar arrow keys. */
@@ -200,6 +201,10 @@ export interface QuireKitToolbarEntry {
   readonly kind?: "action" | "toggle" | "menu" | "selector" | "disclosure" | "split" | "group" | "separator" | "custom";
   /** Provider icon name; without an icon the action displays its label. */
   readonly icon?: string;
+  /** Document identity on an action, taking precedence over a generic icon. */
+  readonly fileKind?: QuireKitFileKind;
+  /** Auxiliary scope or format read alongside the short action label. */
+  readonly description?: string;
   /** Normalized icon data; takes precedence over a provider icon name. */
   readonly iconData?: import("../icon/types").QuireKitIconData;
   /** Runtime accent used by stateful artwork such as a current-color underline. */

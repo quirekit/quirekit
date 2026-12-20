@@ -3,7 +3,7 @@ import type { QuireLayoutBox } from "../../../types";
 import {
   hasQuireRepeatedTableHeaderState,
   readQuireRepeatedTableHeaderState
-} from "../../repeated-table-headers";
+} from "@quirekit/layout/table";
 import { visitQuireContributingChildBoxes } from "../../../child-contributors";
 
 /**

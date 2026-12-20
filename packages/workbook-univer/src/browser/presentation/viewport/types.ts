@@ -89,9 +89,9 @@ export interface GridViewportFrame {
 
 /** Origin of the scrolling pane expressed in worksheet coordinates. */
 export interface GridScrollAnchor {
-  /** First visible unfrozen row. */
+  /** Clipped body row, or the freeze boundary at zero scroll. */
   readonly row: number;
-  /** First visible unfrozen column. */
+  /** Clipped body column, or the freeze boundary at zero scroll. */
   readonly column: number;
   /** Vertical clipping inside the row in unscaled worksheet pixels. */
   readonly rowOffset?: number;

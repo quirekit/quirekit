@@ -31,4 +31,18 @@ describe("brief schema notation", () => {
     expect(briefQuireAiSchema({ type: "object", properties: { kind: schema.properties.kind } }, { depth: 3, comments: true }))
       .toBe('{\n  // List kind.\n  kind?: "bullet"|"number";\n}');
   });
+
+  it("shares identical sibling objects only on request and never infers identical constraints from a shortened type", () => {
+    const page = { type: "object", properties: { color: { type: "string", pattern: "^#" } } };
+    const pages = { type: "object", required: ["cover"], properties: {
+      cover: page, content: { ...page, description: "Default body." },
+      other: { type: "object", properties: { color: { type: "string", pattern: "^rgb" } } }
+    } };
+    const full = { comments: true, depth: 3 };
+    expect(briefQuireAiSchema(pages, full)).not.toContain("typeof");
+    const shared = briefQuireAiSchema(pages, { ...full, reuseObjects: true });
+    expect(shared).toContain("cover: {");
+    expect(shared).toContain("// Default body.\n  content?: typeof cover;");
+    expect(shared).toContain("other?: {");
+  });
 });

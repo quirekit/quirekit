@@ -4,7 +4,7 @@ import type {
   ThinkingLevel
 } from "@earendil-works/pi-agent-core";
 import type { Api, Model, Models } from "@earendil-works/pi-ai";
-import type { QuireDocumentSdk } from "@quirekit/ai-runtime";
+import type { QuireAiModelRequestUsage, QuireAiReferenceLibrary, QuireAiReferenceQuery, QuireAiSessionActions, QuireDocumentSdk, QuireDocumentToolImage } from "@quirekit/ai-runtime";
 
 /** Auditable trace entry kind emitted by the coordinator. */
 export type QuireAiAgentTraceKind =
@@ -48,6 +48,8 @@ export interface QuireAiAgentTraceEntry {
   readonly finishedAt?: string | undefined;
   /** Measured duration after completion. */
   readonly durationMs?: number | undefined;
+  /** Requests in admission order, attached to the terminal agent entry even on cancellation or failure. */
+  readonly requests?: readonly QuireAiModelRequestUsage[] | undefined;
   /** Stable safe failure code when applicable. */
   readonly errorCode?: string | undefined;
 }
@@ -93,6 +95,16 @@ export type QuireAiPiToolCallStreamObserver = (
 
 /** Inputs appended to one persistent native Pi conversation. */
 export interface QuireAiPiRunRequest {
+  /** A host may temporarily restrict delegation to fewer helpers, including none. */
+  readonly helperLimit?: number | undefined;
+  /** Interactive facilities of the current conversation, absent for unattended jobs. */
+  readonly actions?: QuireAiSessionActions | undefined;
+  /** Optional local index for bounded excerpts, search and coverage. */
+  readonly references?: QuireAiReferenceLibrary | undefined;
+  /** Read a bounded excerpt from this request's explicitly attached reference files. */
+  readonly readReference?: ((query: QuireAiReferenceQuery) => string) | undefined;
+  /** Read only the requested pages of a reference explicitly supplied to this request. */
+  readonly lookReference?: ((file: number, pages: readonly number[], overview: boolean, signal: AbortSignal) => Promise<readonly QuireDocumentToolImage[]>) | undefined;
   /** Stable caller-owned run id. */
   readonly id: string;
   /** Current user instruction. */
@@ -113,6 +125,8 @@ export interface QuireAiPiRunRequest {
   readonly onContentDelta?: ((content: string) => void) | undefined;
   /** Incremental raw provider-reasoning observer. */
   readonly onReasoningDelta?: ((content: string) => void) | undefined;
+  /** Signals that the current provider reasoning block ended, even before a tool or answer arrives. */
+  readonly onReasoningEnd?: (() => void) | undefined;
   /** Raw append-only Tool-call argument observer. */
   readonly onToolCallStream?: QuireAiPiToolCallStreamObserver | undefined;
   /** Ordered auditable trace observer. */
@@ -139,16 +153,22 @@ export interface QuireAiPiRunResult {
   readonly status: "completed";
   /** Context the last model turn used and the model's window, in tokens, when the provider reported usage. */
   readonly context?: QuireAiPiContextUsage | undefined;
+  /** All model requests in this operation, independent of the last-turn context gauge. */
+  readonly requests?: readonly QuireAiModelRequestUsage[] | undefined;
   /** Last native entry of this request, where a branched conversation continues from. */
   readonly entryId?: string | undefined;
 }
 
 /** How much of the model's context window a conversation uses. */
 export interface QuireAiPiContextUsage {
-  /** Tokens of the last model turn: input, cached input and output. */
+  /** Last reported usage, or the reconstructed size just after compaction. */
   readonly tokens: number;
   /** The model's context window. */
   readonly window: number;
+  /** Automatic compaction boundary, independent of physical model capacity. */
+  readonly compactAt?: number | undefined;
+  /** True until a provider has measured the shortened conversation. */
+  readonly estimated?: boolean | undefined;
 }
 
 /** Real Pi model runtime selected by an application or Host profile. */
@@ -167,6 +187,8 @@ export interface QuireAiPiModelRuntime {
 export interface QuireAiPiCoordinatorOptions extends QuireAiPiModelRuntime {
   /** Application-owned instruction based on the actually mounted Tools. */
   readonly systemPrompt: string;
+  /** Optional smaller working window in tokens, including one model output. */
+  readonly autoCompactWindow?: number | undefined;
   /** Maximum idle interval within a provider request; human approval is excluded. */
   readonly timeoutMs?: number | undefined;
   /** Maximum model turns admitted before a still-running Tool loop fails closed. */
@@ -204,8 +226,13 @@ export interface QuireAiAgentCoordinator {
    * @returns Whether a running request took it.
    */
   steer(text: string): Promise<boolean>;
-  /** @returns Whether the conversation was summarized to free context; false when there was nothing to compact. */
-  compact(): Promise<boolean>;
+  /**
+   * @param focus - Optional guidance for the summary.
+   * @param runtime - Current model selection, including changes since the last reply.
+   * @param measured - Optional receiver of the refreshed estimate.
+   * @returns Whether a new compaction entry was committed.
+   */
+  compact(focus?: string, runtime?: QuireAiPiModelRuntime, measured?: (context: QuireAiPiContextUsage) => void): Promise<boolean>;
   /** Waits until the active run and event subscribers settle. */
   waitForIdle(): Promise<void>;
   /** Starts a new conversation after cancelling and settling current work. */

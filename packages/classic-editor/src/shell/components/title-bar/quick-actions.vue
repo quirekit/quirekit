@@ -12,10 +12,14 @@ import {
   resolveClassicEditorContributionActionState
 } from "../../contribution/utils";
 import type { ClassicEditorShellModel } from "../../types";
+import { classicEditBarPanelGroups } from "../../mobile/edit-bar/entries";
+import type { ResolvedClassicEditorCommandBarGroup } from "../../contribution/command-bar";
 import SvgIcon from "../svg-icon.vue";
 
 /** Inputs for the downstream direct-action quick toolbar. */
 interface ClassicEditorQuickActionsProps {
+  /** Groups simultaneously projected in the mobile title bar. */
+  readonly groups: readonly ResolvedClassicEditorCommandBarGroup[];
   /** Reactive private shell model. */
   readonly model: ClassicEditorShellModel;
 }
@@ -24,7 +28,13 @@ const props = defineProps<ClassicEditorQuickActionsProps>();
 const { message, select, text } = useClassicEditorShellContributions(
   toRef(props, "model")
 );
-const actions = computed(() => select("toolbar-action-control"));
+const actions = computed(() => {
+  const entries = select("toolbar-action-control");
+  if (!props.model.compact) return entries;
+  const displayed = new Set(classicEditBarPanelGroups("history", props.groups)
+    .flatMap(group => group.items.flatMap(item => "action" in item ? [item.action.id] : [])));
+  return entries.filter(entry => !displayed.has(entry.action.id));
+});
 
 /**
  * Resolves one quick action's current direct action state.
@@ -63,7 +73,7 @@ function execute(action: (typeof actions.value)[number]): void {
   <div
     v-show="model.options.toolbar && actions.length > 0"
     class="qk-classic-editor__quick-actions"
-    role="toolbar"
+    role="group"
     :aria-label="message('quickActions')"
   >
     <QuireTooltipRoot

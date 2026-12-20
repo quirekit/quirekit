@@ -10,6 +10,8 @@ describe("Progress recipe", () => {
 
     expect(result.css).toContain(".qk-progress__track");
     expect(result.css).toContain(".qk-progress__circle-range");
+    expect(result.css).toContain("var(--qk-progress-circle-size,48px)");
+    expect(result.css).toContain("var(--qk-progress-circle-thickness,4px)");
     expect(result.css).toContain(".qk-progress--spinner");
     const hiddenLabel = result.css.match(/\.qk-progress__label--hidden[^{}]*\{([^}]+)\}/u)?.[1];
     expect(hiddenLabel).toContain("clip:rect(0,0,0,0)");

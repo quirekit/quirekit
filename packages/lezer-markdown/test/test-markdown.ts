@@ -64,7 +64,7 @@ describe("CommonMark spec", () => {
 `)
 
   test("Tabs (example 10)", `
-{P:#	Foo}
+{H1:{h:#}	Foo}
 `)
 
   test("Tabs (example 11)", `
@@ -183,6 +183,10 @@ __}
 
   test("ATX headings (example 33)", `
 {P:####### foo}
+`)
+
+  test("ATX headings (tab after the opening sequence)", `
+{H2:{h:##}	Bar {h:##}}
 `)
 
   test("ATX headings (example 34)", `

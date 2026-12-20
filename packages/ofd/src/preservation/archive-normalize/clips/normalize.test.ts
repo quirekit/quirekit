@@ -50,6 +50,22 @@ function pageText(entries: ReadonlyMap<string, Uint8Array>): string {
 }
 
 describe("archive clipping geometry", () => {
+  it.each(["true", "false", "1", "0"])("removes a redundant legacy clip with TransFlag=%s only in unambiguous space", flag => {
+    const apply = (boundary: string, transform = "", value = flag) => {
+      const xml = drawing(clip(boundary, rectangle), transform).replace("<ofd:Clips>", `<ofd:Clips TransFlag="${value}">`);
+      return pageText(normalizeOFDArchiveStructure(documentWith(xml)).entries);
+    };
+    expect(apply("0 0 20 10")).not.toContain("Clips");
+    expect(apply("0 0 20 10", ' CTM="1 0 0 1 0 0"')).not.toContain("Clips");
+    expect(apply("0 0 20 10", ' CTM="2 0 0 2 0 0"')).not.toContain("Clips");
+    expect(apply("0 0 20 10", ' CTM="0.5 0 0 0.5 0 0"')).toContain("TransFlag");
+    expect(apply("0 0 20 10", "", "invalid")).toContain("TransFlag");
+    const partial = apply("0.000001 0 20 10");
+    expect(partial).toContain("<ofd:Clips");
+    expect(partial).not.toContain("TransFlag");
+    expect(apply("0.000001 0 20 10", ' CTM="2 0 0 2 0 0"')).toContain("TransFlag");
+  });
+
   it.each([
     [clip("0 0 20 10", rectangle), ""],
     [clip("0 0 20 10", "M 20 10 L 20 0 L 0 0 L 0 10 L 20 10 C", "", ' Fill="1" Stroke="0" Rule="Even-Odd"'), ""],
@@ -85,19 +101,27 @@ describe("archive clipping geometry", () => {
     expect(readOFDScene(after).pages[0]?.graphics).toEqual([]);
   });
 
+  it("preserves a positive partial rectangle and proves its range on reopening", () => {
+    const clipping = clip("0 0 19.999999 10", "M 0 0 L 19.999999 0 L 19.999999 10 L 0 10 C");
+    const result = normalizeOFDArchiveStructure(documentWith(drawing(clipping)));
+    expect(result.changes).toEqual([]);
+    expect(pageText(result.entries)).toContain(clipping);
+    const source = openOFDSource(writeSourceArchive(result.entries));
+    expect(source.inspectArchive().items.find(item => item.id === "clips")).toMatchObject({ status: "pass", level: "required" });
+  });
+
   it.each([
-    [clip("0 0 20 10", "M 0 0 L 20 0 L 0 10 C"), ""],
+    [clip("0 0 20 10", "M 0 0 L 20 0 L 10 2 L 20 10 L 0 10 C"), ""],
     [clip("0 0 20 10", "M 0 0 L 20 10 L 20 0 L 0 10 C"), ""],
-    [clip("0 0 19.999999 10", "M 0 0 L 19.999999 0 L 19.999999 10 L 0 10 C"), ""],
     [clip("0 0 20 10", rectangle, ' CTM="1 0 0 1 0.00000000000000000001 0"'), ""],
-    [clip("0 0 20 10", rectangle, ' CTM="1 0.000001 0 1 0 0"'), ""],
+    [clip("0 0 20 10", rectangle, ' CTM="1 1 1 1 0 0"'), ""],
     [clip("0 0 20 10", rectangle, "", ' Fill="true" Stroke="true"'), ""],
     [clip("0 0 20 10", rectangle, "", ' Fill="true" Stroke="false" CTM="1 0 0 1 1 0"'), ""],
     [clip("0 0 20 10", rectangle, "", ' Fill="true" Stroke="false" Vendor="opaque"'), ""],
     [clip("0 0 20 10", rectangle), ' CTM="0 1 -1 0 0 0"'],
     [clip("0 0 20 10", rectangle).replace("</ofd:Clip>", '<ofd:Area><ofd:Path Boundary="0 0 20 10" Fill="true" Stroke="false">'
       + `<ofd:AbbreviatedData>${rectangle}</ofd:AbbreviatedData></ofd:Path></ofd:Area></ofd:Clip>`), ""]
-  ])("leaves a partial or unproven clip intact for a clause-level report", (clipping, attributes) => {
+  ])("leaves an unproven clip intact for a clause-level report", (clipping, attributes) => {
     const input = documentWith(drawing(clipping, attributes));
     const result = normalizeOFDArchiveStructure(input);
     const source = openOFDSource(writeSourceArchive(result.entries));

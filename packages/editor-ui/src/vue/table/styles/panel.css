@@ -1,0 +1,3 @@
+.qk-editor-table-styles { box-sizing: border-box; width: 336px; max-width: calc(100vw - 32px); padding: var(--qk-space-surface-compact); }
+.qk-editor-table-styles__heading { font-weight: 600; }
+.qk-editor-table-styles__look { grid-template-columns: repeat(3, minmax(0, 1fr)); }

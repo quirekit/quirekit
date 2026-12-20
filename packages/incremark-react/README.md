@@ -4,7 +4,9 @@ English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages
 
 [React Guide](https://markdown.quirekit.com/en/guide/react) · [Live Streaming Playground](https://markdown.quirekit.com/en/playground) · [Streaming Guide](https://markdown.quirekit.com/en/guide/streaming) · [QuireKit](https://quirekit.com)
 
-Incremark’s React 19 Markdown reader for static articles and live streaming AI / LLM responses. Built on Lezer incremental parsing (`@quirekit/incremark-core`), it updates streaming chat messages smoothly with component overrides, custom syntax extensions, SSR support, and late-arriving reference/footnote resolution.
+Incremark’s React 19 Markdown reader for static articles and live streaming AI / LLM responses. Built on Lezer incremental parsing, it updates streaming chat messages smoothly with component overrides, custom syntax extensions, SSR support, and late-arriving reference/footnote resolution.
+
+> For **Vue 3**, use [`@quirekit/incremark`](https://github.com/quirekit/quirekit/tree/main/packages/incremark). To parse Markdown without Vue or React, use [`@quirekit/incremark-core`](https://github.com/quirekit/quirekit/tree/main/packages/incremark-core), the parser shared by both readers.
 
 ## Key features
 

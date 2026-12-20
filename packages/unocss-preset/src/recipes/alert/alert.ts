@@ -37,5 +37,5 @@ export const alertShortcuts = [
   ["qk-alert__description", "text-inherit", { layer: "qk-recipes" }],
   ["qk-alert__content", "text-inherit", { layer: "qk-recipes" }],
   ["qk-alert__actions", "mt-qk-inline flex min-w-0 flex-wrap items-center gap-qk-inline", { layer: "qk-recipes" }],
-  ["qk-alert__close", "-mt-1 -me-1 shrink-0 !text-inherit !bg-transparent !border-transparent enabled:hover:!opacity-70 [outline:none] focus-visible:!opacity-70", { layer: "qk-recipes" }]
+  ["qk-alert__close", "mt-0.5 shrink-0 !text-inherit !bg-transparent !border-transparent enabled:hover:!opacity-70 [outline:none] focus-visible:!opacity-70", { layer: "qk-recipes" }]
 ] satisfies UserShortcuts;

@@ -15,7 +15,8 @@
 import { execFileSync } from "node:child_process";
 import { readWorkspace } from "../licensing/workspace.mjs";
 import { nextVersion, readBumpLevel, retargetReleases, sharedOldVersion } from "./bump.mjs";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { nextLineRecord } from "./line.mjs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -73,6 +74,12 @@ if (level !== undefined) {
   retargetReleases(plan.releases, directories, target);
   for (const release of plan.releases) if (release.oldVersion === shared) release.newVersion = target;
 }
+// Record the first release date of a new major.minor line for the license update window.
+const lineFile = join(root, "packages/license/release-line.json");
+const licenseVersion = JSON.parse(readFileSync(join(root, "packages/license/package.json"), "utf8")).version;
+const lineRecord = existsSync(lineFile) ? JSON.parse(readFileSync(lineFile, "utf8")) : undefined;
+const nextRecord = nextLineRecord(lineRecord, licenseVersion, new Date().toISOString().slice(0, 10));
+if (nextRecord !== lineRecord) writeFileSync(lineFile, `${JSON.stringify(nextRecord, null, 2)}\n`);
 const versions = [...new Set(plan.releases.map(({ newVersion }) => newVersion))];
 process.stdout.write([
   `Versioned ${plan.releases.length} packages to ${versions.join(", ")}.`,

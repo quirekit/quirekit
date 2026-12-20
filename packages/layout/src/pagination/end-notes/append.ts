@@ -118,6 +118,7 @@ function createEndNotePage(
     pageIndex,
     range: { from: last.range.to, to: last.range.to },
     pageRect: geometry.pageRect,
+    ...(geometry.writingMode === undefined ? {} : { writingMode: geometry.writingMode }),
     ...(geometry.marginRect ? { marginRect: geometry.marginRect } : {}),
     ...(geometry.borders === undefined ? {} : { pageBorders: geometry.borders }),
     bodyRect: geometry.bodyRect,

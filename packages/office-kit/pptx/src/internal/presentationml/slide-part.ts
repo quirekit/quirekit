@@ -21,6 +21,7 @@
 // Geometry, fill, effects, and full authoring are deferred. They live in
 // drawingml/ once we need them.
 
+import { diagramBranches } from '../diagram/compatibility/branches.ts';
 import type { PLACEHOLDER_TYPES } from '../enum-values.ts';
 import { textBodyText } from '../drawingml/index.ts';
 import {
@@ -176,6 +177,12 @@ const collectShapes = (
   for (const child of container.children) {
     if (child.kind !== 'element') continue;
     if (isAlternateContent(child)) {
+      // Only the editor's native diagram envelope has a cache we can keep in sync.
+      const diagram = diagramBranches(child);
+      if (diagram) {
+        out.push(extractShape(diagram.frame, 'graphicFrame'));
+        continue;
+      }
       const branch = selectAlternateContentBranch(child, UNDERSTOOD_CHOICES, scope);
       if (branch !== null) {
         const inner = withPrefixDecls(withPrefixDecls(scope, child), branch);

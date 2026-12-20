@@ -1,23 +1,20 @@
-import { createTextTokens } from "./text";
-import { chooseReadableForeground, createFeedback } from "./feedback";
+import { createSpacing } from "./spacing";
 import {
-  formatQuireRgbAlpha,
   generateQuireKitAlphaScale,
   generateQuireKitColorScale,
-  parseQuireHexColor,
   defaultBaseTokens,
   resolveQuireKitNeutralScale
 } from "../tokens";
 import type {
   CreateThemeOptions,
-  QuireKitSemanticColorTokens,
   QuireKitSemanticTypographyRole,
   QuireKitTheme,
   QuireKitThemeColorScales,
   QuireKitThemeColorSources,
   QuireKitThemeProfile
 } from "./types";
-import type { QuireKitBaseColorSources, QuireKitBaseOpacityTokens } from "../tokens";
+import type { QuireKitBaseColorSources } from "../tokens";
+import { createSemanticColors } from "./semantic-colors";
 
 /**
  * Compiles semantic color tokens from base tokens and a theme profile.
@@ -79,14 +76,14 @@ export function createTheme(
       helper: typographyRole(typography.family.product, typography.size[12], typography.lineHeight[12], typography.weight.regular, typography.letterSpacing.normal),
       code: typographyRole(typography.family.mono, typography.size[12], typography.lineHeight[12], typography.weight.regular, typography.letterSpacing.normal)
     }),
-    spacing: Object.freeze({ inlineTight: tokens.spacing[4], inline: tokens.spacing[6], surfaceCompact: tokens.spacing[12], surface: tokens.spacing[16], group: tokens.spacing[24], section: tokens.spacing[32], page: tokens.spacing[40], major: tokens.spacing[48] }),
+    spacing: createSpacing(tokens.spacing),
     radius: Object.freeze({ page: tokens.radius[2], control: tokens.radius[4], group: tokens.radius[6], overlay: tokens.radius[8], dialog: tokens.radius[12], pill: tokens.radius[999] }),
     borderWidth: Object.freeze({ none: tokens.borderWidth[0], default: tokens.borderWidth[1], focus: tokens.borderWidth[2] }),
     elevation: Object.freeze({ flat: elevation[0], raised: elevation[1], overlay: elevation[2], modal: elevation[3] }),
     motion: Object.freeze({ feedbackDuration: tokens.motion.duration[120], controlDuration: tokens.motion.duration[180], overlayDuration: tokens.motion.duration[240], standardEasing: tokens.motion.easing.standard, enterEasing: tokens.motion.easing.decelerate, exitEasing: tokens.motion.easing.accelerate }),
     opacity: Object.freeze({ transparent: tokens.opacity[0], disabled: tokens.opacity[42], muted: tokens.opacity[68], drag: tokens.opacity[78], pressed: tokens.opacity[88], hover: tokens.opacity[94], opaque: tokens.opacity[100] }),
     layer: Object.freeze({ base: tokens.layer[0], chrome: tokens.layer[100], overlay: tokens.layer[1000], modal: tokens.layer[1100], toast: tokens.layer[1200], tooltip: tokens.layer[1300] }),
-    control: Object.freeze({ compact: tokens.size[24], default: tokens.size[28], regular: tokens.size[32], comfortable: tokens.size[36], large: tokens.size[40], icon: tokens.size[16], iconLarge: tokens.size[20], touchTarget: tokens.size[44] })
+    control: Object.freeze({ compact: tokens.size[24], dense: tokens.size[26] ?? "26px", default: tokens.size[28], regular: tokens.size[32], comfortable: tokens.size[36], large: tokens.size[40], icon: tokens.size[16], iconLarge: tokens.size[20], touchTarget: tokens.size[44] })
   });
 }
 
@@ -121,98 +118,5 @@ function resolveThemeSources(
     success: source.green,
     warning: source.amber,
     danger: source.red
-  });
-}
-
-/**
- * Maps atomic palettes into stable editor-facing color roles.
- *
- * @param scales - Generated neutral and chromatic palettes.
- * @param scheme - Owning color scheme.
- * @param opacity - Approved base opacity scale used by semantic color roles.
- * @param useNeutralAction - Whether the primary action follows the neutral palette.
- * @param white - Base white for light page, raised and overlay surfaces.
- * @returns Immutable semantic color tokens.
- */
-function createSemanticColors(
-  scales: QuireKitThemeColorScales,
-  scheme: QuireKitTheme["scheme"],
-  opacity: QuireKitBaseOpacityTokens,
-  useNeutralAction: boolean,
-  white: string | undefined
-): QuireKitSemanticColorTokens {
-  const neutral = scales.neutral;
-  const primary = scales.primary;
-  // Light surfaces match the white document paper; a tinted step-one surface reads as muddy beside it.
-  const lightSurface = white ?? neutral[1];
-  const surfacePage = scheme === "light" ? lightSurface : neutral[2];
-  const surfaceOverlay = scheme === "light" ? lightSurface : neutral[3];
-  const actionPrimary = useNeutralAction ? neutral[11] : primary[6];
-  const actionText = useNeutralAction ? actionPrimary : createFeedback(primary, scheme).text;
-  const actionHover = useNeutralAction ? neutral[10] : (scheme === "light" ? primary[7] : primary[5]);
-  const actionPressed = useNeutralAction
-    ? (scheme === "light" ? neutral[11] : neutral[9])
-    : (scheme === "light" ? primary[8] : primary[4]);
-  const onAccent = chooseReadableForeground(actionPrimary);
-  const surface = Object.freeze({
-    transparent: formatQuireRgbAlpha(
-      parseQuireHexColor(neutral[1]),
-      opacity[0]
-    ),
-    workspace: scheme === "light" ? neutral[3] : neutral[1],
-    page: surfacePage,
-    chrome: scheme === "light" ? neutral[2] : neutral[3],
-    subtle: scheme === "light" ? neutral[2] : neutral[3],
-    raised: scheme === "light" ? lightSurface : neutral[3],
-    overlay: surfaceOverlay,
-    inverse: neutral[11],
-    hover: scheme === "light" ? neutral[3] : neutral[4],
-    pressed: neutral[5],
-    selected: neutral[4],
-    disabled: neutral[2],
-    scrim: formatQuireRgbAlpha(
-      parseQuireHexColor(scheme === "light" ? neutral[11] : neutral[1]),
-      scheme === "light" ? opacity[42] : opacity[68]
-    )
-  });
-  return Object.freeze({
-    surface,
-    text: createTextTokens(
-      neutral,
-      useNeutralAction ? actionPrimary : scheme === "light" ? primary[6] : primary[9],
-      onAccent
-    ),
-    icon: Object.freeze({
-      primary: neutral[11],
-      secondary: neutral[9],
-      disabled: neutral[7],
-      onAccent
-    }),
-    border: Object.freeze({
-      subtle: neutral[5],
-      default: neutral[6],
-      strong: neutral[7],
-      focus: actionText,
-      disabled: neutral[5]
-    }),
-    action: Object.freeze({
-      primary: actionPrimary,
-      text: actionText,
-      hover: actionHover,
-      pressed: actionPressed,
-      soft: useNeutralAction ? neutral[3] : primary[1],
-      softHover: useNeutralAction ? neutral[4] : primary[2],
-      softPressed: useNeutralAction ? neutral[5] : primary[3],
-      foreground: onAccent
-    }),
-    info: createFeedback(scales.info, scheme),
-    success: createFeedback(scales.success, scheme),
-    warning: createFeedback(scales.warning, scheme),
-    danger: createFeedback(scales.danger, scheme),
-    selection: Object.freeze({
-      document: formatQuireRgbAlpha(parseQuireHexColor(primary[6]), opacity[30]),
-      remote: formatQuireRgbAlpha(parseQuireHexColor(scales.info[6]), opacity[30]),
-      dropTarget: formatQuireRgbAlpha(parseQuireHexColor(scales.success[6]), opacity[30])
-    })
   });
 }

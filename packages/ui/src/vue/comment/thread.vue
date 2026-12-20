@@ -15,8 +15,8 @@ import QuireTooltipTrigger from "../tooltip/trigger.vue";
 import QuireCommentAction from "./action.vue";
 import CommentField from "./field.vue";
 import CommentMessage from "./message.vue";
-import { formatCommentTime } from "./presentation";
-import type { QuireKitCommentMention, QuireKitCommentMessage, QuireKitCommentThreadProps } from "./types";
+import { formatCommentTime } from "../../components/comment/presentation";
+import type { QuireKitCommentMention, QuireKitCommentMessage, QuireKitCommentThreadProps } from "../../components/comment/types";
 
 const props = withDefaults(defineProps<QuireKitCommentThreadProps>(), {
   quoteState: "text", variant: "card", resolved: false, active: false, resolvable: false, replyable: false, busy: false,
@@ -109,7 +109,7 @@ function cancelReply(): void { reply.value = ""; replying.value = false; }
         <div class="qk-comment-thread__actions">
           <div v-if="stepping" class="qk-comment-thread__stepper">
             <QuireCommentAction :label="text.previous" icon="chevronUp" @click="emit('previous')" />
-            <span class="qk-comment-thread__position" :aria-label="text.position(position!.index, position!.total)">{{ position!.index }} / {{ position!.total }}</span>
+            <span class="qk-comment-thread__position qk-steady-value" :data-widest="`${position!.total} / ${position!.total}`" :aria-label="text.position(position!.index, position!.total)">{{ position!.index }} / {{ position!.total }}</span>
             <QuireCommentAction :label="text.next" icon="chevronDown" @click="emit('next')" />
           </div>
           <slot name="actions" />
@@ -151,7 +151,7 @@ function cancelReply(): void { reply.value = ""; replying.value = false; }
           @focus="replying = true" @submit="sendReply" @cancel="cancelReply" />
         <div v-if="replying" class="qk-comment-thread__composer-actions">
           <small>{{ text.submitHint }}</small>
-          <QuireButton variant="ghost" size="xs" :disabled="busy" @click="cancelReply">{{ text.cancel }}</QuireButton>
+          <QuireButton variant="soft" size="xs" :disabled="busy" @click="cancelReply">{{ text.cancel }}</QuireButton>
           <QuireButton color="primary" variant="solid" size="xs" :busy="busy" :disabled="!reply.trim()" @click="sendReply">{{ text.send }}</QuireButton>
         </div>
       </div>

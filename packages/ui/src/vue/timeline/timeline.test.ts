@@ -2,7 +2,7 @@
 import { createApp, h, nextTick, reactive } from 'vue';
 import { expect, it } from 'vitest';
 import Timeline from './timeline.vue';
-import type { QuireKitTimelineItem, QuireKitTimelineItemContext } from './types';
+import type { QuireKitTimelineItem, QuireKitTimelineItemContext } from '../../components/timeline/types';
 
 it('reverses DOM chronology without mutating records or changing the original slot index', async () => {
   const items: readonly QuireKitTimelineItem[] = Object.freeze([

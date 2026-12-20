@@ -15,6 +15,9 @@ export function litAstParagraphMarkFormattingToWord(
   const textStyle = marks.find((mark) => mark.type === "textStyle")?.attrs ?? {};
   const result: WordParagraphMarkFormatting = {
     fontFamily: readString(textStyle.fontFamily),
+    fontFamilyEastAsia: readString(textStyle.fontFamilyEastAsia),
+    fontFamilyComplexScript: readString(textStyle.fontFamilyComplexScript),
+    fontHint: readString(textStyle.fontHint),
     fontSizePt: readPointSize(textStyle.fontSize),
     bold: marks.some((mark) => mark.type === "bold")
       ? true
@@ -41,6 +44,9 @@ export function resolveWordParagraphMarkFormatting(
   if (!isRecord(value)) return null;
   const result: WordParagraphMarkFormatting = {
     fontFamily: readString(value.fontFamily),
+    fontFamilyEastAsia: readString(value.fontFamilyEastAsia),
+    fontFamilyComplexScript: readString(value.fontFamilyComplexScript),
+    fontHint: readString(value.fontHint),
     fontSizePt: typeof value.fontSizePt === "number"
       && Number.isFinite(value.fontSizePt)
       && value.fontSizePt > 0

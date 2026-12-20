@@ -92,7 +92,8 @@ export function createQuireAiWorkbookSdk(workbook: QuireAiWorkbookPort, input: Q
       if (options.authorizeRead?.() === false) return undefined;
       const request = requests.get(id);
       if (task) return request.revision === workbook.revision ? describeWorkbookTask(workbook, task) : undefined;
-      return describeWorkbookRequest(workbook, request);
+      const review = !!request.view && workbook.isEditable() && options.authorizationMode?.() === "request-approval";
+      return describeWorkbookRequest(workbook, request, review);
     }
   });
 }

@@ -117,4 +117,4 @@ export type QuireKitProseTag =
 
 /** Per-tag renderer overrides; compose with quireProseComponents to retain defaults. */
 export type QuireKitProseComponentMap = Readonly<Partial<Record<QuireKitProseTag, import("vue").Component | string>>>;
-import type { QuireKitImagePreviewOptions } from "../image-preview/types";
+import type { QuireKitImagePreviewOptions } from "../../components/image-preview/types";

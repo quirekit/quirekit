@@ -21,9 +21,9 @@
 //   - XSD-level structural problems (use the Layer-1 test path for that).
 //   - Theme / colorMap consistency.
 //   - Chart / xlsx round-trip integrity.
-//   - quirks where the reference desktop app departs from the spec (handled by
-//     the planned quirks module).
+//   - Application-specific rules beyond stacked bar and column label positions.
 
+import { chartLabelProblem } from './chart-labels.ts';
 import { type PartName, type Relationship, partName, resolveTarget } from '../opc/index.ts';
 import type { OpcPackage } from '../parts/index.ts';
 import { REL_TYPES, isMediaTimingNode, mediaTimingNodeTarget } from '../presentationml/index.ts';
@@ -64,8 +64,11 @@ const targetPartName = (sourcePart: PartName, rel: Relationship): PartName =>
  * list of issues; an empty list means the deck passes every check. The
  * function never throws — callers decide how to surface issues (some
  * may treat warnings as informational, others may want a strict gate).
+ * @param pkg - Live package.
+ * @param slides - Optional set of slide part names for a local recheck.
+ * @returns Issues from the requested scope.
  */
-export const validatePresentationPackage = (pkg: OpcPackage): ValidationIssue[] => {
+export const validatePresentationPackage = (pkg: OpcPackage, slides?: ReadonlySet<string>): ValidationIssue[] => {
   const issues: ValidationIssue[] = [];
 
   const presPart = pkg.getPart(PRES_PART);
@@ -163,10 +166,11 @@ export const validatePresentationPackage = (pkg: OpcPackage): ValidationIssue[] 
         });
         continue;
       }
-      slidePartNames.push(slidePartName);
+      if (!slides || slides.has(slidePartName)) slidePartNames.push(slidePartName);
     }
   }
 
+  const checkedCharts = new Set<PartName>();
   // Each slide must have a layout rel; each layout a master rel.
   for (const slideName of slidePartNames) {
     const slideRels = pkg.getRels(slideName);
@@ -240,7 +244,13 @@ export const validatePresentationPackage = (pkg: OpcPackage): ValidationIssue[] 
         continue;
       }
       const targetName = targetPartName(slideName, rel);
-      if (pkg.getPart(targetName) === null) {
+      const target = pkg.getPart(targetName);
+      if (target && rel.type === REL_TYPES.chart && !checkedCharts.has(targetName)) {
+        checkedCharts.add(targetName);
+        const message = chartLabelProblem(target.data);
+        if (message) issues.push({ severity: 'error', message, partName: targetName });
+      }
+      if (target === null) {
         issues.push({
           severity: 'error',
           message: `slide ${slideName} has dangling ${rel.type.split('/').pop()} rel → ${targetName}`,
@@ -329,6 +339,7 @@ export const validatePresentationPackage = (pkg: OpcPackage): ValidationIssue[] 
 
   // Chart parts must resolve to their embedded xlsx workbooks.
   for (const part of pkg.parts) {
+    if (slides && !checkedCharts.has(part.name)) continue;
     if (part.contentType !== 'application/vnd.openxmlformats-officedocument.drawingml.chart+xml') {
       continue;
     }

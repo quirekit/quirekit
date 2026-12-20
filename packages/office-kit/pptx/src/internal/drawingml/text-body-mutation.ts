@@ -6,6 +6,7 @@
 // Keeping them separate keeps `text-body.ts` small and clearly side-effect-
 // free.
 
+import { diagramBranches } from '../diagram/compatibility/branches.ts';
 import { buildEquation, type EquationSpec } from './math.ts';
 import { oneOf } from '../bounds.ts';
 import { AUTO_NUMBER_SCHEMES } from '../enum-values.ts';
@@ -100,7 +101,7 @@ const removeAllParagraphs = (txBody: XmlElement): void => {
 // Token pattern: `{{key}}` where `key` matches any non-brace characters.
 // This is the same syntax docxtemplater / Handlebars use, and it survives
 // XML escaping cleanly since `{` and `}` are not XML metacharacters.
-const TOKEN_PATTERN = /\{\{([^{}]+)\}\}/g;
+export const TOKEN_PATTERN = /\{\{([^{}]+)\}\}/g;
 
 /**
  * Replaces `{{key}}` tokens in every `a:t` element under `root` with values
@@ -118,6 +119,7 @@ const TOKEN_PATTERN = /\{\{([^{}]+)\}\}/g;
 export const replaceTokensInTree = (root: XmlElement, tokens: Record<string, string>): number => {
   let count = 0;
   walkElements(root, (el) => {
+    if (diagramBranches(el)) return false;
     if (el.name.namespaceURI !== NAME_T.namespaceURI) return;
     if (el.name.localName !== 't') return;
     const child = el.children[0];
@@ -135,12 +137,26 @@ export const replaceTokensInTree = (root: XmlElement, tokens: Record<string, str
       child.data = after;
       count++;
     }
+    return undefined;
   });
   return count;
 };
 
-/** Expand JavaScript replacement tokens against the original paragraph text. */
-const replacementText = (source: string, match: RegExpExecArray, replacement: string): string =>
+/** @param from - Literal text or user expression. @returns A private, global search expression. */
+export function replacementPattern(from: string | RegExp): RegExp {
+  return (
+    typeof from === 'string'
+      ? new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')
+      : new RegExp(from.source, from.global ? from.flags : `${from.flags}g`));
+}
+
+/**
+ * @param source - Original paragraph or label.
+ * @param match - Match within that text.
+ * @param replacement - JavaScript replacement string.
+ * @returns The literal value after expanding captures and replacement tokens.
+ */
+export const replacementText = (source: string, match: RegExpExecArray, replacement: string): string =>
   replacement.replace(/\$(\$|&|`|'|[0-9]{1,2}|<[^>]*>)/g, (token: string, key: string) => {
     if (key === '$') return '$';
     if (key === '&') return match[0];
@@ -210,12 +226,10 @@ const replaceTextAcrossRuns = (nodes: XmlText[], pattern: RegExp, replacement: s
  * elements, preserving the public mutation-count contract.
  */
 export const replaceTextInTree = (root: XmlElement, from: string | RegExp, to: string): number => {
-  const pattern =
-    typeof from === 'string'
-      ? new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')
-      : new RegExp(from.source, from.global ? from.flags : `${from.flags}g`);
+  const pattern = replacementPattern(from);
   let count = 0;
   walkElements(root, (el) => {
+    if (diagramBranches(el)) return false;
     if (el.name.namespaceURI !== NS.dml) return;
     if (el.name.localName === 'p') {
       let nodes: XmlText[] = [];
@@ -255,22 +269,33 @@ export const replaceTextInTree = (root: XmlElement, from: string | RegExp, to: s
  *   - `{ autoNum }` — any ECMA-376 `ST_TextAutonumberScheme` token
  *     (`arabicPeriod`, `romanLcParenR`, `alphaUcPeriod`, ...).
  */
-export type BulletStyle = 'bullet' | 'number' | 'none' | { char: string } | { autoNum: string };
+export type BulletStyle = 'bullet' | 'number' | 'none' | { char: string } | { autoNum: string; startAt?: number };
 
 const normalizeBulletStyle = (
   s: BulletStyle,
   caller: string,
-): { kind: 'char'; char: string } | { kind: 'autoNum'; type: string } | { kind: 'none' } => {
+): { kind: 'char'; char: string } | { kind: 'autoNum'; type: string; startAt?: number } | { kind: 'none' } => {
   if (typeof s === 'string') oneOf(s, ['bullet', 'number', 'none'], `${caller}: bullets`);
   if (s === 'bullet') return { kind: 'char', char: '•' };
   if (s === 'number') return { kind: 'autoNum', type: 'arabicPeriod' };
   if (s === 'none') return { kind: 'none' };
   if ('char' in s) return { kind: 'char', char: s.char };
+  if (s.startAt !== undefined && (!Number.isInteger(s.startAt) || s.startAt < 1 || s.startAt > 32767)) {
+    throw new RangeError(caller + ': bullets.startAt must be an integer from 1 to 32767');
+  }
   return {
     kind: 'autoNum',
+    ...(s.startAt === undefined ? {} : { startAt: s.startAt }),
     type: oneOf(s.autoNum, AUTO_NUMBER_SCHEMES, `${caller}: bullets.autoNum`),
   };
 };
+
+/** Check a list before editing a text range or creating its text body.
+ * @param style - Requested list marker.
+ */
+export function validateBulletStyle(style: BulletStyle): void {
+  normalizeBulletStyle(style, 'setShapeText');
+}
 
 type NormalizedBullet = ReturnType<typeof normalizeBulletStyle>;
 
@@ -279,9 +304,11 @@ const buildBulletElement = (n: NormalizedBullet): XmlElement => {
     case 'char':
       return elem(NAME_BU_CHAR, { attrs: [attr(ATTR_CHAR, n.char)] });
     case 'autoNum':
-      // `startAt` is left out because 1 is the default, and LibreOffice restarts the count on
-      // every paragraph that carries it, numbering a list 1. 1. 1.
-      return elem(NAME_BU_AUTO_NUM, { attrs: [attr(ATTR_BU_TYPE, n.type)] });
+      // Each paragraph in a list shares the same base, including after a split.
+      return elem(NAME_BU_AUTO_NUM, { attrs: [
+        attr(ATTR_BU_TYPE, n.type),
+        ...(n.startAt === undefined ? [] : [attr(qname('', 'startAt', ''), String(n.startAt))]),
+      ] });
     case 'none':
       return elem(NAME_BU_NONE);
   }
@@ -482,7 +509,7 @@ const applyNormalizedBullet = (paragraph: XmlElement, style: NormalizedBullet): 
         (c.name.localName === 'buChar' ||
           c.name.localName === 'buAutoNum' ||
           c.name.localName === 'buNone' ||
-          c.name.localName === 'buFont')
+          c.name.localName === 'buFontTx' || c.name.localName === 'buBlip' || c.name.localName === 'buFont')
       ),
   );
 
@@ -508,10 +535,13 @@ const applyNormalizedBullet = (paragraph: XmlElement, style: NormalizedBullet): 
   // major font) ahead of `<a:buAutoNum>`. A character bullet carries its glyph
   // directly and needs none. `<a:buFont>` precedes the bullet child per the
   // CT_TextParagraphProperties element order.
+  const markers = [buildBulletElement(style)];
   if (style.kind === 'autoNum') {
-    pPr.children.push(elem(NAME_BU_FONT, { attrs: [attr(ATTR_TYPEFACE, '+mj-lt')] }));
+    markers.unshift(elem(NAME_BU_FONT, { attrs: [attr(ATTR_TYPEFACE, '+mj-lt')] }));
   }
-  pPr.children.push(buildBulletElement(style));
+  const tail = pPr.children.findIndex(c => c.kind === 'element' && c.name.namespaceURI === NS.dml &&
+    ['tabLst', 'defRPr', 'extLst'].includes(c.name.localName));
+  pPr.children.splice(tail < 0 ? pPr.children.length : tail, 0, ...markers);
 };
 
 export const applyBulletToParagraph = (paragraph: XmlElement, style: BulletStyle): void => {

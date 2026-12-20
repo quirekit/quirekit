@@ -4,8 +4,6 @@ Maintained source of Office Kit's PPTX library: read, generate and edit .pptx fi
 
 This is a QuireKit-maintained fork of [`@office-kit/pptx`](https://www.npmjs.com/package/@office-kit/pptx) 0.30.0. It keeps the upstream API and license; QuireKit packages depend on it so every editor shares one module identity.
 
-> **Alpha.** Published as `0.x` pre-releases; the API may change before 1.0.
-
 ## Install
 
 ```bash

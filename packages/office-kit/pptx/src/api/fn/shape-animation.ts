@@ -1,4 +1,7 @@
 // Slide animations.
+import { applyGraphicBuild, graphicBuild } from '../motion/build.ts';
+import { motionPathGeometry } from '../../internal/presentationml/motion/geometry.ts';
+import type { MotionEffect, MotionPathOptions } from '../../internal/presentationml/motion/types.ts';
 
 import {
   type AnimationColor,
@@ -66,7 +69,7 @@ import { maxCTnId, rootChildTnLst } from './_media-timing.ts';
 // Each call adds one entrance, exit or emphasis effect — or, for a paragraph
 // build, one per paragraph — and merges it into whatever timing tree the slide
 // already has, so a slide can carry several effects across several shapes and
-// click stops. Motion-path presets are not modelled.
+// click stops. Motion paths share this allocator and do not build by paragraph.
 
 export type { AnimationDirection, AnimationEffect, AnimationOptions, AnimationStartCondition };
 export type { AnimationTextBuild };
@@ -359,7 +362,7 @@ const openFreshEffect = (fresh: XmlElement): FreshEffect | null => {
   const par = childTnLst?.children.find(
     (c): c is XmlElement => c.kind === 'element' && isPml(c, 'par'),
   );
-  const bldP = findDescendant(fresh, (e) => isPml(e, 'bldP'));
+  const bldP = findDescendant(fresh, (e) => isPml(e, 'bldP') || isPml(e, 'bldGraphic'));
   if (par === undefined) return null;
   return {
     par,
@@ -414,6 +417,7 @@ const mergeEffectInto = (
   effect: FreshEffect,
   start: AnimationStartCondition,
   group: BuildGroup,
+  slide?: SlideData,
 ): boolean => {
   // Only what lands in the tree is numbered, so the ids run on without the gaps
   // the discarded wrappers would leave — the way the reference desktop app numbers them.
@@ -436,12 +440,12 @@ const mergeEffectInto = (
     // start at the same moment. Offsetting it to where that group finishes
     // is what makes "after previous" mean it; the caller's own delay stays
     // on the effect, counted from there.
-    const previousEnd = groupEndMs(cursor.lastGroup);
+    const previousEnd = groupEndMs(cursor.lastGroup, slide);
     if (previousEnd === null) {
       throw new Error(
         'setShapeAnimation: cannot start an effect after one whose length this library cannot ' +
-          'measure. The effect before it runs indefinitely, states no duration, repeats, runs ' +
-          'letter by letter, or starts from another node rather than at a fixed offset. Use ' +
+          'measure. The effect before it runs indefinitely, states no duration, has unresolved ' +
+          'text or repetition timing, or starts from another node rather than at a fixed offset. Use ' +
           'start: "click" or ' +
           '"withPrevious".',
       );
@@ -478,10 +482,14 @@ const mergeEffectInto = (
 const timingWithEffects = (
   existing: XmlElement | null,
   spid: number,
-  opts: AnimationOptions,
+  opts: AnimationOptions | MotionEffect,
   targets: readonly (number | null)[],
   background: boolean,
+  frame: SlideShapeData,
 ): XmlElement | null => {
+  const slide = frame[SHAPE_SLIDE];
+  const graphic = opts.effect === 'motionPath' ? null : graphicBuild(frame, opts);
+  const build = opts.effect === 'motionPath' ? 'asOneObject' : opts.build;
   let timing = existing === null ? null : cloneElement(existing);
   let cursor = timing === null ? null : openMergeCursor(timing);
   // Every paragraph of one build joins the group the first of them opened. A
@@ -491,17 +499,19 @@ const timingWithEffects = (
   // collide with an existing group.
   let buildGrpId: string | null = null;
 
-  for (const [at, paragraph] of targets.entries()) {
+  const items = graphic ? graphic.selectors.map(() => null) : targets;
+  for (const [at, paragraph] of items.entries()) {
     // All at once: the first paragraph starts the way the caller said and the
     // rest run with it, in the same group — which is how the reference desktop app writes it.
     const start: AnimationStartCondition =
-      opts.build === 'allAtOnce' && at > 0 ? 'withPrevious' : (opts.start ?? 'click');
+      graphic && at > 0 ? 'click' : build === 'allAtOnce' && at > 0 ? 'withPrevious' : (opts.start ?? 'click');
     const fresh = buildSingleEffectTiming(spid, opts, {
       paragraph,
-      build: opts.build ?? 'asOneObject',
+      build: build ?? 'asOneObject',
       background,
       start,
     });
+    if (graphic) applyGraphicBuild(fresh, graphic, at, frame);
     if (timing === null) {
       // No timing on the slide at all, so the builder's standalone tree is the
       // draft — effect, click stop and build entry already in place, with the
@@ -521,7 +531,7 @@ const timingWithEffects = (
     if (cursor === null) {
       cursor = adoptMainSeq(timing, fresh, effect, group);
       if (cursor === null) return null;
-    } else if (!mergeEffectInto(cursor, effect, start, group)) {
+    } else if (!mergeEffectInto(cursor, effect, start, group, slide)) {
       return null;
     }
     buildGrpId = group.grpId;
@@ -613,7 +623,7 @@ const effectTargets = (shape: SlideShapeData, opts: AnimationOptions): (number |
  *
  * `'afterPrevious'` throws when the slide's timing does not say when the effect
  * before it ends — it runs indefinitely, states no duration, repeats, runs
- * letter by letter, or starts from another node rather than at a fixed offset.
+ * text or repetition timing, or starts from another node rather than at a fixed offset.
  * The slide is left untouched; `'click'` and `'withPrevious'` need no such
  * measurement.
  *
@@ -630,6 +640,17 @@ const effectTargets = (shape: SlideShapeData, opts: AnimationOptions): (number |
  * effect on the slide, is `getSlideAnimations`.
  */
 export const setShapeAnimation = (shape: SlideShapeData, opts: AnimationOptions): void => {
+  if ((opts.effect as string) === 'motionPath') throw new RangeError('Use setShapeMotionPath to specify a path.');
+  appendAnimation(shape, opts);
+};
+
+/** @param shape - Target drawing. @param options - Slide-relative geometry and timing. */
+export function setShapeMotionPath(shape: SlideShapeData, options: MotionPathOptions): void {
+  appendAnimation(shape, { ...options, effect: 'motionPath', path: motionPathGeometry(options) });
+}
+
+/** @param shape - Target drawing. @param opts - One native effect or paragraph build. */
+function appendAnimation(shape: SlideShapeData, opts: AnimationOptions | MotionEffect): void {
   const slide = shape[SHAPE_SLIDE];
   const spid = shape[SHAPE_SNAPSHOT].id;
   const existing = findTiming(slide);
@@ -637,8 +658,9 @@ export const setShapeAnimation = (shape: SlideShapeData, opts: AnimationOptions)
     existing,
     spid,
     opts,
-    effectTargets(shape, opts),
+    opts.effect === 'motionPath' ? [null] : effectTargets(shape, opts),
     drawsBackground(shape[SHAPE_ELEMENT]),
+    shape,
   );
   if (draft === null) {
     // A timing tree we don't know how to extend. Leave it intact rather than
@@ -654,7 +676,7 @@ export const setShapeAnimation = (shape: SlideShapeData, opts: AnimationOptions)
   else children[children.indexOf(existing)] = draft;
   commitSlideData(slide);
   refreshSlideData(slide);
-};
+}
 
 /**
  * Returns the animation effect bound to this shape via the slide's

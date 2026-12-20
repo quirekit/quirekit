@@ -9,14 +9,13 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { readPolicy, readWorkspace } from "../licensing/workspace.mjs";
-import { releaseClosure } from "../public/select.mjs";
+import { publicPackages, releaseClosure } from "../public/select.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const config = JSON.parse(readFileSync(join(root, "scripts/public/config.json"), "utf8"));
 const repository = config.remote.replace(/^git@github\.com:/u, "").replace(/\.git$/u, "");
 const policy = readPolicy(root);
-const open = readWorkspace(root).filter(({ directory, manifest }) =>
-  directory !== "" && !manifest.private && !policy.packages.commercial.includes(manifest.name));
+const open = publicPackages(readWorkspace(root), config, policy);
 const names = [...releaseClosure(open, config.npmRoots)].sort();
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 

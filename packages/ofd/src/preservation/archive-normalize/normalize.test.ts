@@ -83,6 +83,9 @@ describe("OFD-A structural normalization", () => {
       "6.2.1 e", "6.2.2 a", "6.2.2 b", "6.2.2 c", "6.2.3 c", "6.2.5 a", "6.2.5 b", "6.3.3 b"
     ]));
     expect(result.changes.filter(change => change.clause === "6.2.5 b")).toHaveLength(2);
+    const summaries = result.changes.filter(change => change.clause === "6.9 b");
+    expect(summaries.filter(change => change.message.endsWith("移除 Goto 动作"))).toHaveLength(2);
+    expect(JSON.stringify(summaries)).not.toMatch(/example\.test|丢失|999/u);
     const document = entryText(result.entries, documentPart), page = entryText(result.entries, pagePart);
     expect(document).not.toMatch(/Permissions|VPreferences|URI|PageID="999"|Name="丢失"/u);
     expect(document).toContain('Title="失效条目"><ofd:OutlineElem Title="保留子条目">');

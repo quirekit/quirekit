@@ -93,8 +93,23 @@ function kindOf(entry: RecordedEntry, inserted: string, deleted: string, options
   const recognized = facts === undefined ? null : classify(facts, options);
   if (hint?.kind !== undefined && (recognized?.kind === hint.kind || (hint.kind.startsWith("text.") && facts?.text === true))) return { kind: hint.kind, kindVersion: 1, facts: hint.facts };
   if (recognized !== null) return recognized;
-  if (inserted !== "" || deleted !== "") return { kind: hint?.input === "paste" ? "text.paste" : hint?.input === "cut" ? "text.cut" : "text.edit", kindVersion: 1 };
+  if (inserted !== "" || deleted !== "") return { kind: textKind(hint?.input, inserted), kindVersion: 1 };
+  // Mark and attribute patches without text are formatting; a root change or anything else stays generic.
+  if (facts !== undefined && facts.root.length === 0 && facts.added.length === 0 && facts.removed.length === 0) {
+    if (facts.marks.length > 0) return { kind: "text.format", kindVersion: 1, facts: { marks: facts.marks } };
+    if (facts.attrs.length > 0) return { kind: "block.format", kindVersion: 1, facts: { attrs: facts.attrs } };
+  }
   return { kind: "document.update", kindVersion: 1 };
+}
+
+/**
+ * @param input - Input the editor reported.
+ * @param inserted - Inserted text of the record.
+ * @returns Text kind: the reported input, else a deletion when nothing was inserted.
+ */
+function textKind(input: string | undefined, inserted: string): string {
+  if (input === "paste" || input === "cut" || input === "drop") return `text.${input}`;
+  return inserted === "" ? "text.delete" : "text.edit";
 }
 
 /** @param facts - Entry facts. @param options - Classifiers. @returns First recognized kind, or null. */

@@ -1,6 +1,7 @@
 import { checkLicenseExpiry } from "../key/term";
 import { verifyLicenseScope } from "../key/verify";
 import type { QuireKitLicenseCheck, QuireKitOemDeclaration, QuireKitProduct } from "../types";
+import { runningQuireKitCallers } from "./callers";
 import { currentLocation, isDevelopmentLocation, releaseDate } from "./environment";
 import { watchLicenseExpiry } from "./expiry";
 import { reportEvaluation } from "./notice";
@@ -83,16 +84,17 @@ export function recordReleaseDate(product: QuireKitProduct, date: string): void 
  */
 export async function checkQuireKitLicense(product: QuireKitProduct): Promise<QuireKitLicenseCheck> {
   const shared = state(), release = shared.releaseDates.get(product) ?? releaseDate();
-  const { key, oem } = shared;
+  // Read before the first await: the caller's operation may end while verification runs.
+  const { key, oem } = shared, callers = runningQuireKitCallers();
   if (shared.expiry && shared.expiry.key !== key) cancelExpiryWatcher(shared);
   const location = currentLocation(), development = isDevelopmentLocation(location);
   if (development) return { status: "licensed" };
 
-  const cacheKey = JSON.stringify([product, key, release, location?.hostname, oem?.certificate, oem?.application]);
+  const cacheKey = JSON.stringify([product, callers, key, release, location?.hostname, oem?.certificate, oem?.application]);
   let check = checks.get(cacheKey);
   if (check === undefined) {
     check = verifyLicenseScope(key, {
-      product, hostname: location?.hostname, releaseDate: release, certificate: oem?.certificate, application: oem?.application
+      product, callers, hostname: location?.hostname, releaseDate: release, certificate: oem?.certificate, application: oem?.application
     });
     checks.set(cacheKey, check);
   }

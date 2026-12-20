@@ -1,3 +1,4 @@
+import { mapQuirePageTurnPoint, resolveQuirePageTurnPages, resolveQuirePageTurnQuerySnapshot, turnQuirePageAnswerRects } from "@quirekit/layout/pagination";
 import type {
   QuireDocumentRange,
   QuirePoint,
@@ -38,7 +39,12 @@ implements QuireInteractionGeometryAuthority {
    * @param snapshot - Layout snapshot that owns retained geometry products.
    */
   constructor(snapshot: QuireLayoutSnapshot) {
-    this.snapshot = snapshot;
+    this.snapshot = resolveQuirePageTurnQuerySnapshot(snapshot);
+  }
+
+  /** @param result - Answer in layout coordinates. @param position - Position the answer belongs to. @returns The answer with turned rectangles put onto the page. */
+  private turn<Result>(result: Result, position?: number): Result {
+    return turnQuirePageAnswerRects(resolveQuirePageTurnPages(this.snapshot), result, position);
   }
 
   /**
@@ -48,10 +54,7 @@ implements QuireInteractionGeometryAuthority {
    * @returns Hit-target result for the point.
    */
   hitTargetAt(point: QuirePoint): QuireInteractionHitTargetAtPointResult {
-    return resolveQuireInteractionHitTargetAtPoint({
-      snapshot: this.snapshot,
-      point
-    });
+    return this.turn(resolveQuireInteractionHitTargetAtPoint({ snapshot: this.snapshot, point: mapQuirePageTurnPoint(resolveQuirePageTurnPages(this.snapshot), point) }));
   }
 
   /**
@@ -61,10 +64,7 @@ implements QuireInteractionGeometryAuthority {
    * @returns Position result for the point.
    */
   posAtCoords(point: QuirePoint): QuireInteractionPositionAtPointResult {
-    return resolveQuireInteractionPositionAtPoint({
-      snapshot: this.snapshot,
-      point
-    });
+    return this.turn(resolveQuireInteractionPositionAtPoint({ snapshot: this.snapshot, point: mapQuirePageTurnPoint(resolveQuirePageTurnPages(this.snapshot), point) }));
   }
 
   /**
@@ -74,10 +74,7 @@ implements QuireInteractionGeometryAuthority {
    * @returns Nearest-caret result for the point.
    */
   nearestCaret(point: QuirePoint): QuireInteractionNearestCaretAtPointResult {
-    return resolveQuireInteractionNearestCaretAtPoint({
-      snapshot: this.snapshot,
-      point
-    });
+    return this.turn(resolveQuireInteractionNearestCaretAtPoint({ snapshot: this.snapshot, point: mapQuirePageTurnPoint(resolveQuirePageTurnPages(this.snapshot), point) }));
   }
 
   /**
@@ -93,12 +90,12 @@ implements QuireInteractionGeometryAuthority {
     side?: number,
     selectionContext?: QuireSelectionGeometryContext
   ): QuireInteractionRectAtPositionResult {
-    return resolveQuireInteractionRectAtPosition({
+    return this.turn(resolveQuireInteractionRectAtPosition({
       snapshot: this.snapshot,
       position,
       ...(side === undefined ? {} : { side }),
       ...(selectionContext === undefined ? {} : { selectionContext })
-    });
+    }), position);
   }
 
   /**
@@ -114,12 +111,12 @@ implements QuireInteractionGeometryAuthority {
     caretWidth?: number,
     selectionContext?: QuireSelectionGeometryContext
   ): QuireInteractionCaretAtPositionResult | null {
-    return resolveQuireInteractionCaretAtPosition({
+    return this.turn(resolveQuireInteractionCaretAtPosition({
       snapshot: this.snapshot,
       position,
       ...(caretWidth === undefined ? {} : { caretWidth }),
       ...(selectionContext === undefined ? {} : { selectionContext })
-    });
+    }), position);
   }
 
   /**
@@ -132,11 +129,11 @@ implements QuireInteractionGeometryAuthority {
     range: QuireDocumentRange,
     selectionContext?: QuireSelectionGeometryContext
   ): QuireInteractionSelectionRectsResult {
-    return resolveQuireInteractionSelectionRects({
+    return this.turn(resolveQuireInteractionSelectionRects({
       snapshot: this.snapshot,
       range,
       ...(selectionContext === undefined ? {} : { selectionContext })
-    });
+    }));
   }
 
   /**
@@ -152,12 +149,12 @@ implements QuireInteractionGeometryAuthority {
     role: QuireInteractionInputAnchorRole,
     referenceRect?: QuireRect
   ): QuireInteractionInputAnchorResult | null {
-    return resolveQuireInteractionInputAnchor({
+    return this.turn(resolveQuireInteractionInputAnchor({
       snapshot: this.snapshot,
       position,
       role,
       ...(referenceRect === undefined ? {} : { referenceRect })
-    });
+    }), position);
   }
 }
 

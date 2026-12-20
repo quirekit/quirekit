@@ -33,7 +33,7 @@ async function discard(): Promise<void> {
     if (alive) emit("close");
   } finally { if (alive) busy.value = false; }
 }
-/** Prepares matching source and preview before the host's final synchronous acceptance check. */
+/** Prepares matching source and preview before the host's final acceptance check. */
 async function save(): Promise<void> {
   if (!editor.value || busy.value) return;
   busy.value = true; error.value = "";
@@ -42,7 +42,8 @@ async function save(): Promise<void> {
     if (!alive) return;
     const document = await storeWhiteboardPreview(prepareWhiteboardSave(props.request.document, snapshot.scene, snapshot.preview), props.uploadPreview, lifetime.signal);
     if (!alive) return;
-    const result = props.request.commit(document);
+    const result = await props.request.commit(document);
+    if (!alive) return;
     if (result === "saved") { await editor.value.clearDraft(); if (alive) emit("close"); } else error.value = new WhiteboardError(result, result);
   } catch (reason) { if (alive) error.value = reason; }
   finally { if (alive) busy.value = false; }

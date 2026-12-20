@@ -27,6 +27,7 @@ export function createThemeCssVariables(theme: QuireKitTheme): Readonly<Record<Q
     [name.color.icon.primary]: color.icon.primary, [name.color.icon.secondary]: color.icon.secondary,
     [name.color.icon.disabled]: color.icon.disabled, [name.color.icon.onAccent]: color.icon.onAccent,
     [name.color.border.subtle]: color.border.subtle, [name.color.border.default]: color.border.default,
+    [name.color.border.control]: color.border.control,
     [name.color.border.strong]: color.border.strong, [name.color.border.focus]: color.border.focus,
     [name.color.border.disabled]: color.border.disabled,
     [name.color.action.primary]: color.action.primary, [name.color.action.text]: color.action.text,

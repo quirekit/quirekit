@@ -36,6 +36,8 @@ export interface QuireAiBriefOptions {
   readonly values?: number;
   /** Whether alternatives told apart by a constant `kind` or `op` render as one object listing those constants. */
   readonly merge?: boolean;
+  /** Refer to a sibling's identical expanded object type in long parameter references. */
+  readonly reuseObjects?: boolean;
 }
 
 /**
@@ -116,8 +118,20 @@ function renderObject(schema: BriefSchema, depth: number, indent: string | null,
   if (entries.length === 0) return typeof schema.additionalProperties === "object" ? `{[key]: ${render(schema.additionalProperties, depth - 1, indent, options)}}` : "object";
   if (depth <= 0) return "{…}";
   const required = new Set(schema.required ?? []);
-  const field = ([name, value]: [string, BriefSchema], inner: string | null) =>
-    `${name}${required.has(name) ? "" : "?"}: ${render(value, depth - 1, inner, options)}`;
+  // Only reuse full sibling schemas. Different constraints can have the same shortened notation.
+  const siblings = options.reuseObjects && indent !== null ? new Map<string, string>() : undefined;
+  /** @param entry - Field name and definition. @param inner - Nested indentation. @returns Named field signature. */
+  function field([name, value]: [string, BriefSchema], inner: string | null): string {
+    let type = render(value, depth - 1, inner, options);
+    if (siblings && value.properties && type.startsWith("{\n")) {
+      // The field's own description and optionality remain on the referring line.
+      const signature = JSON.stringify({ ...value, description: undefined });
+      const previous = siblings.get(signature);
+      if (previous) type = `typeof ${previous}`;
+      else siblings.set(signature, name);
+    }
+    return `${name}${required.has(name) ? "" : "?"}: ${type}`;
+  }
   if (indent === null) return `{${entries.map(entry => field(entry, null)).join("; ")}}`;
   const inner = `${indent}  `;
   const lines = entries.map(entry => {

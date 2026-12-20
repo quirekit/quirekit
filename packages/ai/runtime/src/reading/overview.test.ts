@@ -31,10 +31,12 @@ it("combines all verified parts within the size bound and resolves themes to exa
         expect(input.evidence.every((item: { page: number; quote: string }) => item.quote === excerpt + " " + item.page)).toBe(true);
         batches.push(input.scope);
         const first = input.evidence[0], last = input.evidence.at(-1);
-        return { text: JSON.stringify({ topics: [
+        const topics = [
           { title: "Earlier record", text: first.quote, sources: [first.id] },
           { title: "Later record", text: last.quote, sources: [last.id] }
-        ] }) };
+        ];
+        return { text: JSON.stringify(input.scope === "document"
+          ? { summary: { text: "Maintenance log of every site.", sources: [first.id, last.id] }, topics } : { topics }) };
       }
     }
   });
@@ -42,6 +44,8 @@ it("combines all verified parts within the size bound and resolves themes to exa
   expect(batches.at(-1)).toBe("document");
   expect(readPage).toHaveBeenCalledTimes(pages);
   expect(result.summary?.sections).toHaveLength(onSummarySection.mock.calls.length);
+  expect(result.summary?.abstract).toEqual({ text: "Maintenance log of every site.",
+    citations: [{ page: 0, quote: excerpt + " 1" }, { page: 2052, quote: excerpt + " 2053" }] });
   expect(result.summary?.overview).toEqual([
     { title: "Earlier record", text: excerpt + " 1", citations: [{ page: 0, quote: excerpt + " 1" }] },
     { title: "Later record", text: excerpt + " 2053", citations: [{ page: 2052, quote: excerpt + " 2053" }] }
@@ -77,14 +81,29 @@ it("keeps all distinct original sources supporting a theme across several batche
       async complete({ prompt }) {
         const input = JSON.parse(prompt);
         if (input.mode !== "summary-overview") return section(input.pages);
-        return { text: JSON.stringify({ topics: [{
-          title: "Maintenance findings", text: "Findings across the document.",
-          sources: [1, 2, 3, 4, 5, 5]
-        }] }) };
+        return { text: JSON.stringify({ summary: { text: "Findings across the document.", sources: [1, 2, 3, 4, 5, 5] } }) };
       }
     }
   });
-  expect(result.summary?.overview?.[0]?.citations.map(citation => citation.page + 1)).toEqual([1, 16, 17, 32, 33]);
+  expect(result.summary?.abstract?.citations.map(citation => citation.page + 1)).toEqual([1, 16, 17, 32, 33]);
+  expect(result.summary?.overview).toEqual([]);
+});
+
+it("rejects a final reply that only lists themes without an overall summary", async () => {
+  const result = await readQuireAiPages({
+    mode: "summary", includeOverview: true, pages: 33, signal: new AbortController().signal,
+    readPage: async page => excerpt + " " + (page + 1) + ".",
+    model: {
+      async complete({ prompt, system }) {
+        const input = JSON.parse(prompt);
+        if (input.mode !== "summary-overview") return section(input.pages);
+        expect(system).toContain("two to four sentences");
+        return { text: JSON.stringify({ topics: [{ title: "Part one", text: "Findings.", sources: [1] }] }) };
+      }
+    }
+  });
+  expect(result.summary).toMatchObject({ overviewUnavailable: true });
+  expect(result.summary?.abstract).toBeUndefined();
 });
 
 it("ignores a late overview after cancellation while retaining already published sections", async () => {

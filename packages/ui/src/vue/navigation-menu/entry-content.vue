@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { NavigationMenuSlots, QuireKitNavigationMenuItem } from './types';
+import type { NavigationMenuSlots, QuireKitNavigationMenuItem } from '../../components/navigation-menu/types';
 defineProps<{ item: QuireKitNavigationMenuItem; current?: boolean }>();
 defineSlots<NavigationMenuSlots>();
 </script>

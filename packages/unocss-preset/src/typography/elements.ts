@@ -8,6 +8,12 @@ const elementRoles: Readonly<Partial<Record<QuireKitTypographyElement, QuireKitT
   small: "helper", code: "code", pre: "code", kbd: "code", samp: "code"
 });
 
+/** Highlighter yellow per scheme, softened on dark pages so light text stays readable. */
+const markFills = Object.freeze({ light: "rgba(255, 246, 122, 0.8)", dark: "rgba(255, 214, 0, 0.32)" });
+
+/** Marked-text fill of the nearest theme. Themes declare a scheme attribute, not a CSS color-scheme, so light-dark() alone cannot see them. */
+export const markSchemeCss = (["light", "dark"] as const).map(scheme => `[data-qk-scheme="${scheme}"]{--qk-mark-fill:${markFills[scheme]};}`).join("\n");
+
 /**
  * Builds shared native text defaults without document spacing or page geometry.
  * @param selector - Low-specificity selector for the current scope's elements.
@@ -26,8 +32,8 @@ export function createTypographyElementCss(selector: (elements: string) => strin
     `${selector("h1,h2,h3,h4,h5,h6")}{text-wrap:balance;overflow-wrap:anywhere;}`,
     `${selector("a")}{text-decoration-line:underline;text-underline-offset:.2em;overflow-wrap:anywhere;}`,
     `${selector("a:focus-visible")}{outline:none;background-color:var(--qk-color-surface-hover);text-decoration-line:underline;}`,
-    // Highlighter yellow in every theme, softened on dark pages so light text stays readable; hosts override it through --qk-prose-mark-background.
-    `${selector("mark")}{background-color:var(--qk-prose-mark-background, light-dark(rgba(255, 246, 122, 0.8), rgba(255, 214, 0, 0.32)));color:inherit;}`,
+    // Hosts override the color through --qk-prose-mark-background; without a theme scheme it follows the CSS color-scheme.
+    `${selector("mark")}{background-color:var(--qk-prose-mark-background, var(--qk-mark-fill, light-dark(${markFills.light}, ${markFills.dark})));color:inherit;}`,
     `${selector("del,s")}{text-decoration-line:line-through;}`,
     `${selector("ins,u")}{text-decoration-line:underline;text-underline-offset:.2em;}`,
     `${selector("abbr[title],abbr[data-qk-abbr]")}{text-decoration-line:underline;text-decoration-style:dotted;text-underline-offset:.2em;}`,

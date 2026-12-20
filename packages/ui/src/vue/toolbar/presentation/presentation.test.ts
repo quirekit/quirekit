@@ -3,6 +3,7 @@ import { createApp, h, nextTick, ref } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import Toolbar from "../toolbar.vue";
 import Field from "./field.vue";
+import Select from "../../select/select.vue";
 import Action from "../toolbar-action.vue";
 import ColorPicker from "../../color-picker/color-picker.vue";
 import ColorDisclosure from "../toolbar-color-picker-disclosure.vue";
@@ -134,6 +135,29 @@ it("gives a real field the same Tooltip without adding toolbar navigation semant
   await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toContain("Font size"));
   input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
   expect(document.activeElement).toBe(input);
+});
+
+it("moves between a registered Select trigger and toolbar actions without adding another tab stop", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({ render: () => h(Toolbar, { label: "Formatting" }, { default: () => [
+    h(Select, { label: "Style", toolbarItem: true, items: [{ value: "p", label: "Paragraph" }] }),
+    h(Action, { label: "Bold", icon: "bold" })
+  ] }) });
+  app.mount(host);
+  cleanup.push(() => { app.unmount(); host.remove(); });
+  const trigger = host.querySelector<HTMLButtonElement>('[role="combobox"]')!;
+  const action = host.querySelector<HTMLButtonElement>('[aria-label="Bold"]')!;
+  trigger.focus();
+  trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  await nextTick();
+  expect(document.activeElement).toBe(action);
+  expect(trigger.tabIndex).toBe(-1);
+  action.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+  await nextTick();
+  expect(document.activeElement).toBe(trigger);
+  expect(trigger.tabIndex).toBe(0);
+  expect(action.tabIndex).toBe(-1);
 });
 
 it("keeps a ColorPicker trigger's Tooltip and popup under their public owners", async () => {

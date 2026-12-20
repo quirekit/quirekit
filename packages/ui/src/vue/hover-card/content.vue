@@ -2,7 +2,7 @@
 import QuireThemePortal from "../theme-provider/portal.vue";
 import { onMounted, ref, useAttrs } from 'vue';
 import { HoverCard, useHoverCardContext } from '@ark-ui/vue/hover-card';
-import { useModalPortal } from '../shared/surface/use-modal-portal';
+import { useModalPortal } from '../shared/surface/modal/portal';
 
 /** 阅读卡片的容器选项。 */
 interface Props {

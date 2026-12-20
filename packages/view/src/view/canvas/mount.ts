@@ -1,7 +1,7 @@
 import type { QuireFontMetricsRefreshOptions } from "@quirekit/core";
 import { resolveCanvasMountedSurfaceMetrics } from "./surface";
 import { createMountedPaginatedBuildOptions } from "../shared/paginated-render-flow/layout-options";
-import { createMountedPointerSelectionRenderer } from "../shared/lifecycle/selection-render";
+import { activeStorySource, paginatedPointerBindings, paginatedResourceBindings } from "../shared/paginated-runtime/bindings";
 import type {
   CanvasMountedView,
   CanvasMountedViewElements,
@@ -105,8 +105,7 @@ export class CanvasMountedEditorView
       options,
       ownerDocument: this.elements.root.ownerDocument,
       lifecycle: {
-        onFontSetChange: this.requestFontMetricsRefresh,
-        onImageStateChange: this.requestImageResourceRefresh,
+        ...paginatedResourceBindings(() => this.isMountedViewDestroyed() ? undefined : this.mountedRuntime),
         readCurrentRevision: () => this.mountedRuntime.updates.currentRevision()
       }
     });
@@ -122,21 +121,11 @@ export class CanvasMountedEditorView
     this.initializeMountedPaginatedRuntime({
       scheduling: {
         invalidatesLayout: (request) => request.reason !== "selection" && request.reason !== "image-paint",
-        postponeInteraction: () => {
-          this.pageStackPresentation?.postponeFillForInteraction();
-        },
-        resumeInteraction: () => {
-          this.pageStackPresentation?.resumeFillAfterInteraction();
-        },
-        onSchedule: ({ phase, update, counters }) => {
-          this.runtime?.onUpdateSchedule?.({
-            view: this,
-            phase,
-            reason: update.reason,
-            mode: update.scheduleMode,
-            counters
-          });
-        },
+        postponeInteraction: () => this.pageStackPresentation?.postponeFillForInteraction(),
+        resumeInteraction: () => this.pageStackPresentation?.resumeFillAfterInteraction(),
+        onSchedule: ({ phase, update, counters }) => this.runtime?.onUpdateSchedule?.({
+          view: this, phase, reason: update.reason, mode: update.scheduleMode, counters
+        }),
         ...pickMountedUpdateFrames(options.runtime, "requestFrame", "cancelFrame")
       },
       interaction: {
@@ -281,41 +270,8 @@ export class CanvasMountedEditorView
         mountedView: this,
         canvasView: this.view,
         elements: this.elements,
-        widgetEvents: this.mountedRuntime.interaction.widgetEvents,
         runtime: this.runtime,
-        getRenderState: () =>
-          this.mountedRuntime.renderResult && this.currentSurfaceState
-            ? {
-                renderResult: this.mountedRuntime.renderResult,
-                surfaceState: this.currentSurfaceState
-              }
-            : null,
-        getInputBinding: () => this.mountedRuntime.interaction.getInputBinding(),
-        getInteractionTarget: () =>
-          this.mountedRuntime.interaction.getInteractionTarget(),
-        focus: () => {
-          this.focus();
-        },
-        renderSelection: createMountedPointerSelectionRenderer(
-          () => this.mountedRuntime.updates.flush(),
-          () => this.mountedRuntime.renderResult?.layoutSnapshot.state === this.editor.state,
-          () => this.requestPaginatedRender({ reason: "selection" })
-        ),
-        setInteractionTarget: (target) => {
-          this.mountedRuntime.interaction.setInteractionTarget(target);
-        },
-        setSelectionGeometryContext: (context) => {
-          this.mountedRuntime.interaction.setSelectionGeometryContext(context);
-        },
-        prepareHeaderFooterPointerSelection: (target, clickCount) =>
-          this.mountedRuntime.interaction.prepareHeaderFooterPointerSelection(
-            target,
-            clickCount
-          ),
-        handleDrawingCreationPointer: (event) =>
-          this.mountedRuntime.interaction.handleDrawingCreationPointer(event),
-        isDrawingCreationActive: () =>
-          this.mountedRuntime.interaction.isDrawingCreationActive(),
+        ...paginatedPointerBindings(this.mountedRuntime, this.editor, () => this.focus(), () => this.currentSurfaceState),
         onPointerHitTest: (hitTestResult) => {
           this.runtime?.onPointerHitTest?.({ view: this, hitTestResult });
         }
@@ -354,28 +310,6 @@ export class CanvasMountedEditorView
     this.browserTextMeasurer?.destroy();
     this.elements.root.remove();
   }
-
-  /**
-   * Schedules a full document refresh after browser font widths change.
-   *
-   * FontFaceSet events can arrive during the constructor's initial async paint.
-   * A microtask lets mounted-runtime initialization finish while the canonical
-   * scheduler still coalesces repeated face loads into the next full refresh.
-   */
-  private readonly requestFontMetricsRefresh = (): void => {
-    queueMicrotask(() => {
-      if (!this.isMountedViewDestroyed()) {
-        this.mountedRuntime.renderFlow.refreshDocument("manual");
-      }
-    });
-  };
-
-  /** Coalesces decoded pixels whose display commands already own target geometry. */
-  private readonly requestImageResourceRefresh = (): void => {
-    if (!this.isMountedViewDestroyed()) {
-      this.requestPaginatedRender({ reason: "image-paint" });
-    }
-  };
 
   /**
    * Executes one Canvas-specific document render from shared semantic facts.
@@ -527,8 +461,7 @@ export class CanvasMountedEditorView
       },
       readSelectionContext: () =>
         this.mountedRuntime.interaction.getSelectionGeometryContext(),
-      readActiveAuxiliaryStorySourceId: () =>
-        this.mountedRuntime.interaction.getHeaderFooterEditingSession()?.sourceId,
+      readActiveAuxiliaryStorySourceId: () => activeStorySource(this.mountedRuntime),
       readSurfaceState: () => this.currentSurfaceState,
       writeSurfaceState: (surfaceState) => {
         this.currentSurfaceState = surfaceState;

@@ -7,6 +7,9 @@ import type {
   QuireMeasuredRowLineSlice
 } from "./types";
 
+/** Overlap below this many CSS pixels is rounding left by aligning cell content, not a shared band. */
+const bandEpsilon = 0.001;
+
 /**
  * Creates non-overlapping measured slices from source-ordered row lines.
  *
@@ -36,7 +39,7 @@ export function createQuireMeasuredRowLineSlices<
     const range = createQuireMeasuredRowLineRange(row, line, index, lines.length);
     const previous = slices[slices.length - 1];
 
-    if (previous !== undefined && flowBand.top < previous.bottom) {
+    if (previous !== undefined && flowBand.top < previous.bottom - bandEpsilon) {
       slices[slices.length - 1] = {
         range: unionQuireDocumentRanges([previous.range, range])!,
         top: previous.top,

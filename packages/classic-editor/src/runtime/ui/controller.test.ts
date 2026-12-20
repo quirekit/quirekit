@@ -110,6 +110,17 @@ describe("Classic Editor UI controller", () => {
     })).toThrowError(/target ids must not be empty/u);
   });
 
+  it("publishes repeatable requests to move focus into a sidebar panel", () => {
+    const controller = new ClassicEditorUiControllerRuntime(false, false);
+    controller.openSidebarPanel("right", "paragraph-settings");
+    expect(controller.state.rightSidebar.focusRevision).toBeUndefined();
+    controller.openSidebarPanel("right", "paragraph-settings", { focus: true });
+    controller.openSidebarPanel("right", "paragraph-settings", { focus: true });
+    expect(controller.state.rightSidebar.focusRevision).toBe(2);
+    controller.openSidebarPanel("right", "paragraph-settings");
+    expect(controller.state.rightSidebar.focusRevision).toBe(2);
+  });
+
   it("publishes immutable semantic snapshots only for observable changes", () => {
     const controller = new ClassicEditorUiControllerRuntime(false, false);
     const listener = vi.fn();

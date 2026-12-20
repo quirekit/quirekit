@@ -23,6 +23,8 @@ export interface QuireAiPageReadingTurn {
 
 /** Capture port for a fixed-page reader driven by explicit user actions. */
 export interface QuireAiPageReadingSessionOptions<Source> {
+  /** Stable document scope shared by the native transcript and the displayed conversation. */
+  readonly documentId?: string | undefined;
   /** Captures the revision and private target before a request runs or enters the queue. */
   readonly capture: (options?: QuireDocumentCaptureOptions) => {
     /** Accepted revision at capture. */
@@ -113,11 +115,29 @@ export interface QuireAiPageSummaryTopic {
   readonly citations: readonly QuireAiPageCitation[];
 }
 
+/** A synthesized statement backed by quotations already checked against the original page text. */
+export interface QuireAiPageSummaryStatement {
+  /** Plain-text statement. */
+  readonly text: string;
+  /** The retained original quotations supporting it. */
+  readonly citations: readonly QuireAiPageCitation[];
+}
+
+/** The final synthesis of the whole document. */
+export interface QuireAiPageOverview {
+  /** What the document is and concludes. */
+  readonly abstract: QuireAiPageSummaryStatement;
+  /** Key points that add to the abstract. */
+  readonly topics: readonly QuireAiPageSummaryTopic[];
+}
+
 /** Independently verifiable parts of a document summary. */
 export interface QuireAiPageSummary {
-  /** Retained sections in the order their source was read. */
+  /** Retained sections in the order their source was read; intermediate material for the overview. */
   readonly sections: readonly QuireAiPageSummarySection[];
-  /** Thematic overview of the accepted sections, when synthesis succeeds. */
+  /** What the whole document is and concludes, synthesized from every section, when synthesis succeeds. */
+  readonly abstract?: QuireAiPageSummaryStatement;
+  /** Key points accompanying the abstract, when synthesis succeeds. */
   readonly overview?: readonly QuireAiPageSummaryTopic[];
   /** A requested synthesis was unavailable while its original sections remain valid. */
   readonly overviewUnavailable?: true;

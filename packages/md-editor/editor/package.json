@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/md-editor",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "QuireKit Markdown document editor with shared Prose presentation.",
   "type": "module",
   "license": "MIT",
@@ -57,6 +57,7 @@
     "test": "vitest run src"
   },
   "dependencies": {
+    "@quirekit/editor-ui": "workspace:*",
     "@quirekit/edit-history": "workspace:*",
     "@quirekit/export-template": "workspace:*",
     "@quirekit/cm-lang-markdown": "workspace:*",

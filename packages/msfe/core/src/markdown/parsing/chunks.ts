@@ -3,7 +3,7 @@ import type { ReferenceBlock, ReferenceCertificates, ReferenceChunk, ReferenceIn
 import { paragraphDependencies, referenceDependenciesUnchanged } from "./dependencies";
 
 const summaries = new WeakMap<Tree | TreeBuffer, readonly ReferenceBlock[]>();
-const inlineBlock = /^(?:Paragraph|ATXHeading[1-6]|SetextHeading[12]|TableCell|DefinitionTerm)$/u;
+const inlineBlock = /^(?:Paragraph|ATXHeading[1-6]|SetextHeading[12]|TableCell|Task|DefinitionTerm)$/u;
 const terminal = /^(?:FencedCode|CodeBlock|HTMLBlock|LinkReference|Frontmatter|MathBlock)$/u;
 
 /** @param chunk - Immutable native chunk. @param offset - Its absolute source base. @param input - Current canonical source. @returns Relative candidate blocks, cached with the chunk that owns their text. */

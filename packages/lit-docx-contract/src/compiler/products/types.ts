@@ -164,6 +164,8 @@ export interface DocxPackageSourcePlan {
   readonly preservedXmlResources?: unknown;
   /** Verified original semantic digests indexed by the generated content-control identity. */
   readonly importedRoundTripFingerprints?: Readonly<Record<string, string>> | undefined;
+  /** Decisions made while generating the base parts that changed what the document declares. */
+  readonly diagnostics?: readonly DocxCompilerDiagnostic[] | undefined;
   /** Semantic resources awaiting concrete package paths. */
   readonly resources: readonly DocxResourcePlan[];
   /** Semantic relationships awaiting part-local ids. */

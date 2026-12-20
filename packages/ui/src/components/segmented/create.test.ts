@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createTheme } from "../../theme";
+import { parseQuireHexColor, quireContrastRatio, quireSrgbToOklch } from "../../tokens";
 import { createSegmentedTokens } from "./create";
 import {
   createSegmentedCssVariables,
@@ -13,12 +14,12 @@ describe("Segmented Control component tokens", () => {
     const tokens = createSegmentedTokens(theme);
 
     expect(tokens.size.xs.height).toBe("24px");
-    expect(tokens.size.sm.height).toBe("28px");
-    expect(tokens.size.md.height).toBe("32px");
-    expect(tokens.size.lg.height).toBe("36px");
-    expect(tokens.size.xl.height).toBe("40px");
+    expect(tokens.size.sm.height).toBe("26px");
+    expect(tokens.size.md.height).toBe("28px");
+    expect(tokens.size.lg.height).toBe("32px");
+    expect(tokens.size.xl.height).toBe("36px");
     expect(tokens.size.sm.fontSize).toBe(theme.typography.compact.fontSize);
-    expect(tokens.size.md.fontSize).toBe(theme.typography.control.fontSize);
+    expect(tokens.size.md.fontSize).toBe(theme.typography.compact.fontSize);
     expect(tokens.fontWeight).toBe(theme.typography.body.fontWeight);
   });
 
@@ -28,7 +29,8 @@ describe("Segmented Control component tokens", () => {
     });
     const tokens = createSegmentedTokens(theme);
 
-    expect(tokens.trackBackground).toBe(theme.color.surface.hover);
+    expect(tokens.trackBackground).toBe(theme.alphaScales.neutral[4]);
+    expect(createSegmentedTokens(createTheme({ scheme: "dark" })).trackBackground).toBe(createTheme({ scheme: "dark" }).color.surface.hover);
     expect(tokens.hoverBackground).toBe(theme.color.surface.pressed);
     expect(tokens.selectedBackground).toBe(theme.color.surface.raised);
     expect(tokens.selectedForeground).toBe(theme.color.text.primary);
@@ -43,9 +45,23 @@ describe("Segmented Control component tokens", () => {
         const tokens = createSegmentedTokens(theme);
 
         expect(tokens.trackBackground).not.toBe(theme.color.surface.subtle);
+        expect(tokens.trackBackground).not.toBe(theme.color.surface.workspace);
         expect(tokens.trackBackground).not.toBe(tokens.selectedBackground);
         expect(tokens.hoverBackground).not.toBe(tokens.trackBackground);
       }
+    }
+  });
+
+  it("keeps the selected face lighter than the dark track and its hover state", () => {
+    for (const profile of ["precision", "ink", "slate", "stone"] as const) {
+      const theme = createTheme({ profile, scheme: "dark" });
+      const tokens = createSegmentedTokens(theme);
+      const selected = parseQuireHexColor(tokens.selectedBackground);
+      const hover = parseQuireHexColor(tokens.hoverBackground);
+      const track = parseQuireHexColor(tokens.trackBackground);
+      expect(quireSrgbToOklch(selected).l).toBeGreaterThan(quireSrgbToOklch(hover).l);
+      expect(quireSrgbToOklch(hover).l).toBeGreaterThan(quireSrgbToOklch(track).l);
+      expect(quireContrastRatio(parseQuireHexColor(tokens.selectedForeground), selected)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -56,7 +72,7 @@ describe("Segmented Control component tokens", () => {
 
     expect(declarations).toHaveProperty(
       segmentedCssVariableNames.size.sm.height,
-      "28px"
+      "26px"
     );
     expect(declarations).toHaveProperty(
       segmentedCssVariableNames.selectedBackground

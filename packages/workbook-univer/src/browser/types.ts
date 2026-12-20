@@ -48,6 +48,17 @@ export interface WorkbookGridTextEditing {
   /** @param text - Text to insert at the caret or to replace the character selection.
    * @returns Whether the live draft accepted the text. */
   insertText?(text: string): boolean;
+  /** @returns Whether closing the active editor would discard a change to its contents or formatting. */
+  hasChanges?(): boolean;
+  /** Finishes this draft through the workbook edit queue before a file snapshot is taken.
+   * @returns Whether the draft was accepted or unchanged. */
+  commitForSave?(): Promise<boolean>;
+  /** Present when leaving the cell needs an acknowledged write. A rejected draft keeps ownership of focus.
+   * @returns Whether to continue the requested navigation. */
+  commitBeforeNavigation?(): Promise<boolean>;
+  /** Confirms the draft across its original visible selection in one workbook revision.
+   * @returns Whether the entry was accepted without discarding any later input. */
+  commitToSelection?(): Promise<boolean>;
   /** Returns keyboard focus to this editing surface after a toolbar command. */
   focus(): void;
 }
@@ -194,6 +205,16 @@ export interface WorkbookGridFilterView {
 /** Interface language of a workbook viewport. */
 export type WorkbookGridLocale = "zh-CN" | "en";
 
+/** Local display controls. Zooming by touch does not modify the authored worksheet or its undo history. */
+export interface WorkbookGridTouchZoom {
+  /** Worksheet currently projected. */
+  readonly sheetId: string;
+  /** Actual native viewport percentage. */
+  readonly percent: number;
+  /** @param percent - Requested display percentage. @returns Whether this viewport still accepts the change. */
+  readonly set: (percent: number) => boolean;
+}
+
 /** Host-owned inputs and callbacks for one workbook viewport. */
 export interface WorkbookGridOptions {
   /** Initial interface language. */
@@ -206,8 +227,16 @@ export interface WorkbookGridOptions {
   readonly filterView?: WorkbookGridFilterView | undefined;
   /** @param address - Native cell about to open its editor. @returns Whether host permissions allow editing. */
   readonly canEditCell?: ((address: WorkbookAddress) => boolean) | undefined;
+  /** Keep the cell draft during navigation until the host acknowledges the edit, including in shared rooms. */
+  readonly awaitEditConfirmation?: boolean | undefined;
   /** @param address - Native cell targeted by a double-click. @returns Whether a host action replaces editing. */
   readonly onCellDoubleClick?: ((address: WorkbookAddress) => boolean) | undefined;
+  /** @param address - Cell whose touch double tap requests the host formula editor. Enables touch navigation. */
+  readonly onTouchEdit?: ((address: WorkbookAddress) => void) | undefined;
+  /** @returns Whether a resize should keep the host's current cell draft in view. */
+  readonly isTouchEditing?: (() => boolean) | undefined;
+  /** @param zoom - Local magnification controls when the host supports pinch gestures. */
+  readonly onTouchZoom?: ((zoom: WorkbookGridTouchZoom) => void) | undefined;
   /** Static presentation from the source workbook. */
   readonly appearance?: WorkbookAppearance | undefined;
   /** Embedded image values from the retained source file. */
@@ -226,10 +255,17 @@ export interface WorkbookGridOptions {
   readonly onAxisMove?: (request: WorkbookGridAxisMoveRequest) => void;
   /** @param source - Whole band copied at the current revision, or undefined when cleared. */
   readonly onCopiedAxis?: (source: WorkbookGridAxisClipboard | undefined) => void;
+  /** @param action - Paste mode chosen before clipboard access was denied.
+   * @param range - Display target for the paste prompt.
+   * @param receive - Pass clipboardData during the user paste event, or null to cancel.
+   * @param signal - Close the prompt when the request ends or a new action supersedes it. */
+  readonly requestPaste?: (action: GridPasteAction, range: WorkbookRange, receive: (data: DataTransfer | null) => void, signal: AbortSignal) => void;
   /** @param source - Local cut selection awaiting paste, or undefined when completed or cancelled. */
   readonly onPendingCut?: (source: WorkbookRange | undefined) => void;
   /** @param edit - Active cell text editor, or null on exit. */
   readonly onTextEditing?: (edit: WorkbookGridTextEditing | null) => void;
+  /** @returns The active input belonging to this mount, including an external formula bar. */
+  readonly activeTextEditing?: () => WorkbookGridTextEditing | null;
   /** @param event - Pointer action on a host-owned control. @returns Whether it operates on the live draft. */
   readonly retainTextOnPointer?: (event: PointerEvent) => boolean;
   /** @param cell - Current active cell or null when a cell cannot own the overlay.
@@ -260,9 +296,18 @@ export interface WorkbookGridOptions {
   /** @param commands - Parsed, ordered grid commands. @param revision - Captured basis.
    * @returns Optional publication feedback, used to keep cut mode alive after rejected edits. */
   readonly onEdit: (commands: readonly WorkbookCommandCall[], revision?: number) => void | boolean | Promise<boolean>;
+  /** @param revision - Revision at a native plain-text paste, before any interpretation of the data.
+   * @returns Publication of the preceding local cell input, or undefined when no input is in flight. */
+  readonly inputBeforePaste?: (revision: number) => Promise<number> | undefined;
   /** @param image - First supported raster in a regular browser paste. @param cell - Canonical destination cell.
-   * @param revision - Workbook revision captured when paste began. @returns Completion of the host's insertion. */
-  readonly onPasteImage?: (image: Blob, cell: WorkbookAddress, revision: number) => Promise<void>;
+   * @param revision - Workbook revision captured when paste began.
+   * @param canPublish - Recheck after asynchronous decoding before committing to the original destination.
+   * @returns Completion of the host's insertion. */
+  readonly onPasteImage?: (image: Blob, cell: WorkbookAddress, revision: number, canPublish: () => boolean) => Promise<void>;
+  /** Opt in only when onFill maps a displayed gesture to the current physical row order. */
+  readonly allowSortedFill?: boolean;
+  /** Opt in only if onFill handles filtered ranges and verifies local row visibility at commit. */
+  readonly allowFilteredFill?: boolean;
   /** @param target - Extended selection. @param options - Native gesture intent. @param revision - Captured basis.
    * @returns The receipt if the workbench handles this fill and its later options. */
   readonly onFill?: (target: WorkbookRange, options: WorkbookFillOptions, revision: number) => Promise<WorkbookReceipt | null>;
@@ -295,6 +340,10 @@ export interface WorkbookGrid {
   showSheet(sheetId: string): void;
   /** @param range - Rectangle to activate and reveal. @param additional - Other areas on the same worksheet. */
   select(range: WorkbookRange, additional?: readonly WorkbookRange[]): void;
+  /** @returns Requested selection during layout restoration. Recheck the displayed cell before any action. */
+  pendingSelection?(): WorkbookGridSelection | undefined;
+  /** @param order - Expected personal row placement. @returns The on-screen selection if this exact view is installed. */
+  displaySelection?(order: WorkbookRowProjection): WorkbookGridSelection | null;
   /** @param cell - Canonical cell on the active worksheet. @returns Whether the displayed selection extended to that cell. */
   extendSelectionTo?(cell: WorkbookAddress): boolean;
   /** @param cell - Primary cell of the active heading. @param x - Viewport x for the menu. @param y - Viewport y for the menu. */
@@ -323,7 +372,7 @@ export interface WorkbookGrid {
    * @param revision - Basis checked after asynchronous clipboard access. @param axis - Heading selection, when applicable.
    * @returns Completion of the requested clipboard operation. */
   clipboard?(action: WorkbookGridClipboardAction, range: WorkbookRange, revision: number, axis?: WorkbookDimensionAxis): Promise<void>;
-  /** Cancels a pending in-workbook cut without changing cells. */
+  /** Cancels a pending cut and invalidates clipboard requests that have not reached the workbook. */
   cancelClipboardCut?(): void;
   /** @param axis - Heading to fit. @param target - Captured selection. @param revision - Required workbook revision.
    * @returns Completion of the measurement and dispatch. */

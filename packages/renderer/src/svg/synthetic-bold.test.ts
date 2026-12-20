@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { probeDocument } from "../../test-support/synthetic-bold/probe";
-import { emboldenSvgTextCommand } from "./synthetic-bold";
+import { emboldenSvgTextCommand } from "./paint/synthetic-bold";
 import { serializeSvgDisplayListToSvg } from "./serialize";
 import type { QuireTextCommand } from "../core/display-list";
 

@@ -4,11 +4,11 @@ import QuireButton from '../button/button.vue';
 import QuireSegmented from '../segmented/segmented.vue';
 import QuireSelect from '../select/select.vue';
 import QuireSlider from '../slider/slider.vue';
-import { equalImageCrop, fullImageCrop, isImageCrop } from './geometry';
+import { equalImageCrop, fullImageCrop, isImageCrop } from '../../components/image-cropper/geometry';
 import { useQuireKitMessages } from '../locale-provider/context';
 import CropperSession from './session.vue';
 import { useCropperSource } from './use-source';
-import type { QuireKitImageCrop, QuireKitImageCropExportOptions, QuireKitImageCropperProps, QuireKitImageCropResult } from './types';
+import type { QuireKitImageCrop, QuireKitImageCropExportOptions, QuireKitImageCropperProps, QuireKitImageCropResult } from '../../components/image-cropper/types';
 const props = withDefaults(defineProps<QuireKitImageCropperProps>(), {
   height: 360, toolbar: true, grid: true, fixedCropArea: false, disabled: false
 });

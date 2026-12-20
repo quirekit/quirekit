@@ -13,6 +13,8 @@ import { isWorkbookAxisMove, mapWorkbookPosition, reverseWorkbookPositionEdit } 
 import type { WorkbookAxisMove, WorkbookAxisSplice, WorkbookCellShift, WorkbookWorksheetIdentity } from "../../structure/types";
 import type { WorkbookDraftSource } from "../types";
 import { rewriteWorkbookMovementFormula } from "./axis";
+import { transferWorkbookConditionalRule } from "./rules/conditional";
+import type { createWorkbookRuleTransfer } from "./rules/formulas";
 
 /**
  * @param source - Published rules, write authorization and structural formula mapper.
@@ -28,7 +30,8 @@ export function createWorkbookConditionalDraft(source: Pick<WorkbookDraftSource,
   const read = (sheetId: string) => staged.get(sheetId) ?? source.conditionalFormats(sheetId);
 
   /** @param sheetId - Owning worksheet. @param rewrite - Transforms or removes one rule in its draft order. */
-  function update(sheetId: string, rewrite: (rule: WorkbookConditionalFormat) => WorkbookConditionalFormat | undefined): void {
+  function update(sheetId: string, rewrite: (rule: WorkbookConditionalFormat) =>
+    WorkbookConditionalFormat | readonly WorkbookConditionalFormat[] | undefined): void {
     const rules = read(sheetId);
     const next = rules.flatMap(rule => rewrite(rule) ?? []);
     if (rules.length === next.length && rules.every((rule, index) => rule === next[index])) return;
@@ -73,6 +76,10 @@ export function createWorkbookConditionalDraft(source: Pick<WorkbookDraftSource,
 
   return {
     read,
+    /** @param movement - Cut affecting references within rule formulas and shared thresholds. */
+    transfer(movement: ReturnType<typeof createWorkbookRuleTransfer>): void {
+      for (const { id } of directory()) update(id, rule => transferWorkbookConditionalRule(rule, movement, writeScopes));
+    },
     /** @param sheetId - Destination of the copied band. @param rules - New rule definitions in original precedence order. */
     appendCopies(sheetId: string, rules: readonly WorkbookConditionalFormat[]): void {
       if (rules.length) staged.set(sheetId, copyWorkbookConditionalFormats(sheetId, [...read(sheetId), ...rules]));

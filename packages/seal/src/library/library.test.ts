@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { bindSealLibraryItem, unbindSealLibraryItem } from "./binding";
 import { activeSealBinding, sealAppearanceFingerprint } from "./item";
 import { createBrowserSealLibraryStore } from "./store";
 import type { SealLibraryItem } from "./types";
@@ -47,5 +48,22 @@ describe("seal library", () => {
     const set = { count: 0 }, broken = createBrowserSealLibraryStore({ getItem: () => "{", setItem: () => { set.count++; } } as unknown as Storage);
     await expect(broken.save(item)).rejects.toThrow();
     expect(set.count).toBe(0);
+  });
+
+  it("saves a completed binding on the same item and refuses one made for an appearance edited meanwhile", async () => {
+    const store = createBrowserSealLibraryStore(undefined);
+    await store.save(item);
+    const bound = await bindSealLibraryItem(store, "a", "ca", async () => ({ status: "bound", binding: { id: "c1", holder: "测试", test: true } }));
+    expect(bound.status).toBe("bound");
+    expect(activeSealBinding((await store.list())[0]!)).toMatchObject({ source: "ca", id: "c1", holder: "测试", test: true });
+    await unbindSealLibraryItem(store, "a");
+    expect((await store.list())[0]!.binding).toBeUndefined();
+    const pending = await bindSealLibraryItem(store, "a", "ca", async () => ({ status: "pending", message: "审核中" }));
+    expect([pending.status, (await store.list())[0]!.binding]).toEqual(["pending", undefined]);
+    await expect(bindSealLibraryItem(store, "a", "ca", async () => {
+      await store.save({ ...item, png: Uint8Array.of(9) });
+      return { status: "bound", binding: { id: "c2" } };
+    })).rejects.toThrow("绑定期间图样已修改");
+    expect((await store.list())[0]!.binding).toBeUndefined();
   });
 });

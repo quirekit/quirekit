@@ -2,6 +2,8 @@ import { afterEach, expect, it } from "vitest";
 import { createBlockEditor, type BlockEditorInstance } from "../index";
 import { readSections, sectionTarget } from "./query";
 import { sectionKey } from "./state";
+import { describeBlockLink } from "./links";
+import type { Editor } from "@quirekit/core";
 
 const sessions: BlockEditorInstance[] = [];
 /** @returns A nested outline with sibling sections and a terminal parent boundary. */
@@ -60,4 +62,13 @@ it("resolves stable block links after moves and rejects stale targets or readonl
   expect(editor.commands.toggleBlockSection(current.id)).toBe(true);
   expect(editor.commands.moveBlockSection(current.id, "up")).toBe(false);
   expect(editor.commands.duplicateBlockSection(current.id)).toBe(false);
+});
+
+it("describes links into this document by block text and reports deleted targets", () => {
+  const editor = setup(), id = readSections(editor.state.doc)[1]!.id;
+  const view = { dom: { ownerDocument: { defaultView: { location: { href: "https://docs.example/a?x=1" } } } } };
+  const mounted = new Proxy(editor, { get: (target, key) => key === "mountedView" ? view : Reflect.get(target, key) }) as Editor;
+  expect(describeBlockLink(mounted, `https://docs.example/a?x=1#block=${id}`)).toEqual({ present: true, text: "B" });
+  expect(describeBlockLink(mounted, "https://docs.example/a?x=1#block=gone")).toEqual({ present: false, text: "" });
+  expect(describeBlockLink(mounted, `https://docs.example/b#block=${id}`)).toBeNull();
 });

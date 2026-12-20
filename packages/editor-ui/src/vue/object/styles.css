@@ -1,0 +1,54 @@
+.qk-editor-object-measurement { position: absolute; left: 0; top: 100%; margin-top: 8px; background: var(--qk-color-surface-page); color: var(--qk-color-text-primary); padding: 4px 8px; border: 1px solid var(--qk-color-border-subtle); white-space: nowrap; }
+
+.qk-object-selection {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--qk-color-action-primary, #505bff);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7);
+  pointer-events: none;
+}
+.qk-object-selection[data-group-member] { border-style: dashed; }
+/* A 16px target around an 8px ring, so the handle stays small without being hard to hit. */
+.qk-object-selection__handle {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+}
+.qk-object-selection__handle::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--qk-color-action-primary, #505bff);
+  border-radius: 50%;
+  background: var(--qk-color-surface-page, #fff);
+}
+.qk-object-selection__handle:hover::after { background: var(--qk-color-action-primary, #505bff); }
+.qk-object-selection__rotate {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--qk-color-border-default, #dde2ea);
+  border-radius: 50%;
+  background: var(--qk-color-surface-page, #fff);
+  color: var(--qk-color-text-secondary, #485161);
+  box-shadow: var(--qk-elevation-raised, 0 1px 2px rgb(0 0 0 / 0.12));
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.qk-object-selection__rotate:hover { color: var(--qk-color-action-primary, #505bff); border-color: var(--qk-color-action-primary, #505bff); }

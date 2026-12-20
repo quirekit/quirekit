@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { v4 as uuidv4 } from "uuid";
 import { ref, shallowRef } from "vue";
-import { QuireButton } from "@quirekit/ui/vue";
+import { QuireButton, QuireIcon, QuireIconButton, useQuireNarrowLayout } from "@quirekit/ui/vue";
 import type { DataViewSave, DataOperation } from "@quirekit/data-view";
 import { blankDataRecord } from "../editing/values";
 import { useDataViewWorkspace } from "../editing/workspace";
@@ -21,6 +21,7 @@ const props = defineProps<DataViewWorkspaceProps>();
 const emit = defineEmits<{apply: [save: DataViewSave]; cancel: []}>();
 const {value, activeId, data, view, writable, canUndo, canRedo, error, loading, report, apply, replaceView, undo, redo, prepare} = useDataViewWorkspace(props);
 const root = shallowRef<HTMLElement | null>(null), search = ref("");
+const compact = useQuireNarrowLayout(root);
 const {recordId, open: openRecord, returnFocus} = useRecordDetails(() => data.value, () => root.value);
 const {request: fieldTask, visible: fieldsOpen, open: openField, close: closeField, release: releaseField, anchor: fieldAnchor, returnFocus: fieldFocus} = useFieldTask({data: () => data.value, view: () => view.value, readOnly: () => !!props.readOnly || value.value.source.kind !== "inline", busy: () => !!props.busy, owner: () => root.value});
 /** @param id - Existing field or creation. @param trigger - Surviving positioning entry. */
@@ -51,21 +52,35 @@ function historyKey(event: KeyboardEvent): void {
 </script>
 <template>
   <section ref="root" class="dv-workspace" aria-label="多维表格工作区" tabindex="-1" @keydown="historyKey">
+    <div class="dv-content qk-scrollbars">
     <header class="dv-toolbar"><ViewSelect :model-value="view.id" :views="value.views" :busy="Boolean(busy)" @change="activeId = $event" />
-      <span class="dv-spacer" /><QuireButton variant="ghost" :disabled="readOnly || busy || !canUndo" @click="undo">撤销</QuireButton><QuireButton variant="ghost" :disabled="readOnly || busy || !canRedo" @click="redo">重做</QuireButton>
-      <QuireButton v-if="writable" variant="solid" color="primary" @click="add()">新增记录</QuireButton>
+      <span class="dv-spacer" />
+      <template v-if="compact">
+        <QuireIconButton variant="ghost" label="撤销" :disabled="readOnly || busy || !canUndo" @click="undo"><QuireIcon name="undo" /></QuireIconButton>
+        <QuireIconButton variant="ghost" label="重做" :disabled="readOnly || busy || !canRedo" @click="redo"><QuireIcon name="redo" /></QuireIconButton>
+      </template>
+      <template v-else>
+        <QuireButton variant="ghost" :disabled="readOnly || busy || !canUndo" @click="undo">
+          <template #leading><QuireIcon name="undo" /></template>撤销
+        </QuireButton>
+        <QuireButton variant="ghost" :disabled="readOnly || busy || !canRedo" @click="redo">
+          <template #leading><QuireIcon name="redo" /></template>重做
+        </QuireButton>
+      </template>
+      <QuireButton v-if="writable" data-dv-add-record variant="solid" color="primary" @click="add()">新增记录</QuireButton>
     </header>
     <p v-if="loading" role="status">正在加载数据…</p>
     <p v-if="value.source.kind !== 'inline'" class="dv-notice">外部数据以只读快照展示；应用仅保存视图配置。</p>
     <p v-if="error && !fieldsOpen" class="dv-error" role="alert">{{ error }}</p>
     <template v-if="data">
       <Search v-model="search" />
-      <Query :data="data" :view="view" :read-only="Boolean(readOnly || busy)" :can-edit-fields="writable" @change="replaceView" @field="editField" />
+      <Query :compact="compact" :data="data" :view="view" :read-only="Boolean(readOnly || busy)" :can-edit-fields="writable" @change="replaceView" @field="editField" />
       <FilterChips :data="data" :view="view" :read-only="Boolean(readOnly || busy)" @change="replaceView" />
-      <div :key="view.id" role="region" :aria-label="view.name"><Table v-if="view.type === 'table'" :data="data" :view="view" :search="search" :read-only="!writable" :view-read-only="Boolean(readOnly || busy)" :busy="busy" :mutate="apply" @apply="apply" @error="report" @field="editField" @change="replaceView" @add="add()" @detail="openRecord" /><Board v-else :data="data" :view="view" :search="search" :read-only="!writable" :view-read-only="Boolean(readOnly || busy)" :busy="busy" @apply="apply" @error="report" @add="add" @change="replaceView" @detail="openRecord" /></div>
+      <div :key="view.id" role="region" :aria-label="view.name"><Table :header-add="compact" v-if="view.type === 'table'" :data="data" :view="view" :search="search" :read-only="!writable" :view-read-only="Boolean(readOnly || busy)" :busy="busy" :mutate="apply" @apply="apply" @error="report" @field="editField" @change="replaceView" @add="add()" @detail="openRecord" /><Board v-else :data="data" :view="view" :search="search" :read-only="!writable" :view-read-only="Boolean(readOnly || busy)" :busy="busy" @apply="apply" @error="report" @add="add" @change="replaceView" @detail="openRecord" /></div>
       <Details :data="data" :record-id="recordId" :read-only="!writable" :busy="busy" :error="error" :return-focus="returnFocus" @close="recordId = null" @apply="apply" @error="report" @history="historyKey" />
     </template>
     <Fields v-if="fieldTask" :key="fieldTask.key" :data="fieldTask.data" :field="fieldTask.field" :open="fieldsOpen" :busy="Boolean(busy)" :error="error" :anchor-el="fieldAnchor" :final-focus-el="fieldFocus" @apply="applyFields" @close="dismissField" @released="releaseField" />
-    <footer class="dv-footer"><small>{{ data ? `${data.records.length} 条记录 · ${data.fields.length} 个字段` : '数据源引用已保留' }}</small><span class="dv-spacer" /><QuireButton variant="outline" :disabled="busy" @click="emit('cancel')">{{ readOnly ? '关闭' : '取消' }}</QuireButton><QuireButton v-if="!readOnly" variant="solid" color="primary" :disabled="busy || loading" :busy="busy" @click="emit('apply', prepare())">应用</QuireButton></footer>
+    </div>
+    <footer class="dv-footer"><small>{{ data ? `${data.records.length} 条记录 · ${data.fields.length} 个字段` : '数据源引用已保留' }}</small><span class="dv-spacer" /><QuireButton variant="text" :disabled="busy" @click="emit('cancel')">{{ readOnly ? '关闭' : '取消' }}</QuireButton><QuireButton v-if="!readOnly" variant="solid" color="primary" :disabled="busy || loading" :busy="busy" @click="emit('apply', prepare())">应用</QuireButton></footer>
   </section>
 </template>

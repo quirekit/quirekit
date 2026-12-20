@@ -46,5 +46,5 @@ export const BlockMath = Extension.create({
   } }; },
   /** @returns Formula-specific actions from the same authoring task used by double click. */
   addBlockMenuProviders() { return [{ id: "math", getItems: ({ editor, block }) => block.node.type.name === "displayMath"
-    ? [{ value: "edit", label: "编辑公式", icon: "sigma", run: () => openBlockMath(editor, true, { position: block.from }) }] : [] }]; }
+    ? [{ value: "edit", label: "编辑公式", icon: "equation", run: () => openBlockMath(editor, true, { position: block.from }) }] : [] }]; }
 });

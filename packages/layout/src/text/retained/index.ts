@@ -1,0 +1,10 @@
+export { countMatchingTextFragmentPrefix } from "./measurement";
+export { fragmentRowStart, fragmentRowEnd } from "./rows";
+export { findQuireTextblockTailReuseCheckpoint, createQuireTextblockTailLineCheckpoints } from "./checkpoints";
+export type { QuireRetainedTextblockShape, QuireTextblockTailCheckpoint } from "./types";
+export { findConvergedSuffixLine } from "./convergence";
+export { findFirstRetainedTextblockLineStartingAtOrAfter } from "./search";
+export { mergeTextblockFragmentRanges, copyRetainedTextblockFragmentPrefix, mergeRetainedPrefixWithSuffix } from "./merge";
+export { mergeTextblockConvergedSuffixFragments } from "./suffix";
+export type { QuireTextblockTailTextEditHint } from "./types";
+export { resolveQuireTextRestartOffset } from "./edit";

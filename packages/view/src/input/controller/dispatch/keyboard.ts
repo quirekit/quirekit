@@ -1,3 +1,4 @@
+import { turnQuirePageArrowKey, resolveQuirePageTurnPages } from "@quirekit/layout/pagination";
 import type { QuireKeyboardInputEvent } from "../../types";
 import {
   resolveQuireBlockedGenericTextEditingCommandRoute,
@@ -98,9 +99,12 @@ export function dispatchQuireControllerKeyboardSelection(
 ): boolean {
   const storyCommandBoundary = runtime.resolveStoryCommandBoundary();
   const selectionScopeBoundary = runtime.resolveSelectionScopeBoundary();
-  const transaction = createQuireKeyboardSelectionTransaction({
-    state: runtime.editor.state.pm,
-    event,
+  const state = runtime.editor.state.pm, transaction = createQuireKeyboardSelectionTransaction({
+    state,
+    // Arrow keys on a vertical page move in its logical directions.
+    event: { key: turnQuirePageArrowKey(() => { const snapshot = runtime.getInteractionSnapshot?.(); return snapshot && resolveQuirePageTurnPages(snapshot); },
+        state.selection.head, event.key), altKey: event.altKey === true,
+      ctrlKey: event.ctrlKey === true, metaKey: event.metaKey === true, shiftKey: event.shiftKey === true },
     resolveVerticalCaretPosition: runtime.resolveVerticalCaretPosition,
     resolveLineBoundaryPosition: runtime.resolveLineBoundaryPosition,
     tableModel: resolveQuireDocumentProfile(runtime.editor.extensionManager).tableModel,

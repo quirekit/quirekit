@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { QuireButton, QuireTag } from "@quirekit/ui/vue";
+import "./styles.css";
 
 defineProps<{
   /** Whether a usable certificate is bound to this appearance. */ bound: boolean;
@@ -18,7 +19,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="qk-editor-seal-binding">
+  <div class="qk-editor-seal-binding qk-layout-field-tight qk-layout-break">
     <QuireTag size="sm">{{ bound ? (test ? "可签署 · 测试证书" : "可签署") : "未绑定证书" }}</QuireTag>
     <span v-if="holder">{{ holder }}</span>
     <span v-if="validTo">{{ validTo }}</span>
@@ -26,7 +27,3 @@ const emit = defineEmits<{
     <QuireButton v-if="!bound && canBind" variant="soft" size="xs" :disabled="disabled" :busy="busy" @click="emit('bind')">绑定证书</QuireButton>
   </div>
 </template>
-
-<style scoped>
-.qk-editor-seal-binding { display: grid; justify-items: start; gap: 4px; overflow-wrap: anywhere; }
-</style>

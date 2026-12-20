@@ -1,3 +1,4 @@
+import { ordered } from "../../worksheet/data/order";
 import { defaultWorkbookCalculationSettings, emptyWorkbookDimensions, projectWorkbookStructuredTables, sameWorkbookAutoFilter,
   sameWorkbookCalculationSettings, sameWorkbookCell, sameWorkbookCheckboxes, sameWorkbookConditionalFormats, sameWorkbookDimensions,
   sameWorkbookFormulaResults, sameWorkbookHyperlinks, sameWorkbookMerges, sameWorkbookPrintLayout, sameWorkbookStructuredTableLayout,
@@ -103,8 +104,12 @@ function sameWorkbookInputs(left: WorkbookSnapshot, right: WorkbookSnapshot): bo
   return left.sheets.every((sheet, index) => {
     const updated = right.sheets[index];
     if (!updated || sheet.name !== updated.name || sheet.id !== updated.id || sheet.cells.length !== updated.cells.length) return false;
-    const contents = new Map(updated.cells.map(({ row, column, input }) => [`${row}:${column}`, input]));
-    return sheet.cells.every(({ row, column, input }) => sameWorkbookCell(input, contents.get(`${row}:${column}`) ?? null));
+    // Workbench snapshots are already row-major. Compare them without allocating a second address index.
+    const before = ordered(sheet.cells), after = ordered(updated.cells);
+    return before.every(({ row, column, input }, offset) => {
+      const current = after[offset]!;
+      return row === current.row && column === current.column && sameWorkbookCell(input, current.input);
+    });
   });
 }
 

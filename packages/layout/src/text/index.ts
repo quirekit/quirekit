@@ -13,3 +13,4 @@ export * from "./words";
 export * from "./transform";
 export * from "./style";
 export * from "./paint";
+export * from "./retained";

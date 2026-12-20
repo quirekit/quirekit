@@ -1,6 +1,6 @@
 import { effectScope, nextTick, ref } from 'vue';
 import { expect, it } from 'vitest';
-import { anchoredPan, clampPan, fitScale, rotatedSize } from './geometry';
+import { anchoredPan, clampPan, fitScale, rotatedSize } from '../../components/image-preview/geometry';
 import { useImageTransform } from './use-transform';
 
 it('fits portrait, landscape, rotated and small images without cropping or upscaling', () => {

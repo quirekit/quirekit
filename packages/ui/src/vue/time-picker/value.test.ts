@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { availableTimes, draftTime, timeDraft, timeError } from "./value";
+import { availableTimes, draftTime, timeDraft, timeError } from "../../components/time-picker/value";
 it("keeps empty columns incomplete and converts noon/midnight explicitly", () => {
   expect(draftTime(timeDraft(null, 12), 12, "minute")).toBeNull();
   expect(draftTime({ hour: 12, minute: 0, second: null, period: 0 }, 12, "minute")).toBe("00:00");

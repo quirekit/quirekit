@@ -1,10 +1,10 @@
+import { findQuirePageTurnUprightMove, resolveQuirePageTurnPages } from "@quirekit/layout/pagination";
 import {
   projectEditorUIAnchorGeometry,
   resolveEditorUIAnchorGeometry,
   resolveEditorUIStructuredRangeRects,
   resolveEditorUITextRangeRects
 } from "@quirekit/editor-ui";
-import type { EditorUIClientAnchorResolution } from "@quirekit/editor-ui";
 import type {
   QuireMountedObjectAnchorOccurrence,
   QuireMountedObjectAnchorResolution
@@ -203,11 +203,13 @@ export function createMountedPaginatedGeometryFacade(
       // Project the complete fragment model through the same surface authority
       // as caret and selection geometry so bars cannot drift during page scroll.
       const surface = options.readSurface();
+      const authority = resolveViewCoordinateAuthority(surface.clientRect, surface.surfaceBounds);
+      // An upright table on a vertical page is painted moved onto the page; its chrome moves with it.
+      const move = findQuirePageTurnUprightMove(resolveQuirePageTurnPages(renderResult.layoutSnapshot), model.fragments[0]?.tableRect);
       return {
-        ...projectMountedTableChromeModel(
-          model,
-          resolveViewCoordinateAuthority(surface.clientRect, surface.surfaceBounds)
-        ),
+        ...projectMountedTableChromeModel(model, move === undefined ? authority : {
+          clientRectFromDocument: (rect) => authority.clientRectFromDocument({ ...rect, x: rect.x + move.x, y: rect.y + move.y })
+        }),
         sourceDocument: renderResult.layoutSnapshot.state.doc
       };
     },

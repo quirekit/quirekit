@@ -9,6 +9,9 @@ describe("Splitter recipe", () => {
     const result = await generator.generate("", { preflights: true });
 
     expect(result.css).toContain(".qk-splitter__panel");
+    const label = result.css.match(/\.qk-splitter__panel-label\{([^}]+)\}/)?.[1];
+    expect(label).toContain("padding-inline:min(8%,var(--qk-space-surface))");
+    expect(label).toContain("overflow-wrap:anywhere");
     expect(result.css).toContain(".qk-splitter__handle");
     expect(result.css).toContain("[data-orientation=horizontal]");
     expect(result.css).toContain("[data-orientation=vertical]");
@@ -72,6 +75,15 @@ describe("Splitter recipe", () => {
     }
     expect(css).toContain("@media (hover:none)");
     expect(css).not.toMatch(/\.qk-splitter__handle--hover-bar\{[^}]*opacity:0/);
+  });
+
+  it("only separates the direct panes of a framed hover-bar splitter with workspace color", async () => {
+    const generator = await createGenerator(defineQuireKitUnoConfig());
+    const { css } = await generator.generate("", { preflights: true });
+    const frame = ".qk-splitter:not(.qk-splitter--borderless):has(> .qk-splitter__handle--hover-bar)";
+    expect(css).toContain(frame + "{background-color:var(--qk-color-surface-workspace)");
+    expect(css).toContain(frame + " > .qk-splitter__panel");
+    expect(css).toContain(".qk-splitter__handle--hover-bar > .qk-splitter__indicator::before");
   });
 
   it("matches pointer hover to the registry hit margin without retaining mouse focus color", async () => {

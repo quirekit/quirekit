@@ -1,5 +1,5 @@
 import { Type } from "typebox";
-import { workbookRows } from "../../model/range";
+import { workbookRows, workbookTransactionCellLimit } from "../../model/range";
 import { defineWorkbookCommand } from "../definition";
 
 /** Extends or repeats a contiguous source edge without changing the source cells. */
@@ -10,7 +10,16 @@ export const fillCells = defineWorkbookCommand({
     direction: Type.Union([Type.Literal("down"), Type.Literal("up"), Type.Literal("right"), Type.Literal("left")]),
     sourceLength: Type.Integer({ minimum: 1, maximum: workbookRows }),
     mode: Type.Union([Type.Literal("series"), Type.Literal("copy"), Type.Literal("formats"), Type.Literal("withoutFormat")]),
-    overwrite: Type.Optional(Type.Boolean())
+    overwrite: Type.Optional(Type.Boolean()),
+    visibleOnly: Type.Optional(Type.Boolean({ description: "Skip filtered, hidden and collapsed cells. Count sourceLength in physical rows or columns unless rowOffsets specifies the vertical order. Advance series only at visible cells and shift formula references by actual distances." })),
+    rowOffsets: Type.Optional(Type.Array(Type.Integer({ minimum: 0, maximum: workbookTransactionCellLimit - 1 }), {
+      minItems: 1, maxItems: workbookTransactionCellLimit,
+      description: "With visibleOnly, restrict the fill to these distinct visible rows in the specified order, including the sample. Offsets are zero-based from the first target row. For example, H5, H2, H4 in H2:H5 is [3, 0, 2]. For up/down, sourceLength counts listed rows. Do not combine with skipRowOffsets."
+    })),
+    skipRowOffsets: Type.Optional(Type.Array(Type.Integer({ minimum: 0, maximum: workbookTransactionCellLimit - 1 }), {
+      minItems: 1, maxItems: workbookTransactionCellLimit,
+      description: "With visibleOnly, optionally exclude extra private-view rows. Use strictly increasing zero-based offsets from the target's first row."
+    }))
   }, { additionalProperties: false }),
   run({ fill }, options) { fill(options); }
 });

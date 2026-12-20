@@ -35,11 +35,24 @@ describe("paragraph mark delta export", () => {
     expect(attrs).toMatchObject({ fontFamily: "Georgia", fontFamilyEastAsia: "SimSun", fontFamilyEastAsiaTheme: "minorEastAsia", fontFamilyComplexScriptTheme: "minorBidi", kern: 1 });
     expect(attrs).not.toHaveProperty("fontFamilyAsciiTheme"); expect(attrs).not.toHaveProperty("fontFamilyHighAnsiTheme");
   });
+  it("reads every script font slot and the hint of the paragraph mark", () => {
+    const marks: LitAstMark[] = [{ type: "textStyle", attrs: { fontFamily: "Arial Narrow", fontFamilyEastAsia: "仿宋", fontFamilyComplexScript: "Arial", fontHint: "eastAsia" } }];
+    expect(litAstParagraphMarkFormattingToWord(marks)).toMatchObject({
+      fontFamily: "Arial Narrow", fontFamilyEastAsia: "仿宋", fontFamilyComplexScript: "Arial", fontHint: "eastAsia"
+    });
+  });
+  it("replaces an East Asian font with its theme binding and keeps the Latin font", () => {
+    const result = wordParagraphMarkFormattingToLitAst({ ...litAstParagraphMarkFormattingToWord(source)!, fontFamilyEastAsia: "仿宋" }, source)!;
+    const attrs = result.find(mark => mark.type === "textStyle")!.attrs!;
+    expect(attrs).toMatchObject({ fontFamily: "Arial", fontFamilyAsciiTheme: "minorHAnsi", fontFamilyEastAsia: "仿宋" });
+    expect(attrs).not.toHaveProperty("fontFamilyEastAsiaTheme");
+  });
   it("clears modeled properties while preserving unowned data and an explicit empty result", () => {
     const result = wordParagraphMarkFormattingToLitAst(null, source)!;
     expect(result.some(mark => ["bold", "underline"].includes(mark.type))).toBe(false);
     const attrs = result.find(mark => mark.type === "textStyle")!.attrs!;
-    expect(attrs).toMatchObject({ kern: 1, lang: { val: "en-US" }, fontFamilyEastAsia: "SimSun", fontSizeComplexScript: "12pt" });
+    expect(attrs).toMatchObject({ kern: 1, lang: { val: "en-US" }, fontSizeComplexScript: "12pt" });
+    expect(attrs).not.toHaveProperty("fontFamilyEastAsia"); expect(attrs).not.toHaveProperty("fontFamilyEastAsiaTheme");
     expect(attrs).not.toHaveProperty("fontFamily"); expect(attrs).not.toHaveProperty("fontSize"); expect(attrs).not.toHaveProperty("color");
     expect(wordParagraphMarkFormattingToLitAst(null, [{ type: "bold" }])).toEqual([]);
     expect(wordParagraphMarkFormattingToLitAst(null)).toBeNull();

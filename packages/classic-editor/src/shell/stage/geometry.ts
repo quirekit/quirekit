@@ -4,6 +4,10 @@ const preferredStageGutterPixels = 48;
 const minimumStageGutterPixels = 16;
 const minimumRailWidthPixels = 240;
 const preferredRailWidthPixels = 340;
+/** Strip of marks in place of a rail there is no room for. */
+export const classicEditorMarksWidth = 28;
+/** Room between the paper and the marks. */
+export const classicEditorMarksGap = 4;
 
 /**
  * Resolves the document-scrolled review rail width from the space the paper leaves.
@@ -19,8 +23,36 @@ export function calculateResponsiveRailWidth(
   paperWidth: number,
   workspaceWidth: number
 ): number {
-  const available = Math.floor(Math.max(0, workspaceWidth) - Math.max(0, paperWidth) - minimumStageGutterPixels * 2);
-  return Math.min(preferredRailWidthPixels, Math.max(minimumRailWidthPixels, available));
+  return Math.min(preferredRailWidthPixels, Math.max(minimumRailWidthPixels, readRoomBesidePaper(paperWidth, workspaceWidth)));
+}
+
+/**
+ * Tells whether a readable rail fits beside the paper and its minimum gutters.
+ * @param paperWidth - Scaled paper width in CSS pixels.
+ * @param workspaceWidth - Available workspace width in CSS pixels.
+ * @returns Whether the rail is completely in the window.
+ */
+export function fitsResponsiveRail(paperWidth: number, workspaceWidth: number): boolean {
+  return readRoomBesidePaper(paperWidth, workspaceWidth) >= minimumRailWidthPixels;
+}
+
+/**
+ * Tells whether the marks need a strip of the window of their own, because the paper would reach under them.
+ * @param paperWidth - Scaled paper width in CSS pixels.
+ * @param workspaceWidth - Available workspace width in CSS pixels.
+ * @returns Whether the paper, its minimum gutters and the marks are wider than the window.
+ */
+export function needsMarksStrip(paperWidth: number, workspaceWidth: number): boolean {
+  return readRoomBesidePaper(paperWidth, workspaceWidth) < classicEditorMarksWidth;
+}
+
+/**
+ * @param paperWidth - Scaled paper width in CSS pixels.
+ * @param workspaceWidth - Available workspace width in CSS pixels.
+ * @returns Whole pixels that the paper and its minimum gutters leave; negative when they do not fit themselves.
+ */
+function readRoomBesidePaper(paperWidth: number, workspaceWidth: number): number {
+  return Math.floor(Math.max(0, workspaceWidth) - Math.max(0, paperWidth) - minimumStageGutterPixels * 2);
 }
 
 /**

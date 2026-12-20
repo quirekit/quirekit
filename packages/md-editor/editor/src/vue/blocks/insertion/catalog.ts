@@ -11,11 +11,11 @@ export function blockInsertionItems(editor: MsfeEditor, locale: MdEditorLocale, 
   const text = mdEditorMessages[locale];
   const blockDisabled = atSelection && !canInsertSourceBlock(editor.state);
   return [{ value: "text", label: text.format, kind: "group", children: blockDisabled ? [] : [
-    { value: "insert-paragraph", label: text.paragraph, icon: "type" },
+    { value: "insert-paragraph", label: text.paragraph, icon: "paragraph" },
     ...(Object.hasOwn(editor.storage, "heading") ? [1, 2, 3, 4, 5, 6].map(level => ({ value: `insert-h${level}`, label: text[`h${level}` as "h1"], icon: level === 1 ? "heading" : `heading${level}` })) : []),
   ] }, ...insertionItems(editor, locale, new Set(), atSelection).map(group => ({ ...group, children: (group.children ?? []).filter(item => !item.disabled && (item.value !== "footnote" || queryFootnotes(editor.state).status === "ready")) })),
   { value: "inline", label: text.common, kind: "group", children: [
-    { value: "date", label: text.date, icon: "calendarDays" }, { value: "emoji", label: text.emoji, icon: "smile" },
+    { value: "date", label: text.date, icon: "calendar" }, { value: "emoji", label: text.emoji, icon: "smile" },
     ...(mentions ? [{ value: "mention", label: text.mention, icon: "atSign" }] : []),
   ] }].filter(group => group.children?.length) as readonly QuireKitMenuEntry[];
 }

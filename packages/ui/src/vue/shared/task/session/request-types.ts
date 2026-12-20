@@ -1,26 +1,8 @@
 import type { ComputedRef, Ref } from "vue";
 import type { QuireKitTaskRequestContext } from "../../../../components/task/types";
 
-/** Independently cancelled task operations. */
-export type TaskRequestChannel = "submission" | "search";
-
-/** Private cancellation owner retained only while a request is current. */
-export interface ActiveTaskRequest {
-  /** Immutable identity passed to business consumers. */
-  readonly context: QuireKitTaskRequestContext;
-  /** Controller owned exclusively by the task. */
-  readonly controller: AbortController;
-}
-
-/** Atomically published request ownership for one task. */
-export interface TaskRequestState {
-  /** Current session, or null while closed. */
-  readonly sessionId: string | null;
-  /** Synchronously locked submission. */
-  readonly submission: ActiveTaskRequest | null;
-  /** Latest search request. */
-  readonly search: ActiveTaskRequest | null;
-}
+import type { TaskRequestChannel } from "../../../../components/task/types";
+export type { TaskRequestChannel, TaskRequestState, ActiveTaskRequest } from "../../../../components/task/types";
 
 /** Private shared request controller; lifecycle owners call end on disposal. */
 export interface TaskRequests {

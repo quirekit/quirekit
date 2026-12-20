@@ -1,7 +1,7 @@
 import type { QuireFontMetricsRefreshOptions } from "@quirekit/core";
 import { resolveSvgMountedPageStackSurfaceState } from "./surface";
 import { createMountedPaginatedBuildOptions } from "../shared/paginated-render-flow/layout-options";
-import { createMountedPointerSelectionRenderer } from "../shared/lifecycle/selection-render";
+import { activeStorySource, paginatedPointerBindings, paginatedResourceBindings } from "../shared/paginated-runtime/bindings";
 import type {
   SvgMountedView,
   SvgMountedViewElements,
@@ -85,8 +85,7 @@ export class SvgMountedEditorView
       editor: options.editor,
       runtime: options.runtime,
       ownerDocument: this.elements.root.ownerDocument,
-      onFontSetChange: this.requestFontMetricsRefresh,
-      onImageStateChange: this.requestImageResourceRefresh
+      ...paginatedResourceBindings(() => this.isMountedViewDestroyed() ? undefined : this.mountedRuntime)
     });
     this.runtime = this.resources.runtime;
     this.initializeMountedPaginatedRuntime({
@@ -94,21 +93,11 @@ export class SvgMountedEditorView
         invalidatesLayout: (request) => (
           request.reason !== "selection" && request.reason !== "scroll" && request.reason !== "image-paint"
         ),
-        postponeInteraction: () => {
-          this.pageStackPresentation?.postponeFillForInteraction();
-        },
-        resumeInteraction: () => {
-          this.pageStackPresentation?.resumeFillAfterInteraction();
-        },
-        onSchedule: ({ phase, update, counters }) => {
-          this.runtime?.onUpdateSchedule?.({
-            view: this,
-            phase,
-            reason: update.reason,
-            mode: update.scheduleMode,
-            counters
-          });
-        },
+        postponeInteraction: () => this.pageStackPresentation?.postponeFillForInteraction(),
+        resumeInteraction: () => this.pageStackPresentation?.resumeFillAfterInteraction(),
+        onSchedule: ({ phase, update, counters }) => this.runtime?.onUpdateSchedule?.({
+          view: this, phase, reason: update.reason, mode: update.scheduleMode, counters
+        }),
         ...pickMountedUpdateFrames(this.runtime, "requestFrame", "cancelFrame")
       },
       interaction: {
@@ -222,7 +211,7 @@ export class SvgMountedEditorView
               state,
               acceptedRenderResult,
               selectionContext: this.mountedRuntime.interaction.getSelectionGeometryContext(),
-              activeAuxiliaryStorySourceId: this.mountedRuntime.interaction.getHeaderFooterEditingSession()?.sourceId
+              activeAuxiliaryStorySourceId: activeStorySource(this.mountedRuntime)
             }),
           ...pickMountedUpdateFrames(this.runtime, "requestDrawingPreviewFrame", "cancelDrawingPreviewFrame"),
           onSelectionUpdate: ({ renderResult, reason }) => {
@@ -300,41 +289,8 @@ export class SvgMountedEditorView
     this.mountedRuntime.interaction.addCleanup(bindSvgMountedPointerEvents({
       mountedView: this,
       elements: this.elements,
-      widgetEvents: this.mountedRuntime.interaction.widgetEvents,
       runtime: this.runtime,
-      getRenderState: () =>
-        this.mountedRuntime.renderResult && this.currentSurfaceState
-          ? {
-              renderResult: this.mountedRuntime.renderResult,
-              surfaceState: this.currentSurfaceState
-            }
-          : null,
-      getInputBinding: () => this.mountedRuntime.interaction.getInputBinding(),
-      getInteractionTarget: () =>
-        this.mountedRuntime.interaction.getInteractionTarget(),
-      focus: () => {
-        this.focus();
-      },
-      renderSelection: createMountedPointerSelectionRenderer(
-        () => this.mountedRuntime.updates.flush(),
-        () => this.mountedRuntime.renderResult?.layoutSnapshot.state === this.editor.state,
-        () => this.requestPaginatedRender({ reason: "selection" })
-      ),
-      setInteractionTarget: (target) => {
-        this.mountedRuntime.interaction.setInteractionTarget(target);
-      },
-      setSelectionGeometryContext: (context) => {
-        this.mountedRuntime.interaction.setSelectionGeometryContext(context);
-      },
-      prepareHeaderFooterPointerSelection: (target, clickCount) =>
-        this.mountedRuntime.interaction.prepareHeaderFooterPointerSelection(
-          target,
-          clickCount
-        ),
-      handleDrawingCreationPointer: (event) =>
-        this.mountedRuntime.interaction.handleDrawingCreationPointer(event),
-      isDrawingCreationActive: () =>
-        this.mountedRuntime.interaction.isDrawingCreationActive(),
+      ...paginatedPointerBindings(this.mountedRuntime, this.editor, () => this.focus(), () => this.currentSurfaceState),
       hitTestPointer: ({ clientPoint, renderState, surfaceClientRect }) => {
         const surfaceBounds = renderState.surfaceState.surfaceBounds;
         const retainedContext = resolveSvgBrowserMeasurementHitContext({
@@ -403,28 +359,6 @@ export class SvgMountedEditorView
   }
 
   /**
-   * Schedules a full document refresh after browser font widths change.
-   *
-   * FontFaceSet events can arrive during the constructor's initial async paint.
-   * A microtask lets mounted-runtime initialization finish while the canonical
-   * scheduler still coalesces repeated face loads into the next full refresh.
-   */
-  private readonly requestFontMetricsRefresh = (): void => {
-    queueMicrotask(() => {
-      if (!this.isMountedViewDestroyed()) {
-        this.mountedRuntime.renderFlow.refreshDocument("manual");
-      }
-    });
-  };
-
-  /** Coalesces decoded pixels whose display commands already own target geometry. */
-  private readonly requestImageResourceRefresh = (): void => {
-    if (!this.isMountedViewDestroyed()) {
-      this.requestPaginatedRender({ reason: "image-paint" });
-    }
-  };
-
-  /**
    * Executes one SVG-specific document render from shared semantic facts.
    *
    * @param request - Canonical preedit, invalidation, and fill-window request.
@@ -445,8 +379,7 @@ export class SvgMountedEditorView
       reason: request.reason,
       fillWindow: request.fillWindow,
       selectionContext: this.mountedRuntime.interaction.getSelectionGeometryContext(),
-      activeAuxiliaryStorySourceId:
-        this.mountedRuntime.interaction.getHeaderFooterEditingSession()?.sourceId,
+      activeAuxiliaryStorySourceId: activeStorySource(this.mountedRuntime),
       overlayCaretVisible: () =>
         this.mountedRuntime.presentation.overlayCaretVisible(),
       readRenderResult: () => this.mountedRuntime.renderResult,

@@ -38,10 +38,12 @@ export function attachQuireWordDrawingTextInstances(
       continue;
     }
 
+    const pageIndex = resolveRegionPageIndex(region, options.layoutDocument);
+    const occurrence = pageIndex === null ? undefined : options.instances?.get(pageIndex)?.get(source.objectId);
     const { instance, drawings } = createDrawingTextInstance(
-      source,
+      occurrence ?? source,
       region,
-      options.layoutDocument,
+      pageIndex,
       pagesByIndex
     );
     instances.push(instance);
@@ -61,22 +63,25 @@ export function attachQuireWordDrawingTextInstances(
  *
  * @param source - Canonical story-local source layout.
  * @param region - Accepted object region in document coordinates.
- * @param document - Paginated document used to resolve page ownership.
+ * @param pageIndex - Physical page owning the accepted frame.
  * @param pagesByIndex - Physical-page index shared by all visible occurrences.
  * @returns Concrete drawing-text layout occurrence and drawings accepted inside it.
  */
 function createDrawingTextInstance(
   source: QuireWordDrawingTextStorySourceLayout,
   region: QuireLayoutRegion,
-  document: QuireLayoutDocument,
+  pageIndex: number | null,
   pagesByIndex: ReadonlyMap<number, QuireLayoutDocument["pages"][number]>
 ) {
   const frame = region.rect!;
   const { translation, paintTransform, paintBounds } = projectQuireDrawingTextGeometry(frame, source.layout, source);
   const moved = translateQuireLayoutBox(source.layout, translation) as QuireLayoutContainer;
-  const glyphs = resolveQuireStoryGlyphPaint(source);
+  const paint = resolveQuireStoryGlyphPaint(source);
+  // The anchor moves straight lines within the frame. Envelopes already fill
+  // that frame, and fit transforms already account for the anchor.
+  const glyphs = paint?.kind === "warp" && !source.fitFrame
+    ? { ...paint, frameOffsetY: frame.y + source.insets.top - moved.rect.y } : paint;
   const translated = glyphs === undefined ? moved : { ...moved, children: prepareQuireStoryGlyphNodes(moved.children, glyphs) };
-  const pageIndex = resolveRegionPageIndex(region, document);
   const paintClipRect = pageIndex === null ? undefined : pagesByIndex.get(pageIndex)?.pageRect;
   const occurrenceId = region.ref.visualInstanceId === undefined
     ? `object:${source.objectId}:drawing-text:${source.storyId}`

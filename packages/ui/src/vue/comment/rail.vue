@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, shallowRef } from "vue";
 import { layoutQuireCommentRail } from "../../components/comment-rail";
-import type { QuireKitCommentRailItem, QuireKitCommentRailProps } from "./types";
+import type { QuireKitCommentRailItem, QuireKitCommentRailProps } from "../../components/comment/types";
 
 const props = withDefaults(defineProps<QuireKitCommentRailProps>(), { height: 0, gap: 12 });
 defineSlots<{

@@ -28,7 +28,7 @@ import {
 import type { QuireHiddenTextViewMode } from "../../types";
 import type { QuireParagraphDecoration } from "../../../layout/engine/block-types";
 import { resolveQuireParagraphDecoration } from "./decoration";
-import { resolveQuireNumberingMarkerInheritanceTypography } from "./paragraph-mark-typography";
+import { resolveQuireNumberingMarkerInheritanceTypography, type QuireNumberingMarkerInheritanceTypography } from "./paragraph-mark-typography";
 import type { QuireProseMirrorBlockInputOptions } from "../types";
 
 /** Inputs needed to resolve one textblock before geometry shaping. */
@@ -67,14 +67,8 @@ export interface QuireTextblockShapingSource {
   readonly metrics: QuireNodeTextMetrics;
   /** Paragraph-mark metrics applied only to the final visual line. */
   readonly finalLineMetricContribution?: QuireTextLineMetricContribution | undefined;
-  /** Effective pre-itemization font inherited by a generated numbering marker. */
-  readonly numberingMarkerInheritanceFont: string;
-  /** Paragraph-mark paint typography inherited by a generated numbering marker. */
-  readonly numberingMarkerInheritanceColor?: string | undefined;
-  /** Paragraph-mark decoration lines inherited by a generated numbering marker. */
-  readonly numberingMarkerInheritanceDecoration?: readonly (
-    "underline" | "line-through"
-  )[] | undefined;
+  /** Paragraph-mark typography and script font slots inherited by a generated numbering marker. */
+  readonly numberingMarkerInheritance: QuireNumberingMarkerInheritanceTypography;
   /** Resolved paragraph spacing participating in block flow. */
   readonly blockSpacing: { readonly before: number; readonly after: number };
   /** Effective style-plus-direct paragraph formatting shared by layout consumers. */
@@ -253,17 +247,8 @@ export function resolveQuireTextblockShapingSource(
               - paragraphMarkMetrics.baselineOffset
           }
         }),
-    numberingMarkerInheritanceFont: markerInheritance.font,
-    ...(markerInheritance.textColor === undefined
-      ? {}
-      : { numberingMarkerInheritanceColor: markerInheritance.textColor }),
-    ...(markerInheritance.textDecoration === undefined
-      ? {}
-      : {
-          numberingMarkerInheritanceDecoration:
-            markerInheritance.textDecoration
-        }),
-    blockSpacing: model.blockSpacing(paragraphFormatting, metrics.lineHeight),
+    numberingMarkerInheritance: markerInheritance,
+    blockSpacing: model.blockSpacing(paragraphFormatting, options.lineGrid?.linePitch),
     paragraphFormatting,
     ...(paragraphDecoration === undefined
       ? {}

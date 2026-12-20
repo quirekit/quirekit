@@ -16,7 +16,7 @@ export function readWorkbookSocketRequest(text: string): WorkbookSocketRequest |
   if (!validWorkbookRoomIdentity(request.id)) return null;
   if (request.kind === "hello" && validWorkbookRoomIdentity(request.room)
     && typeof request.credential === "string" && request.credential.length > 0 && request.credential.length <= 4096) return request;
-  if (request.kind === "sync" && Object.hasOwn(request, "after") || request.kind === "submit" && request.operation
+  if (request.kind === "sync" && Object.hasOwn(request, "after") || (request.kind === "submit" || request.kind === "receipt") && request.operation
     || (request.kind === "activity" || request.kind === "finalizations") && request.query || request.kind === "stage" && request.request) return request;
   return null;
 }

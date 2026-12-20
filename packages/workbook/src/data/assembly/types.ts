@@ -224,6 +224,8 @@ export interface WorkbookTableOutput {
   readonly preview: WorkbookTableOutputPreview;
   /** Ordered title and data rows, mapped to destinations. */
   readonly rows: readonly (readonly WorkbookTableDatum[])[];
+  /** Keep worksheet errors typed when reduction formulas depend on the copied values. */
+  readonly preserveErrors?: true | undefined;
   /** Bind a native column chart to the first two columns of this frequency table. */
   readonly frequencyChart?: true | undefined;
 }

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import "./types";
 /** @param page - Private workspace. @returns Completion of a colored subset and unrelated node. */
 async function setup(page: Page): Promise<void> {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(() => { const e = window.flowFixture.editor(); e.replaceDocument({ format: "quirekit-flowchart", version: 1, revision: 0, nodes: [
     { id: "a", shape: "note", x: -100, y: -100, width: 180, height: 100, text: "选中内容", style: { fill: "#aaccff" } },
     { id: "b", shape: "process", x: 400, y: 300, width: 180, height: 100, text: "未选内容", style: {} },
@@ -11,7 +11,7 @@ async function setup(page: Page): Promise<void> {
 }
 /** @param page - Workspace. @param format - File choice. @returns Open and ready export dialog. */
 async function open(page: Page, format: "png" | "svg") {
-  await page.getByRole("button", { name: "图表", exact: true }).click();
+  await page.getByRole("button", { name: "文件", exact: true }).click();
   await page.getByRole("menuitem", { name: format === "png" ? "导出图片（PNG）…" : "导出矢量图（SVG）…", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "导出图片", exact: true }); await expect(dialog.getByRole("button", { name: "下载图片" })).toBeEnabled(); return dialog;
 }

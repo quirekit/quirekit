@@ -1,3 +1,4 @@
+import { readAutoNumber } from '../../internal/drawingml/numbering.ts';
 import {
   mutateTextBodyRangeProperties,
   validateTextRange,
@@ -703,9 +704,8 @@ const parsePPrLikeElement = (pPr: XmlElement): Partial<ParagraphProperties> => {
       if (char === '•') out.bullet = 'bullet';
       else if (char !== null) out.bullet = { char };
     } else if (c.name.localName === 'buAutoNum') {
-      const t = getAttrValue(c, qname('', 'type', ''));
-      if (t === 'arabicPeriod') out.bullet = 'number';
-      else if (t !== null) out.bullet = { autoNum: t };
+      const marker = readAutoNumber(c);
+      if (marker) out.bullet = marker;
     }
   }
   return out;

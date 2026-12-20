@@ -1,4 +1,6 @@
 import { computed, ref, type Ref } from "vue";
+import { useLocalFonts } from "../../local-fonts/access";
+import { groupFontChoices } from "../../local-fonts/choices";
 import type { ClassicEditorDocumentFontStatus, ClassicEditorImportedWebFontFamily, ClassicEditorMountedFontFamily, ClassicEditorRenderContext } from "@classic/types";
 import { resolveBuiltinClassicEditorMessage } from "@classic/localization";
 import {
@@ -20,6 +22,7 @@ import { createLogicalClassicFontOptionKey, resolveFontOptionAvailabilityMessage
  * @param mountedFamilies - Application-mounted font families.
  * @param recentFamilies - Newest-first browser-local font choices.
  * @param busyFamily - Current explicitly requested font installation.
+ * @param open - Whether this picker needs the local catalog.
  * @returns Stable locale, current option identity and font picker inventory.
  */
 export function useClassicFontOptions(
@@ -29,8 +32,10 @@ export function useClassicFontOptions(
   importedFamilies: Readonly<Ref<readonly ClassicEditorImportedWebFontFamily[]>>,
   mountedFamilies: Readonly<Ref<readonly ClassicEditorMountedFontFamily[]>>,
   recentFamilies: Readonly<Ref<readonly string[]>>,
-  busyFamily: Readonly<Ref<string>>
+  busyFamily: Readonly<Ref<string>>,
+  open: Readonly<Ref<boolean>>
 ) {
+  const local = useLocalFonts(() => context.value.ownerDocument, open);
   const locale = computed(() => context.value.locale);
   const fontTheme = computed(() => context.value.editor.state.doc.attrs.fontTheme);
   const defaults = computed(() => resolveClassicDocumentFontFamilies(fontTheme.value, target.value));
@@ -74,32 +79,18 @@ export function useClassicFontOptions(
       ? createLogicalClassicFontOptionKey(current.family)
       : createClassicFontOptionKey(current.imported);
   });
-  const fontPickerOptions = computed(() => {
-    const recentIdentities = new Map(recentFamilies.value.map((family, index) => [
-      normalizeFamily(family), index
-    ]));
-    const recent = sources.value
-      .filter((item) => recentIdentities.has(normalizeFamily(item.family)))
-      .sort((left, right) => (
-        (recentIdentities.get(normalizeFamily(left.family)) ?? 0)
-        - (recentIdentities.get(normalizeFamily(right.family)) ?? 0)
-      ));
-    const recentSet = new Set(recent.map((item) => normalizeFamily(item.family)));
-    const recommended = sources.value.filter((item) => !recentSet.has(normalizeFamily(item.family)));
-    return [
-      ...recent.map((item) => projectOption(item, resolveBuiltinClassicEditorMessage(locale.value, "recentFonts"))),
-      ...recommended.map((item) => projectOption(item, resolveBuiltinClassicEditorMessage(locale.value, "recommendedFonts")))
-    ];
-  });
+  const base = computed(() => sources.value.map(projectOption));
+  const fontPickerOptions = computed(() => groupFontChoices(
+    base.value, local.catalog.value, recentFamilies.value, locale.value, createLogicalClassicFontOptionKey, local.localFirst.value
+  ));
 
   /**
    * Projects one resource-aware source into a grouped Combobox row.
    *
    * @param item - Stable logical font source.
-   * @param group - Localized visible group name.
    * @returns One searchable picker item.
    */
-  function projectOption(item: (typeof sources.value)[number], group: string) {
+  function projectOption(item: (typeof sources.value)[number]) {
     if (item.imported === undefined && item.mounted === undefined) requestHostStatus(item.family);
     const displayName = item.mounted?.displayName ?? item.imported?.displayName;
     return {
@@ -109,13 +100,10 @@ export function useClassicFontOptions(
       label: displayName ?? item.family,
       family: item.family,
       keywords: [item.family, displayName ?? ""],
-      displayName,
       current: item.current,
-      group,
       availabilityMessage: resolveFontOptionAvailabilityMessage(item.family, diagnostic.value, locale.value)
         || resolveHostFontMessage(hostStatuses.value.get(normalizeFamily(item.family))),
-      disabled: busyFamily.value !== "",
-      class: "qk-classic-editor__font-option"
+      disabled: busyFamily.value !== ""
     };
   }
   /**
@@ -128,7 +116,7 @@ export function useClassicFontOptions(
     }
     return status?.status === "unresolved" ? resolveBuiltinClassicEditorMessage(locale.value, "fontOptionUnresolved") : "";
   }
-  return { locale, currentFamilyOptionKey, fontPickerOptions };
+  return { locale, currentFamilyOptionKey, fontPickerOptions, requestLocalFonts: local.request };
 }
 
 /**

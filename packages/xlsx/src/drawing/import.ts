@@ -1,9 +1,10 @@
 import type { Element } from "@xmldom/xmldom";
-import { createWorkbookImageAsset, maximumWorkbookCharts, maximumWorkbookPictures, maximumWorkbookShapes, type WorkbookFloatingShape, type WorkbookCellImageAsset, type WorkbookRasterAsset, type WorkbookSheetAppearance } from "@quirekit/workbook";
+import { createWorkbookImageAsset, maximumWorkbookCharts, maximumWorkbookPictures, maximumWorkbookShapes, type WorkbookFloatingShape, type WorkbookCellImageAsset, type WorkbookRasterAsset, type WorkbookStoredCell, type WorkbookSheetAppearance } from "@quirekit/workbook";
 import { createXlsxImageAssetReader } from "../image/raster";
 import { readRelationships } from "../opc/relationships";
 import { child, children, contentTypeNs, parsePart, parseWorksheetPart, rootOf } from "../opc/xml";
 import type { XlsxChart, XlsxFloatingPicture } from "../types";
+import { createProtectedChartReader } from "./retained/read";
 import { readXlsxDrawingGraph } from "./graph";
 import type { XlsxDrawingGroup } from "./group/types";
 import { drawingContentTypes } from "./namespaces";
@@ -76,6 +77,7 @@ function exclusivelyOwned(archive: Readonly<Record<string, Uint8Array>>, graphs:
 export function createXlsxDrawingImport(
   archive: Readonly<Record<string, Uint8Array>>, theme: readonly string[], sheets: ReadonlyMap<string, string>, shapeTheme: XlsxWorksheetShapeTheme
 ) {
+  const protectedCharts = createProtectedChartReader(archive, theme, sheets);
   const drawingGraphs = new Map<string, XlsxDrawingGraph>();
   const layouts = new Map<string, XlsxDrawingLayout>();
   const previews: XlsxChart[] = [];
@@ -108,18 +110,26 @@ export function createXlsxDrawingImport(
   return {
     /** @param path - Native sheet part. @param worksheet - Parsed worksheet. @param sheetId - Stable session ID.
      * @param appearance - Native row and column layout. @param hyperlinkRelations - Native text links managed by the worksheet codec.
-     * @returns Whether the drawing participates in live workbook editing. */
-    add(path: string, worksheet: Element, sheetId: string, appearance: WorkbookSheetAppearance, hyperlinkRelations?: ReadonlySet<string>): boolean {
+     * @param literals - Inputs only when the caller can lock the worksheet and preserve its parts.
+     * @returns Whether the drawing is managed by the editable graph or protected as a whole. */
+    add(path: string, worksheet: Element, sheetId: string, appearance: WorkbookSheetAppearance, hyperlinkRelations?: ReadonlySet<string>,
+      literals?: readonly WorkbookStoredCell[]): boolean {
       if (!child(worksheet, "drawing")) return false;
       const layout = createXlsxDrawingLayout(appearance);
       layouts.set(sheetId, layout);
       const graph = readXlsxDrawingGraph(archive, path, worksheet, sheetId, sheets, hyperlinkRelations, image, shapeTheme, register, layout);
       if (graph) drawingGraphs.set(sheetId, graph);
-      else addPreviews(path, worksheet, sheetId);
+      else {
+        const retained = literals && protectedCharts.read(path, worksheet, sheetId, literals);
+        if (retained) { previews.push(retained); return true; }
+        addPreviews(path, worksheet, sheetId);
+      }
       return Boolean(graph);
     },
-    /** @param restrictions - Reasons the workbook must keep its original parts. @returns Final drawing import state. */
-    finish(restrictions: Set<string>) {
+    /** @param restrictions - Reasons the workbook must keep its original parts. @param workbookPath - Directory owner.
+     * @returns Final drawing import state. */
+    finish(restrictions: Set<string>, workbookPath: string) {
+      const protectedGraph = protectedCharts.finish(restrictions, workbookPath);
       if (!exclusivelyOwned(archive, drawingGraphs)) {
         restrictions.add("绘图关系共用部件或对象数量超限");
         for (const [sheetId, graph] of drawingGraphs) {
@@ -131,7 +141,7 @@ export function createXlsxDrawingImport(
       }
       const mapped = [...drawingGraphs.values()];
       const editable = mapped.flatMap(graph => graph.pictures);
-      return { charts: mapped.flatMap(graph => graph.parts.map(part => part.chart)), drawingGraphs, previews, pictures, shapes, groups,
+      return { protectedGraph, charts: mapped.flatMap(graph => graph.parts.map(part => part.chart)), drawingGraphs, previews, pictures, shapes, groups,
         editableShapes: mapped.flatMap(graph => graph.shapes.map(part => part.shape)),
         editablePictures: editable.map(part => part.picture),
         pictureAssets: [...new Set(editable.map(part => part.path))].map(path => assets.get(path)!) };

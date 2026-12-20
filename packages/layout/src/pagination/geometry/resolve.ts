@@ -25,11 +25,13 @@ export function resolveQuirePageGeometryForIndex(
   const marginRect = margins && translateQuireRect(resolveQuirePageBodyRect(pageGeometry, pageIndex, margins), yOffset);
   const pageRect = translateQuireRect(pageGeometry.pageRect, yOffset);
   // Borders measured from the text follow the page margins, not a body narrowed by bands or earlier sections.
+  const textRect = marginRect ?? translateQuireRect(resolveQuirePageBodyRect(pageGeometry, pageIndex), yOffset);
   const borders = pageGeometry.borders && resolveQuirePageBorders(pageGeometry.borders, pageRect,
-    marginRect ?? translateQuireRect(resolveQuirePageBodyRect(pageGeometry, pageIndex), yOffset), pageIndex);
+    pageGeometry.writingMode === undefined ? textRect : { ...textRect, width: textRect.height, height: textRect.width }, pageIndex);
 
   return {
     pageRect,
+    ...(pageGeometry.writingMode === undefined ? {} : { writingMode: pageGeometry.writingMode }),
     ...(borders === undefined ? {} : { borders }),
     ...(pageGeometry.notesBeneathText === true && (columns === undefined || columns.length < 2) ? { notesBeneathText: true } : {}),
     bodyRect,

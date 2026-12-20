@@ -1,3 +1,4 @@
+import type { Mapping } from "@quirekit/pm";
 import type { QuireViewPosAtCoordsResult } from "../geometry/types";
 import type { QuireViewRenderResult } from "../../types";
 
@@ -27,7 +28,15 @@ export function toFramePosition(renderResult: QuireViewRenderResult | undefined,
 export function toCanonicalHit(renderResult: QuireViewRenderResult | undefined, hit: QuireViewPosAtCoordsResult): QuireViewPosAtCoordsResult {
   const mapping = renderResult?.canonicalPositionMapping;
   if (mapping === undefined) return hit;
-  const back = mapping.invert();
+  return mapHitToDocument(mapping.invert(), hit);
+}
+
+/**
+ * @param back - Inverse mapping of the frame that owned the geometry.
+ * @param hit - Text position and containing node in frame space.
+ * @returns Document positions shared by public queries and mounted selection.
+ */
+export function mapHitToDocument(back: Mapping, hit: QuireViewPosAtCoordsResult): QuireViewPosAtCoordsResult {
   return {
     ...hit,
     pos: back.map(hit.pos, -1),

@@ -6,7 +6,7 @@ import {
   createQuireChildSpanList,
   type QuireChildSpan,
   type QuireChildSpanList
-} from "../../../layout/spans";
+} from "@quirekit/layout/block-flow";
 import { readQuireTextblockVariantContextKey } from "../block-layout-signature";
 import { dependsOnQuireNeighbours, gainsQuireContainerListMarker, readChildEnd } from "./markers";
 import { isQuireStableContainerInput, placeQuireContainerInput, placeQuireContainerSpanChild } from "./placement";
@@ -142,6 +142,8 @@ function planReuse(collection: QuireContainerCollection, record: QuireContainerI
   // Grouped borders and contextual spacing follow the neighbours, so such a paragraph next to a change is collected again.
   if (prefix > 0 && prefix < count && dependsOnQuireNeighbours(children[prefix - 1]!, collection.options)) prefix -= 1;
   if (suffix > 0 && prefix + suffix < count && dependsOnQuireNeighbours(children[count - suffix]!, collection.options)) suffix -= 1;
+  // A plain container's edge children hand it their outer spacing, so a child that gains or loses an edge is collected again.
+  if (count !== previous.length && prefix > 0 && prefix === limit) prefix -= 1; else if (count !== previous.length && prefix === 0 && suffix > 0 && suffix === limit) suffix -= 1;
   if (prefix + suffix === 0) return undefined;
   const prefixDelta = collection.contentStart - record.contentStart;
   const reuse = { prefix, suffix, prefixDelta, suffixDelta: prefixDelta + collection.node.content.size - record.contentSize };

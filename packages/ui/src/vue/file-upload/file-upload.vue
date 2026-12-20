@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createFileUploadBatch, fileUploadSizeHint } from "../../components/file-upload/selection";
 import { FileUpload } from "@ark-ui/vue/file-upload";
 import type { FileUploadFileAcceptDetails, FileUploadFileChangeDetails, FileUploadFileRejectDetails } from "@ark-ui/vue/file-upload";
 import { computed } from "vue";
@@ -28,7 +29,7 @@ const props = withDefaults(defineProps<Props>(), {
 const modelFiles = defineModel<File[] | undefined>();
 const emit = defineEmits<Emits>();
 defineSlots<Slots>();
-let acceptedInCurrentBatch: File[] | undefined;
+const batch = createFileUploadBatch();
 
 const effectiveMaxFiles = computed(() => props.multiple ? Math.max(1, props.maxFiles) : 1);
 const optionalRootProps = computed(() => ({
@@ -44,20 +45,8 @@ const locale = useQuireKitLocale();
 const description = computed(() => props.description ?? text.value.dropzone);
 const generatedHint = computed(() => props.hint ?? text.value.hint({
   multiple: props.multiple, maxFiles: effectiveMaxFiles.value,
-  ...(Number.isFinite(props.maxFileSize) ? { maxFileSize: formatBytes(props.maxFileSize) } : {})
+  ...(Number.isFinite(props.maxFileSize) ? { maxFileSize: fileUploadSizeHint(props.maxFileSize) } : {})
 }));
-
-/**
- * 将字节数格式化为适合约束说明的短文本。
- *
- * @param bytes - 原始字节数。
- * @returns 带单位的文件大小。
- */
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 ** 2) return `${Math.round(bytes / 1024)} KB`;
-  return `${Number((bytes / 1024 ** 2).toFixed(1))} MB`;
-}
 
 /**
  * 保留同轮接受结果，避免拒绝反馈清除时的旧受控值覆盖新文件。
@@ -65,9 +54,7 @@ function formatBytes(bytes: number): string {
  * @param details - Ark 文件状态详情。
  */
 function handleFileChange(details: FileUploadFileChangeDetails): void {
-  emit("fileChange", acceptedInCurrentBatch === undefined
-    ? details
-    : { ...details, acceptedFiles: acceptedInCurrentBatch });
+  emit("fileChange", batch.change(details));
 }
 
 /**
@@ -76,10 +63,8 @@ function handleFileChange(details: FileUploadFileChangeDetails): void {
  * @param details - Ark 接受详情。
  */
 function handleFileAccept(details: FileUploadFileAcceptDetails): void {
-  acceptedInCurrentBatch = details.files;
+  batch.accept(details.files);
   modelFiles.value = details.files;
-  // Rejection changes share this batch; later operations read the current host value.
-  queueMicrotask(() => { acceptedInCurrentBatch = undefined; });
   emit("fileAccept", details);
 }
 

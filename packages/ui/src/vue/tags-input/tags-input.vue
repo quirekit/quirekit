@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { TagsInput } from "@ark-ui/vue/tags-input";
 import type {
   TagsInputInputValueChangeDetails,
@@ -16,7 +17,8 @@ import type {
 import type { QuireKitControlSize } from "../../components/control";
 import QuireIcon from "../icon/icon.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
-import { guardTagsPasteLimit } from "./paste";
+import { guardTagsPasteLimit } from "../../components/tags-input/paste";
+import { focusFieldSurface } from "../../components/input/surface";
 
 /** Vue TagsInput 的公开属性。 */
 interface Props {
@@ -91,7 +93,7 @@ interface Emits {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  size: "sm",
+  size: defaultControlSize,
   defaultValue: () => [],
   max: Infinity,
   delimiter: ",",
@@ -219,7 +221,7 @@ function handleValueInvalid(details: TagsInputValidityChangeDetails): void {
         </span>
       </span>
 
-      <TagsInput.Control :class="['qk-tags-input__control', `qk-tags-input__control--${size}`]">
+      <TagsInput.Control :class="['qk-tags-input__control', `qk-tags-input__control--${size}`]" :data-clearable="clearable && !readOnly ? '' : undefined" @mousedown="focusFieldSurface($event, '.qk-tags-input__input:not(:disabled)')">
         <TagsInput.Item
           v-for="(value, index) in tagsInput.value"
           :key="`${value}-${index}`"
@@ -238,7 +240,13 @@ function handleValueInvalid(details: TagsInputValidityChangeDetails): void {
                 :remove="() => { if (!disabled && !readOnly) tagsInput.setValue(tagsInput.value.filter((_, itemIndex) => itemIndex !== index)); }"
               >
                 <TagsInput.ItemText class="qk-tags-input__item-text">{{ value }}</TagsInput.ItemText>
-                <TagsInput.ItemDeleteTrigger v-if="!readOnly" class="qk-tags-input__delete">
+                <!-- A touch on Remove must reach click without triggering the parent tag's pointer guard. -->
+                <TagsInput.ItemDeleteTrigger
+                  v-if="!readOnly"
+                  class="qk-field-action qk-tags-input__delete"
+                  @pointerdown="$event.pointerType === 'touch' && $event.stopPropagation()"
+                  @mousedown.left.prevent
+                >
                   <QuireIcon name="close" :size="12" />
                 </TagsInput.ItemDeleteTrigger>
               </slot>
@@ -256,9 +264,9 @@ function handleValueInvalid(details: TagsInputValidityChangeDetails): void {
 
         <TagsInput.ClearTrigger
           v-if="clearable && tagsInput.count > 0 && !readOnly"
-          class="qk-tags-input__clear"
+          class="qk-field-action qk-tags-input__clear"
         >
-          <QuireIcon name="close" :size="16" />
+          <QuireIcon name="close" :size="12" />
         </TagsInput.ClearTrigger>
       </TagsInput.Control>
       <TagsInput.HiddenInput />

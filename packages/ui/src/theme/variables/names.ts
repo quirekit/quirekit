@@ -36,6 +36,7 @@ export const themeCssVariableNames = Object.freeze({
     border: Object.freeze({
       subtle: "--qk-color-border-subtle",
       default: "--qk-color-border-default",
+      control: "--qk-color-border-control",
       strong: "--qk-color-border-strong",
       focus: "--qk-color-border-focus",
       disabled: "--qk-color-border-disabled"
@@ -164,6 +165,9 @@ export const themeCssVariableNames = Object.freeze({
   spacing: Object.freeze({
     inlineTight: "--qk-space-inline-tight", inline: "--qk-space-inline",
     surfaceCompact: "--qk-space-surface-compact", surface: "--qk-space-surface",
+    overlayList: "--qk-space-overlay-list", overlayHierarchy: "--qk-space-overlay-hierarchy",
+    overlayCompact: "--qk-space-overlay-compact", overlaySection: "--qk-space-overlay-section",
+    overlayPanel: "--qk-space-overlay-panel",
     group: "--qk-space-group", section: "--qk-space-section",
     page: "--qk-space-page", major: "--qk-space-major"
   }),
@@ -179,7 +183,7 @@ export const themeCssVariableNames = Object.freeze({
   }),
   opacity: Object.freeze({ transparent: "--qk-opacity-transparent", disabled: "--qk-opacity-disabled", muted: "--qk-opacity-muted", drag: "--qk-opacity-drag", pressed: "--qk-opacity-pressed", hover: "--qk-opacity-hover", opaque: "--qk-opacity-opaque" }),
   layer: Object.freeze({ base: "--qk-layer-base", chrome: "--qk-layer-chrome", overlay: "--qk-layer-overlay", modal: "--qk-layer-modal", toast: "--qk-layer-toast", tooltip: "--qk-layer-tooltip" }),
-  control: Object.freeze({ compact: "--qk-control-compact", default: "--qk-control-default", regular: "--qk-control-regular", comfortable: "--qk-control-comfortable", large: "--qk-control-large", icon: "--qk-control-icon", iconLarge: "--qk-control-icon-large", touchTarget: "--qk-control-touch-target" })
+  control: Object.freeze({ compact: "--qk-control-compact", dense: "--qk-control-dense", default: "--qk-control-default", regular: "--qk-control-regular", comfortable: "--qk-control-comfortable", large: "--qk-control-large", icon: "--qk-control-icon", iconLarge: "--qk-control-icon-large", touchTarget: "--qk-control-touch-target" })
 } as const);
 
 type NestedStringValue<T> = T extends string

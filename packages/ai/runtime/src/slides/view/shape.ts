@@ -5,6 +5,16 @@ const kindLabels: Readonly<Record<QuireAiSlidesShapeKind, string>> = {
   text: "text", picture: "picture", table: "table", chart: "chart", group: "group", connector: "line", media: "media", other: "object"
 };
 
+/** @param shape - Native slide object. @returns Content without drawing metadata or edit targets. */
+export function slideShapeText(shape: QuireAiSlidesShape): string[] {
+  if (shape.table) return shape.table.map(row => row.map(cell => cell.replaceAll("\n", "<br/>")).join(" | "));
+  if (shape.chart) {
+    const { categories, series } = shape.chart;
+    return [categories.join(" | "), ...series.map(item => `${item.name}: ${item.values.map(value => value ?? "-").join(" | ")}`)];
+  }
+  return shape.text.trim() ? [shape.text] : [];
+}
+
 /** @param emu - Length in EMU. @returns Centimetres with one decimal. */
 export const cm = (emu: number) => Math.round(emu / 36000) / 10;
 

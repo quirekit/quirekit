@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { CSSProperties } from 'vue';
-import type { QuireKitSpaceProps } from './types';
-import { resolveSpaceGap } from './spacing';
+import type { QuireKitSpaceProps } from '../../components/space/types';
+import { resolveSpaceGap } from '../../components/space/spacing';
 
 const props = withDefaults(defineProps<QuireKitSpaceProps>(), {
   as: 'div', orientation: 'horizontal', gap: 'inline', justify: 'start', wrap: true, block: false

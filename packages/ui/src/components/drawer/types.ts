@@ -18,7 +18,7 @@ export type QuireKitDrawerRootApi = QuireKitTaskApi;
 
 /** Drawer 打开状态、方向与拖动设置。 */
 export interface QuireKitDrawerRootProps {
-  /** 可取消关闭回调；提供时禁用拖拽，支持 Vue 的 close-request 事件绑定。 */
+  /** 允许拒绝关闭请求。指定回调后禁用拖拽关闭。 */
   readonly onCloseRequest?: (request: QuireKitDrawerCloseRequest) => void;
   /** 受控打开状态；省略时由组件管理。 */
   readonly open?: boolean | undefined;
@@ -64,4 +64,14 @@ export interface QuireKitDrawerRootProps {
   readonly lazyMount?: boolean;
   /** 退出动画完成后是否卸载内容。 */
   readonly unmountOnExit?: boolean;
+}
+
+/** Host-owned values consumed by the synchronous close boundary. */
+export interface DrawerCloseBoundaryOptions {
+  /** @returns Whether the current task remains open. */
+  isOpen(): boolean;
+  /** Delivers the one cancelable request before updating any state. @param request - Close intent. */
+  notify(request: QuireKitDrawerCloseRequest): void;
+  /** Commits the accepted close through the adapter's public model events. */
+  close(): void;
 }

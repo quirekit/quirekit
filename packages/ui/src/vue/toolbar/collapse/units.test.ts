@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { QuireKitToolbarEntry } from "../../../components/toolbar/types";
-import { listToolbarCollapseSlots, splitToolbarCollapseSlots } from "./units";
+import { listToolbarCollapseSlots, splitToolbarCollapseSlots } from "../../../components/toolbar/collapse/units";
 
 const items: readonly QuireKitToolbarEntry[] = [
   { value: "undo", label: "撤销" },

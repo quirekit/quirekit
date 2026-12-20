@@ -52,6 +52,8 @@ export interface Messages {
   readonly mentionEmpty: string;
   /** 正在查找成员。 */
   readonly mentionLoading: string;
+  /** 查找失败时说明如何重试。 */
+  readonly mentionError: string;
 }
 
 /** Simplified Chinese. */
@@ -81,7 +83,8 @@ export const zhCN: Messages = {
   position: (index, total) => `第 ${index} 条，共 ${total} 条`,
   mentionList: "提及成员",
   mentionEmpty: "没有匹配的成员",
-  mentionLoading: "正在查找…"
+  mentionLoading: "正在查找…",
+  mentionError: "成员查找失败，请重新输入或点击输入框重试"
 };
 
 /** English. */
@@ -111,5 +114,6 @@ export const en: Messages = {
   position: (index, total) => `Comment ${index} of ${total}`,
   mentionList: "Mention someone",
   mentionEmpty: "No matching people",
-  mentionLoading: "Searching…"
+  mentionLoading: "Searching…",
+  mentionError: "Could not find people. Type or click in the field to retry."
 };

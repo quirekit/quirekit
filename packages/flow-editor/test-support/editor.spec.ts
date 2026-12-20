@@ -70,7 +70,7 @@ test("themes, narrow viewport and actual JSON/SVG/PNG downloads", async ({ page 
   await page.screenshot({ path: info.outputPath("flow-narrow.png") });
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const [name, format] of [["导出源文件（JSON）", "json"], ["导出矢量图（SVG）…", "svg"], ["导出图片（PNG）…", "png"]] as const) {
-    await page.getByRole("button", { name: "图表", exact: true }).click();
+    await page.getByRole("button", { name: "文件", exact: true }).click();
     const download = page.waitForEvent("download"); await page.getByRole("menuitem", { name, exact: true }).click();
     if (format !== "json") await page.getByRole("button", { name: "下载图片", exact: true }).click();
     const result = await download; const bytes = await readFile((await result.path())!);

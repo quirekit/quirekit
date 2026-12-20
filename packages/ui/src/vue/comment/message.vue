@@ -13,8 +13,8 @@ import QuireIcon from "../icon/icon.vue";
 import QuireMenu from "../menu/menu.vue";
 import { useQuireKitLocale, useQuireKitMessages } from "../locale-provider/context";
 import CommentField from "./field.vue";
-import { formatCommentTime } from "./presentation";
-import type { QuireKitCommentMention, QuireKitCommentMentionSource, QuireKitCommentMessage } from "./types";
+import { formatCommentTime } from "../../components/comment/presentation";
+import type { QuireKitCommentMention, QuireKitCommentMentionSource, QuireKitCommentMessage } from "../../components/comment/types";
 
 const props = defineProps<{
   /** Message to show. */
@@ -88,7 +88,7 @@ function save(): void { if (!props.busy && props.draft.trim()) emit("save", fiel
       <CommentField ref="field" :model-value="draft" :rows="2" :max-rows="6" :label="text.edit" :disabled="busy" :mentions="mentions"
         :initial-mentions="message.mentions" @update:model-value="emit('update:draft', $event)" @submit="save" @cancel="emit('cancel')" />
       <div class="qk-comment-thread__composer-actions">
-        <QuireButton variant="ghost" size="xs" :disabled="busy" @click="emit('cancel')">{{ text.cancel }}</QuireButton>
+        <QuireButton variant="soft" size="xs" :disabled="busy" @click="emit('cancel')">{{ text.cancel }}</QuireButton>
         <QuireButton color="primary" variant="solid" size="xs" :busy="busy" :disabled="!draft.trim()" @click="save">{{ text.save }}</QuireButton>
       </div>
     </div>

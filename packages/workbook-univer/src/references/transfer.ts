@@ -21,13 +21,14 @@ function qualify(name: string): string { return "'" + name.replaceAll("'", "''")
 /** @param lexer - Native calculation lexer. @param edit - Authored formula and physical source and destination.
  * @returns Expression preserving A1 reference identity during movement. */
 export function rewriteUniverCellMoveReferences(lexer: LexerTreeBuilder,
-  { formula, ownerName, nextOwnerName, fromName, toName, from, to }: WorkbookCellMoveFormulaEdit): string {
+  { formula, ownerName, nextOwnerName, fromName, toName, from, to, includeReference }: WorkbookCellMoveFormulaEdit): string {
   return mapUniverReferences(lexer, formula, reference => {
     const { text, first, second, prefix, secondPrefix, separator, sheet, secondSheet } = reference;
     const owner = sheet ?? ownerName.toUpperCase();
     if (secondSheet !== undefined && secondSheet !== owner) throw unsupportedReference();
     const left = cell(first), right = second === undefined ? left : cell(second);
     const moves = owner === fromName.toUpperCase() && left && right
+      && (!includeReference || includeReference(first, second))
       && contains(from, left.row, left.column) && contains(from, right.row, right.column);
     const referenceSheet = moves ? toName.toUpperCase() : owner;
     const crosses = referenceSheet !== nextOwnerName.toUpperCase();

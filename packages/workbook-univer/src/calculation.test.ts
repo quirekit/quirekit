@@ -3,6 +3,36 @@ import { expect, it, vi } from "vitest";
 import { openWorkbook, parseWorkbookRange, type WorkbookSnapshot } from "@quirekit/workbook";
 import { openUniverWorkbookCalculation } from "./index";
 
+it.each([
+  "=SUM(_xlfn.MAP(D2:D4,_xlfn.LAMBDA(x,x*2)))",
+  "=SUM(_xlfn.MAP(D2:D4,_xlfn.LAMBDA(_xlpm.x,_xlpm.x*2)))",
+  "=SUM(_xlfn.MAP(D2:D4,_xlfn.LAMBDA(_xlpm.x,_xlfn.LET(_xlpm.n,2,_xlpm.x*_xlpm.n))))"
+])("recalculates imported closures without rewriting the cell source %s", async formula => {
+  let writable = false;
+  const seed: WorkbookSnapshot = { version: 1, revision: 0, id: "lambda", name: "Orders", sheets: [
+    { id: "orders", name: "订单", cells: [
+      { row: 1, column: 3, input: { kind: "value", value: 1000 } },
+      { row: 2, column: 3, input: { kind: "value", value: 250 } },
+      { row: 3, column: 3, input: { kind: "value", value: 120 } },
+      { row: 1, column: 7, input: { kind: "formula", formula } }
+    ] }
+  ] };
+  const book = await openWorkbook(seed, { calculation: openUniverWorkbookCalculation, isEditable: () => writable });
+  const total = { sheetId: "orders", row: 1, column: 7 };
+  const edit = { operationId: "source", baseRevision: 0, commands: [
+    { name: "setCells", target: parseWorkbookRange("orders", "D2"), params: { value: 50 } }
+  ] } as const;
+  try {
+    expect(book.readCell(total)).toMatchObject({ input: { formula }, result: { status: "value", value: 2740 } });
+    expect(() => book.prepare(edit)).toThrow(/write permission/iu);
+    writable = true;
+    await book.commit(book.prepare(edit).id);
+    expect(book.readCell(total).result).toEqual({ status: "value", value: 840 });
+    await book.undo("undo");
+    expect(book.readCell(total)).toMatchObject({ input: { formula }, result: { status: "value", value: 2740 } });
+  } finally { await book.close(); }
+});
+
 it("describes executable formula functions and recalculates native prefixed formulas", async () => {
   const seed: WorkbookSnapshot = { version: 1, revision: 0, id: "formula-help", name: "Functions", sheets: [
     { id: "sheet", name: "订单", cells: [
@@ -151,4 +181,27 @@ it("continues formatting and recalculating after its initial checkpoint is relea
       before: { kind: "value", value: 1 }, after: { kind: "value", value: 5 } }]);
     expect(calculation.read({ sheetId: "sheet", row: 0, column: 1 })).toEqual({ status: "value", value: 7 });
   } finally { calculation.close(); }
+});
+
+it("replaces a numeric subrange and its dependent native formulas atomically on commit, undo and redo", async () => {
+  const source: WorkbookSnapshot = { version: 1, id: "book", name: "Amounts", revision: 0, sheets: [
+    { id: "values", name: "明细", cells: Array.from({ length: 20 }, (_, column) =>
+      ({ row: 1, column, input: { kind: "value", value: column + 1 } })) },
+    { id: "total", name: "汇总", cells: [{ row: 0, column: 0, input: { kind: "formula", formula: "=SUM('明细'!A2:T2)" } }] }
+  ] };
+  const workbook = await openWorkbook(source, { calculation: openUniverWorkbookCalculation });
+  try {
+    const observations: unknown[] = [];
+    workbook.subscribe(event => {
+      observations.push([event.receipt.changedCells, event.changes.length,
+        workbook.readCell({ sheetId: "total", row: 0, column: 0 }).result]);
+    });
+    await workbook.transformNumbers!({ operationId: "scale", baseRevision: 0, operation: "multiply", operand: -2,
+      target: parseWorkbookRange("values", "D2:F2") });
+    await workbook.undo("undo");
+    await workbook.redo("redo");
+    expect(observations).toEqual([165, 210, 165].map(value => [3, 0, { status: "value", value }]));
+    expect(workbook.snapshot().sheets[0]!.cells.slice(2, 7).map(cell => cell.input))
+      .toEqual([3, -8, -10, -12, 7].map(value => ({ kind: "value", value })));
+  } finally { await workbook.close(); }
 });

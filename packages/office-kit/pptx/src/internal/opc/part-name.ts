@@ -109,3 +109,9 @@ export const resolveTarget = (
   }
   return partName(`/${stack.join('/')}`);
 };
+
+/** @param rels - Relationships part. @returns The owner of a part-local relationship list, or null at package scope. */
+export const ownerOfRels = (rels: PartName): PartName | null => {
+  const match = /^(.*)\/_rels\/([^/]+)\.rels$/.exec(rels);
+  return match?.[2] ? partName(`${match[1]}/${match[2]}`) : null;
+};

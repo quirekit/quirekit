@@ -17,7 +17,7 @@ it("uses the accepted object hit for hover without another geometry query or sel
   const dispatch = vi.fn();
   const renderSelection = vi.fn();
   const setInteractionTarget = vi.fn();
-  const snapshot = { viewportRect: { x: 0, y: 0, width: 320, height: 180 } };
+  const snapshot = { viewportRect: { x: 0, y: 0, width: 320, height: 180 }, root: { children: [] } };
   const hitTestPointer = vi.fn(() => ({
     geometrySnapshot: snapshot,
     hitTestResult: { kind: "position", position: { pos: 1, bias: 1 }, inside: 1,

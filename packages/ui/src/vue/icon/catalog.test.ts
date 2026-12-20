@@ -2,6 +2,7 @@
 import { afterEach, expect, it } from "vitest";
 import { createApp, defineComponent, h } from "vue";
 import type { VNode } from "vue";
+import QuireIcon from "./icon.vue";
 import QuireLocaleProvider from "../locale-provider/locale-provider.vue";
 import { useQuireKitEditorIconCatalog } from "./catalog";
 
@@ -36,4 +37,10 @@ it("labels the icon catalog in the provider language", () => {
   expect(host.textContent).toContain("Chevrons and paging: Left, Right");
   expect(host.textContent).toContain("Arrows and movement: Left arrow, Right arrow");
   expect(host.textContent).not.toMatch(/\p{Script=Han}/u);
+});
+
+it("renders built-in panel controls without a product icon provider", () => {
+  const host = mount(() => h("div", ["close", "chevronLeft", "chevronRight", "pipette"].map(name => h(QuireIcon, { name }))));
+  expect(host.querySelectorAll(".qk-icon svg")).toHaveLength(4);
+  expect(host.querySelector("[data-icon-missing]")).toBeNull();
 });

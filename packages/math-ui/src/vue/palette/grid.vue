@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import FormulaChoice from './choice.vue';
 import { useMathUiText } from '../locale';
 import type { FormulaGridProps } from './types';
+import './styles.css';
 
 const props = withDefaults(defineProps<FormulaGridProps>(), { visible: true });
 const text = useMathUiText();
@@ -19,23 +20,8 @@ const density = computed(() => {
 </script>
 
 <template>
-  <div class="qk-math-grid" :data-density="density" role="group" :aria-label="label">
+  <div class="qk-math-grid qk-layout-field" :data-density="density" role="group" :aria-label="label">
     <FormulaChoice v-for="(item, index) in items" :key="item.value" v-bind="item" :visible="visible" :compact="item.group === 'greek' || item.group === 'symbols'" :current="index === active" :disabled="disabled" @choose="emit('choose', item.value)" />
     <span v-if="!items.length" class="qk-math-grid__empty">{{ text.messages.noMatch }}</span>
   </div>
 </template>
-
-<style>
-.qk-math-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:var(--qk-space-inline);min-height:0;overflow:auto;overscroll-behavior:contain; }
-.qk-math-grid[data-density="symbols"] { grid-template-columns:repeat(6,minmax(0,1fr)); }
-.qk-math-grid[data-density="structured"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.qk-math-grid[data-density="matrix"], .qk-math-grid[data-density="sequences"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.qk-math-grid[data-density="presets"] { grid-template-columns:minmax(0,1fr); }
-.qk-math-grid__empty { color:var(--qk-color-text-tertiary);font-size:var(--qk-type-helper-font-size); }
-@media (max-width:440px) {
-  .qk-math-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .qk-math-grid[data-density="symbols"] { grid-template-columns:repeat(5,minmax(0,1fr)); }
-  .qk-math-grid[data-density="structured"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .qk-math-grid[data-density="sequences"] { grid-template-columns:minmax(0,1fr); }
-}
-</style>

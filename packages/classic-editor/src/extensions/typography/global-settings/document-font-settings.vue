@@ -13,6 +13,8 @@ const {
   errorMessage,
   latinFamily,
   eastAsiaFamily,
+  latinOpen,
+  eastAsiaOpen,
   latinItems,
   eastAsiaItems,
   commitFamily
@@ -31,10 +33,10 @@ function message(key: BuiltinClassicEditorMessageKey): string {
 
 <template>
   <div class="qk-classic-editor__document-font-settings">
-    <EditorUIFontInput :label="message('eastAsianFont')" :value="eastAsiaFamily" :options="eastAsiaItems"
+    <EditorUIFontInput v-model:open="eastAsiaOpen" :label="message('eastAsianFont')" :value="eastAsiaFamily" :options="eastAsiaItems"
       :disabled="!state.context.editor.isEditable || (busyTarget !== null && busyTarget !== 'eastAsia')" :busy="busyTarget === 'eastAsia'"
       @select="commitFamily('eastAsia', $event ?? undefined)" />
-    <EditorUIFontInput :label="message('latinFont')" :value="latinFamily" :options="latinItems"
+    <EditorUIFontInput v-model:open="latinOpen" :label="message('latinFont')" :value="latinFamily" :options="latinItems"
       :disabled="!state.context.editor.isEditable || (busyTarget !== null && busyTarget !== 'latin')" :busy="busyTarget === 'latin'"
       @select="commitFamily('latin', $event ?? undefined)" />
     <p v-if="errorMessage" class="qk-classic-editor__document-font-settings-error" role="alert">

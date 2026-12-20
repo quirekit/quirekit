@@ -142,7 +142,7 @@ editor.destroy()
 
 ## Current limitations
 
-- `0.x` alpha is not stable. Keep companion QuireKit packages on the same version.
+- Keep companion QuireKit packages on the same version.
 - HTML presentation, math, footnotes, diagrams, and other extra syntax are not included by default. Unknown or disabled content stays source text.
 - The host configures language loaders for code-block highlighting; this preset does not bundle every programming language.
 - Image uploads, private-resource authorization, and persistence belong to the host. The default image feature is not an upload service.

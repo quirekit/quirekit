@@ -110,7 +110,11 @@ export function rootOf(node: Document, namespace: string, name: string): Element
 
 /** @param node - Optional XML element. @param key - Integer attribute. @returns A valid present nonnegative index. */
 export function readIndex(node: Element | undefined, key: string): number | undefined {
-  const value = node?.getAttribute(key);
+  return parseIndex(node?.getAttribute(key));
+}
+
+/** @param value - Raw decimal index from DOM or streaming XML. @returns A safe, present, nonnegative index. */
+export function parseIndex(value: string | null | undefined): number | undefined {
   if (!value || !/^\d+$/u.test(value)) return undefined;
   const number = Number(value);
   return Number.isSafeInteger(number) ? number : undefined;

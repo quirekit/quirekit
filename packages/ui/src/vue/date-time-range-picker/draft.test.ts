@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { completesEndpoint } from './draft';
-import { dateTimeDraft } from '../date-time-picker/draft';
+import { completesEndpoint } from '../../components/date-time-range-picker/draft';
+import { dateTimeDraft } from '../../components/date-time-picker/draft';
 
 describe('sequential date-time completion', () => {
   it('requires explicit time units; a date cannot silently select midnight', () => {

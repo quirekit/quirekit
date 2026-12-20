@@ -13,6 +13,10 @@ function sealCells(cells: readonly WorkbookStoredCell[]): readonly WorkbookStore
       Object.freeze(input.textRuns);
     }
     if (input.kind === "formula" && input.externalResult) Object.freeze(input.externalResult);
+    if (input.kind === "formula" && input.savedCalculation) {
+      Object.freeze(input.savedCalculation.result);
+      Object.freeze(input.savedCalculation);
+    }
     Object.freeze(input);
     Object.freeze(cell);
   }
@@ -20,15 +24,18 @@ function sealCells(cells: readonly WorkbookStoredCell[]): readonly WorkbookStore
 }
 
 /** @param snapshot - Source-owned import at its original revision.
- * @param shared - Whether this consumer can reuse immutable source cells.
- * @returns An independent projection with detached metadata and the requested cell ownership. */
+ * @param shared - Whether this consumer can reuse immutable source cells and raster assets.
+ * @returns An independent projection with detached metadata and the requested input ownership. */
 export function projectXlsxSnapshot(snapshot: WorkbookSnapshot, shared = false): WorkbookSnapshot {
   if (!shared) return structuredClone(snapshot);
+  // Imported assets are frozen by the workbook codec. Keep their validated headers and avoid copying base64 payloads.
+  const { imageAssets, ...content } = snapshot;
   const metadata = structuredClone({
-    ...snapshot, sheets: snapshot.sheets.map(({ cells, ...worksheet }) => worksheet)
+    ...content, sheets: snapshot.sheets.map(({ cells, ...worksheet }) => worksheet)
   });
   return {
     ...metadata,
+    ...(imageAssets && { imageAssets: [...imageAssets] }),
     sheets: metadata.sheets.map((worksheet, index) => ({ ...worksheet, cells: sealCells(snapshot.sheets[index]!.cells) }))
   };
 }

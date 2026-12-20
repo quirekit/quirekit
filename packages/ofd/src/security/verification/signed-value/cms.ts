@@ -77,6 +77,11 @@ export function readCmsSignature(reader: DerReader, root: DerNode): SignedValueE
   }
   return Object.freeze({
     format: "CMS",
+    ...(reader.oid(type) === oids.sm2SignedData && reader.oid(content[0]) === "1.2.156.10197.6.1.4.2.1"
+      && reader.integer(data[0]) === 1n && reader.integer(fields[0]) === 2n && !!serial && matchesSerial(certificate, serial)
+      && algorithm === oids.sm2WithSm3 && digest === oids.sm3 && reader.children(data[index], 49).length === 1
+      && reader.children(data[1], 49).some(entry => reader.oid(reader.children(entry, 48)[0]) === oids.sm3)
+      ? { sm2SignedData: true } : {}),
     chain: certificates.filter(cert => cert !== certificate),
     signer: {
       algorithm,

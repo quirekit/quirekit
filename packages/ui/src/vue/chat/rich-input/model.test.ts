@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { findChatInputQuery, insertChatInputToken, rebaseChatInputTokens } from './model';
+import { findChatInputQuery, insertChatInputToken, rebaseChatInputTokens } from '../../../components/chat/rich-input/model';
 
 it('finds @ and / only at a live caret outside resolved tokens', () => {
   expect(findChatInputQuery('请看 @pla', 7, [])).toEqual({ kind: 'mention', search: 'pla', from: 3, to: 7 });

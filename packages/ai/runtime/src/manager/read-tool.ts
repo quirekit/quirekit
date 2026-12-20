@@ -1,4 +1,5 @@
 import type { QuireAiLayoutPort } from "@quirekit/ai-contract";
+import { QuireDocumentSdkError } from "../document-sdk/error";
 import { Type } from "typebox";
 import type { QuireDocumentTool } from "../document-tools";
 import type { QuireAiToolHost } from "../tool-host";
@@ -11,6 +12,7 @@ import { readSelectionPage, selectionReadParameter } from "../selection/read";
 
 const readParameters = Type.Object({
   selection: selectionReadParameter,
+  page: Type.Optional(Type.Integer({ minimum: 1, description: "List body blocks on this 1-based layout page. Split blocks are returned whole. Retain page with from." })),
   items: Type.Optional(Type.Object({
     block: Type.String({ pattern: "^b[0-9]+$", description: "Read internal items of this exact block instead of listing document blocks." }),
     offset: Type.Optional(Type.Integer({ minimum: 0, description: "Offset in filtered items; default 0." })),
@@ -62,6 +64,7 @@ export function createQuireAiReadTool(
      * @returns View text as the model-visible summary.
      */
     async execute(input, context) {
+      if (input.page !== undefined && (input.items || input.selection)) throw new QuireDocumentSdkError("invalid-input", "Use page only for block listings.");
       if (input.selection !== undefined) {
         return host.read(context.signal, editor => readSelectionPage(context.selection, input.selection!.offset ?? 0,
           (from, to) => editor.state.doc.textBetween(from, to, "\n", "\uFFFC")));
@@ -74,7 +77,7 @@ export function createQuireAiReadTool(
       const render = (from: string | undefined) => host.read(context.signal, editor => renderQuireAiDocumentView(
         editor.state.doc, manager.registry, manager.identity,
         { from, limit: input.limit ?? 200, stories: input.stories ?? true, find: input.find === undefined ? undefined : normalizeQuireAiSearchText(input.find),
-          pages: layout?.pages(editor.state.doc) ?? undefined }
+          page: input.page, pages: layout?.pages(editor.state.doc) ?? undefined }
       ));
       let restarted = false;
       let view: QuireAiDocumentView;
@@ -92,7 +95,7 @@ export function createQuireAiReadTool(
         ? `(${view.listed} of ${view.total} ${scope})`
         : `(${view.listed} of ${view.total} ${scope}; continue with from="${view.next}")`;
       const note = restarted ? `(block ${input.from} no longer exists; listed from the start)\n` : "";
-      return { value: view, summary: `${note}${view.text}\n${footer}` };
+      return { value: view, summary: `${note}${input.page === undefined ? "" : `Page ${input.page}\n`}${view.text}\n${footer}` };
     }
   };
   return Object.freeze(tool);

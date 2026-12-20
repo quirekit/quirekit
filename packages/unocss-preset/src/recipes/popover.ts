@@ -39,6 +39,7 @@ export const popoverShortcuts = [
       "relative grid overflow-auto overscroll-contain border-0 border-solid transition-opacity data-[state=closed]:opacity-0 data-[state=open]:opacity-100",
       {
         "box-sizing": "border-box",
+        "max-width": "min(calc(100vw - 16px),var(--available-width,100vw))",
         outline: "0",
         background: popoverVariableReferences.background,
         color: popoverVariableReferences.foreground,
@@ -80,7 +81,7 @@ export const popoverShortcuts = [
   [
     "qk-popover__title",
     [
-      "m-0 min-w-0",
+      "m-0 min-w-0 [overflow-wrap:anywhere]",
       {
         color: popoverVariableReferences.foreground,
         "font-size": popoverVariableReferences.title.fontSize,
@@ -106,12 +107,11 @@ export const popoverShortcuts = [
   [
     "qk-popover__close-trigger",
     [
-      "absolute inline-flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 transition-colors hover:bg-qk-popover-close-hover focus-visible:bg-qk-popover-close-hover disabled:cursor-not-allowed disabled:text-qk-icon-disabled [&>svg]:size-qk-icon",
+      "[&&]:absolute shrink-0 [&>svg]:size-qk-icon",
       {
-        width: popoverVariableReferences.closeSize,
-        height: popoverVariableReferences.closeSize,
+        "--qk-close-target": popoverVariableReferences.closeSize,
         top: popoverVariableReferences.padding,
-        right: popoverVariableReferences.padding,
+        "inset-inline-end": popoverVariableReferences.padding,
         outline: "0",
         color: popoverVariableReferences.closeForeground,
         "border-radius": popoverVariableReferences.closeRadius
@@ -167,7 +167,7 @@ export const popoverShortcuts = [
   ]
 ] satisfies UserShortcuts;
 
-/** Popover 关闭按钮存在时为正文保留的右上角安全区。 */
+/** Popover 关闭按钮存在时为正文保留的行末安全区。 */
 export const popoverStaticCss = [
-  ".qk-popover__content:has(.qk-popover__close-trigger){padding-right:calc(var(--qk-popover-padding) + var(--qk-popover-close-size) + var(--qk-popover-gap))}"
+  ".qk-popover__content:has(.qk-popover__close-trigger){padding-inline-end:calc(var(--qk-popover-padding) + var(--qk-popover-close-size) + var(--qk-popover-gap))}"
 ].join("");

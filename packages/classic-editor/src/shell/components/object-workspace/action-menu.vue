@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  QuireKbd,
   QuireButton,
   QuireMenu,
   QuireMenuCheckboxItem,
@@ -164,7 +165,7 @@ function handleKeydown(event: KeyboardEvent): void {
         <template v-if="!item.action.isActive && item.action.icon" #leading><SvgIcon :name="item.action.icon" /></template>
         {{ resolveClassicEditorText(item.action.label, controller.context.locale) }}
         <template #trailing>
-          <span v-if="shortcut(item)">{{ shortcut(item) }}</span>
+          <QuireKbd v-if="shortcut(item)" size="xs" :keys="[shortcut(item)!]" />
           <span v-if="item.mixed" :aria-label="messages.mixed">—</span>
           <span v-if="item.busy || pending === item.action.id">{{ messages.busy }}</span>
         </template>
@@ -209,9 +210,7 @@ function handleKeydown(event: KeyboardEvent): void {
       >
         <SvgIcon v-if="item.action.icon" :name="item.action.icon" />
         <span>{{ resolveClassicEditorText(item.action.label, controller.context.locale) }}</span>
-        <kbd v-if="item.action.shortcut">
-          {{ resolveClassicEditorText(item.action.shortcut, controller.context.locale) }}
-        </kbd>
+        <QuireKbd v-if="shortcut(item)" size="xs" :keys="[shortcut(item)!]" />
         <span v-if="item.mixed" class="qk-object-state-mark" aria-hidden="true">—</span>
         <span v-if="item.busy" class="qk-object-state-mark">{{ messages.busy }}</span>
       </QuireButton>

@@ -5,9 +5,9 @@ import { QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent } from '../t
 import Link from './link.vue';
 import VerticalTree from './vertical-tree.vue';
 import PositionedContent from './positioned-content.vue';
-import { containsCurrent, normalizeExpansion } from './projection';
-import { guardHoverClick } from './interaction';
-import type { NavigationMenuSlots, QuireKitNavigationMenuItem, QuireKitNavigationMenuLink } from './types';
+import { containsCurrent, normalizeExpansion } from '../../components/navigation-menu/projection';
+import { guardHoverClick } from '../../components/navigation-menu/interaction';
+import type { NavigationMenuSlots, QuireKitNavigationMenuItem, QuireKitNavigationMenuLink } from '../../components/navigation-menu/types';
 
 const props = defineProps<{ items: readonly QuireKitNavigationMenuItem[]; expanded: readonly string[]; currentKey?: string | undefined; disabled: boolean; trigger: 'click' | 'hover'; tooltip: boolean }>();
 const emit = defineEmits<{ toggle: [key: string, open: boolean]; navigate: [item: QuireKitNavigationMenuLink, event: MouseEvent] }>();

@@ -13,6 +13,7 @@
 
 import {
   getPresentationTheme,
+  getSlideMasterPartName,
   getShapeBoundsResolved,
   getShapeKind,
   getShapeName,
@@ -488,10 +489,10 @@ export const auditTextLayout = (
     reportBadWraps: options.reportBadWraps ?? false,
     minFontSizePt: options.minFontSizePt,
   };
-  const theme = getPresentationTheme(pres);
   const issues: TextAuditIssue[] = [];
   const slides = getSlides(pres);
   for (let slideIndex = 0; slideIndex < slides.length; slideIndex++) {
+    const theme = getPresentationTheme(pres, getSlideMasterPartName(slides[slideIndex]!) ?? undefined);
     for (const shape of walkShapes(getSlideShapes(slides[slideIndex]!))) {
       auditShape(pres, theme, shape, slideIndex, measure, resolved, issues);
     }

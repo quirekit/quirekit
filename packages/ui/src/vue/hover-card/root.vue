@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { HoverCard, useHoverCard } from '@ark-ui/vue/hover-card';
-import { useModalSurfaceOwner } from '../shared/surface/use-modal-owner';
+import { useModalSurfaceOwner } from '../shared/surface/modal/owner';
 import type { QuireKitHoverCardProps as Props } from './types';
 
 const props = withDefaults(defineProps<Props>(), {

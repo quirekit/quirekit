@@ -88,4 +88,20 @@ describe("consecutive grid and drawing operations written together", () => {
     for (const page of source.pages) expect(parse.mock.calls.filter(([, read]) => read === page.path)).toHaveLength(2);
     expect(edited.objects.filter(object => object.kind === "PathObject")).toHaveLength(2 * grids.length);
   });
+
+  it("draws a grid placed before its anchor ahead of it, alone or in a run", async () => {
+    const source = openOFDSource(await fixture()), page = source.pages[1]!;
+    const first = source.objects.find(object => object.pagePath === page.path)!;
+    let next = source.nextObjectId(page.documentPath);
+    const grid = String(next++);
+    const insert: OFDStructureChange = { type: "insert-grid", anchorKey: first.key, placement: "before", id: grid,
+      boundary: { x: 20, y: 20, width: 80, height: 10 }, rows: 1, columns: 2 };
+    const border: OFDStructureChange = { type: "insert-grid", anchorKey: first.key, id: String(next++),
+      boundary: { x: 20, y: 60, width: 80, height: 10 }, rows: 1, columns: 1 };
+    for (const changes of [[insert], [insert, border]]) {
+      const order = source.apply(changes).objects.filter(object => object.pagePath === page.path).map(object => object.id);
+      expect(order.slice(0, 2)).toEqual([grid, first.id]);
+    }
+    expect(() => source.apply([{ ...insert, placement: "inside" as "before" }])).toThrow("Invalid grid placement.");
+  });
 });

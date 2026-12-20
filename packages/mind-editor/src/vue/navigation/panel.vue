@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMindEditorMessages } from "../messages";
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
-import { QuireButton, QuireContextMenu, QuireIcon, QuireIconButton, QuireInput, QuireTreeView } from "@quirekit/ui/vue";
+import { QuirePagination, QuireButton, QuireContextMenu, QuireIcon, QuireIconButton, QuireInput, QuireTreeView } from "@quirekit/ui/vue";
 import type { MindMapEditorCommand } from "@quirekit/mind-map-simple";
 import { useMindEditorOutlineEditing } from "./editing";
 import type { MindMapOutlineEntry } from "@quirekit/mind-map-simple";
@@ -84,7 +84,7 @@ function panelKey(event: KeyboardEvent): void {
 
 <template>
   <aside ref="panel" class="qk-mind-editor__outline" :aria-label="t('find')" @keydown="panelKey">
-    <header class="qk-mind-editor__outline-header"><strong>{{ t('find') }}</strong><QuireIconButton :label="t('closeFind')" variant="ghost" size="sm" @click="emit('close')"><QuireIcon name="panelLeftClose" /></QuireIconButton></header>
+    <header class="qk-mind-editor__outline-header"><strong>{{ t('find') }}</strong><QuireIconButton inline class="qk-panel-close" :label="t('closeFind')" @click="emit('close')"><QuireIcon name="panelLeftClose" /></QuireIconButton></header>
     <QuireInput v-model="query" :aria-label="t('searchTopics')" :placeholder="t('searchPlaceholder')" width="100%" clearable @keydown="searchKey" />
     <template v-if="query.trim()">
       <div class="qk-mind-editor__outline-controls">
@@ -101,9 +101,9 @@ function panelKey(event: KeyboardEvent): void {
         </ul>
       </div>
       <div v-if="matches.length > 100" class="qk-mind-editor__outline-controls">
-        <QuireButton size="sm" variant="ghost" :disabled="page === 0" @click="page--">{{ t('previousPage') }}</QuireButton>
-        <span>{{ page + 1 }} / {{ Math.ceil(matches.length / 100) }}</span>
-        <QuireButton size="sm" variant="ghost" :disabled="(page + 1) * 100 >= matches.length" @click="page++">{{ t('nextPage') }}</QuireButton>
+        <QuirePagination size="sm" :count="matches.length" :page-size="100" :page="page + 1" @page-change="page = $event.page - 1"
+          :layout="['previous', 'compact', 'next']"
+          :previous-label="t('previousPage')" :next-label="t('nextPage')" />
       </div>
     </template>
     <template v-else>

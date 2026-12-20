@@ -34,13 +34,18 @@ export function createQuireAiPiDirectRuntime(
   options: QuireAiPiDirectRuntimeOptions
 ): QuireAiPiModelRuntime {
   const qwen = qwenRequests(options);
+  // These direct models default to thinking unless explicitly disabled. Keep capability separate from
+  // the selected level, and advertise max to Pi so that it does not clamp an explicit selection to high.
+  const deepSeek = options.api === "openai-completions" && URL.canParse(options.baseUrl)
+    && new URL(options.baseUrl).hostname === "api.deepseek.com" && /^deepseek-(?:v4(?:\.1)?-)?(?:flash|pro)$/iu.test(options.modelId);
   const model: Model<QuireAiPiDirectApi> = {
     id: options.modelId,
     name: options.modelId,
     api: options.api,
     provider: options.id,
     baseUrl: options.baseUrl,
-    reasoning: options.reasoning,
+    reasoning: deepSeek || options.reasoning,
+    ...(deepSeek ? { thinkingLevelMap: { max: "max" } } : {}),
     input: [...options.input ?? ["text"]],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: options.contextWindow,

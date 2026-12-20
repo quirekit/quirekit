@@ -1,3 +1,4 @@
+import type { NumericIndex } from "../../worksheet/data/types";
 import { defaultWorkbookWorksheetView, type WorkbookSheet, type WorkbookSheetAppearance, type WorkbookSheetCellImages,
   type WorkbookWorksheetPrintLayout } from "@quirekit/workbook";
 import { createXlsxDrawingImport } from "../../drawing/import";
@@ -15,8 +16,10 @@ import { worksheetPositionRestrictions } from "../../worksheet/axis";
 import { createXlsxWorksheetBackgroundImport } from "../../worksheet/background/read";
 import { readXlsxCheckboxRanges } from "../../worksheet/checkbox/ranges";
 import { readXlsxConditionalFormats } from "../../worksheet/conditional/read";
+import { XlsxReadBudget } from "../../worksheet/data/budget";
 import { openXlsxWorksheetSource } from "../../worksheet/data/source";
 import { hasUnknownWorksheetExtensions } from "../../worksheet/filters/visibility";
+import { createXlsxFormulaResultReader } from "../../worksheet/formula/imported";
 import { readXlsxHyperlinks } from "../../worksheet/hyperlinks/read";
 import { readXlsxPageSetup } from "../../worksheet/print/setup";
 import { readXlsxProgressFormats } from "../../worksheet/progress/read";
@@ -55,9 +58,13 @@ export function readXlsxWorksheetParts(resources: XlsxWorksheetReadResources, re
   const sheetNames = new Map(entries.map(({ name, id }) => [name.toLowerCase(), id]));
   const drawings = createXlsxDrawingImport(parts, theme, sheetNames, worksheetShapeTheme(themeRoot, theme));
   const backgrounds = createXlsxWorksheetBackgroundImport(parts);
+  const numericIndexes = new Map<string, NumericIndex>();
+  const budget = new XlsxReadBudget(resources.archiveBytes, parts, resources.rowCalculation);
+  const importedResults = createXlsxFormulaResultReader(entries);
   for (const [index, owner] of entries.entries()) {
     const { id, name, path, visibility } = owner;
-    const worksheetSource = openXlsxWorksheetSource(parts[path], path, Boolean(arrays?.indexes));
+    const worksheetSource = openXlsxWorksheetSource(parts[path], path, Boolean(arrays?.indexes), budget, resources.shared);
+    if (worksheetSource.numericIndex) numericIndexes.set(id, worksheetSource.numericIndex);
     const worksheet = worksheetSource.root;
     const tablePresentation = readXlsxTables(worksheet, path, id, parts, tableStyles, { dateSystem, differentials, resolveColor: runColor });
     if (child(worksheet, "tableParts") && !tablePresentation?.supported) restrictions.add("结构化表");
@@ -69,10 +76,11 @@ export function readXlsxWorksheetParts(resources: XlsxWorksheetReadResources, re
       styles: differentials, previewStyles: differentialPreviews, color: runColor,
       resolveNames: (source, anchor) => conditionalNames(source, owner, anchor)
     }, progressConditions);
-    const { cells, cellImages: sheetImages, appearance, dimensions, autoFilter, sorts, merges, managedMerges, restoredTables } =
+    const { cells, candidates, cellImages: sheetImages, appearance, dimensions, autoFilter, sorts, merges, managedMerges, restoredTables } =
       readWorksheet(worksheetSource, id, strings, runColor, dateSystem, restrictions, styles, images?.resolve, tablePresentation?.tables, differentials,
         retainResult, arrays?.indexes, conditionalFormats, external?.supports,
         (formula, anchor) => conditionalNames(formula, owner, anchor) === formula);
+    importedResults.collect(id, cells, candidates);
     if (tablePresentation) sourceTables.push(...tablePresentation.records.map(record => {
       const layout = restoredTables.get(record.layout);
       return layout ? { ...record, layout } : record;
@@ -111,7 +119,8 @@ export function readXlsxWorksheetParts(resources: XlsxWorksheetReadResources, re
     } catch { restrictions.add("命名工作表视图包含暂未支持的规则"); }
     const backgroundAssetId = backgrounds.add(worksheet, sheetRelationships, managed);
     if (child(worksheet, "picture") && !backgroundAssetId) restrictions.add("未支持的工作表背景");
-    const managedDrawing = drawings.add(path, worksheet, id, appearance, managed);
+    const managedDrawing = drawings.add(path, worksheet, id, appearance, managed,
+      resources.protectChartSheets && !visibility && entries.length > 1 && !managed.size ? cells : undefined);
     if (child(worksheet, "drawing") && !managedDrawing) restrictions.add("绘图或图表");
     if (!managedDrawing && sheetRelationships && [...sheetRelationships.keys()].some(id => !managed.has(id))) restrictions.add("工作表附加关系");
     if (child(worksheet, "legacyDrawing") && !comments.graph?.legacyDrawings.has(path)) restrictions.add("未支持的旧式绘图");
@@ -155,6 +164,6 @@ export function readXlsxWorksheetParts(resources: XlsxWorksheetReadResources, re
     try { verifyXlsxPartOwnership(parts, namedViewOwners, new Map([...namedViewOwners.keys()].map(path => [path, xlsxNamedViewContentType]))); }
     catch { restrictions.add("命名工作表视图部件关系"); }
   }
-  return { sheets, namedViewPaths, sourceTables, sheetAppearance, cellImages, drawings, backgrounds, hyperlinkRelations, sheetSlicerLinks,
+  return { sheets, importedResults, numericIndexes, namedViewPaths, sourceTables, sheetAppearance, cellImages, drawings, backgrounds, hyperlinkRelations, sheetSlicerLinks,
     axisRestrictions, cellShiftRestrictions, sortRestrictions, freezeRestrictions, printLayoutRestrictions };
 }

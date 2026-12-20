@@ -30,7 +30,7 @@ const options = computed(() => {
     ...(filename == null ? {} : { filename }),
     header: props.header ?? !embedded,
     collapsible: props.collapsible ?? true,
-    defaultCollapsed: props.defaultCollapsed ?? true,
+    defaultCollapsed: props.defaultCollapsed ?? !embedded,
     variant: props.variant ?? (embedded ? "plain" : "soft"),
     density: props.density ?? (embedded ? "compact" : "regular"),
     highlightedLines: props.highlightedLines ?? highlights ?? []

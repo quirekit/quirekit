@@ -5,16 +5,12 @@ import {
   type BuiltinClassicEditorMessageParameters
 } from "@classic/localization";
 import type { ClassicEditorToolbarContributionState } from "@classic/types";
-import {
-  resolveClassicEffectiveFontFamily
-} from "@classic/extensions/typography/effective-format";
+import { resolveClassicEffectiveFontFamily } from "@classic/extensions/typography/effective-format";
 import { builtinClassicEditorPanelIds } from "@classic/preset/builtin/ids";
 import { globalFontSettingsSectionId } from "@classic/extensions/typography/global-settings";
+import { localFontAction } from "../../local-fonts/choices";
 import { logicalClassicFontOptionPrefix } from "./options";
-import {
-  createClassicFontOptionKey,
-  type ClassicFontTarget
-} from "@classic/shell/components/font-library/model";
+import { createClassicFontOptionKey, type ClassicFontTarget } from "@classic/shell/components/font-library/model";
 import { useClassicFontOptions } from "./use-font-options";
 import { createClassicFontTargetMenu, describeClassicFontTarget, isClassicFontTarget } from "./targets";
 
@@ -64,14 +60,8 @@ export function useClassicFontLibrary(state: ClassicEditorToolbarContributionSta
     libraryRevision.value;
     return [...(library.value?.recentFamilies ?? [])];
   });
-  const { locale, currentFamilyOptionKey, fontPickerOptions } = useClassicFontOptions(
-    context,
-    fontTarget,
-    currentFamily,
-    importedFamilies,
-    mountedFamilies,
-    recentFamilies,
-    busyFamily
+  const { locale, currentFamilyOptionKey, fontPickerOptions, requestLocalFonts } = useClassicFontOptions(
+    context, fontTarget, currentFamily, importedFamilies, mountedFamilies, recentFamilies, busyFamily, pickerOpen
   );
   const familyByOptionKey = computed(() => new Map(importedFamilies.value.map(
     (family) => [createClassicFontOptionKey(family), family]
@@ -116,12 +106,16 @@ export function useClassicFontLibrary(state: ClassicEditorToolbarContributionSta
   }
 
   /**
-   * Routes a native select value to one imported font family.
+   * Keeps the permission action separate from direct and imported font selection.
    *
    * @param key - Stable option value emitted by the public component.
    */
   async function selectFontOption(key: string | number | null | undefined): Promise<void> {
-    if (key == null) return;
+    if (key == null || disposed || !context.value.editor.isEditable || state.isTargetCurrent?.() === false) return;
+    if (key === localFontAction) {
+      requestLocalFonts(pickerOpen);
+      return;
+    }
     const optionKey = String(key);
     if (optionKey.startsWith(logicalClassicFontOptionPrefix)) {
       applyLogicalFamily(optionKey.slice(logicalClassicFontOptionPrefix.length));

@@ -308,6 +308,9 @@ export interface WorkbookRoom {
   /** @param actor - Trusted caller. @param operation - Submitted logical edit or inverse.
    * @returns The durable receipt for the newly accepted or previously accepted edit. */
   submit(actor: string, operation: WorkbookRoomOperation): Promise<WorkbookRoomOutcome>;
+  /** @param actor - Authenticated author with current read access. @param operation - Exact request whose reply was lost.
+   * @returns Its durable outcome or null, without performing the operation. Optional for older hosts. */
+  lookupReceipt?(actor: string, operation: WorkbookRoomOperation): Promise<WorkbookRoomOutcome | null>;
   /** @param actor - Trusted read identity. @param listener - Receives newly accepted revisions while access is valid.
    * @returns Unsubscribe callback. */
   subscribe(actor: string, listener: (revision: WorkbookRoomRevision) => void): () => void;

@@ -6,7 +6,7 @@ import QuireClipboard from '../clipboard/clipboard.vue';
 import QuireCodeBlock from '../code-block/code-block.vue';
 import QuireSegmented from '../segmented/segmented.vue';
 import JsonNode from './json-node.vue';
-import { parseJsonForViewer } from './parse';
+import { parseJsonForViewer } from '../../components/json-viewer/parse';
 
 const props = withDefaults(defineProps<QuireKitJsonViewerProps>(), {
   defaultView: 'tree', maxTreeCharacters: 100_000,

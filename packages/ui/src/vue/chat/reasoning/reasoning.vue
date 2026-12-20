@@ -4,7 +4,7 @@ import type { QuireKitChatActionDetails, QuireKitChatReasoningProps, QuireKitCha
 import Disclosure from '../shared/disclosure.vue';
 import QuireChatMessageActions from '../message-actions/message-actions.vue';
 import { useQuireKitMessages } from '../../locale-provider/context';
-import { localActions } from '../shared/part-actions';
+import { localActions } from '../../../components/chat/shared/part-actions';
 const props = withDefaults(defineProps<QuireKitChatReasoningProps>(), { open: undefined });
 const emit = defineEmits<{ /** Controlled disclosure request. */ 'update:open': [value: boolean]; /** Part-local command request. */ action: [details: QuireKitChatActionDetails] }>();
 defineSlots<{ /** Replace reasoning text while preserving its disclosure. */ default?: (context: { part: QuireKitChatReasoningPart }) => unknown }>();

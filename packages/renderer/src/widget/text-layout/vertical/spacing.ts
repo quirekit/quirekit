@@ -34,17 +34,24 @@ export function createLineSpacingResolver(
    * @returns Resolved line geometry; glyph ink is deliberately not a minimum advance.
    */
   return (line, index, count) => {
-    const participants = new Set(line.graphemes.map(item => item.run));
-    if (participants.size === 0) participants.add(line.end.run);
+    // Spaces do not size a line that has visible text, objects or a final paragraph mark.
+    const final = index === count - 1;
+    const sized = line.graphemes.filter(item => item.text.trim() !== "" || options.runs[item.run]?.replacement !== undefined);
+    const visible = sized.some(item => options.runs[item.run]?.replacement === undefined);
+    const participants = new Set((sized.length > 0 || final ? sized : line.graphemes).map(item => item.run));
+    if (participants.size === 0 && (!final || options.finalLineMetricContribution === undefined)) participants.add(line.end.run);
     let text: TextLineExtents = { ascent: 0, descent: 0 };
     let content: TextLineExtents = { ascent: 0, descent: 0 };
     let hasText = false;
+    let hasObject = false;
     for (const index of participants) {
       const run = options.runs[index];
       const natural = metrics[index] ?? fallback;
       if (run?.replacement === undefined) {
         text = unionExtents(text, natural);
         hasText = true;
+      } else {
+        hasObject = true;
       }
       const shift = run?.baselineShift ?? 0;
       content = unionExtents(content, {
@@ -52,15 +59,16 @@ export function createLineSpacingResolver(
         descent: Math.max(0, natural.descent - shift)
       });
     }
-    // The paragraph mark is a text participant, so its natural metrics must be
-    // included before multiplying. Floating/inline objects only grow content.
-    const endMark = index === count - 1 ? options.finalLineMetricContribution : undefined;
+    // The paragraph mark sizes the final line only when it holds no visible text; beside objects
+    // its descent is dropped, so the line ends at the objects' bottom.
+    const endMark = final && !visible ? options.finalLineMetricContribution : undefined;
     if (endMark !== undefined) {
-      text = unionExtents(text, endMark);
-      content = unionExtents(content, endMark);
+      text = unionExtents({ ascent: 0, descent: 0 }, endMark);
+      content = hasObject ? { ascent: Math.max(content.ascent, endMark.ascent ?? 0), descent: content.descent }
+        : unionExtents(content, endMark);
       hasText = true;
     }
-    if (!hasText) text = fallback;
+    if (!hasText) text = hasObject ? { ascent: 0, descent: 0 } : fallback;
     content = unionExtents(content, options.lineMetricContributions?.[index]);
     return resolveTextLineBox(content, text, options.lineSpacing!);
   };

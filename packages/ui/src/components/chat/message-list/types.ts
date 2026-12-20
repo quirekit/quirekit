@@ -65,3 +65,23 @@ export interface QuireKitChatMessageListCopyErrorDetails extends QuireKitClipboa
   /** 尝试复制的消息身份。 */
   readonly messageId: string;
 }
+
+/** An item position in the viewport's physical Y coordinate space. */
+export interface ReadingAnchor {
+  /** Stable host-owned identity. */
+  readonly key: string;
+  /** Item top relative to viewport top, possibly negative. */
+  readonly offset: number;
+}
+
+/** Inputs for neutral conversation scrolling, independent of the UI adapter. */
+export interface ChatScrollOptions {
+  /** The native ScrollArea viewport. */
+  readonly viewport: () => HTMLElement | null;
+  /** Current stable message identities in document order. */
+  readonly keys: () => readonly string[];
+  /** Report only transitions in the follow policy. */
+  readonly onFollowingChange: (following: boolean) => void;
+  /** Whether the reading distance warrants showing the jump control. */
+  readonly onLatestBelowChange: (below: boolean) => void;
+}

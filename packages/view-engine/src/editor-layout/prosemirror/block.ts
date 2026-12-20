@@ -6,7 +6,8 @@ import type { Node as ProseMirrorNode } from "@quirekit/pm";
 import type { QuireLayoutDirtyRange } from "../../invalidation";
 import { createQuireDocumentNodeId } from "../../invalidation/identity";
 import type { QuireTextFragment } from "@quirekit/layout/text";
-import { applyQuireBlockFrame, applyQuireContextualSpacing, joinQuireDecorationGroup } from "@quirekit/layout/block-flow";
+import { applyQuireBlockFrame, applyQuireContextualSpacing, holdQuireContainerEdgeSpacing, joinQuireDecorationGroup, readQuireContainerEdgeSpacing } from "@quirekit/layout/block-flow";
+import type { QuireChildSpanList } from "@quirekit/layout/block-flow";
 import type {
   QuireParagraphDecoration,
   QuireBlockLayoutInput,
@@ -21,8 +22,8 @@ import {
   resolveTextblockMeasurementCacheVariant
 } from "./block-layout-signature";
 import { resolveQuireTextblockShapingSource, type QuireTextblockShapingSource } from "./textblock/source";
-import { readQuireTextblockShapeOptions } from "./textblock/shaping/shape-options";
-import { projectTextblockSourceOptions, projectTextblockShapeSource } from "./textblock/shaping/source-options";
+import { readQuireTextblockShapeOptions } from "./textblock/shaping/options/shape";
+import { projectTextblockSourceOptions, projectTextblockShapeSource } from "./textblock/shaping/options/source";
 import {
   createTextblockCapabilityRecord,
   createTextblockCapabilityRevalidator,
@@ -43,10 +44,8 @@ import {
   resolveQuireTextblockCharacterPitch,
   resolveQuireTextblockIndentationGeometry
 } from "./textblock/indentation";
-import {
-  alignWordNumberingMarkerToFirstLine,
-  resolveQuireTextblockMarkerBodyGeometry
-} from "./textblock/numbering/marker/geometry";
+import { alignWordNumberingMarkerFragments, resolveQuireTextblockMarkerBodyGeometry } from "./textblock/numbering/marker/geometry";
+import type { WordNumberingMarkerFragmentPlan } from "./textblock/numbering/types";
 import { createWordNumberingMarkerFragment } from "./textblock/numbering/marker/fragment";
 import { createWordNumberingMarkerProducts } from "./textblock/numbering/marker/products";
 import { resolveQuireFirstLineMetrics } from "@quirekit/layout/inline";
@@ -60,11 +59,7 @@ import { readQuireParagraphMarker, resolveQuireDocumentBlockInputOptions, resolv
 import { collectQuireContainerInputSpans } from "./container-inputs";
 import { readQuireNeighbourFormatting } from "./container-inputs/markers";
 import { withQuireSpacingContext } from "./container-inputs/spacing-context";
-import {
-  createQuireSpannedContainerInput,
-  someQuireUnstableChildInput,
-  type QuireChildSpanList
-} from "../../layout/spans";
+import { createQuireSpannedContainerInput, someQuireUnstableChildInput } from "../../layout/spans";
 import {
   resolveQuireLineGridMetrics,
   resolveQuireLineGridParticipation
@@ -121,6 +116,8 @@ interface ChildBlockCollectionRequest extends QuireProseMirrorBlockContainerSour
   readonly maxBlocks?: number | undefined;
   /** Viewport-first cap on the shaped top-level extent. */
   readonly maxShapedBlockExtent?: number | undefined;
+  /** Whether the container has no edge of its own, so its edge children's outer spacing moves to it. */
+  readonly plainContainer?: boolean | undefined;
 }
 
 /**
@@ -169,7 +166,7 @@ function collectChildBlocks(
    */
   const collectChild = (child: ProseMirrorNode, offset: number, index: number): void => {
       // Contextual spacing and border grouping depend on the neighbours, so they apply to cached and fresh inputs alike.
-      const push = (input: QuireBlockLayoutInput) => inputs.push(joinNeighbours(input, request.node, index, request.options));
+      const push = (input: QuireBlockLayoutInput) => inputs.push(joinNeighbours(input, request, index));
       if (!child.isBlock) {
         return;
       }
@@ -229,12 +226,7 @@ function collectChildBlocks(
           maxBlocks: request.maxBlocks,
           maxShapedBlockExtent: request.maxShapedBlockExtent
         })) {
-          const retainedInput = tryBuildRetainedTextblockInputPastMaxBlocks({
-            node: child,
-            from,
-            path: pathStack,
-              options: request.options
-            });
+          const retainedInput = tryBuildRetainedTextblockInputPastMaxBlocks({ node: child, from, path: pathStack, options: request.options });
 
           if (retainedInput !== undefined) {
             push(retainedInput);
@@ -242,28 +234,14 @@ function collectChildBlocks(
             return;
           }
 
-          const offWindowInput = forceShape ? buildBlockInput({
-              node: child,
-              from,
-              path: pathStack,
-              options: request.options
-            }) : buildEstimatedBlockInput({
-              node: child,
-              from,
-              path: pathStack,
-              options: request.options
-            });
+          const blockRequest = { node: child, from, path: pathStack, options: request.options };
+          const offWindowInput = forceShape ? buildBlockInput(blockRequest) : buildEstimatedBlockInput(blockRequest);
           push(offWindowInput);
           if (tracksShapedBlockExtent) shapedBlockExtent += resolveBlockInputExtent(offWindowInput);
           return;
         }
 
-        const input = buildBlockInput({
-          node: child,
-          from,
-          path: pathStack,
-          options: request.options
-        });
+        const input = buildBlockInput({ node: child, from, path: pathStack, options: request.options });
         push(input);
         if (tracksShapedBlockExtent) shapedBlockExtent += resolveBlockInputExtent(input);
       } finally {
@@ -315,24 +293,24 @@ function paragraphInputFields(source: QuireTextblockShapingSource, decoration: Q
 }
 
 /**
- * Places a framed paragraph in its frame, then applies contextual spacing and border grouping with its sibling
- * paragraphs, resolving each neighbour's formatting once for both.
+ * Places a framed paragraph in its frame, applies contextual spacing and border grouping with its sibling
+ * paragraphs, resolving each neighbour's formatting once for both, and hands a plain container its edge spacing.
  *
  * @param source - Collected child input.
- * @param parent - Container holding the child.
+ * @param request - Container collection holding the child.
  * @param index - Child index in the container.
- * @param options - Paragraph model and style context.
  * @returns The input adjusted for its current neighbours.
  */
-function joinNeighbours(source: QuireBlockLayoutInput, parent: ProseMirrorNode, index: number, options: QuireProseMirrorBlockInputOptions): QuireBlockLayoutInput {
+function joinNeighbours(source: QuireBlockLayoutInput, request: ChildBlockCollectionRequest, index: number): QuireBlockLayoutInput {
+  const { node: parent, options } = request;
   const input = source.frameSpec === undefined ? source : applyQuireBlockFrame(source, source.frameSpec, options.width);
   const grouped = input.paragraphDecoration?.groupKey !== undefined;
-  if (input.spacingContext === undefined && !grouped) return input;
-  const previous = readQuireNeighbourFormatting(parent.maybeChild(index - 1), options);
-  const next = readQuireNeighbourFormatting(parent.maybeChild(index + 1), options);
+  const previous = grouped || input.spacingContext !== undefined ? readQuireNeighbourFormatting(parent.maybeChild(index - 1), options) : undefined;
+  const next = grouped || input.spacingContext !== undefined ? readQuireNeighbourFormatting(parent.maybeChild(index + 1), options) : undefined;
   const spaced = input.spacingContext === undefined ? input
-    : applyQuireContextualSpacing(input, previous?.spacingContext?.key, next?.spacingContext?.key);
-  return grouped ? joinQuireDecorationGroup(spaced, previous?.decoration?.groupKey, next?.decoration?.groupKey) : spaced;
+    : applyQuireContextualSpacing(input, index === 0 ? null : previous?.spacingContext, index === parent.childCount - 1 ? null : next?.spacingContext);
+  const joined = grouped ? joinQuireDecorationGroup(spaced, previous?.decoration?.groupKey, next?.decoration?.groupKey) : spaced;
+  return request.plainContainer === true ? holdQuireContainerEdgeSpacing(joined, index === 0, index === parent.childCount - 1) : joined;
 }
 
 /**
@@ -553,7 +531,7 @@ function resolveEstimatedTextblockMetrics(
         fontLineExtents: paragraph.fontLineExtents,
         participation: gridParticipation, lineSpacing: paragraph.lineSpacing
       });
-  const blockSpacing = paragraphModel.blockSpacing(paragraph, resolvedLineMetrics.lineHeight);
+  const blockSpacing = paragraphModel.blockSpacing(paragraph, options.lineGrid?.linePitch);
 
   return {
     lineHeight: resolvedLineMetrics.lineHeight,
@@ -984,10 +962,8 @@ function buildBlockInput(request: {
           contentStart,
           geometry: baseIndentationGeometry,
           paragraphWidth: request.options.width,
-          font: source.numberingMarkerInheritanceFont,
-          inheritedTextColor: source.numberingMarkerInheritanceColor,
-          inheritedTextDecoration:
-            source.numberingMarkerInheritanceDecoration,
+          font: source.numberingMarkerInheritance.font,
+          inheritance: source.numberingMarkerInheritance,
           documentFontTheme: request.options.documentFontTheme,
           lineHeight: source.metrics.lineHeight,
           baseline: source.metrics.baselineOffset,
@@ -1079,13 +1055,9 @@ function buildBlockInput(request: {
             flowExclusionGaps: []
           }
         : shapeTextblockFragments(shapeRequest);
-    const markerFragment = markerPlan === undefined
-      ? undefined
-      : alignWordNumberingMarkerToFirstLine(
-          markerPlan.fragment, shapeResult.fragments, markerPlan.baselineShift);
-    const textFragments = markerFragment === undefined
-      ? shapeResult.fragments
-      : [markerFragment, ...shapeResult.fragments];
+    const markerFragments = markerPlan === undefined ? [] : alignWordNumberingMarkerFragments(markerPlan, shapeResult.fragments);
+    const markerFragment = markerFragments[0];
+    const textFragments = markerFragment === undefined ? shapeResult.fragments : [...markerFragments, ...shapeResult.fragments];
     const markerProducts = markerFragment === undefined || wordNumberingMarker === undefined
       ? undefined
       : createWordNumberingMarkerProducts({
@@ -1117,10 +1089,7 @@ function buildBlockInput(request: {
         : {
             textFlowReflow: markerFragment === undefined
               ? textFlowReflow
-              : prependWordNumberingMarkerToReflow(
-                  textFlowReflow,
-                  markerFragment
-                )
+              : prependWordNumberingMarkerToReflow(textFlowReflow, markerPlan!)
           }),
       ...(shapeResult.flowExclusionGaps.length === 0
         ? {}
@@ -1153,9 +1122,12 @@ function buildBlockInput(request: {
     options: resolveNestedBlockInputOptions(request.node, request.options, {
       inlineSize: request.options.width,
       path: request.path
-    })
+    }),
+    plainContainer: true
   });
-  const fields = { id, range, minHeight: request.options.lineHeight };
+  // Spans are read at their origin: placing a moved child would copy it without its held spacing.
+  const edge = (index: number) => children.length === 0 ? undefined : "origin" in children ? children.origin(index).item : children[index];
+  const fields = { id, range, minHeight: request.options.lineHeight, ...readQuireContainerEdgeSpacing(edge(0), edge(children.length - 1)) };
   return "toArray" in children ? createQuireSpannedContainerInput(fields, children) : { ...fields, children };
 }
 
@@ -1190,25 +1162,18 @@ function resolveEmptyTextblockX(
  * Keeps a generated marker attached when floating-object slots reshape the body.
  *
  * @param reflow - Canonical editable-body reflow service.
- * @param marker - Generated marker fragment used as the reflow template.
+ * @param marker - Generated marker fragments used as the reflow template.
  * @returns Reflow service that prepends the marker to every accepted result.
  */
 function prependWordNumberingMarkerToReflow(
   reflow: QuireBlockTextFlowReflow,
-  marker: QuireTextFragment
+  marker: WordNumberingMarkerFragmentPlan
 ): QuireBlockTextFlowReflow {
   return {
     lineHeight: reflow.lineHeight,
     reflow(lineSlots, slotSignature, placement) {
       const result = reflow.reflow(lineSlots, slotSignature, placement);
-      const alignedMarker = alignWordNumberingMarkerToFirstLine(
-        marker,
-        result.textFragments
-      );
-      return {
-        ...result,
-        textFragments: [alignedMarker, ...result.textFragments]
-      };
+      return { ...result, textFragments: [...alignWordNumberingMarkerFragments(marker, result.textFragments), ...result.textFragments] };
     },
     /**
      * Keeps the generated marker attached during occurrence-field reflow.
@@ -1219,14 +1184,7 @@ function prependWordNumberingMarkerToReflow(
      */
     reflowInlineReplacements(replacements, placement) {
       const result = reflow.reflowInlineReplacements(replacements, placement);
-      const alignedMarker = alignWordNumberingMarkerToFirstLine(
-        marker,
-        result.textFragments
-      );
-      return {
-        ...result,
-        textFragments: [alignedMarker, ...result.textFragments]
-      };
+      return { ...result, textFragments: [...alignWordNumberingMarkerFragments(marker, result.textFragments), ...result.textFragments] };
     }
   };
 }

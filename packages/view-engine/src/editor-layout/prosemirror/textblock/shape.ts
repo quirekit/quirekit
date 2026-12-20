@@ -1,19 +1,17 @@
-import { readQuireFlowSlotInputs } from "./shaping/shape-options";
+import { readQuireFlowSlotInputs, readQuireTextblockReflowOptions } from "./shaping/options/shape";
 import { createPlacedShapeRequestReader } from "./reflow/placement";
-import { readQuireTextblockReflowOptions } from "./shaping/shape-options";
 import { registerNativeTextblockReflow } from "./reflow/service";
 import type { ShapeTextblockFragmentsRequest, ShapeTextblockFragmentsResult } from "./shaping/types";
 export type { ShapeTextblockFragmentsRequest, ShapeTextblockFragmentsResult } from "./shaping/types";
 import { resolveShapeIndentationGeometry } from "./shaping/geometry";
-import { projectTextblockLineOptions } from "./shaping/line-options";
+import { projectTextblockLineOptions } from "./shaping/options/line";
 import {
   resolveTextblockDirtyTextEdit,
   resolveTextblockDirtyTextOffset
 } from "./dirty-edit";
-import type { QuireTextFragment } from "@quirekit/layout/text";
+import { createQuireTextblockTailLineCheckpoints, type QuireTextFragment } from "@quirekit/layout/text";
 import type { CanvasBlockShapeCache } from "../../../layout/cache";
-import { layoutQuireInlineTextFragmentsFromQuireLayout } from "@quirekit/layout/inline";
-import type { QuireInlineTextRun } from "@quirekit/layout/inline";
+import { layoutQuireInlineTextFragmentsFromQuireLayout, type QuireInlineTextRun } from "@quirekit/layout/inline";
 import type {
   QuireTextLineSlot
 } from "@quirekit/renderer";
@@ -21,12 +19,10 @@ import type {
   QuireBlockFlowExclusion,
   QuireBlockTextFlowReflow
 } from "../../../layout/engine/block-types";
-import { createQuireTextblockTailLineCheckpoints } from "../../../layout/cache/block/checkpoints";
 import {
   areQuireTextblockTailFragmentsNativeMetricOnly,
   createQuireTextblockReplacementSignature,
   createQuireTextblockTailRunSignature,
-  type QuireTextblockTailTextEditHint,
   tryReuseQuireTextblockTailFragments
 } from "./tail";
 import {
@@ -44,6 +40,15 @@ import {
 
 const retainedTailShapeMinimumTextLength = 2048;
 const maxTextblockFlowExclusionPasses = 4;
+
+/**
+ * A change anywhere in a fitted span can move its first glyph.
+ * @param request - Paragraph inputs shared by both tail reuse paths.
+ * @returns The single run eligible for independent tail measurement.
+ */
+function retainedTailRun({ runs, tabs }: ShapeTextblockFragmentsRequest): QuireInlineTextRun | undefined {
+  return tabs === undefined && runs.length === 1 && !runs[0]?.inlineFit ? runs[0] : undefined;
+}
 
 /**
  * Shapes a textblock's inline runs into wrapped fragments, reusing the per-block
@@ -73,11 +78,8 @@ export function shapeTextblockFragments(
     && request.finalLineMetricContribution === undefined
     && request.tabs === undefined
     && (request.alignment ?? "start") === "start";
-  const tailRun = request.tabs === undefined && request.runs.length === 1 ? request.runs[0] : undefined;
-  const tailRunSignature =
-    tailRun === undefined
-      ? undefined
-      : createTextblockShapeRunSignature(request, tailRun);
+  const tailRun = retainedTailRun(request);
+  const tailRunSignature = tailRun === undefined ? undefined : createTextblockShapeRunSignature(request, tailRun);
 
   // Both modes reuse complete geometry; justification cannot reuse a partial tail.
   if (cache !== undefined && !hasFlowExclusion && (tailCacheable || request.alignment === "justify" || request.tabs !== undefined)) {
@@ -382,23 +384,14 @@ export function tryShapeTextblockFragmentsFromRetainedTail(
   const { options } = request;
   const cache = options.blockShapeCache;
 
-  if (cache === undefined) {
-    return undefined;
-  }
-  if (request.lineMetricContributions !== undefined) {
-    return undefined;
-  }
-  if (request.finalLineMetricContribution !== undefined) {
-    return undefined;
-  }
-  if (hasQuireTextblockFlowExclusion(request.sourceCapabilities)) {
-    return undefined;
-  }
-  if (request.tabs !== undefined || (request.alignment ?? "start") !== "start") {
-    return undefined;
-  }
+  if (cache === undefined
+    || request.lineMetricContributions !== undefined
+    || request.finalLineMetricContribution !== undefined
+    || hasQuireTextblockFlowExclusion(request.sourceCapabilities)
+    || request.tabs !== undefined
+    || (request.alignment ?? "start") !== "start") return undefined;
 
-  const run = request.runs.length === 1 ? request.runs[0] : undefined;
+  const run = retainedTailRun(request);
   if (run === undefined) {
     cache.recordTextblockTailBypass("multi-run");
     return undefined;

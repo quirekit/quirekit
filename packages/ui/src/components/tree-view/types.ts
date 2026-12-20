@@ -71,3 +71,13 @@ export type QuireKitTreeViewLoadChildren = (
   node: QuireKitTreeNode,
   signal: AbortSignal
 ) => Promise<readonly QuireKitTreeNode[]>;
+
+/** Minimal tree queries shared by Ark adapters, including asynchronously replaced collections. */
+export interface TreeCheckQueries {
+  /** Ordered ancestors of the requested node. */
+  getParentNodes: (id: string) => QuireKitTreeNode[];
+  /** Whether a node can own children. */
+  isBranchNode: (node: QuireKitTreeNode) => boolean;
+  /** Known descendants below the requested node. */
+  getDescendantNodes: (id: string) => QuireKitTreeNode[];
+}

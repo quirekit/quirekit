@@ -60,6 +60,7 @@ import {
   getSlideLayouts,
   getSlideLayoutPlaceholders,
 } from './layouts.ts';
+import { rebindCopiedComments } from '../comments/slide-link.ts';
 import { buildSlideData, getSlides, refreshSlideOrder } from './slide-query.ts';
 import { setSlideBody, setSlideTitle } from './embedded.ts';
 import { removeCustomShowSlideReferences } from './custom-shows.ts';
@@ -640,12 +641,14 @@ export const duplicateSlide = (pres: PresentationData, slide: SlideData): SlideD
 
   if (pres._slidesCache !== null) {
     const added = buildSlideData(pkg, newSlidePartName, pkg.getPart(newSlidePartName)!.data);
+    rebindCopiedComments(added, newSldId);
     pres._slidesCache = [...pres._slidesCache, added];
     return added;
   }
   const slides = getSlides(pres);
   const dup = slides[slides.length - 1];
   if (!dup) throw new Error('duplicateSlide: post-condition failed');
+  rebindCopiedComments(dup, newSldId);
   return dup;
 };
 

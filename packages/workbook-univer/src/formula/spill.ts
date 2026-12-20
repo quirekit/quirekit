@@ -1,7 +1,7 @@
 import type { ICellData, IObjectMatrixPrimitiveType, IRange, Nullable } from "@univerjs/core";
 import type { FormulaDataModel, IArrayFormulaRangeType, IArrayFormulaUnitCellType } from "@univerjs/engine-formula";
 import { formatWorkbookSpillReferences, WorkbookError, workbookColumns, workbookRangeSize, workbookSpillAnchor, workbookTransactionCellLimit, type WorkbookCachedFormulaResult,
-  type WorkbookAddress, type WorkbookCalculationSource, type WorkbookCellChange, type WorkbookCellResult, type WorkbookFormulaSpill,
+  type WorkbookAddress, type WorkbookCellChange, type WorkbookCellResult, type WorkbookFormulaSpill,
   type WorkbookStoredFormulaResult } from "@quirekit/workbook";
 import { fromUniverResult } from "../cells";
 import { toUniverResultData } from "./result-cache";
@@ -23,9 +23,9 @@ export function isUniverArraySourceFormula(formula: string): boolean {
   return formula.trimEnd().endsWith("#") && explicitArray.test(formatWorkbookSpillReferences(formula, "function").formula);
 }
 
-/** @param snapshot - Source formulas, including retained native array ranges.
+/** @param retained - Previously calculated values, including native array ranges.
  * @param projectNames - Resolves dynamic names in the authored expression. @returns Incremental array source tracking. */
-export function trackUniverArraySources(snapshot: WorkbookCalculationSource, projectNames: (address: WorkbookAddress, formula: string) => string) {
+export function trackUniverArraySources(retained: readonly WorkbookStoredFormulaResult[] | undefined, projectNames: (address: WorkbookAddress, formula: string) => string) {
   const arrays = new Map<string, Map<number, WorkbookAddress>>();
   /** @param address - Source formula position. @param dynamic - Whether it is known to return an array. */
   function record(address: WorkbookAddress, dynamic: boolean): void {
@@ -37,17 +37,15 @@ export function trackUniverArraySources(snapshot: WorkbookCalculationSource, pro
       arrays.set(sheetId, positions);
     } else positions.delete(key);
   }
-  for (const { id: sheetId } of snapshot.sheets) {
-    snapshot.visitInputs(sheetId, (row, column, input) => {
-      if (input.kind !== "formula") return;
-      const address = { sheetId, row, column };
-      if (isUniverArraySourceFormula(projectNames(address, input.formula))) record(address, true);
-    });
-  }
-  for (const { spill } of snapshot.formulaResults ?? []) {
+  for (const { spill } of retained ?? []) {
     if (spill) record(workbookSpillAnchor(spill.range), true);
   }
   return {
+    /** @param address - Authored formula location during the opening pass.
+     * @param formula - Source expression before shared formula compression. */
+    observe(address: WorkbookAddress, formula: string): void {
+      if (isUniverArraySourceFormula(projectNames(address, formula))) record(address, true);
+    },
     /** @param changes - Authored changes installed in the calculation projection. */
     update(changes: readonly WorkbookCellChange[]): void {
       for (const { address, after } of changes) {

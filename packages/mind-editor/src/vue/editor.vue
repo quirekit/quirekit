@@ -36,7 +36,7 @@ const fallbackTheme = createTheme();
 const theme = computed(() => props.theme ?? fallbackTheme);
 const appearance = computed(() => mindEditorAppearance(theme.value));
 const container = ref<HTMLElement>();
-const { editor, drafts, draftVersion, state, loading, error, report, sourceVersion, recovery, acceptRecoverySave } = useMindEditorSession(props, container, theme,
+const { editor, drafts, draftVersion, state, loading, error, report, sourceVersion, recovery, acceptRecoverySave, acceptDocument } = useMindEditorSession(props, container, theme,
   instance => emit("ready", instance), count => emit("change", count), reason => emit("error", reason), openDetail);
 const printLifetime = new AbortController();
 onBeforeUnmount(() => printLifetime.abort());
@@ -202,6 +202,7 @@ const handle: MindEditorHandle = {
   /** @returns Clear completion after explicit successful save or cancellation. */
   finishRecovery: recovery.finish,
   acceptRecoverySave,
+  acceptDocument,
   /** @returns Source after current native text is committed. */
   getDocument: () => requireEditor().getDocument(),
   /** @returns Complete content-only SVG. */
@@ -217,7 +218,7 @@ defineExpose(handle);
 <template>
   <QuireThemeProvider :theme="theme">
     <QuireIconProvider :registry="quireIconRegistry">
-      <section :lang="locale" class="qk-mind-editor" :aria-label="`Quire Mind · ${documentTitle}`" :aria-busy="loading">
+      <section :lang="locale" class="qk-mind-editor qk-scrollbars" :aria-label="`Quire Mind · ${documentTitle}`" :aria-busy="loading">
         <header v-if="header" class="qk-mind-editor__header">
           <div class="qk-mind-editor__identity">
             <QuireIcon name="mindMap" :size="20" class="qk-mind-editor__brand-icon" /><h1>Quire Mind</h1>
@@ -228,7 +229,7 @@ defineExpose(handle);
         </header>
         <div ref="toolbar" class="qk-mind-editor__toolbar" @mousedown.stop @click.stop>
           <input ref="importInput" type="file" :aria-label="t('importFile')" accept=".json,.xmind,.md,.markdown,.txt,application/json,text/markdown,text/plain" hidden @change="pickImport" />
-          <QuireToolbar :label="t('toolbarLabel')" :items="items" variant="elevated" align="start"
+          <QuireToolbar :label="t('toolbarLabel')" :items="items" variant="outlined" align="start"
             preserve-focus overflow="collapse" class="qk-mind-editor__format-toolbar" @execute="execute" />
         </div>
         <ImportReport :report="importReport" :final-focus-el="importFocus" @close="importReport = null" />

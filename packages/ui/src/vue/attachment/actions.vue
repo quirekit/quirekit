@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import type { QuireKitAttachmentAction, QuireKitAttachmentActionDetails, QuireKitAttachmentProps } from '../../components/attachment';
 import QuireIconButton from '../button/icon-button.vue';
 import QuireIcon from '../icon/icon.vue';
-import { attachmentActions, attachmentActionIcons } from './model';
+import { attachmentActions, attachmentActionIcons } from '../../components/attachment/model';
 import { useQuireKitMessages } from '../locale-provider/context';
 const props = defineProps<Pick<QuireKitAttachmentProps, 'item'> & { /** Place compact actions over media without a solid rectangular tray. */ overlay?: boolean }>();
 const emit = defineEmits<{ /** 请求宿主执行当前允许的操作。 */ action: [details: QuireKitAttachmentActionDetails] }>();

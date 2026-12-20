@@ -3,7 +3,7 @@ import "./types";
 
 /** @param page - Private page. Installs one labeled horizontal and one crossing vertical edge. */
 async function setup(page: Page): Promise<void> {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(() => {
     const editor = window.flowFixture.editor();
     editor.replaceDocument({ format: "quirekit-flowchart", version: 1, revision: 0, nodes: [], edges: [
@@ -27,7 +27,7 @@ test("label dragging preserves distance and offset after formatting, save, reope
   const formatted = await page.evaluate(() => window.flowFixture.editor().getDocument());
   expect(formatted.edges[1]!.labelOffset).toBe(edge.labelOffset); expect(formatted.edges[1]!.labelPosition).toBe(edge.labelPosition);
   await page.getByRole("button", { name: "保存到本机" }).click(); await page.reload();
-  await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   const restored = await page.evaluate(() => window.flowFixture.editor().getDocument()); expect(restored.edges).toEqual(formatted.edges);
   const snapshot = await page.evaluate(() => window.flowFixture.editor().exportSvg()); expect(JSON.parse(snapshot.source).edges).toEqual(formatted.edges);
 });

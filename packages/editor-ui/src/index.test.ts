@@ -177,11 +177,13 @@ describe("@quirekit/editor-ui public surface", () => {
       "canStartEditorBlockMarquee", "startEditorBlockMarquee",
       "prepareEditorBlockMenu",
       "registerEditorBlockMenuProvider",
+      "projectFontSizeField", "indexListPresets", "projectLinkTargets",
       "createEditorFontSizeOptions", "resolveEditorFontSizeControlValue", "createEditorFontSizeCustomOption", "resolveEditorFontSizeSelection", "normalizeEditorFontSizeInput",
       "editorUnderlineStyleLabels", "editorUnderlineStyleLabel",
       "editorLineSpacingMultiples", "editorLineSpacingShortcuts",
       "editorSymbolGroups",
-      "readDrawingPreviewBoundsPoints", "createDrawingShapePreview"
+      "readDrawingPreviewBoundsPoints", "createDrawingShapePreview",
+      "documentTitle", "projectFileShortcuts", "noticeBackground", "observeNoticeVisibility", "projectZoomMenu", "stepZoomPreset"
     ]);
     expect(DragSession).toBeTypeOf("function");
     expect(createEditorUIBlockDropIndicator).toBeTypeOf("function");
@@ -198,11 +200,23 @@ describe("@quirekit/editor-ui public surface", () => {
   });
 
   it("offers formatting data, object controls and the floating panel as subpaths that need no editor core", async () => {
-    expect(Object.keys(await import("./formatting/index"))).toEqual(["createEditorFontSizeOptions", "resolveEditorFontSizeControlValue",
+    expect(Object.keys(await import("./formatting/index"))).toEqual([
+      "projectFontSizeField", "indexListPresets", "projectLinkTargets", "createEditorFontSizeOptions", "resolveEditorFontSizeControlValue",
       "createEditorFontSizeCustomOption", "resolveEditorFontSizeSelection", "normalizeEditorFontSizeInput", "editorUnderlineStyleLabels",
       "editorUnderlineStyleLabel", "editorLineSpacingMultiples", "editorLineSpacingShortcuts", "editorSymbolGroups"]);
     expect(Object.keys(await import("./vue/object/index"))).toEqual(["EditorUIObjectToolbar", "EditorUIObjectFrame", "EditorUIObjectSelection"]);
     expect(Object.keys(await import("./vue/floating-panel/index"))).toEqual(["EditorUIFloatingPanel"]);
+  });
+
+  it("exposes workspace decisions and their Vue controls through separate subpaths", async () => {
+    expect(Object.keys(await import("./workspace/index"))).toEqual([
+      "documentTitle", "projectFileShortcuts", "noticeBackground", "observeNoticeVisibility", "projectZoomMenu", "stepZoomPreset"
+    ]);
+    expect(Object.keys(await import("./vue/workspace/index"))).toEqual([
+      "EditorUIBookmarkList", "EditorUIDocumentTitle", "EditorUIFileMenu", "EditorUISideToggle",
+      "EditorUISaveStatus", "EditorUINoticeOverlay", "EditorUIZoomControl",
+      "editorUIFileLanguage", "editorUIFileLocale", "EditorUIOpenPasswordDialog", "EditorUIActivityTimeline"
+    ]);
   });
 
   it("retains every named suggestion contract at the package root", () => {

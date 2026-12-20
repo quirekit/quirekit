@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import "./types";
 /** @param page - Private test canvas. @returns Completion of fixture setup. */
 async function setup(page: Page): Promise<void> {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(() => {
     const e = window.flowFixture.editor(); e.replaceDocument({ format: "quirekit-flowchart", version: 1, revision: 0, nodes: [
       { id: "a", shape: "process", x: 100, y: 100, width: 160, height: 100, text: "需求", style: {} },

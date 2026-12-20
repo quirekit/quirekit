@@ -1,10 +1,9 @@
-import type {
-  QuireMarkCanvasStyleResolver,
-  QuireNodeCanvasTextStyleResolver
-} from "@quirekit/core";
-import type { Node as ProseMirrorNode } from "@quirekit/pm";
+import type { QuireMarkCanvasStyleResolver, QuireNodeCanvasTextStyleResolver } from "@quirekit/core";
+import type { Mark as ProseMirrorMark, Node as ProseMirrorNode } from "@quirekit/pm";
 import { formatQuireFontFamily } from "@quirekit/layout/text";
-import type { QuireParagraphFormatting } from "../../../document-profile/types";
+import type { QuireListMarkerInheritance, QuireParagraphFormatting } from "../../../document-profile/types";
+import { resolveQuireMarkedFontSet } from "../typography/scripts";
+import { readNonEmptyStyleValue, styleDeltas } from "../typography/shared";
 import { resolveQuireMarkedFont } from "../font";
 
 /**
@@ -24,13 +23,9 @@ export interface ResolveQuireNumberingMarkerTypographyOptions {
 }
 
 /** Numbering marker typography inherited from the paragraph-mark character format. */
-export interface QuireNumberingMarkerInheritanceTypography {
+export interface QuireNumberingMarkerInheritanceTypography extends QuireListMarkerInheritance {
   /** Effective CSS font inherited by the generated marker. */
   readonly font: string;
-  /** Marker text color; omitted when the marker stays inherited. */
-  readonly textColor?: string | undefined;
-  /** Marker text decorations; omitted when the marker inherits none. */
-  readonly textDecoration?: readonly ("underline" | "line-through")[] | undefined;
 }
 
 /**
@@ -43,9 +38,9 @@ export interface QuireNumberingMarkerInheritanceTypography {
  * projection for non-empty paragraphs while the node style remains
  * authoritative for empty paragraphs.
  *
- * The result intentionally stays before script-slot itemization. A numeric or
- * symbolic marker must inherit the paragraph character formatting without
- * accidentally adopting a CJK family selected only for the first body glyph.
+ * The font stays before script-slot itemization; the inherited slot families
+ * travel beside it so the profile picks each marker character's slot from the
+ * marker's own text, not from the first body glyph.
  *
  * @param options - Textblock node, inherited font, and mark-style resolver.
  * @param nodeStyle - Compiled node-level paragraph or heading text style.
@@ -58,20 +53,14 @@ export function resolveQuireNumberingMarkerInheritanceTypography(
   markFormatting: QuireParagraphFormatting["markTypography"]
 ): QuireNumberingMarkerInheritanceTypography {
   if (markFormatting !== null) {
-    const base = resolveQuireMarkedFont(
-      options.font,
-      [],
-      options.resolveMarkQuireStyle,
-      nodeStyle
-    );
+    const base = resolveQuireMarkedFont(options.font, [], options.resolveMarkQuireStyle, nodeStyle);
     const decorations: ("underline" | "line-through")[] = [];
     if (markFormatting.underline === true) decorations.push("underline");
     if (markFormatting.strike === true) decorations.push("line-through");
     return {
       font: applyParagraphMarkFontFormatting(base, markFormatting),
-      ...(markFormatting.color === null
-        ? {}
-        : { textColor: markFormatting.color }),
+      ...resolveInheritedFontSlots([], options, nodeStyle, markFormatting),
+      ...(markFormatting.color === null ? {} : { textColor: markFormatting.color }),
       ...(decorations.length === 0 ? {} : { textDecoration: decorations })
     };
   }
@@ -84,23 +73,44 @@ export function resolveQuireNumberingMarkerInheritanceTypography(
     if (!child.isText) continue;
 
     return {
-      font: resolveQuireMarkedFont(
-        options.font,
-        child.marks,
-        options.resolveMarkQuireStyle,
-        nodeStyle
-      )
+      font: resolveQuireMarkedFont(options.font, child.marks, options.resolveMarkQuireStyle, nodeStyle),
+      ...resolveInheritedFontSlots(child.marks, options, nodeStyle, null)
     };
   }
 
   return {
-    font: resolveQuireMarkedFont(
-      options.font,
-      [],
-      options.resolveMarkQuireStyle,
-      nodeStyle
-    )
+    font: resolveQuireMarkedFont(options.font, [], options.resolveMarkQuireStyle, nodeStyle),
+    ...resolveInheritedFontSlots([], options, nodeStyle, null)
   };
+}
+
+/**
+ * Resolves the script font slots, hint, and East Asian language a marker inherits.
+ *
+ * @param marks - Marks of the run standing in for the paragraph mark.
+ * @param options - Mark-style resolver source.
+ * @param nodeStyle - Compiled node-level paragraph or heading text style.
+ * @param mark - Effective paragraph-mark typography overriding slots one by one, or null.
+ * @returns Inherited slot facts, omitting those nothing names.
+ */
+function resolveInheritedFontSlots(
+  marks: readonly ProseMirrorMark[],
+  options: ResolveQuireNumberingMarkerTypographyOptions,
+  nodeStyle: ReturnType<NonNullable<QuireNodeCanvasTextStyleResolver>>,
+  mark: QuireParagraphFormatting["markTypography"]
+): Omit<QuireListMarkerInheritance, "textColor" | "textDecoration"> {
+  let hint: unknown;
+  let languageEastAsia: string | undefined;
+  for (const delta of styleDeltas(marks, options.resolveMarkQuireStyle, nodeStyle)) {
+    if (delta.fontSelectionHint !== undefined) hint = delta.fontSelectionHint;
+    languageEastAsia = readNonEmptyStyleValue(delta.languageEastAsia) ?? languageEastAsia;
+  }
+  if (mark?.fontSelectionHint != null) hint = mark.fontSelectionHint;
+  const inherited = resolveQuireMarkedFontSet(marks, options.resolveMarkQuireStyle, nodeStyle);
+  const latin = mark?.fontFamily ?? inherited?.latin, eastAsia = mark?.fontFamilyEastAsia ?? inherited?.eastAsia;
+  const complexScript = mark?.fontFamilyComplexScript ?? inherited?.complexScript;
+  const named = latin ?? eastAsia ?? complexScript;
+  return { fontSet: named === undefined ? undefined : { ...inherited, latin, eastAsia, complexScript }, fontSelectionHint: hint, languageEastAsia };
 }
 
 /**
@@ -117,20 +127,12 @@ function applyParagraphMarkFontFormatting(
   const sizeMatch = /\d+(?:\.\d+)?px(?:\/[^\s]+)?/u.exec(font);
   if (sizeMatch === null || sizeMatch.index === undefined) return font;
   let prefixes = font.slice(0, sizeMatch.index).trim().split(/\s+/u).filter(Boolean);
-  if (formatting.bold !== null) {
-    prefixes = prefixes.filter((token) => (
-      !/^(?:normal|bold|bolder|lighter|[1-9]00)$/u.test(token)
-    ));
-  }
-  if (formatting.italic !== null) {
-    prefixes = prefixes.filter((token) => !/^(?:normal|italic|oblique)$/u.test(token));
-  }
+  if (formatting.bold !== null) prefixes = prefixes.filter((token) => !/^(?:normal|bold|bolder|lighter|[1-9]00)$/u.test(token));
+  if (formatting.italic !== null) prefixes = prefixes.filter((token) => !/^(?:normal|italic|oblique)$/u.test(token));
   if (formatting.italic === true) prefixes.unshift("italic");
   if (formatting.bold === true) prefixes.push("bold");
   const size = formatting.fontSize === null ? sizeMatch[0] : `${formatting.fontSize}px`;
   const inheritedFamily = font.slice(sizeMatch.index + sizeMatch[0].length).trim();
-  const family = formatting.fontFamily === null
-    ? inheritedFamily
-    : formatQuireFontFamily(formatting.fontFamily);
+  const family = formatting.fontFamily === null ? inheritedFamily : formatQuireFontFamily(formatting.fontFamily);
   return `${prefixes.length === 0 ? "" : `${prefixes.join(" ")} `}${size} ${family}`;
 }

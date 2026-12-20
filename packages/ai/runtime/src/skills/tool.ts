@@ -28,9 +28,10 @@ export function formatQuireAiSkillRequest(skill: Pick<QuireAiSkillEntry, "id" | 
  * Creates the skill reading tool: the catalog of enabled skills is in its description,
  * and a skill's instructions and files are read when the model decides to use it.
  * @param library - Skill library.
+ * @param usage - Whether the host offers reference material on demand or required document workflows.
  * @returns Read-only skill tool.
  */
-export function createQuireAiSkillTool(library: QuireAiSkillLibrary): QuireDocumentTool<typeof skillParameters, string> {
+export function createQuireAiSkillTool(library: QuireAiSkillLibrary, usage: "workflow" | "reference" = "workflow"): QuireDocumentTool<typeof skillParameters, string> {
   const enabled = library.enabledEntries();
   const listed = enabled.slice(0, catalogLimit).map(describeEntry);
   const more = enabled.length > catalogLimit ? [`(${enabled.length - catalogLimit} more; list them with query)`] : [];
@@ -38,8 +39,10 @@ export function createQuireAiSkillTool(library: QuireAiSkillLibrary): QuireDocum
     name: QUIRE_AI_SKILL_READ_TOOL_NAME,
     label: "Read Skill",
     description: [
-      "Skills hold how to make a kind of document well: structure, wording, layout and the editing operations that produce it, sometimes with templates and pictures.",
-      "Before writing or reshaping a document of a kind listed here, read its skill and follow it; mention which skill you used in the reply.",
+      ...(usage === "reference" ? ["Read a relevant file on demand. Follow explicitly requested skills. Reuse files already read."] : [
+        "Skills hold how to make a kind of document well: structure, wording, layout and the editing operations that produce it, sometimes with templates and pictures.",
+        "Before writing or reshaping a document of a kind listed here, read its skill and follow it; mention which skill you used in the reply."
+      ]),
       "Skills:", ...(listed.length === 0 ? ["(none)"] : listed), ...more
     ].join("\n"),
     parameters: skillParameters,

@@ -66,7 +66,7 @@ test("successful imports use a temporary toast without taking focus or canvas sp
 test("command failures are dismissible dialogs and restore canvas keyboard ownership", async ({ page }) => {
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
   await page.evaluate(() => { URL.createObjectURL = () => { throw new Error("无法创建下载文件"); }; });
-  await chooseExport(page, "脑图文件（JSON）");
+  await chooseExport(page, "脑图源文件");
   const error = page.getByRole("alertdialog", { name: "操作未完成", exact: true });
   await expect(error).toContainText("无法创建下载文件");
   await page.keyboard.press("Escape"); await expect(error).toBeHidden();

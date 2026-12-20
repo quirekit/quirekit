@@ -27,7 +27,10 @@ export function convergeQuirePageWrap(baseline: SectionLayoutSource, compile: (f
     // Objects swinging with their own wrap are held where the latest pass put
     // them; text in a repeat that holding cannot break avoids every state's objects.
     const repeat = cycle.observe(signature, next.placements ?? new Map(), next), pins = cycle.pins;
-    if (repeat) return compile({ ...repeat.at(-1)!, slots: mergeQuireTextLineSlotPasses(repeat.map(item => item.slots)), ...pins ? { pins } : {} });
+    if (repeat) return compile({
+      ...next, bands: settleColumnEnds(repeat), slots: mergeQuireTextLineSlotPasses(repeat.map(item => item.slots)),
+      ...pins ? { pins } : {}
+    });
     previous = signature;
     current = compile({ ...next, ...pins ? { pins } : {} });
   }
@@ -41,3 +44,21 @@ export function convergeQuirePageWrap(baseline: SectionLayoutSource, compile: (f
     anchorPlacementGaps: [...fallback.paginatedDocument.anchorPlacementGaps, ...gaps] } };
 }
 
+/**
+ * Taking only the last band lets a full-width continuation fall back under
+ * the object. Taking the union would narrow the next column as well.
+ * @param repeat - Feedback cycle after moving anchors have settled.
+ * @returns Earliest accepted column ends for stationary exclusions.
+ */
+function settleColumnEnds(repeat: readonly QuirePageWrapFeedback[]): QuirePageWrapFeedback["bands"] {
+  const bands = new Map(repeat[0]!.bands);
+  for (const [id, band] of bands) {
+    const candidates = repeat.map(pass => pass.bands.get(id)).filter(value => value !== undefined);
+    if (candidates.length !== repeat.length || candidates.some(value => value.start !== band.start)) continue;
+    const first = candidates.reduce((a, b) => a.end < b.end ? a : b);
+    if (first.endPosition !== undefined && candidates.some(value => value.end > first.end)) {
+      bands.set(id, { ...first, breakAt: first.endPosition });
+    }
+  }
+  return bands;
+}

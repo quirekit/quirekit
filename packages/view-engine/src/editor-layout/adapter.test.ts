@@ -29,6 +29,7 @@ import type {
   QuireSubLayoutProjection
 } from "../layout/engine/sub-layout";
 import { createQuireTestSubLayoutProjection } from "../../test-support/layout/sub-layout-projection";
+import { attachQuireWritingModeFrame, resolveQuireContentWritingModeFrame } from "@quirekit/layout/writing-mode";
 
 const state = { tag: "state" } as unknown as QuireLayoutSnapshot["state"];
 const allCapabilities: QuireLayoutCapabilitySet = {
@@ -649,6 +650,29 @@ describe("canvas layout engine snapshot adapter", () => {
     }
   });
 
+  it("keeps column ends of a vertical page visible through a narrow window", () => {
+    // Physical body 260 × 460 laid out as a logical 460 × 260 body; only the left of the page is on screen.
+    const fragment = (id: string, x: number, y: number): QuireTextFragment => ({
+      ...createTextFragment({ id, y }), rect: { x, y, width: 20, height: 20 } });
+    const snapshot = adaptQuireLayoutDocumentToSnapshot({
+      state,
+      viewportRect: { x: 0, y: 0, width: 200, height: 500 },
+      snapshotClipRects: [{ x: 0, y: 0, width: 200, height: 500 }],
+      document: {
+        id: "doc", range: { from: 0, to: 8 }, rect: { x: 0, y: 0, width: 480, height: 500 },
+        children: [{ id: "paragraph", range: { from: 4, to: 8 }, rect: { x: 20, y: 20, width: 460, height: 260 },
+          // A left column's end lies right of the window before the turn; the first column is off screen.
+          textFragments: [fragment("left-column-end", 380, 230), fragment("first-column-end", 380, 40)] }],
+        anchors: [], anchorOccurrenceGaps: [], anchorRegionProducts: emptyAnchorRegionProducts(), anchorPlacementGaps: [], hitTargets: [],
+        pages: [{ pageIndex: 0, range: { from: 0, to: 8 }, pageRect: { x: 0, y: 0, width: 300, height: 500 },
+          bodyRect: { x: 20, y: 20, width: 460, height: 260 }, writingMode: "vertical-rl",
+          rect: { x: 20, y: 20, width: 460, height: 260 }, endInfo: { openMarks: [], openNodes: [] } }]
+      }
+    });
+
+    expect(snapshot.root.children?.[0]?.textFragments?.map((item) => item.id)).toEqual(["left-column-end"]);
+  });
+
   it("adapts retained sub-layout query products onto snapshot nodes", () => {
     const bodyResult = createSubLayoutResult({
       id: "body-cell",
@@ -783,6 +807,38 @@ describe("canvas layout engine snapshot adapter", () => {
     expect(tableChildren[0]?.children?.[0]?.interactionRole).toBe(
       "source-geometry"
     );
+  });
+
+  it("lets only frame-carrying products answer queries over vertical cell content", () => {
+    const snapshot = adaptQuireLayoutDocumentToSnapshot({
+      state,
+      viewportRect: { x: 0, y: 200, width: 300, height: 120 },
+      snapshotClipRects: [{ x: 0, y: 200, width: 300, height: 120 }],
+      document: {
+        id: "doc",
+        range: { from: 0, to: 12 },
+        rect: { x: 0, y: 0, width: 300, height: 600 },
+        children: [createSubLayoutContainer({
+          subLayoutFragments: [
+            { subLayout: createSubLayoutResultWithSourceBox({ id: "vertical-cell", range: { from: 4, to: 8 }, y: 220, sourceBox: createSubLayoutSourceBox({ id: "cell-a#p1", y: 220 }), vertical: true }) },
+            { subLayout: createSubLayoutResultWithSourceBox({ id: "body-cell", range: { from: 4, to: 8 }, y: 260, sourceBox: createSubLayoutSourceBox({ id: "cell-b#p1", y: 260 }) }) }
+          ]
+        })],
+        anchors: [],
+        anchorOccurrenceGaps: [],
+        anchorRegionProducts: emptyAnchorRegionProducts(),
+        anchorPlacementGaps: [],
+        hitTargets: [],
+        pages: []
+      }
+    });
+    const cells = snapshot.root.children?.[0]?.children ?? [];
+
+    // Logical vertical text fragments would otherwise answer the caret as an upright bar.
+    expect(cells.map((node) => [node.id, node.interactionRole, node.children?.[0]?.interactionRole])).toEqual([
+      ["cell-a#p1", "paint-only", "paint-only"],
+      ["cell-b#p1", "source-geometry", "source-geometry"]
+    ]);
   });
 
   it("keeps retained products on the sub-layout occurrence instead of its source geometry", () => {
@@ -1071,6 +1127,8 @@ function createSubLayoutResultWithSourceBox(options: {
   readonly y: number;
   /** Page-local source box retained by the sub-layout result. */
   readonly sourceBox: QuireLayoutBox;
+  /** Whether the content flows top to bottom, answering queries through a writing-mode frame. */
+  readonly vertical?: boolean;
 }): QuireSubLayoutProjection {
   const root = createSubLayoutRoot(options);
   const rect = options.sourceBox.rect;
@@ -1100,12 +1158,10 @@ function createSubLayoutResultWithSourceBox(options: {
     localToResult: { x: 0, y: 0 },
     contentClip: rect,
     interactionClip: rect,
-    queryProducts: {
-      selectionRects: [],
-      caretStops: [],
-      hitTargets: [],
-      inputAnchors: []
-    },
+    queryProducts: options.vertical === true
+      ? attachQuireWritingModeFrame({ selectionRects: [], caretStops: [], hitTargets: [{ id: `${options.id}-hit`, range: options.range, rect }], inputAnchors: [] },
+        resolveQuireContentWritingModeFrame(rect, "vertical-rl"))
+      : { selectionRects: [], caretStops: [], hitTargets: [], inputAnchors: [] },
     dependencySignature: root.dependencySignature
   });
 }

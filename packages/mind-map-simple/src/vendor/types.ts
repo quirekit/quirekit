@@ -129,6 +129,8 @@ export interface SimpleInstance {
     /** Committed history entries, never exposed to hosts. */ readonly history: readonly unknown[];
     /** Flushes the current data into history synchronously. */
     originAddHistory(): void;
+    /** Drops every history entry without touching the rendered tree. */
+    clearHistory(): void;
     /** Prevents pending history timers from collecting disposed state. */
     pause(): void;
   };

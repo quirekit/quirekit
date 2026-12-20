@@ -1,5 +1,129 @@
 # @quirekit/classic-editor
 
+## 0.4.0
+
+### Patch Changes
+
+- The QuireKit mark in the editor title bars now ends in a tapered nib instead of a tiny quill, draws its two inner lines solid in the outline colour with a lighter weight so they stay in one colour family under any theme, and centres both the lines inside the outline and the outline inside its box.
+
+  编辑器标题栏的 QuireKit 标志右下角改为渐细的笔锋，替换原来的小羽毛；内部两条线改为与外框同色的实心细线，任何主题色下都不再显得分成两个色系；两条线在框内居中，外框在图标区域内居中。
+
+- Add `resolveClassicEditorExtensions`, also exported from `@quirekit/classic-editor/headless`. It returns the extensions a Classic instance installs for the given preset, features, plugins and extensions, in mount order and without a DOM, so a collaboration server can build a room editor whose schema matches the browser.
+
+  新增 `resolveClassicEditorExtensions`（也可从 `@quirekit/classic-editor/headless` 导入）：按挂载顺序、无需 DOM 解析出给定预设、功能、插件与扩展对应的扩展列表，协同服务端可据此建出与浏览器 schema 一致的房间编辑器。
+
+- Classic can list and search local fonts in supported browsers after you allow access. The toolbar, text inspector and document font settings share the list. Font previews no longer scan the full list for each row.
+
+  在支持的浏览器中授权后，可以在 Classic 工具栏、文本面板和文档字体设置中搜索并使用本机字体。各入口共用一份列表，显示字体预览时无需为每一项重新查找整个列表。
+
+- The editing source embedded in a Classic PDF export now holds only what the pages show by default: tracked changes stay, while comments, hidden text and author properties are left out. Export › PDF document, keeping changes and comments writes the complete editing state; the `editableSource` option accepts `"visible"`, `"complete"` or `false`. `collectClassicHiddenTextRanges` lists hidden text with the same style inheritance the canvas paints with.
+
+  Classic 导出 PDF 时附带的源文档默认只含页面上看得到的内容：修订保留，批注、隐藏文字和作者属性不带。“导出 › PDF 文档，保留修订和批注”写入完整编辑态；`editableSource` 选项可取 `"visible"`、`"complete"` 或 `false`。新增 `collectClassicHiddenTextRanges`，按画布同一套样式继承列出隐藏文字。
+
+- When a host selects a new text range, closing the previous toolbar popup no longer pulls focus away from the next toolbar action. Keyboard users can apply a saved color or clear it with Space.
+
+  宿主切换文本选区后，上一个工具栏浮层不再把焦点从下一个按钮拉回正文。现在可以用空格键应用上次选用的颜色或清除颜色。
+
+- Restoring the original character width percentage on a full fitted heading brings back its DOCX width. Classic now labels this setting “Character width scale”. Repeated header and footer text boxes show each page’s number and center auto-sized labels using their actual width. A standalone page break at the bottom of a page no longer creates an extra blank page.
+
+  选中整组定宽标题并将字宽百分比改回原值时，Classic 会恢复 DOCX 的原始定宽。设置名称改为“字符宽度缩放”。页眉页脚文本框按页显示页码，自动宽度的居中标签按实际内容对齐。页底独立的分页符不再额外产生空白页。
+
+- Classic instances expose `workspaceViewport`, the scrolling element that holds the document pages, so overlays such as collaborator carets no longer look it up by an internal class name.
+
+  Classic 实例新增 `workspaceViewport`，即承载文档页面的滚动容器；协作者光标等叠加层不必再按内部类名查找它。
+
+- Vue and React buttons now support rich content such as thumbnails and multi-line summaries with native keyboard activation and visible focus. Editor controls use shared sizing, theme and label styles. Narrow screens keep document settings and chat actions within reach, and dialogs inherit the active editor’s appearance.
+
+  Vue 和 React 按钮现在可以直接承载缩略图和多行摘要，保留键盘操作和可见焦点。编辑器控件统一使用共享的尺寸、主题和标签样式。窄屏下文档设置和对话操作更容易触达，弹窗跟随当前编辑器的外观。
+
+- Block and Markdown now group file formats under Import and Export. Collapsed outlines open from the document edge, and configured assistants open from the top of the right rail. Block adds an optional assistant that reads selected text and supports reviewed, undoable edits. PDF summaries and selection suggestions live in chat, with proofreading and translation under Review. Classic temporarily stops importing PDFs and keeps both PDF exports and printing.
+
+  Block 和 Markdown 将文件格式放入“导入”和“导出”子菜单。收起目录后可从文档侧边重新展开，已配置的 AI 助手统一从右侧栏顶部打开。Block 新增可选助手，支持读取选文、审批修改和撤销。PDF 的全文摘要与选文建议移入助手，校对和翻译放在“审阅”中。Classic 暂停导入 PDF，保留两种 PDF 导出和打印。
+
+- Find import and export under File across editors. Format icons, extensions and scope notes make it easier to choose the right output. Narrow workspaces can navigate one menu at a time. Block asks before replacing content, Sheets also exposes data import and print settings under File, and slide tabs no longer cover file actions. Markdown keeps the search when returning to the mobile Insert menu. Common editing and embedded workspace controls use consistent icons.
+
+  各编辑器统一从“文件”进入导入和导出。格式图标、扩展名和范围说明帮助区分输出内容，窄屏可逐层选择和返回。Block 在替换正文前确认，表格可从文件菜单导入数据和打开打印设置，演示文稿的任务页签不再遮挡文件入口。Markdown 手机端返回“插入”菜单时保留搜索词。常用编辑操作与嵌入工作区同步对齐图标。
+
+- Floating selection toolbars now have a thin theme border, keeping them visible against light pages. Shared controls handle paging, copy feedback, keyboard navigation, color swatches and empty states across editors. Flowchart properties stay open for consecutive edits, and diagram galleries support keyboard selection and preview.
+
+  选区浮动工具栏增加随主题变化的细边框，在浅色纸面上也能看清边界。各编辑器统一使用公共分页、复制反馈、键盘导航、色板和空状态控件。流程图属性面板支持连续修改，流程图与思维导图模板库支持键盘选择和预览。
+
+- Editor toolbars, context menus and embedded workspaces now use consistent names and icons for common actions. Touch menus keep file details and explain unavailable actions. Markdown supports arrow-key navigation through the style selector, Classic keeps the return action available in narrow review previews, and cutting selected OFD text removes the selection and supports undo.
+
+  编辑器的工具栏、右键菜单和嵌入工作区统一了常用操作的名称与图标。触控菜单保留文件信息并说明不可用原因。Markdown 可用方向键在文字样式与相邻按钮间移动，Classic 窄屏只读预览可直接返回审阅，OFD 剪切正文选区后会移除原文并支持撤销。
+
+- Editor workspaces use thin borders on persistent toolbars and theme their native scrollbars. Panel close icons line up with the content edge. Classic uses a narrower style field and tighter outline spacing. Block menus align search, shortcuts and commands, keep the full palette visible and place the color confirmation beside Back.
+
+  编辑器的常驻工具栏使用细边框，原生滚动条跟随主题，侧栏关闭图标与内容边缘对齐。Classic 收窄段落样式框并缩小大纲标题间距。块菜单对齐搜索、快捷操作和命令图标，色板完整展开，精确选色的确认操作移到返回按钮同一行。
+
+- The Classic insert catalog and the AI model picker now use the shared search input. Composing text keeps the current results in place, and arrows and Enter select candidates without activating commands. Opening the model list directly focuses search, and Escape returns to the previous menu.
+
+  Classic 插入面板与 AI 模型选择器统一使用组件库搜索框。输入法组字时保留当前结果，方向键和回车供选词使用，避免误执行命令。直接打开模型列表时焦点落在搜索框，按 Esc 返回上一级菜单。
+
+- Block menus and paragraph controls now use the shared plain toolbar background. Classic also uses the shared icon styles for color and no-fill indicators, keeping custom themes consistent with the rest of the editor.
+
+  块菜单与段落控件沿用组件库的透明工具栏背景。Classic 的颜色和无填充图标也统一使用组件库样式，便于自定义主题保持一致。
+
+- On phones, AI conversations fill the visible screen and keep the composer above the keyboard. Return to the document to check a reference, then reopen the conversation with your draft and reading position intact. Responsive panels can stay open across orientation changes, and hidden Vue and React message lists preserve their reading position.
+
+  手机上的 AI 对话占满可见屏幕，输入框跟随软键盘上沿。返回文档核对引用后，再打开对话可以接着阅读和编辑草稿。支持响应式布局的面板可以在旋转屏幕时保持打开，Vue 和 React 的消息列表在隐藏后都能保留阅读位置。
+
+- On phones, mind maps, flowcharts, whiteboards, data views and text diagrams open in full-screen workspaces with persistent save controls. The spreadsheet function library and column options open from the bottom and let you return without losing the current search or selection. Narrow editors keep more room for the document, slide or drawing. This update also improves color-picker focus, custom table sizes, keyboard navigation for custom slide shows and English drawing controls.
+
+  手机上的思维导图、流程图、白板、多维表格和文本绘图改为全屏编辑，保存或应用按钮保持可见。表格函数库和列选项从底部打开，返回时保留搜索内容或原选区。窄屏下为正文、幻灯片和画布留出更多空间，同时改进选色后回焦、自定义插表、放映列表键盘操作和英文绘图控件。
+
+- The outline panel re-checks only the headings an edit touches, so typing in documents with many headings stays responsive.
+
+  大纲面板只重新核对被编辑触及的标题，标题很多的文档中输入不再变慢。
+
+- Open color pickers in a single bottom drawer on phones. The precision editor keeps a labeled path back to the palette. Panels with a title use a left chevron with an accessible name, and dialogs can place navigation before the title.
+
+  手机选色从底部打开，快捷色板与精确选色共用一个面板。精确选色保留“返回快捷颜色”文字。有标题的面板用左折角图标返回并保留辅助名称，弹窗支持在标题前放置导航按钮。
+
+- Comments and revisions stay readable on crowded pages. Cards are arranged per page and no longer make the document longer: when a page has no room, unselected items become one-line rows and the rest are counted as "N more on this page". The selected card lines up with its text, long threads scroll inside the card, and consecutive paragraphs deleted by one author share a card. Clicking text never scrolls the document, clicking a card scrolls only when its text is off screen, unsent replies stay open, and text that carries both a comment and a revision can be clicked again. Cards and lines also follow zoom changes.
+
+  批注和修订很多时，页边栏仍然清楚好读。卡片按页排列，不再把文档撑长：一页放不下时，没选中的缩成一行，其余合计为“本页还有 N 条”。选中的卡片与正文对齐，很长的批注在卡片内滚动，同一作者连续删除的几段合成一张卡片。点正文时文档不滚动，点卡片只在正文不可见时才滚动，没发出的回复会一直保留，同时带批注和修订的文字也能点中。缩放后卡片和连线的位置保持正确。
+
+- The review panel can now switch between the margin and a list that scrolls on its own, grouped by page, with revisions in headers and footers in a group at the end. Comments and revisions can be filtered by content, author, kind and status in either layout, and "Accept all" and "Reject all" in the list act on the filtered revisions after confirming how many there are, as one undo step. "N more on this page" opens the list at the right place. Revisions in headers and footers can be accepted or rejected, and on phones a newly selected card scrolls into view again.
+
+  审阅面板可以在“页边”和“列表”之间切换：列表单独滚动、按页分组，页眉和页脚里的修订排在最后一组。两种显示方式都能按内容、作者、类型和状态筛选；列表里的“全部接受”“全部拒绝”只处理筛出来的修订，先确认条数，一次撤销即可恢复。点“本页还有 N 条”会打开列表并停在对应位置。页眉和页脚里的修订现在可以接受或拒绝；手机上选中另一条时，卡片会重新滚动到可见位置。
+
+- Review marks beside wide paper now sit in a strip of their own, so the whole page can be scrolled into view and the caret never hides under them. Clicking marked text keeps its card fully visible near the edges of the window, and a change that spans pages shows its card beside the line you clicked. After you accept or reject a change opened from a mark, the next one is selected. Collapsed rows, formatting changes and the "more on this page" entry read more clearly, and the selected side of a segmented control stands out on light backgrounds. The outline no longer appears twice after loading with a dark theme.
+
+  纸张较宽时，审阅标记单独占一条窄栏，整页都能滚动到可见位置，光标不会被标记挡住。在窗口边缘点击带批注或修订的文字时，卡片保持完整可见；跨页的修订会把卡片显示在所点的那一行旁边。从标记里接受或拒绝一条修订后，自动选中下一条。收起的单行、格式修订和“本页还有 N 条”更易读，分段控件在浅色背景上也能看清选中的一侧。深色主题下打开编辑器时，大纲不再重复显示。
+
+- When the window has no room for the review panel beside the page, comments and revisions now show as small marks at the page edge instead of being pushed off screen. Marks that are close together become one with a count. Clicking a mark opens its cards over the document, and the list is one button away. The full panel returns when the window is wide enough, with anything typed kept. Right-side panels that scroll with the document can opt in with `marksWhenNarrow`.
+
+  窗口放不下审阅侧栏时，批注和修订改为纸张边上的小标记，不再被挤到屏幕外。挨得近的几处合成一个并显示条数。点标记，卡片浮在正文上方；点顶部按钮可以打开列表。窗口变宽后恢复侧栏，已输入的内容保留。随文档滚动的右侧面板可以用 `marksWhenNarrow` 选择同样的做法。
+
+- Clicking a ribbon tab no longer takes focus from the document, and opening paragraph settings from Line spacing → More…, the Paragraph… context menu item or a chart's paragraph button moves focus into the panel, as Word's dialogs take it. The Format pane toggle still leaves typing in the document.
+
+  点击功能区选项卡不再夺走文档焦点；从“行距 → 其他…”、右键“段落…”或图表段落按钮打开段落设置时，焦点进入面板，与 Word 对话框一致。“格式设置”窗格开关仍让输入留在文档中。
+
+- Editor UI now exposes framework-independent workspace and formatting helpers alongside shared Vue controls. Editors show the accepted document name after renaming. Classic keeps focus when you click a toolbar field again immediately after a command, and the presentation editor shows numeric font sizes in English. Inline color menus let you return to the palette and switch formats without losing the selected text in OFD.
+
+  Editor UI 提供独立于框架的工作区与格式工具以及共享 Vue 控件。重命名后，标题显示编辑器实际接受的名称。Classic 执行命令后立即再次点击工具栏输入框时，焦点会留在该输入框。演示文稿编辑器的英文界面使用数字字号。内嵌颜色菜单支持返回快捷色板，OFD 中切换颜色格式时会保留文字选区。
+
+- Classic now applies a table fill once when you finish picking a color. File language menus, password prompts, history filters and page settings share controls across editors. The OFD file menu stays open after editing text. The flowchart template picker groups categories in a dropdown, and outline and slide effects now show the current choice in a shared list or gallery.
+
+  Classic 表格拖动选色时只在松手后写入一次。各编辑器共用语言菜单、打开密码弹窗、历史记录筛选和页面设置控件。OFD 编辑文字后打开文件菜单，焦点会留在菜单内。流程图模板分类收进下拉框，轮廓和演示稿效果通过列表或预设图库标明当前选项。
+
+- The text settings panel shows the shared WordArt fill, outline and shadow when all selected text has the same effect, instead of showing Mixed.
+
+  选中的文字艺术字效果相同时，文本设置面板会显示共同的填充、轮廓和阴影，不再显示“混合”。
+
+- Choosing from a ribbon menu, list or panel, such as line spacing, paragraph style, numbering, font size or page orientation, now returns typing to the document, as running a ribbon command does after a task tab was clicked. A popup dismissed without a change still returns focus to its button, and focus a command hands to a dialog or panel stays there.
+
+  在功能区的菜单、下拉列表或面板里做完选择（如行距、段落样式、编号、字号、纸张方向）后，光标回到文档可以直接继续输入；点过选项卡再执行命令也一样。没有做任何修改就关闭的弹层仍把焦点还给按钮，命令打开的对话框或面板保留焦点。
+
+- Restored theme colors for error messages, keyboard focus rings and selected rows in Vue editors. The PPTX editor now highlights the current color and font schemes with the editor theme. Panels and previews use the shared theme’s borders, shadows and type styles. Signature previews keep their white background in both light and dark mode.
+
+  修复 Vue 编辑器中错误提示、键盘焦点轮廓和选中行的颜色。PPTX 编辑器使用界面主题色标出当前配色方案和字体方案。面板和预览区改用公共主题的边框、阴影和文字样式，签名预览在明暗模式下均保持白底。
+
+- Classic, the slide editor and qo now project letter outlines through WordArt envelopes and fit multiple rows together. Both editors offer all 40 transforms. Classic keeps unwrapped arches on one line and temporarily straightens the active text box so selection and typing follow the visible text.
+
+  Classic、演示编辑器和 qo 现在按字形轮廓绘制艺术字，并统一适配多行变形。两个编辑器都可以选择 40 种变形。Classic 对不换行的拱形文字保留自然行宽，进入编辑时临时展平当前文本框，让选区和输入位置贴合文字。
+
 ## 0.3.3
 
 ### Patch Changes

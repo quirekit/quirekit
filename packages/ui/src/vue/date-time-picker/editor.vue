@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
-import type { DateTimeDraft, DateTimeEditorProps } from './types';
-import type { QuireKitCalendarValue } from '../calendar/types';
-import type { TimeDraft } from '../time-picker/types';
-import { dateTimeTimeRules } from './rules';
-import { draftTime } from '../time-picker/value';
+import type { DateTimeDraft, DateTimeEditorProps } from '../../components/date-time-picker/types';
+import type { QuireKitCalendarValue } from '../../components/calendar/types';
+import type { TimeDraft } from '../../components/time-picker/types';
+import { dateTimeTimeRules } from '../../components/date-time-picker/rules';
+import { draftTime } from '../../components/time-picker/value';
 import QuireCalendar from '../calendar/calendar.vue';
 import QuireTabs from '../tabs/tabs.vue';
 import TimeColumns from '../time-picker/columns.vue';

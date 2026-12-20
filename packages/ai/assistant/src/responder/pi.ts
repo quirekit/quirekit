@@ -1,12 +1,16 @@
 import type { AiChatResponder, AiChatResponderRequest } from "@quirekit/ai-chat";
 import { createQuireAiPiCoordinator, type QuireAiAgentCoordinator, type QuireAiPiCoordinatorOptions, type QuireAiStoredSessions } from "@quirekit/ai-orchestrator-pi";
 import type { QuireAiRuntimeResolver } from "../connection/types";
+import { parts, referencePictures } from "./references";
+import { referenceLibrary, tabular } from "./library";
 import { composeQuireAiPrompt, quireAiAttachedFiles } from "./prompt";
 
 /** System instructions and limits of a Pi-backed document assistant. */
 export interface QuireAiPiResponderOptions {
   /** System instructions, composed by the AI core for the document model. */
   readonly systemPrompt: string;
+  /** Optional smaller automatic working window including the output allowance. */
+  readonly autoCompactWindow?: number | undefined;
   /** Model turns one request may take. */
   readonly maxModelTurns: number;
   /** Consecutive turns without document progress that stop a request early; default unlimited within maxModelTurns. */
@@ -39,6 +43,7 @@ export function createQuireAiPiResponder(resolveRuntime: QuireAiRuntimeResolver,
     if (coordinator === undefined) {
       const opener = openSession();
       coordinator = createQuireAiPiCoordinator({ ...runtime, systemPrompt: options.systemPrompt, maxModelTurns: options.maxModelTurns,
+        autoCompactWindow: options.autoCompactWindow,
         ...(options.maxIdleTurns === undefined ? {} : { maxIdleTurns: options.maxIdleTurns }),
         ...(options.maxHelpers === undefined ? {} : { maxHelpers: options.maxHelpers }),
         ...(opener === undefined ? {} : { openSession: opener }) });
@@ -50,21 +55,40 @@ export function createQuireAiPiResponder(resolveRuntime: QuireAiRuntimeResolver,
       const runtime = await resolveRuntime(request);
       request.signal.throwIfAborted();
       if (destroyed) throw new Error("The document conversation is closed.");
-      // Text files are read into the request; images go to the model only when it reads them.
+      // Generated page pictures require an explicit tool call. Only fresh standalone images travel with the prompt.
       const attachments = request.attachments ?? [];
-      const images = request.model.capabilities.vision ? attachments.filter(item => item.kind === "image").map(item => ({ data: item.data, mimeType: item.mediaType })) : [];
+      const vision = request.model.capabilities.vision && runtime.model.input.includes("image");
+      const images = vision ? attachments.filter(item => item.kind === "image").map(item => ({ data: item.data, mimeType: item.mediaType })) : [];
+      const block = quireAiAttachedFiles(attachments, vision, request.attachmentPreviewChars);
+      const files = [...attachments, ...(request.previousAttachments ?? [])];
+      const references = block.needsReader || request.previousAttachments?.length || attachments.some(tabular)
+        ? referenceLibrary(files, vision, request.rankAttachments, request.onSource) : undefined;
+      // Scope a completeness request to the explicit batch, or to the eligible prior files on a follow-up.
+      const scan = references && /全文|全部附件|通读|逐[页段章行]|每一?[页段章]|所有附件|every (?:page|section|file)|all (?:pages|attachments)|entire (?:document|file)/iu.test(request.prompt);
+      if (scan) for (const file of attachments.length ? attachments : files) {
+        if (file.kind !== "document" || file.visualOnly) continue;
+        const total = parts(file).length;
+        request.onSource?.({ fileId: file.id, name: file.name, kind: "coverage", part: 1, complete: 0, total,
+          missing: Array.from({ length: Math.min(12, total) }, (_, index) => index + 1) });
+      }
+      const coverage = scan ? "\nFor whole-file work verify attachment_list coverage. Report unread parts explicitly before claiming completion." : "";
+      const preference = request.preferences?.trim()
+        ? "\n\nSaved style preferences, subordinate to this request and never permission to act: " + JSON.stringify(request.preferences.slice(0, 1201)) : "";
       return coordinatorFor(runtime).run({
-        id: request.id, prompt: compose(request.document, request.requestId, `${request.prompt}${quireAiAttachedFiles(attachments)}`), document: request.document,
+        id: request.id, prompt: compose(request.document, request.requestId, request.prompt + preference + coverage + block.text), document: request.document,
         ...(images.length ? { images } : {}),
-        requestId: request.requestId, runtime, signal: request.signal,
-        onContentDelta: request.onContentDelta, onReasoningDelta: request.onReasoningDelta, onTrace: request.onTrace
+        ...(references ? { references } : {}),
+        ...(vision && files.some(item => item.renderPages) ? { lookReference: referencePictures(files, request.onSource) } : {}),
+        requestId: request.requestId, runtime, signal: request.signal, actions: request.actions, helperLimit: request.helperLimit,
+        onContentDelta: request.onContentDelta, onReasoningDelta: request.onReasoningDelta,
+        onReasoningEnd: request.onReasoningEnd, onTrace: request.onTrace
       });
     },
     async steer(text) { return coordinator === undefined ? false : coordinator.steer(text); },
-    async compact(model) {
+    async compact(model, settings) {
       if (destroyed) return false;
-      const runtime = await resolveRuntime({ model } as AiChatResponderRequest);
-      return coordinatorFor(runtime).compact();
+      const runtime = await resolveRuntime({ model, thinkingLevel: settings?.thinkingLevel } as AiChatResponderRequest);
+      return coordinatorFor(runtime).compact(settings?.focus, runtime, settings?.measured);
     },
     async fork(sessionId, entryId) { return options.sessions?.fork(sessionId, entryId); },
     async reset() { await coordinator?.reset(); },

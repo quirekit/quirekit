@@ -408,6 +408,16 @@ export interface LitAstImageClickHyperlink {
   readonly tooltip: string | null;
 }
 
+/** Word online video carried by a Picture whose image is the poster frame. */
+export interface LitAstImageWebVideo {
+  /** Embedded player HTML as stored in `wp15:webVideoPr/@embeddedHtml`; data only, never executed. */
+  readonly embeddedHtml: string;
+  /** Player width in pixels; 0 when the source omitted it. */
+  readonly width: number;
+  /** Player height in pixels; 0 when the source omitted it. */
+  readonly height: number;
+}
+
 /** Semantic movement policy derived from an image's two positioning references. */
 export type LitAstImageAnchorMovement = "move-with-text" | "fixed-on-page";
 
@@ -425,6 +435,8 @@ export interface LitAstImageAttrs {
   readonly clickHyperlink?: LitAstImageClickHyperlink | null | undefined;
   /** Semantic anchored movement; fixed placement requires two page-relative positions. */
   readonly anchorMovement?: LitAstImageAnchorMovement | undefined;
+  /** Word online video played in place of the Picture; absent for an ordinary image. */
+  readonly webVideo?: LitAstImageWebVideo | undefined;
 }
 
 /** Canonical LitAST image node. */

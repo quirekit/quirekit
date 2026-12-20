@@ -22,6 +22,47 @@ function isColumnRange(tokens: readonly WorkbookFormulaToken[], index: number): 
     || tokens[prior]?.text === ":" && column(tokens[prior - 1]);
 }
 
+/** @param tokens - Scanned expression. @param index - Position of an identifier.
+ * @returns Whether a worksheet, structured reference or cell address owns this word. */
+function isReferencePart(tokens: readonly WorkbookFormulaToken[], index: number): boolean {
+  const token = tokens[index]!, next = tokens[index + 1];
+  return next?.text === "!" || next?.kind === "opaque" && next.text.startsWith("[")
+    || next?.text === "$" && next.start === token.end && column(token) && /^\d+$/u.test(tokens[index + 2]?.text ?? "")
+    || isColumnRange(tokens, index);
+}
+
+/**
+ * Converts only lexically bound names. Workbook names in a LET initializer and names
+ * outside the call keep their own identity, even if a parameter has the same spelling.
+ * @param formula - Cell expression, with or without the initial equals sign.
+ * @param target - Native file spelling or the calculation engine's lexical syntax.
+ * @returns A separate projection, leaving the authored expression intact.
+ */
+export function formatWorkbookLocalBindings(formula: string, target: "native" | "expression"): string {
+  if (!/(?:LAMBDA|LET)\s*\(/iu.test(formula)) return formula;
+  const tokens = [...scanWorkbookFormula(formula)];
+  const scope = workbookFormulaLexicalScope(tokens);
+  let result = "", read = 0;
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index]!, previous = tokens[index - 1]?.text;
+    if (token.kind !== "word" || previous === "!" || previous === "$" || isReferencePart(tokens, index)) continue;
+    let text = token.text;
+    // Univer recognizes binding nodes before it resolves ordinary future-function prefixes.
+    if (target === "expression" && tokens[index + 1]?.text === "(" && /^_xlfn\.(?:LAMBDA|LET)$/iu.test(text)) {
+      text = text.slice(6);
+    } else {
+      const bare = text.replace(/^_xlpm\./iu, "");
+      if (!scope.declared.has(index) && !scope.locals(index).has(bare.toUpperCase())) continue;
+      if (target === "expression") text = bare;
+      else if (text === bare && isWorkbookDefinedName(bare)) text = "_xlpm." + bare;
+    }
+    if (text === token.text) continue;
+    result += formula.slice(read, token.start) + text;
+    read = token.end;
+  }
+  return read ? result + formula.slice(read) : formula;
+}
+
 /** @param formula - Original Excel formula. @param rewrite - Maps an identifier use to new source when appropriate.
  * @returns Original text with direct name references rewritten. */
 export function mapWorkbookNameReferences(formula: string, rewrite: (ref: WorkbookNameReference) => string | undefined): string {
@@ -31,9 +72,8 @@ export function mapWorkbookNameReferences(formula: string, rewrite: (ref: Workbo
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]!;
     const next = tokens[i + 1];
-    if (token.kind !== "word" || !isWorkbookDefinedName(token.text) || lexical.declared.has(i) || isColumnRange(tokens, i)
-      || next?.text === "(" || next?.text === "!" || next?.kind === "opaque" && next.text.startsWith("[")
-      || next?.text === "$" && next.start === token.end && column(token) && /^\d+$/u.test(tokens[i + 2]?.text ?? "")) continue;
+    if (token.kind !== "word" || !isWorkbookDefinedName(token.text) || lexical.declared.has(i)
+      || next?.text === "(" || isReferencePart(tokens, i)) continue;
 
     const locals = lexical.locals(i);
     let qualifier: string | undefined, start = token.start;

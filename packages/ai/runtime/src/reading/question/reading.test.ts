@@ -1,3 +1,4 @@
+import { explicitQuestionRange } from "./range";
 import { expect, it, vi } from "vitest";
 import { readQuireAiPages } from "../generate";
 import type { QuireAiPageReadingRequest } from "../types";
@@ -64,6 +65,12 @@ it("reads all expressly selected pages once without sending earlier answer text 
   expect(readPage.mock.calls.flat()).toEqual([2, 4, 6, 7]);
   expect(complete).toHaveBeenCalledTimes(1);
   expect(result.questionScope).toEqual({ kind: "range", ranges: [{ first: 2, last: 2 }, { first: 4, last: 4 }, { first: 6, last: 7 }] });
+});
+
+it("honors explicit limits around picked page mentions without restricting ordinary references", () => {
+  expect(explicitQuestionRange("只看 @第 3 页 和 @第 6 页，比较编号", 20)).toEqual([{ first: 2, last: 2 }, { first: 5, last: 5 }]);
+  expect(explicitQuestionRange("Only read @Page 7 and @Page 9.", 20)).toEqual([{ first: 6, last: 6 }, { first: 8, last: 8 }]);
+  expect(explicitQuestionRange("Compare @Page 7 to the entire report", 20)).toBeUndefined();
 });
 
 it("keeps ordered whole-document analysis for a reader who asks to compare every chapter", async () => {

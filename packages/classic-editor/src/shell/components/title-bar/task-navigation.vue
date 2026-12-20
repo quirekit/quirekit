@@ -133,6 +133,13 @@ function captureTabs(value: Element | ComponentPublicInstance | null): void {
   }
   for (const id of previousIds) budget.captureTab(id, null);
 }
+/**
+ * Like Word, a mouse press on a task tab switches the ribbon without taking focus from the document.
+ * @param event - Press inside the task tabs.
+ */
+function keepDocumentFocus(event: PointerEvent): void {
+  if (event.pointerType === "mouse" && (event.target as Element | null)?.closest("[role=tab]")) event.preventDefault();
+}
 /** @param id - Current public Tabs value. */
 function selectVisible(id: string | undefined): void {
   const tab = visibleTabs.value.find(tab => tab.id === id);
@@ -151,7 +158,7 @@ function selectVisible(id: string | undefined): void {
     <div v-show="model.options.ribbon" class="qk-classic-editor__task-center">
       <QuireTabs :ref="captureTabs" :label="message('documentTasks')" :items="tabItems" :model-value="activeTab"
         :render-panels="false" class="qk-classic-editor__ribbon-tabs" :data-task-overflow-ids="budget.overflowIds.value.join(' ')"
-        @update:model-value="selectVisible" />
+        @pointerdown="keepDocumentFocus" @update:model-value="selectVisible" />
       <QuireMenu
         v-if="overflowTabs.length > 0"
         v-model:open="overflowOpen"

@@ -40,9 +40,12 @@ it("renders one Drawer with adjacent groups, branch decoration, disabled actions
   expect(document.querySelectorAll('[data-scope="drawer"][data-part="content"]')).toHaveLength(1);
   expect(content.querySelector('[role="menu"]')).toBeNull();
   expect([...content.querySelectorAll(".qk-action-sheet__group-label")].map(node => node.textContent)).toEqual(["文件", "管理", "文件"]);
-  for (const control of [content.querySelector('[aria-label="关闭"]'), content.querySelector('.qk-action-sheet__cancel'), [...content.querySelectorAll('button')].find(node => node.textContent === '返回')]) {
-    expect(control?.classList.contains('qk-button--neutral-text')).toBe(true);
-  }
+  expect(content.querySelector('[aria-label="关闭"]')).toBeNull();
+  expect(content.querySelector("footer")).toBeNull();
+  expect(content.querySelector("header .qk-action-sheet__cancel.qk-button--neutral-soft")?.textContent).toBe("取消");
+  const previous = content.querySelector('header .qk-button--neutral-text[aria-label="返回"]');
+  expect(previous?.textContent).toBe("");
+  expect(previous?.querySelector('[data-icon-name="chevronLeft"]')).toBeTruthy();
   const actions = content.querySelectorAll<HTMLButtonElement>("[data-action-value]");
   expect([...actions].map(node => node.dataset.actionValue)).toEqual(["copy", "move", "delete", "share"]);
   expect(actions[1]!.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
@@ -52,7 +55,7 @@ it("renders one Drawer with adjacent groups, branch decoration, disabled actions
   actions[0]!.click();
   actions[1]!.click();
   expect(activate.mock.calls.map(([value]) => value)).toEqual(["copy", "move"]);
-  [...content.querySelectorAll("button")].find(button => button.textContent === "返回")!.click();
+  content.querySelector<HTMLButtonElement>('header button[aria-label="返回"]')!.click();
   content.querySelector<HTMLButtonElement>(".qk-action-sheet__cancel")!.click();
   expect(back).toHaveBeenCalledOnce();
   expect(cancel).toHaveBeenCalledOnce();
@@ -71,9 +74,9 @@ it("preserves focused actions through busy and failure while blocking duplicate 
   expect(content.querySelectorAll('[role="status"],[role="alert"]')).toHaveLength(1);
   expect(content.querySelector('[role="status"]')?.textContent).toBe("正在处理…");
   action.click();
-  [...content.querySelectorAll("button")].find(button => button.textContent === "返回")!.click();
+  content.querySelector<HTMLButtonElement>('header button[aria-label="返回"]')!.click();
   content.querySelector<HTMLButtonElement>(".qk-action-sheet__cancel")!.click();
-  content.querySelector<HTMLButtonElement>('[aria-label="关闭"]')!.click();
+  expect(content.querySelector(".qk-action-sheet__cancel")?.getAttribute("aria-disabled")).toBe("true");
   expect(activate).not.toHaveBeenCalled();
   expect(back).not.toHaveBeenCalled();
   expect(cancel).not.toHaveBeenCalled();
@@ -101,7 +104,7 @@ it("restores parent focus and scroll after an empty child directory without owni
   await view.value!.restoreView({ scrollTop: 0, focusedValue: null });
   expect(document.activeElement).toBe(content);
   expect(content.textContent).toContain("暂无可用操作");
-  expect(content.textContent).toContain("返回");
+  expect(content.querySelector('header button[aria-label="返回"]')).not.toBeNull();
   state.actions = original;
   await view.value!.restoreView(snapshot);
   expect((document.activeElement as HTMLElement).dataset.actionValue).toBe("move");

@@ -19,6 +19,8 @@ import type {
   QuireKitTreeViewSelectionMode
 } from "../../components/tree-view";
 import TreeNode from "./tree-node.vue";
+import { treeViewSpacing } from "../../components/tree-view/spacing";
+import { treeActivation } from "../../components/tree-view/activation";
 import { useTreeCollection } from "./use-collection";
 
 /** Vue TreeView 的公开属性。 */
@@ -41,6 +43,10 @@ interface Props {
   readonly selectionAppearance?: QuireKitTreeViewSelectionAppearance;
   /** 是否显示层级引导线；默认显示，关闭时保留节点缩进。 */
   readonly showIndentGuides?: boolean;
+  /** Horizontal step per level, in pixels. */
+  readonly indent?: number;
+  /** Gap between the disclosure and label, in pixels. */
+  readonly triggerGap?: number;
   /** 点击分支正文时是否同时展开或收起。 */
   readonly expandOnClick?: boolean;
   /** 是否启用按可见文本首字符导航。 */
@@ -152,21 +158,7 @@ function handleSelectionChange(details: TreeViewSelectionChangeDetails<QuireKitT
  * @param event - A captured row click or a keyboard confirmation handled by Ark.
  */
 function activateNode(event: MouseEvent | KeyboardEvent): void {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  if (event instanceof KeyboardEvent) {
-    // Ark consumes confirmation keys and leaves a typeahead Space unconsumed.
-    const activates = event.key === "Enter" || (event.key === " " && !props.checkable);
-    if (!activates || !event.defaultPrevented || event.repeat || event.isComposing) return;
-  } else if (event.button !== 0 || event.defaultPrevented) return;
-
-  const target = event.target;
-  if (!(target instanceof Element) || target.closest('[data-scope="tree-view"][data-part="root"]') !== event.currentTarget) return;
-  const row = target.closest<HTMLElement>('[data-part="branch-control"], [data-part="item"]');
-  if (!row || row.matches("[data-disabled], [data-loading], [data-renaming]")) return;
-  const control = target.closest('button, a, input, select, textarea, [role="button"], [role="checkbox"], [contenteditable]:not([contenteditable="false"])');
-  if (control && control !== row) return;
-
-  const id = row.dataset.value;
+  const id = treeActivation(event, event.currentTarget, props.checkable);
   const node = id === undefined ? undefined : collection.value.findNode(id);
   if (node) emit("nodeActivate", node);
 }
@@ -210,6 +202,7 @@ function checkWithKeyboard(event: KeyboardEvent): void {
 <template>
   <TreeView.Root
     v-bind="optionalRootProps"
+    :style="treeViewSpacing(indent, triggerGap)"
     :collection="collection"
     :selection-mode="selectionMode"
     :expand-on-click="expandOnClick"

@@ -18,7 +18,6 @@ const releases = new WeakMap<Node, () => void>();
 export function mountTaskCheckbox(element: HTMLElement, editor: Editor, checked: boolean, getPos: () => number | undefined, readonly: boolean): void {
   element.style.paddingInlineEnd = "0";
   element.style.verticalAlign = "top";
-  element.style.setProperty("--qk-prose-list-indent", element.style.minWidth);
   // The component owns focus and Space; the editor owns only the accepted transaction.
   const locale = shallowRef(readBlockEditorLocale(editor));
   const releaseLocale = onBlockEditorLocaleChange(editor, value => { locale.value = value; });
@@ -26,7 +25,7 @@ export function mountTaskCheckbox(element: HTMLElement, editor: Editor, checked:
     /** @returns Shared control with its standard icon registry and prose geometry. */
     render() {
       return createVNode(QuireIconProvider, { registry: quireIconRegistry }, () => createVNode(QuireCheckbox, {
-        class: "qk-prose-task-marker", checked, readOnly: readonly,
+        class: "qk-prose-task-marker", style: { inlineSize: element.style.minWidth }, checked, readOnly: readonly,
         label: translateBlockText(locale.value, checked ? "标记为未完成" : "标记为已完成"), "data-qk-not-prose": "",
         /** @param value - User-requested state; the document remains the only authority. */
         "onUpdate:checked": (value: boolean | "indeterminate" | undefined) => {

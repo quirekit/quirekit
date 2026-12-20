@@ -82,3 +82,28 @@ it("says so when compacting finds nothing to compact yet", async () => {
     await vi.waitFor(() => expect(view.root.querySelector("[data-ai-chat-status]")?.textContent).toContain("暂时没有可压缩的内容"));
   } finally { await view.unmount(); }
 });
+
+it("uses one phone conversation and restores the host layout on a larger screen", async () => {
+  const query = window.matchMedia("(max-width: 767px)");
+  let narrow = true;
+  Object.defineProperty(query, "matches", { get: () => narrow });
+  const media = vi.spyOn(window, "matchMedia").mockReturnValue(query);
+  const boxes = vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([new DOMRect(0, 0, 1, 1)] as unknown as DOMRectList);
+  const view = mount(createChatFixture().options, ["side", "wide", "page"]);
+  try {
+    view.layout.value = "wide";
+    await nextTick();
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"][data-ai-chat-workspace]');
+    expect(dialog?.dataset.layout).toBe("side");
+    expect(dialog?.querySelector('[aria-label="返回文档"]')).toBeTruthy();
+    expect(dialog?.querySelector("[data-ai-layout-trigger]")).toBeNull();
+    expect(view.requested).not.toHaveBeenCalled();
+    narrow = false;
+    query.dispatchEvent(new Event("change"));
+    await nextTick();
+    expect(view.root.querySelector("[data-ai-chat-workspace]")).toBe(dialog);
+    expect(dialog?.dataset.layout).toBe("wide");
+    expect(dialog?.querySelector("[data-ai-layout-trigger]")).toBeTruthy();
+    expect(view.root.inert).toBeFalsy();
+  } finally { await view.unmount(); media.mockRestore(); boxes.mockRestore(); }
+});

@@ -16,7 +16,7 @@ import {
 import {
   resolveQuireTablePartChildSuffix,
   resolveQuireTablePartSourceId
-} from "../table/part-ids";
+} from "@quirekit/layout/table";
 import type { QuirePageBodyProjection } from "../types";
 import { resolveQuireProjectionOccurrence } from "../occurrence";
 

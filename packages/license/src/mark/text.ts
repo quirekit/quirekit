@@ -2,7 +2,7 @@
 export const quireKitLicenseProperty = "QuireKitLicense";
 
 /** Text exports carry while their product line is unlicensed; fixed-layout exports draw its outline. */
-export const quireKitEvaluationMarkText = "QuireKit 评估版 · quirekit.com";
+export const quireKitEvaluationMarkText = "QuireKit 开发版 · quirekit.com";
 
-/** Content-control tag identifying the DOCX evaluation mark, so imports can drop it. */
+/** Content-control tag identifying the DOCX mark, so imports can drop it. */
 export const quireKitEvaluationMarkTag = "quirekit-evaluation";

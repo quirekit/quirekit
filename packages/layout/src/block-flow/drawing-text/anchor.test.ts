@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { resolveQuireDrawingTextAnchorOffset } from "./transform";
+import { layoutQuireDrawingText } from "./fit";
+import { projectQuireDrawingTextGeometry, resolveQuireDrawingTextAnchorOffset } from "./transform";
 
 /**
  * Creates a fixed-frame story whose blocks end 32px below its top.
@@ -27,4 +28,30 @@ describe("drawing text vertical anchor", () => {
   it("keeps an overflowing story at the top", () => {
     expect(resolveQuireDrawingTextAnchorOffset(20, story(), "center")).toBe(0);
   });
+});
+
+it("keeps an unwrapped transform centered without resizing its fixed object", () => {
+  const rect = { x: 0, y: 0, width: 80, height: 30 };
+  const frame = { ...rect, x: 90, y: 100 };
+  const range = { from: 0, to: 5 };
+  const passes: boolean[] = [];
+  const geometry = {
+    width: rect.width, height: rect.height, preserveInlineExtent: true, rotation: 0,
+    insets: { top: 0, right: 0, bottom: 0, left: 0 }
+  };
+  const measured = layoutQuireDrawingText({
+    ...geometry, sizing: "fixed-frame",
+    /** @param width - Story width. @param unwrapped - Explicit breaks only. @returns One fixed-width run. */
+    measure(width, unwrapped) {
+      passes.push(unwrapped);
+      return { id: "body", rect: { ...rect, width }, range, textFragments: [{
+        id: "ink", rect: { ...rect, width: 120 }, text: "ABCDE", range, caretStops: [], font: "24px Test", baseline: 20, lineHeight: 30
+      }] };
+    }
+  });
+  expect(passes).toEqual([true, true]);
+  expect(measured.rect.width).toBeCloseTo(120, 1);
+  const { translation } = projectQuireDrawingTextGeometry(frame, measured, geometry);
+  expect(translation.dx + measured.rect.width / 2).toBe(130);
+  expect(frame.width).toBe(80);
 });

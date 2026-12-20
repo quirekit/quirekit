@@ -21,7 +21,7 @@ describe("text query product projection", () => {
       textFragmentId: "text-run",
       fragmentId: "child-flow-fragment",
       position: { pos },
-      rect: { x: 20 + index * 20, y: 31, width: 1, height: 13 },
+      rect: { x: 20 + index * 20, y: 29.75, width: 1, height: 14.25 },
       lineBaseline: 41
     })));
   });
@@ -38,7 +38,7 @@ describe("text query product projection", () => {
     });
     expect(projected.caretStops[1]).toMatchObject({
       textFragmentId: "text-run",
-      rect: { x: 140, y: 231, width: 1, height: 13 },
+      rect: { x: 140, y: 229.75, width: 1, height: 14.25 },
       lineBaseline: 241
     });
   });
@@ -69,7 +69,7 @@ describe("text query product projection", () => {
       textFragmentId: "text-run",
       fragmentId: "child-flow-fragment:page:1",
       position: { pos: 6 },
-      rect: { x: 140, y: 231, width: 1, height: 13 },
+      rect: { x: 140, y: 229.75, width: 1, height: 14.25 },
       lineBaseline: 241
     });
   });

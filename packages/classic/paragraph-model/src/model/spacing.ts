@@ -5,6 +5,11 @@ import type {
 
 /** Twips represented by one CSS pixel at the canonical 96 DPI projection. */
 const twipsPerCssPixel = 15;
+/** Spacing Word gives an automatic paragraph side (`w:beforeAutospacing`/`w:afterAutospacing`): 14pt, as for HTML paragraphs. */
+const wordAutomaticParagraphSpacingTwips = 280;
+
+/** One line of `w:beforeLines`/`w:afterLines` in CSS pixels where the section has no line grid: 12pt. */
+const wordSpacingLineWithoutGrid = 16;
 
 /** Native Word's default baseline fraction within a fixed-height line box. */
 export const wordExactLineBaselineRatio = 0.8;
@@ -75,31 +80,34 @@ export function resolveWordParagraphLineMetrics(
 /**
  * Projects paragraph before/after spacing into CSS-pixel block flow.
  *
- * Non-zero line-unit spacing overrides the physical twip value on the same
- * side. Automatic spacing remains producer-owned; until its contextual policy
- * is modeled, an enabled automatic flag retains the existing physical fallback
- * instead of inventing a pixel value.
+ * An automatic side takes Word's HTML paragraph spacing and ignores the numeric
+ * values on that side; otherwise non-zero line-unit spacing overrides the
+ * physical twip value. A line here is the section's grid pitch, or 12pt without
+ * a grid: the paragraph's own font size, line spacing and grid opt-out don't
+ * change it. Where automatic spacing drops to zero (container edges,
+ * items of one list) is decided with the neighbours during block layout.
  *
  * @param spacing - Canonical paragraph-owned spacing.
- * @param effectiveLineHeight - Final paragraph line-box height after grid projection.
+ * @param gridLinePitch - Line pitch of the section's line grid in CSS pixels, if it has one.
  * @returns Non-negative before and after distances in CSS pixels.
  */
 export function resolveWordParagraphBlockSpacing(
   spacing: WordParagraphSpacing,
-  effectiveLineHeight: number
+  gridLinePitch?: number
 ): ResolvedWordParagraphBlockSpacing {
+  const linePitch = gridLinePitch ?? wordSpacingLineWithoutGrid;
   return {
     before: resolveBlockSideSpacing(
       spacing.before?.value ?? 0,
       spacing.beforeLines,
       spacing.beforeAutoSpacing,
-      effectiveLineHeight
+      linePitch
     ),
     after: resolveBlockSideSpacing(
       spacing.after?.value ?? 0,
       spacing.afterLines,
       spacing.afterAutoSpacing,
-      effectiveLineHeight
+      linePitch
     )
   };
 }
@@ -108,19 +116,20 @@ export function resolveWordParagraphBlockSpacing(
  * Resolves one paragraph block side while preserving OOXML precedence.
  *
  * @param physicalTwips - Physical paragraph spacing in twips.
- * @param lineUnits - Spacing in hundredths of one effective line.
+ * @param lineUnits - Spacing in hundredths of a line.
  * @param automatic - Producer automatic-spacing switch.
- * @param effectiveLineHeight - Final paragraph line-box height in CSS pixels.
+ * @param linePitch - Height of one line unit in CSS pixels.
  * @returns Resolved non-negative CSS-pixel spacing.
  */
 function resolveBlockSideSpacing(
   physicalTwips: number,
   lineUnits: number | null,
   automatic: boolean | null,
-  effectiveLineHeight: number
+  linePitch: number
 ): number {
-  if (automatic !== true && lineUnits !== null && lineUnits > 0) {
-    return Math.max(0, effectiveLineHeight) * lineUnits / 100;
+  if (automatic === true) return wordAutomaticParagraphSpacingTwips / twipsPerCssPixel;
+  if (lineUnits !== null && lineUnits > 0) {
+    return linePitch * lineUnits / 100;
   }
   return Math.max(0, physicalTwips) / twipsPerCssPixel;
 }

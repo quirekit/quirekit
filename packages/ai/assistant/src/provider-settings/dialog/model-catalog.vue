@@ -3,6 +3,10 @@ import { QuireButton, QuireCheckbox, QuireIcon, QuireInput } from "@quirekit/ui/
 import { computed, ref } from "vue";
 import type { QuireAiProviderModelInfo } from "../catalog";
 import type { QuireAiProviderCheck } from "./types";
+import { useProviderText } from "./messages";
+import "./styles.css";
+
+const t = useProviderText();
 
 const props = defineProps<{
   /** Models currently kept. */
@@ -45,41 +49,29 @@ function addTyped(): void {
 }
 
 /** @param tokens - Context window. @returns It written short. */
-const short = (tokens: number | undefined) => tokens === undefined ? "" : tokens >= 1_000_000 ? `上下文 ${Number((tokens / 1_000_000).toFixed(1))}M` : `上下文 ${Math.round(tokens / 1000)}K`;
+const short = (tokens: number | undefined) => tokens === undefined ? "" : tokens >= 1_000_000 ? `${t("context")} ${Number((tokens / 1_000_000).toFixed(1))}M` : `${t("context")} ${Math.round(tokens / 1000)}K`;
 </script>
 
 <template>
-  <div class="qk-ai-model-catalog">
-    <div class="qk-ai-model-catalog__head">
-      <span class="qk-ai-model-catalog__title">模型</span>
-      <span class="qk-ai-model-catalog__hint">勾选的模型会出现在模型菜单里</span>
-      <QuireButton v-if="!managed" type="button" size="sm" variant="ghost" :busy="check?.status === 'testing'" @click="emit('fetch')">获取可用模型</QuireButton>
+  <div class="qk-ai-model-catalog qk-layout-field">
+    <div class="qk-ai-model-catalog__head qk-layout-row">
+      <span class="qk-ai-model-catalog__title">{{ t('models') }}</span>
+      <span class="qk-ai-model-catalog__hint">{{ t('modelsHint') }}</span>
+      <QuireButton v-if="!managed" type="button" size="sm" variant="ghost" :busy="check?.status === 'testing'" @click="emit('fetch')">{{ t('fetch') }}</QuireButton>
     </div>
-    <QuireInput v-if="offered.length > 8" v-model="filter" size="sm" width="100%" placeholder="筛选模型" aria-label="筛选模型">
+    <QuireInput v-if="offered.length > 8" v-model="filter" size="sm" width="100%" :placeholder="t('filter')" :aria-label="t('filter')">
       <template #leading><QuireIcon name="search" :size="16" /></template>
     </QuireInput>
-    <div v-if="shown.length" class="qk-ai-model-catalog__list" role="group" aria-label="模型">
+    <div v-if="shown.length" class="qk-ai-model-catalog__list" role="group" :aria-label="t('models')">
       <QuireCheckbox v-for="model in shown" :key="model.id" size="sm" :label="model.id" v-bind="model.contextWindowTokens ? { description: short(model.contextWindowTokens) } : {}"
         :checked="models.some(item => item.id === model.id)" @update:checked="toggle(model, $event === true)" />
     </div>
-    <p v-else class="qk-ai-model-catalog__empty">{{ managed ? '手动填写要使用的模型 ID。' : '点“获取可用模型”列出这个服务商的模型，或手动填写模型 ID。' }}</p>
+    <p v-else class="qk-ai-model-catalog__empty">{{ managed ? t('manual') : t('empty') }}</p>
     <form class="qk-ai-model-catalog__add" @submit.prevent="addTyped">
-      <QuireInput v-model="typed" size="sm" width="240px" placeholder="模型 ID" aria-label="手动添加模型 ID" spellcheck="false" />
+      <QuireInput v-model="typed" size="sm" width="min(100%, 240px)" :placeholder="t('modelId')" :aria-label="t('enterId')" spellcheck="false" />
       <QuireButton type="submit" size="sm" variant="outline" color="neutral" :disabled="!typed.trim()">
-        <template #leading><QuireIcon name="plus" :size="16" /></template>添加模型
+        <template #leading><QuireIcon name="plus" :size="16" /></template>{{ t('addModel') }}
       </QuireButton>
     </form>
   </div>
 </template>
-
-<style scoped>
-.qk-ai-model-catalog { display: grid; gap: var(--qk-space-inline); }
-.qk-ai-model-catalog__head { display: flex; align-items: center; gap: var(--qk-space-inline); }
-.qk-ai-model-catalog__head > :last-child { margin-inline-start: auto; }
-.qk-ai-model-catalog__title { font-size: var(--qk-type-compact-font-size); font-weight: 500; }
-.qk-ai-model-catalog__hint, .qk-ai-model-catalog__empty { color: var(--qk-color-text-tertiary); font-size: var(--qk-type-helper-font-size); }
-.qk-ai-model-catalog__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; max-height: 196px; overflow-y: auto;
-  padding: 12px 14px; border-radius: var(--qk-radius-group); background: var(--qk-color-surface-subtle); }
-.qk-ai-model-catalog__empty { margin: 0; padding: 12px 14px; border-radius: var(--qk-radius-group); background: var(--qk-color-surface-subtle); }
-.qk-ai-model-catalog__add { display: flex; gap: var(--qk-space-inline); }
-</style>

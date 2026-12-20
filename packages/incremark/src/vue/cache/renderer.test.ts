@@ -23,9 +23,10 @@ describe("incremental top-level reading blocks", () => {
     stream.append(" grows"); stream.advance(1e6);
     const second = renderer.render(stream.state, "en", "test", undefined, options) as VNodeChild[][];
     expect(second[0]![0]).toBe(first[0]![0]);
-    expect(renderer.work.reusedBlocks).toBe(20);
-    expect(renderer.work.projectedNodes).toBeLessThan(5);
-    expect(renderer.work.dependencyNodes).toBeLessThan(5);
+    // The paragraph before the tail is parsed again: a following ": text" line would make it a term.
+    expect(renderer.work.reusedBlocks).toBe(19);
+    expect(renderer.work.projectedNodes).toBeLessThan(15);
+    expect(renderer.work.dependencyNodes).toBeLessThan(15);
     expect(initial.projectedNodes).toBeGreaterThan(100);
     renderer.render(stream.state, "en", "test", undefined, { ...options, cache: false });
     expect(renderer.work.reusedBlocks).toBe(0); expect(renderer.work.projectedNodes).toBe(initial.projectedNodes);

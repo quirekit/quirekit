@@ -134,3 +134,13 @@ describe("table border occupancy", () => {
     expect(resolveQuireTableSideInset(4, 7.2)).toBeCloseTo(7.2);
   });
 });
+
+it("reserves physical line widths beside the cells of a right-to-left table", () => {
+  const source = table(1, { borders: { ...every(nil), left: line("single", 6), right: line("single", 3) } }).source;
+  const widths = (direction: "ltr" | "rtl") => {
+    const lines = resolveQuireTableColumnLineAllowance({ ...source, direction });
+    return [lines.left.get("cell-0"), lines.right.get("cell-0")];
+  };
+  expect(widths("rtl")).toEqual(widths("ltr"));
+  expect(widths("rtl")[0]).toBeGreaterThan(widths("rtl")[1]!);
+});

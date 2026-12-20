@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { avatarFallback } from "../../components/avatar/fallback";
 import { Avatar } from "@ark-ui/vue/avatar";
 import { computed } from "vue";
 import type {
@@ -54,24 +55,7 @@ defineSlots<Slots>();
 
 const text = useQuireKitMessages("avatar");
 
-/**
- * 从中英文名称中提取最多两个可识别字符。
- *
- * @param name - 完整名称。
- * @returns 适合 Avatar fallback 的短文本。
- */
-function getFallback(name: string): string {
-  const trimmed = name.trim();
-  if (trimmed.length === 0) return "?";
-  const words = trimmed.split(/\s+/u);
-  if (words.length > 1) {
-    return words.slice(0, 2).map((word) => Array.from(word)[0]).join("").toUpperCase();
-  }
-  const characters = Array.from(trimmed);
-  return characters.slice(Math.max(0, characters.length - 2)).join("").toUpperCase();
-}
-
-const fallbackText = computed(() => props.fallback ?? getFallback(props.name));
+const fallbackText = computed(() => props.fallback ?? avatarFallback(props.name));
 const fallbackGlyphs = computed(() => Array.from(fallbackText.value).length);
 const visibleStatus = computed(() => props.status === "none" ? undefined : props.status);
 const accessibleName = computed(() => visibleStatus.value === undefined

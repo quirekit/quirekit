@@ -30,6 +30,12 @@ describe("Avatar fallback slot", () => {
     expect(html).toContain('aria-label="Ada Lovelace"');
   });
 
+  it("uses the last two characters of a CJK name and the first letter of a single Latin word", async () => {
+    const render = async (name: string) => renderToString(createSSRApp({ render: () => h(Avatar, { name }) }));
+    expect(await render("王一帅")).toContain(">一帅<");
+    expect(await render("HQLegal-03")).toContain(">H<");
+  });
+
   it("names status, group and overflow in the active language", async () => {
     const items = ["Ada", "Grace", "Linus"].map(name => ({ id: name, name, status: "online" as const }));
     const english = await renderToString(createSSRApp({

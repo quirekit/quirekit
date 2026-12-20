@@ -1,0 +1,73 @@
+import { expect, test } from "@playwright/test";
+
+for (const host of ["#react", "#vue"]) {
+  test(host + " distinguishes unavailable, pending and empty mention searches without losing the draft", async ({ page }) => {
+    await page.goto("/tasks.html");
+    const area = page.locator(host);
+    const field = area.locator(".qk-comment-field textarea");
+    const choices = area.getByRole("listbox");
+    await field.fill("请确认 @a");
+    await expect(choices.getByRole("option")).toHaveText("安宁");
+    await field.fill("请确认 @wait");
+    await expect(choices).toContainText("正在查找");
+    await expect(choices.getByRole("option")).toHaveCount(0);
+    await expect(field).not.toHaveAttribute("aria-activedescendant");
+    await field.fill("请确认 @fail");
+    await expect(choices).toContainText("查找失败");
+    await area.getByText("Finish lookup").dispatchEvent("click");
+    await expect(choices).toContainText("查找失败");
+    await expect(field).toHaveValue("请确认 @fail");
+    await expect(field).toBeFocused();
+    await field.fill("请确认 @empty");
+    await expect(choices).toContainText("没有匹配");
+    await field.fill("请确认 @an");
+    await expect(choices.getByRole("option")).toHaveText("安宁");
+    await field.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(0, 0));
+    await field.press("Enter");
+    await expect(field).toHaveValue("\n请确认 @an");
+    await expect(choices).toBeHidden();
+    await field.fill("请确认 @an");
+    await expect(choices.getByRole("option")).toHaveText("安宁");
+    await field.press("ArrowLeft");
+    await expect(choices).toBeHidden();
+    await field.fill("请确认 @an宁");
+    await expect(choices.getByRole("option")).toHaveText("安宁");
+    await field.dispatchEvent("keydown", { key: "Enter", keyCode: 229 });
+    await expect(field).toHaveValue("请确认 @an宁");
+    await field.press("Enter");
+    await expect(field).toHaveValue("请确认 [@安宁](</team/an>) ");
+    await field.dispatchEvent("keydown", { key: "Enter", ctrlKey: true, keyCode: 229 });
+    await field.dispatchEvent("keydown", { key: "Enter", ctrlKey: true, repeat: true });
+    await expect(area.locator("output")).toBeEmpty();
+    await field.press("Control+Enter");
+    await expect(area.locator("output")).toHaveText("请确认 [@安宁](</team/an>)");
+  });
+
+  test(host + " advertises the current Enter action without interrupting composition or a follow-up draft", async ({ page }) => {
+    await page.goto("/tasks.html");
+    const area = page.locator(host);
+    const field = area.getByRole("textbox", { name: "Chat" });
+    await field.fill("确认");
+    await expect(field).toHaveAttribute("enterkeyhint", "send");
+    await field.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+    await field.dispatchEvent("keydown", { key: "Enter", keyCode: 229 });
+    await expect(field).toHaveAttribute("enterkeyhint", "send");
+    await field.press("Shift+Enter");
+    await expect(field).toHaveValue("确认\n");
+    await field.press("Enter");
+    await expect(field).toHaveAttribute("enterkeyhint", "enter");
+    await field.fill("继续");
+    await field.press("Enter");
+    await expect(field).toHaveValue("继续\n");
+    await field.press("Escape");
+    await expect(field).toHaveAttribute("enterkeyhint", "send");
+    await expect(field).toHaveValue("继续\n");
+    const rich = area.getByRole("textbox", { name: "References" });
+    await expect(rich).toHaveAttribute("enterkeyhint", "send");
+    await rich.fill("@");
+    await expect(area.getByRole("option")).toBeVisible();
+    await expect(rich).toHaveAttribute("enterkeyhint", "enter");
+    await rich.press("Escape");
+    await expect(rich).toHaveAttribute("enterkeyhint", "send");
+  });
+}

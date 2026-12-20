@@ -7,7 +7,7 @@ import { compileStandardArchiveSchemas, compileStandardSchemas } from "./set";
 const files = loadCachedStandardSchemaFiles();
 
 describe.skipIf(!files)("GB/T 42133 archive schema declarations", () => {
-  it("applies only the archive DocType and false image interpolation without weakening the base appendix", () => {
+  it("applies the archive DocType and false image interpolation without weakening the base appendix", () => {
     const base = compileStandardSchemas(files!), archive = compileStandardArchiveSchemas(files!);
     const entries = referenceEntries(), path = "Doc_0/Pages/Page_0/Content.xml";
     const plain = zipEntries(entries);

@@ -1,4 +1,5 @@
 import type { SimpleInstance, SimpleNode, SimpleTree } from "./types";
+import { installSimpleTextLayout } from "./text";
 import { installSimpleTranslation } from "./translation";
 
 /**
@@ -25,6 +26,7 @@ export function installSimpleForest(instance: SimpleInstance): void {
    * @param index - Sibling index. @param ancestors - Ancestry. @returns Node with independent style and ownership. */
   layout.createNode = (data, parent, root, depth, index, ancestors) => {
     const node = create(data, parent, root, depth + (position ? 1 : 0), index, ancestors);
+    installSimpleTextLayout(node);
     installSimpleTranslation(node.group);
     if (root) { node.parent = null; node.dir = position?.side; }
     else if (logicalLeft !== undefined) node.dir = layout.isUseLeft ? "left" : "right";

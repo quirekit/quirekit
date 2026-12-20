@@ -48,8 +48,8 @@ it('preserves item nodes during updates and recovers only removal-induced focus 
   } finally { app.unmount(); host.remove(); }
 });
 
-it('supports all four layouts in SSR and escapes host filenames', async () => {
-  for (const layout of ['inline', 'list', 'grid', 'strip'] as const) {
+it('supports all layouts in SSR and escapes host filenames', async () => {
+  for (const layout of ['inline', 'list', 'grid', 'strip', 'wrap'] as const) {
     const html = await renderToString(createSSRApp({ render: () => h(Attachments, { layout, items: [{ id: 'a', name: '<script>file</script>' }] }) }));
     expect(html).toContain(`data-layout="${layout}"`);
     expect(html).toContain('&lt;script&gt;file&lt;/script&gt;');

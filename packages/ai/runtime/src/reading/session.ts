@@ -11,7 +11,7 @@ import type { QuireAiPageReadingSessionOptions } from "./types";
  * @returns A shared chat document handle and access to the immutable source of an admitted reading task.
  */
 export function createQuireAiPageReadingSession<Source>(options: QuireAiPageReadingSessionOptions<Source>) {
-  const documentId = uuidv4();
+  const documentId = options.documentId ?? uuidv4();
   const requests = new Map<string, DocumentRequestState & { readonly source: Source; readonly description?: string }>();
   let disposed = false;
   const canEdit = () => !disposed && (options.canEdit?.() ?? false);

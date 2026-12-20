@@ -1,12 +1,13 @@
 import { WorkbookError } from "../../model/error";
 import type { WorkbookFillModeChange } from "../../data/fill/types";
+import { createNumberEdits } from "../numbers/runtime";
 import { createWorkbookCandidates } from "../candidates";
 import { prepareWorkbookDraft } from "../draft/planner";
 import { workbookEditFingerprint } from "../fingerprint";
 import { createWorkbookHistory } from "../history";
 import { projectWorkbookDraft } from "../inspect";
 import { createWorkbookStaging } from "../staging";
-import { prepareWorkbookFillReplacement, workbookFillUndo } from "../structure/refill";
+import { prepareWorkbookFillReplacement } from "../structure/refill";
 import { assertWorkbookCommitCaller, checkOperationId, staleRevision } from "../request";
 import type { WorkbookCommitOptions, WorkbookDraft, WorkbookEdit, WorkbookReceipt } from "../types";
 import type { WorkbookSessionEditMethods, WorkbookSessionEditOptions } from "./types";
@@ -20,10 +21,12 @@ export function createWorkbookSessionEdits(ports: WorkbookSessionEditOptions) {
   const { workbook, options, draftSource, commands, inspect, assertOpen, enqueue, persist } = ports;
   const { publish } = workbook;
   const candidates = createWorkbookCandidates();
-  const history = createWorkbookHistory();
-  const fillReceipts = new Map<string, { fingerprint: string; receipt: WorkbookReceipt }>();
+  const history = createWorkbookHistory(workbook.revision);
+  const directReceipts = new Map<string, { fingerprint: string; receipt: WorkbookReceipt }>();
   const staging = createWorkbookStaging(workbook, options, draftSource, commands,
     (request, draft, stepEnds) => candidates.prepare(request, () => draft, stepEnds), options.stagedEditLimit);
+
+  const numbers = createNumberEdits(ports, history, directReceipts, id => candidates.has(id) || staging.owns(id));
 
   /** @param request - Mode and exact revision. @param previous - Original-to-current fill captured by the authority.
    * @param caller - Validation approval and live grant. @param record - Installs the single local undo action.
@@ -40,24 +43,26 @@ export function createWorkbookSessionEdits(ports: WorkbookSessionEditOptions) {
     const { draft, desired } = await prepareWorkbookFillReplacement(commands, draftSource, previous, request,
       candidate => projectWorkbookDraft(workbook, options, draftSource.authorize, draftSource.commentActor,
         candidate, check, { pendingDerivedWrites: true }));
-    return publish("commit", request.operationId, draft, check,
-      (event, resolved) => record?.(workbookFillUndo(previous, desired, resolved), event.receipt), {
-        fill: { previous, desired }, acceptWarnings: caller.acceptValidationWarnings,
-        ...(persist && { persist: entry => persist(entry, workbookFillUndo(previous, desired, entry.draft)) })
-      });
+    return publish("commit", request.operationId, draft, check, (event, undo) => record?.(undo, event.receipt),
+      { fill: { previous, desired }, acceptWarnings: caller.acceptValidationWarnings, persist });
   }
 
   /**
    * @param kind - Undo or redo.
    * @param operationId - Logical history identity.
+   * @param expectedRevision - Optional revision observed by the caller when requesting history.
    * @returns Canonical receipt, or null when history cannot move.
    */
-  function moveHistory(kind: "undo" | "redo", operationId: string): Promise<WorkbookReceipt | null> {
+  function moveHistory(kind: "undo" | "redo", operationId: string, expectedRevision?: number): Promise<WorkbookReceipt | null> {
     return enqueue(async () => {
       assertOpen();
       checkOperationId(operationId);
-      if (candidates.has(operationId) || staging.owns(operationId) || fillReceipts.has(operationId)) throw new WorkbookError("operation-conflict", "This identity already belongs to an edit.");
-      return history.move(kind, operationId, (draft, record) => publish(kind, operationId, draft, assertOpen, record, { persist }));
+      if (candidates.has(operationId) || staging.owns(operationId) || directReceipts.has(operationId)) throw new WorkbookError("operation-conflict", "This identity already belongs to an edit.");
+      // A host commit may have finished while this request waited for the writer. Retries retain their original result.
+      if (expectedRevision !== undefined && workbook.revision !== expectedRevision && !history.has(operationId)) return null;
+      return history.move(kind, operationId, (draft, record) => "numericRange" in draft
+        ? numbers.move(kind, operationId, draft, record)
+        : publish(kind, operationId, draft, assertOpen, record, { persist }));
     });
   }
 
@@ -66,7 +71,7 @@ export function createWorkbookSessionEdits(ports: WorkbookSessionEditOptions) {
   function beginStagedEdit(request: Omit<WorkbookEdit, "commands">, caller?: Pick<WorkbookCommitOptions, "signal" | "authorize">) {
     assertOpen();
     checkOperationId(request.operationId);
-    if (history.has(request.operationId) || candidates.has(request.operationId) || staging.owns(request.operationId) || fillReceipts.has(request.operationId)) {
+    if (history.has(request.operationId) || candidates.has(request.operationId) || staging.owns(request.operationId) || directReceipts.has(request.operationId)) {
       throw new WorkbookError("operation-conflict", "This identity already belongs to another workbook operation.");
     }
     return staging.begin(request, caller);
@@ -77,7 +82,7 @@ export function createWorkbookSessionEdits(ports: WorkbookSessionEditOptions) {
     prepare(request) {
       assertOpen();
       checkOperationId(request.operationId);
-      if (history.has(request.operationId) || staging.owns(request.operationId) || fillReceipts.has(request.operationId)) throw new WorkbookError("operation-conflict", "This identity already belongs to another workbook operation.");
+      if (history.has(request.operationId) || staging.owns(request.operationId) || directReceipts.has(request.operationId)) throw new WorkbookError("operation-conflict", "This identity already belongs to another workbook operation.");
       return candidates.prepare(request, () => {
         if (request.baseRevision !== workbook.revision) throw staleRevision();
         return prepareWorkbookDraft(commands, request.commands, draftSource);
@@ -93,7 +98,7 @@ export function createWorkbookSessionEdits(ports: WorkbookSessionEditOptions) {
         checkOperationId(operationId);
         checkOperationId(previousOperationId);
         const fingerprint = workbookEditFingerprint(request);
-        const saved = fillReceipts.get(operationId);
+        const saved = directReceipts.get(operationId);
         if (saved?.fingerprint === fingerprint) return saved.receipt;
         if (saved || candidates.has(operationId) || history.has(operationId) || staging.owns(operationId)) {
           throw new WorkbookError("operation-conflict", "This identity already belongs to another workbook operation.");
@@ -102,10 +107,11 @@ export function createWorkbookSessionEdits(ports: WorkbookSessionEditOptions) {
         if (!last || last.receipt.operationId !== previousOperationId) throw new WorkbookError("operation-conflict", "这次填充已失效，请重新拖动填充。");
         return replaceFill(request, last.draft, caller, (draft, receipt) => {
           history.replaceFill(draft, receipt);
-          fillReceipts.set(operationId, { fingerprint, receipt });
+          directReceipts.set(operationId, { fingerprint, receipt });
         });
       });
     },
+    ...(ports.local && (!options.calculation || options.calculation.openFromInputs) && { transformNumbers: numbers.apply }),
     beginStagedEdit,
     /** @param id - Candidate identity. @param read - Read against the detached result. @param options - Caller lifetime and grants. @returns The read result. */
     async inspectCandidate(id, read, options = {}) {
@@ -141,10 +147,12 @@ export function createWorkbookSessionEdits(ports: WorkbookSessionEditOptions) {
     },
     cancel: candidates.cancel,
     /** @param operationId - Earlier operation identity. @returns Its receipt if it settled in this session. */
-    getReceipt(operationId) { return candidates.receipt(operationId) ?? history.receipt(operationId) ?? fillReceipts.get(operationId)?.receipt; },
-    undo: operationId => moveHistory("undo", operationId),
-    redo: operationId => moveHistory("redo", operationId),
+    getReceipt(operationId) { return candidates.receipt(operationId) ?? history.receipt(operationId) ?? directReceipts.get(operationId)?.receipt; },
+    undo: (operationId, revision) => moveHistory("undo", operationId, revision),
+    redo: (operationId, revision) => moveHistory("redo", operationId, revision),
     history: history.available,
+    // Replicated journals may publish changes outside this local stack.
+    ...(ports.local && { historyPosition: history.position }),
   };
 
   return {
@@ -161,7 +169,7 @@ export function createWorkbookSessionEdits(ports: WorkbookSessionEditOptions) {
       staging.close();
       candidates.clear();
       history.clear();
-      fillReceipts.clear();
+      directReceipts.clear();
     }
   };
 }

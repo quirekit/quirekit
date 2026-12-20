@@ -32,7 +32,7 @@ test("non-destructive asymmetric crop clips both fit modes in canvas, SVG, PNG a
   const dialog = await editImage(page); await dialog.getByText("填满图框", { exact: true }).click(); await dialog.getByRole("button", { name: "应用图片", exact: true }).click();
   expect((await page.evaluate(() => window.flowFixture.editor().getDocument())).nodes[0]!.image!.fit).toBe("cover");
   const png = await page.evaluate(() => window.flowFixture.editor().exportPng({ scale: 1 })); await writeFile(info.outputPath("crop-cover.png"), Buffer.from(png.split(",")[1]!, "base64"));
-  await page.getByRole("button", { name: "图表", exact: true }).click(); await page.getByRole("menuitem", { name: "页面与打印…", exact: true }).click();
+  await page.getByRole("button", { name: "文件", exact: true }).click(); await page.getByRole("menuitem", { name: "页面与打印…", exact: true }).click();
   const printing = page.getByRole("dialog", { name: "页面与打印", exact: true }); const downloading = page.waitForEvent("download"); await printing.getByRole("button", { name: "下载 PDF", exact: true }).click(); await (await downloading).saveAs(info.outputPath("crop-cover.pdf"));
   await printing.getByRole("contentinfo").getByRole("button", { name: "关闭", exact: true }).click(); await page.evaluate(() => window.flowFixture.editor().execute("undo"));
   expect(await page.evaluate(() => window.flowFixture.editor().getDocument())).toEqual(before);

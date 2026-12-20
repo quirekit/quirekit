@@ -103,6 +103,14 @@ export interface MindMapEditor {
   captureDraft(): MindMapDocument | null;
   /** @param document - Validated replacement content. @returns One undoable replacement preserving the host revision. */
   replaceDocument(document: MindMapDocument): Promise<void>;
+  /**
+   * Shows a version saved elsewhere in place, keeping the viewport and the selected topics that still exist.
+   * It is not a local edit: no change is reported, and undo history restarts so it cannot revert someone else's work.
+   * Allowed in read-only mode.
+   * @param document - Validated version from the host.
+   * @returns False when native text input or queued edits own the map; the host retries once they settle.
+   */
+  acceptDocument(document: MindMapDocument): Promise<boolean>;
   /** @returns Single-topic content, or null when selection is empty/ambiguous. */
   getDetails(): MindMapTopicDetails | null;
   /** @param update - Captured property drafts. @returns One atomic source/history update. */

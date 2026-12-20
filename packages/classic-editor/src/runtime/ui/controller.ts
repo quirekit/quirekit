@@ -150,7 +150,10 @@ export class ClassicEditorUiControllerRuntime implements ClassicEditorUiControll
         targetId,
         navigationRevision: targetId === null
           ? previous.navigationRevision
-          : previous.navigationRevision + 1
+          : previous.navigationRevision + 1,
+        ...(options?.focus === true
+          ? { focusRevision: (previous.focusRevision ?? 0) + 1 }
+          : previous.focusRevision === undefined ? {} : { focusRevision: previous.focusRevision })
       })
     });
   }

@@ -21,7 +21,7 @@ export const quireKitOemCertificatePrefix = "qkc1_";
 export const quireKitSubLicensePrefix = "qks1_";
 
 const plans = new Set(["community", "education", "nonprofit", "commercial", "enterprise", "open-source"]);
-const products = new Set<string>(["classic", "classic-pro", "export", "md", "docx", "ofd", "sheets", "pptx", "*"] satisfies (QuireKitProduct | "*")[]);
+const products = new Set<string>(["classic", "classic-pro", "export", "md", "docx", "ofd", "sheets", "pptx", "pdf", "*"] satisfies (QuireKitProduct | "*")[]);
 
 /**
  * Decodes unpadded base64url text.

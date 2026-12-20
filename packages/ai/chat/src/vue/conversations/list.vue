@@ -100,10 +100,10 @@ function remove(id: string): void {
             <QuireIconButton class="qk-ai-conversations__more" size="xs" variant="ghost" :label="zh ? '收起操作' : 'Hide actions'" @click="acting = undefined"><QuireIcon name="close" :size="16" /></QuireIconButton>
           </div>
           <template v-else>
-            <button type="button" class="qk-ai-conversations__item" :aria-current="item.id === currentId ? 'true' : undefined" @click="emit('open', item.id)">
+            <QuireButton layout="content" type="button" class="qk-ai-conversations__item" :aria-current="item.id === currentId ? 'true' : undefined" @click="emit('open', item.id)">
               <span class="qk-ai-conversations__name">{{ item.title || newTitle }}</span>
               <span class="qk-ai-conversations__time">{{ conversationTime(item.updatedAt, locale) }}</span>
-            </button>
+            </QuireButton>
             <QuireIconButton class="qk-ai-conversations__more" size="xs" variant="ghost" :label="zh ? '更多操作' : 'More actions'"
               @click="confirming = undefined; acting = item.id"><QuireIcon name="moreHorizontal" :size="16" /></QuireIconButton>
           </template>

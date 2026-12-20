@@ -3,7 +3,7 @@ import { renderToString } from 'vue/server-renderer';
 import { expect, it } from 'vitest';
 import { QuireStatistic } from './index';
 import QuireLocaleProvider from '../locale-provider/locale-provider.vue';
-import type { QuireKitStatisticProps } from './types';
+import type { QuireKitStatisticProps } from '../../components/statistic/types';
 
 /**
  * Renders the public component with a named metric for semantic assertions.
@@ -35,6 +35,16 @@ it('uses native name-value semantics without adding announcements or focus stops
   expect(html.indexOf('qk-statistic__value')).toBeLessThan(html.indexOf('团队共享文档'));
   expect(html).not.toContain('aria-live');
   expect(html).not.toContain('tabindex');
+});
+
+it('reserves the formatted sample only for a visible value and keeps it out of the actual text', async () => {
+  const props = { value: 99, reserveValue: 1000, suffix: 's', formatOptions: { minimumFractionDigits: 1 } };
+  const html = await renderMetric(props, 'de-DE');
+  expect(html).toContain('data-reserve="1.000,0"');
+  expect(html.replace(/<[^>]*>/g, '')).toBe('文档数量99,0s');
+  for (const state of [{ loading: true }, { value: null }, { reserveValue: Infinity }]) {
+    expect(await renderMetric({ ...props, ...state })).not.toContain('data-reserve');
+  }
 });
 
 it('formats locale, precision, ratios and large integers through Intl', async () => {

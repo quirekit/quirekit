@@ -66,7 +66,7 @@ export function blockParts(state: EditorState, range: SelectionRange): Selection
   syntaxTree(state).iterate({ from: range.from, to: range.to, enter(node) {
     if (!/^(?:Paragraph|TableCell|ATXHeading[1-6]|SetextHeading[12])$/u.test(node.name)) return;
     const mark = node.name.startsWith("ATX") ? node.node.getChild("HeaderMark") : null;
-    const textFrom = mark ? Math.min(node.to, mark.to + Number(state.sliceDoc(mark.to, mark.to + 1) === " ")) : node.from;
+    const textFrom = mark ? Math.min(node.to, mark.to + Number(/[ \t]/u.test(state.sliceDoc(mark.to, mark.to + 1)))) : node.from;
     const textTo = node.name.startsWith("Setext") ? state.doc.lineAt(node.from).to : node.to;
     const from = Math.max(range.from, textFrom), to = Math.min(range.to, textTo);
     if (from < to && /\S/u.test(state.sliceDoc(from, to))) parts.push(EditorSelection.range(from, to));

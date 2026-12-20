@@ -5,7 +5,7 @@ import type {
 } from "../../../types";
 import type { QuirePageFragment } from "@quirekit/layout/pagination";
 import type { QuireTableLayoutSnapshot } from "../../../table";
-import { createQuireRepeatedTableHeaderPageLeadingBand } from "../../repeated-table-headers";
+import { createQuireRepeatedTableHeaderPageLeadingBand } from "@quirekit/layout/table";
 import { createQuirePageBodyProjections } from "./create";
 
 describe("canvas page body projection creation", () => {

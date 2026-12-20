@@ -1,4 +1,4 @@
-import type { Component, VNodeChild } from "vue";
+import type { Component, Ref, ShallowRef, VNodeChild } from "vue";
 import type { EditorState } from "@quirekit/cm-state";
 import type { SyntaxNode } from "@lezer/common";
 import type { MarkdownLocale, MarkdownOptions, MarkdownStatus } from "../types";
@@ -30,6 +30,13 @@ export interface MarkdownSourceInput {
   /** Replacing identity releases the old session and resources. */ readonly identity?: string | undefined;
   /** Immutable configuration identity observed by the source host. */ readonly options?: object | undefined;
   /** Initial render strategy; semantic finishes parsing, source defers it until mount. */ readonly ssr?: "semantic" | "source" | undefined;
+}
+
+/** Reactive parser state returned by useMarkdownSource; the composable owns every update. */
+export interface MarkdownSourceRefs {
+  /** Accepted parser snapshot; undefined while source SSR defers parsing or after a parse failure. */ readonly state: ShallowRef<EditorState | undefined>;
+  /** Whether a cooperative parse continuation is still scheduled. */ readonly pending: Ref<boolean>;
+  /** Increments when a new session or snapshot owner replaces the previous one; key resources and caches by it. */ readonly generation: Ref<number>;
 }
 
 /** Vue reader supporting ordinary static text, streamed text and existing parser snapshots. */

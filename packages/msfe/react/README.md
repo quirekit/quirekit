@@ -178,7 +178,7 @@ export function CustomEditor() {
 
 ## Current limitations
 
-- `0.x` alpha is not stable. React / React DOM peers require `^19.3.0`; earlier versions are not promised compatible.
+- React / React DOM peers require `^19.3.0`; earlier versions are not promised compatible.
 - This is not a controlled input. There is no `value` / `onChange` protocol returning full Markdown on every input, and options do not update automatically.
 - Browser effects create the editor; server rendering does not produce complete static Markdown reading content.
 - Initialization failures such as invalid extension configuration can throw into React. Use your application's error boundary rather than treating `onError` as a catch-all for initialization.

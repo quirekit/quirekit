@@ -42,6 +42,6 @@ export interface WhiteboardEditRequest {
   /** Detached initial source. */ readonly document: WhiteboardDocument;
   /** Ephemeral task intent; absent means editing an existing board. */ readonly intent?: "insert" | "edit";
   /** @param document - Complete source and matching preview. @returns Atomic acceptance result. */
-  readonly commit: (document: WhiteboardDocument) => WhiteboardCommitResult;
+  readonly commit: (document: WhiteboardDocument) => WhiteboardCommitResult | Promise<WhiteboardCommitResult>;
   /** Releases mapped targets and restores host focus without writing content. */ readonly release: () => void;
 }

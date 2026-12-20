@@ -44,5 +44,5 @@ defineExpose({ focus });
 <template>
   <QuireTextarea ref="input" :model-value="modelValue" :aria-label="label ?? text.composer.label" :placeholder="placeholder ?? text.composer.placeholder" :size="size" :variant="variant"
     :disabled="disabled" :read-only="readOnly" :rows="rows" :max-rows="maxRows" auto-resize width="100%"
-    @update:model-value="updateValue" @keydown="onKeydown" />
+    :enterkeyhint="submitMode === 'enter' ? 'send' : 'enter'" @update:model-value="updateValue" @keydown="onKeydown" />
 </template>

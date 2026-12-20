@@ -3,8 +3,9 @@ import type { QuireKitToolbarEntry, QuireKitToolbarRow, QuireKitToolbarExecuteEv
 import type { QuireKitToolbarRendererScope, QuireKitToolbarRenderers } from "./types";
 import ToolbarItems from "./items.vue";
 import QuireToolbarGroup from "../toolbar-group.vue";
-import { toolbarCollapseKey } from "../collapse/units";
-import { entryMemo, entryReadsContext } from "./memo";
+import { toolbarCollapseKey } from "../../../components/toolbar/collapse/units";
+import { entryMemo } from "./memo";
+import { entryReadsContext } from "../../../components/toolbar/items/context";
 
 defineProps<{
   /** Legacy single-row contributions. */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { QuireKitBreadcrumbSlotProps, QuireKitBreadcrumbItem } from './types';
+import type { QuireKitBreadcrumbSlotProps, QuireKitBreadcrumbItem } from '../../components/breadcrumb/types';
 const props = defineProps<QuireKitBreadcrumbSlotProps>();
 const emit = defineEmits<{ navigate: [item: QuireKitBreadcrumbItem, event: MouseEvent] }>();
 defineSlots<{

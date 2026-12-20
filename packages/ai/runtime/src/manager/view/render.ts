@@ -1,7 +1,9 @@
 import type { QuireAiLayoutPage } from "@quirekit/ai-contract";
+import { QuireDocumentSdkError } from "../../document-sdk/error";
 import type { Node } from "@quirekit/pm";
 import type { QuireAiBlockIdentity, QuireAiRegistry } from "../types";
 import { searchQuireAiText } from "../edit/search";
+import { indexQuireAiBlocks } from "./addresses";
 import { collectQuireAiBlocks, collectQuireAiSections } from "./collect";
 import { formatQuireAiProperties, readQuireAiFormats, renderQuireAiInline } from "./inline";
 import { readQuireAiBlockItems } from "./items/read";
@@ -30,14 +32,20 @@ export function renderQuireAiDocumentView(
   identity: QuireAiBlockIdentity,
   options: QuireAiViewOptions
 ): QuireAiDocumentView {
-  const all = collectQuireAiSections(doc, registry).flatMap(section => collectQuireAiBlocks(section, registry));
-  const ids = identity.assign(all.map(block => ({ pos: block.pos, type: block.node.type.name, size: block.node.nodeSize })));
+  const { all, ids } = indexQuireAiBlocks(doc, registry, identity);
   // A search keeps the text blocks holding the text, counted as replace_all would count them, and the
   // blocks whose objects mention it, such as a diagram stored as a picture, which count no occurrence.
   const found = options.find === undefined ? undefined : new Map(searchQuireAiText(doc, registry, options.find).map(match => [match.block.pos, match.ranges.length]));
   const mentioned = found === undefined ? undefined
     : new Set(all.filter(block => !found.has(block.pos) && mentionsQuireAiObjectText(block, doc, registry, options.find!)).map(block => block.pos));
+  // Assign identities across the entire document before narrowing the view. A paragraph
+  // split by pagination retains the same address and complete editable text on both pages.
+  const target = options.page === undefined ? undefined : options.pages?.[options.page - 1];
+  if (options.page !== undefined && !target) throw new QuireDocumentSdkError("invalid-input", options.pages
+    ? `Choose a page between 1 and ${options.pages.length}.` : "No layout available. Read by block instead.");
   const scoped = all.map((block, index) => ({ block, id: ids[index]! }))
+    .filter(({ block }) => !target || (!block.section.story && target.from < target.to &&
+      block.pos < target.to && block.pos + block.node.nodeSize > target.from))
     .filter(({ block }) => (options.stories || !block.section.story) && (found === undefined || found.has(block.pos) || mentioned!.has(block.pos)));
   const occurrences = found === undefined ? undefined : scoped.reduce((sum, { block }) => sum + (found.get(block.pos) ?? 0), 0);
   const inObjects = mentioned === undefined ? undefined : scoped.filter(({ block }) => mentioned.has(block.pos)).length;
@@ -46,9 +54,9 @@ export function renderQuireAiDocumentView(
   if (start < 0) throw new RangeError(`Block ${options.from} does not exist; read the document again for current block ids.`);
 
   // Document settings open a full read from the start; they carry no block ids and do not count as blocks.
-  const lines: string[] = start === 0 && options.from === undefined && found === undefined
+  const lines: string[] = !target && start === 0 && options.from === undefined && found === undefined
     ? withPageCount(renderQuireAiSettings(doc, registry), options.pages) : [];
-  const pages = options.pages ?? [];
+  const pages = target ? [] : options.pages ?? [];
   // The page a listing starts on needs no line of its own; each later page opens before its first block.
   let page = pages.length === 0 || scoped[start] === undefined ? 0 : pageIndexOf(pages, scoped[start]!.block.pos);
   let length = lines.join("\n").length;

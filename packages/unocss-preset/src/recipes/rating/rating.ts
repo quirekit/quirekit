@@ -20,6 +20,6 @@ export const ratingShortcuts = [
   ['qk-rating__item--md', 'size-7', { layer: 'qk-recipes' }],
   ['qk-rating__item--lg', 'size-8', { layer: 'qk-recipes' }],
   ['qk-rating__glyph', 'pointer-events-none relative inline-flex text-qk-border-strong [@media(forced-colors:active)]:[color:CanvasText]', { layer: 'qk-recipes' }],
-  ['qk-rating__fill', 'absolute inset-y-0 start-0 inline-flex w-0 overflow-hidden text-qk-action-primary [&_svg]:fill-current [[data-highlighted]:not([data-half])_&]:w-full [[data-half]_&]:w-1/2 [[data-disabled]_&]:text-qk-text-disabled [@media(forced-colors:active)]:[color:Highlight]', { layer: 'qk-recipes' }],
+  ['qk-rating__fill', 'absolute inset-y-0 start-0 inline-flex w-0 overflow-hidden [color:var(--qk-rating-color,#f5b800)] [&_svg]:fill-current [[data-highlighted]:not([data-half])_&]:w-full [[data-half]_&]:w-1/2 [[data-disabled]_&]:text-qk-text-disabled [@media(forced-colors:active)]:[color:Highlight]', { layer: 'qk-recipes' }],
   ['qk-rating__value', 'min-w-0 text-qk-helper leading-qk-helper tabular-nums text-qk-text-secondary [[data-invalid]_&]:text-qk-danger-foreground', { layer: 'qk-recipes' }]
 ] satisfies UserShortcuts;

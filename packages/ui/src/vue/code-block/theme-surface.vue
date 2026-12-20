@@ -1,6 +1,6 @@
 <script lang="ts">
 import { defineComponent, h, normalizeStyle, type CSSProperties, type PropType, type StyleValue } from "vue";
-import { codeBlockColors } from "./appearance";
+import { codeBlockColors } from "../../components/code-block/appearance";
 
 /**
  * Compares normalized caller values, including CSS fallback arrays.

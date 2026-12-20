@@ -1,4 +1,3 @@
-import type { QuireTextFragment } from "@quirekit/layout/text";
 import { resolveQuireTableCellAlignmentOffset } from "@quirekit/layout/table";
 import {
   doesQuireTextFragmentBaselineBelongToRectY,

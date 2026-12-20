@@ -3,6 +3,7 @@ import { computed, shallowRef, useAttrs, type ComponentPublicInstance } from "vu
 import { QuireDrawerContent, QuireDrawerRoot, QuireIcon, QuireIconButton } from "@quirekit/ui/vue";
 import ListContent from "./list-content.vue";
 import type { MdCommentListPresentation } from "../types";
+import "./styles.css";
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps<{
@@ -25,7 +26,7 @@ const initialFocus = (): HTMLElement | null => props.drafting || props.documentD
   <section v-if="presentation === 'dock'" class="md-editor__comment-dock" :aria-label="title">
     <header class="md-editor__comment-dock-header">
       <h2 class="md-editor__comment-dock-title">{{ title }}</h2>
-      <QuireIconButton :label="closeLabel" size="sm" variant="ghost" @click="open = false"><QuireIcon name="close" :size="16" /></QuireIconButton>
+      <QuireIconButton inline class="qk-panel-close" :label="closeLabel" @click="open = false"><QuireIcon name="close" :size="16" /></QuireIconButton>
     </header>
     <div class="md-editor__comment-dock-body">
       <ListContent v-bind="contentProps" :drafting="drafting" :document-drafting="documentDrafting" />
@@ -37,16 +38,3 @@ const initialFocus = (): HTMLElement | null => props.drafting || props.documentD
     </QuireDrawerContent>
   </QuireDrawerRoot>
 </template>
-
-<style scoped>
-/* Stays in view while the document scrolls; hosts with their own scroller set --md-editor-viewport-height to its height. */
-.md-editor__comment-dock {
-  position: sticky; top: calc(var(--md-editor-toolbar-top, 0px) + var(--md-editor-toolbar-height, 0px));
-  display: grid; grid-template-rows: auto minmax(0, 1fr);
-  max-height: calc(var(--md-editor-viewport-height, 100vh) - var(--md-editor-toolbar-top, 0px) - var(--md-editor-toolbar-height, 0px));
-  background: var(--qk-color-surface-page);
-}
-.md-editor__comment-dock-header { display: flex; align-items: center; justify-content: space-between; padding-block: var(--qk-space-surface-compact); }
-.md-editor__comment-dock-title { margin: 0; color: var(--qk-color-text-primary); font: var(--qk-type-heading-font-weight) var(--qk-type-heading-font-size)/var(--qk-type-heading-line-height) var(--qk-type-heading-font-family); }
-.md-editor__comment-dock-body { min-height: 0; overflow-y: auto; padding-block-end: var(--qk-space-group); }
-</style>

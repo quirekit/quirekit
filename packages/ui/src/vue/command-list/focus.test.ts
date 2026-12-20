@@ -2,7 +2,7 @@
 import { createApp, h, nextTick, shallowRef } from "vue";
 import { afterEach, expect, it } from "vitest";
 import CommandList from "./command-list.vue";
-import type { QuireKitCommandListHandle, QuireKitCommandListItem } from "./types";
+import type { QuireKitCommandListHandle, QuireKitCommandListItem } from "../../components/command-list/types";
 
 const cleanup: Array<() => void> = [];
 afterEach(() => cleanup.splice(0).forEach(dispose => dispose()));

@@ -1,1 +1,1 @@
-export type { QuireKitEditableActivationMode, QuireKitEditableSubmitMode, QuireKitEditableValueDetails, QuireKitEditableEditDetails, QuireKitEditableSlotProps } from "./types";
+export type { QuireKitEditableVariant, QuireKitEditableActivationMode, QuireKitEditableSubmitMode, QuireKitEditableValueDetails, QuireKitEditableEditDetails, QuireKitEditableSlotProps } from "./types";

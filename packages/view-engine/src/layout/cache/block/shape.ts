@@ -1,9 +1,10 @@
-import type { QuireTextFragment, QuireTextMeasurer } from "@quirekit/layout/text";
-import type { QuireBlockLayoutInput } from "../../engine/block-types";
 import type {
-  QuireInlineTextRun,
-  QuireLineBreakMode
-} from "@quirekit/layout/inline";
+  QuireTextFragment,
+  QuireTextMeasurer,
+  QuireRetainedTextblockShape as CanvasTextblockTailShapeCacheEntry
+} from "@quirekit/layout/text";
+import type { QuireBlockLayoutInput } from "../../engine/block-types";
+import type { QuireLineBreakMode } from "@quirekit/layout/inline";
 import type {
   CanvasBlockInputCacheEntry,
   QuireTextblockCapabilityRecord,
@@ -15,7 +16,7 @@ import { relocateQuireTextblockInput } from "./relocation/input";
 import { rebaseCanvasBlockFragments } from "./fragment-rebase";
 import { createQuireContainerInputStore, type QuireContainerInputStore } from "./sequence";
 import { hasQuireBlockInputChildren, someQuireUnstableChildInput } from "../../spans";
-import type { QuireTextblockTailLineCheckpoints } from "./checkpoints";
+export type { QuireRetainedTextblockShape as CanvasTextblockTailShapeCacheEntry } from "@quirekit/layout/text";
 
 /**
  * Per-build shaping configuration whose change invalidates every cached shape.
@@ -126,28 +127,6 @@ interface CanvasTopLevelBlockInputListCacheEntry {
   readonly starts: readonly number[];
   /** Collected block inputs in document order. */
   readonly inputs: readonly QuireBlockLayoutInput[];
-}
-
-/** Cached last-known simple textblock shape used for local edit reuse. */
-export interface CanvasTextblockTailShapeCacheEntry {
-  /** Content width the fragments were shaped against. */
-  readonly width: number;
-  /** Stable block id embedded in fragment ids. */
-  readonly id: string;
-  /** Document position at the textblock content start. */
-  readonly contentStart: number;
-  /** Style and direction signature for the single retained inline run. */
-  readonly runSignature: string;
-  /** Full plain-text content of the retained single inline run. */
-  readonly text: string;
-  /** Shaped fragments retained for the textblock. */
-  readonly fragments: readonly QuireTextFragment[];
-  /** Retained line checkpoints for one-fragment-per-line local reuse. */
-  readonly lineCheckpoints?: QuireTextblockTailLineCheckpoints | undefined;
-  /** Whether the retained fragments were produced by native metric layout only. */
-  readonly usesNativeMetricLayout?: boolean | undefined;
-  /** Last successful bounded convergence probe size for repeated local edits. */
-  readonly convergenceLookaheadLines?: number | undefined;
 }
 
 /** Reason a textblock skipped the local tail-shape reuse lane. */
@@ -557,7 +536,7 @@ export class CanvasBlockShapeCache {
   ): boolean {
     return (
       (this.textblockTailCandidateCounts.get(
-        createTextblockTailShapeCandidateKey(id, width, contentStart)
+        createTextblockTailShapeKey(id, width, contentStart)
       ) ?? 0) > 0
     );
   }
@@ -645,7 +624,7 @@ export class CanvasBlockShapeCache {
   private incrementTextblockTailShapeCandidate(
     entry: CanvasTextblockTailShapeCacheEntry
   ): void {
-    const key = createTextblockTailShapeCandidateKey(
+    const key = createTextblockTailShapeKey(
       entry.id,
       entry.width,
       entry.contentStart
@@ -665,7 +644,7 @@ export class CanvasBlockShapeCache {
   private decrementTextblockTailShapeCandidate(
     entry: CanvasTextblockTailShapeCacheEntry
   ): void {
-    const key = createTextblockTailShapeCandidateKey(
+    const key = createTextblockTailShapeKey(
       entry.id,
       entry.width,
       entry.contentStart
@@ -832,16 +811,18 @@ export class CanvasBlockShapeCache {
  * @param id - Stable block id embedded in fragment ids.
  * @param width - Content width the retained shape was built against.
  * @param contentStart - Document position at the textblock content start.
- * @param runSignature - Style and direction signature for the retained run.
+ * @param runSignature - Style and direction signature, omitted only for the candidate index.
  * @returns Stable map key for the retained local-shape entry.
  */
 function createTextblockTailShapeKey(
   id: string,
   width: number,
   contentStart: number,
-  runSignature: string
+  runSignature?: string
 ): string {
-  return JSON.stringify([id, width, contentStart, runSignature]);
+  return JSON.stringify(runSignature === undefined
+    ? [id, width, contentStart]
+    : [id, width, contentStart, runSignature]);
 }
 
 /**
@@ -853,22 +834,6 @@ function createTextblockTailShapeKey(
  */
 function createBlockShapeVariantKey(width: number, variant: string): string {
   return JSON.stringify([width, variant]);
-}
-
-/**
- * Creates the coarse key used to check for any retained tail-shape candidate.
- *
- * @param id - Stable block id embedded in fragment ids.
- * @param width - Content width the retained shape was built against.
- * @param contentStart - Document position at the textblock content start.
- * @returns Stable candidate key before style/direction signature matching.
- */
-function createTextblockTailShapeCandidateKey(
-  id: string,
-  width: number,
-  contentStart: number
-): string {
-  return JSON.stringify([id, width, contentStart]);
 }
 
 /**

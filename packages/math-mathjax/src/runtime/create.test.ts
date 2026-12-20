@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getMathVisualSlots, mathSymbolCommands, mathTemplates, parseMathLatex } from '@quirekit/math';
 import type { MathDocument } from '@quirekit/math';
 import { createMathJaxRenderer } from './create';
@@ -54,6 +54,24 @@ describe('MathJax formula graphic and editing geometry', () => {
     expect(exponent.rect.top).toBeLessThan(base.rect.top);
     expect(value.baseline).toBeGreaterThan(0);
     expect(value.baseline).toBeLessThan(value.height);
+  });
+
+  // The engine keeps process-wide entity state, so a failed first layout used to differ from the second.
+  it.each([
+    ["x'", ['1D465', '2032']],
+    ["f'(x)", ['1D453', '2032', '28', '1D465', '29']],
+    [String.raw`\text{it's}`, ['69', '74', '27', '73']]
+  ])('draws apostrophes alike in the first and later layouts: %s', async (source, glyphs) => {
+    vi.resetModules();
+    const fresh = await import('./create');
+    for (const _attempt of ['first', 'later']) {
+      const owner = fresh.createMathJaxRenderer();
+      for (const editable of [false, true]) {
+        const value = await owner.render(formula(source), { editable });
+        expect([...value.svg.matchAll(/data-c="([^"]+)"/gu)].map(match => match[1])).toEqual(glyphs);
+      }
+      owner.dispose();
+    }
   });
 
   it('centers empty caret targets without creating an artificial boundary width', async () => {

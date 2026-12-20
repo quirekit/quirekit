@@ -37,8 +37,7 @@
 }
 
 .qk-classic-insert-surface__header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: start;
   gap: 10px;
   min-height: 66px;
@@ -47,6 +46,7 @@
 }
 
 .qk-classic-insert-surface__title-block {
+  flex: 1;
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -67,70 +67,9 @@
   white-space: nowrap;
 }
 
-.qk-classic-insert-surface__close,
-.qk-classic-insert-surface__back {
-  display: inline-grid;
-  width: var(--qk-control-regular);
-  height: var(--qk-control-regular);
-  padding: 0;
-  place-items: center;
-  color: var(--qk-color-text-secondary);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--qk-radius-control);
-  font: inherit;
-  font-size: 18px;
-  cursor: pointer;
-}
-
-.qk-classic-insert-surface__close:hover,
-.qk-classic-insert-surface__back:hover {
-  color: var(--qk-color-text-primary);
-  background: var(--qk-color-surface-hover);
-  border-color: var(--qk-color-border-default);
-}
-
 .qk-classic-insert-search {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
-  margin: 10px 16px;
-  padding: 0 11px;
-  color: var(--qk-color-text-secondary);
-  background: var(--qk-color-surface-subtle);
-  border: 1px solid var(--qk-color-border-default);
-  border-radius: var(--qk-radius-control);
-}
-
-.qk-classic-insert-search:focus-within {
-  background: var(--qk-color-surface-raised);
-  border-color: var(--qk-color-action-primary);
-  box-shadow: 0 0 0 var(--qk-border-width-focus)
-    color-mix(in srgb, var(--qk-color-border-focus) 20%, transparent);
-}
-
-.qk-classic-insert-search input {
-  width: 100%;
   min-width: 0;
-  padding: 0;
-  color: var(--qk-color-text-primary);
-  background: transparent;
-  border: 0;
-  outline: 0;
-  font: inherit;
-}
-
-.qk-classic-insert-search input::placeholder { color: var(--qk-color-text-secondary); }
-
-.qk-classic-insert-search kbd {
-  padding: 1px 5px;
-  color: var(--qk-color-text-secondary);
-  background: var(--qk-color-surface-raised);
-  border: 1px solid var(--qk-color-border-strong);
-  border-radius: 3px;
-  font: 10px/1.4 var(--qk-type-compact-font-family);
+  margin: 10px 16px;
 }
 
 .qk-classic-insert-browser {
@@ -154,30 +93,12 @@
   border-right: 1px solid var(--qk-color-border-default);
 }
 
-.qk-classic-insert-groups__tab {
+.qk-classic-insert-groups__label {
   display: flex;
-  min-height: 34px;
-  padding: 0 9px;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  color: var(--qk-color-text-primary);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--qk-radius-control);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.qk-classic-insert-groups__tab:hover { background: var(--qk-color-surface-hover); }
-
-.qk-classic-insert-groups__tab.is-selected {
-  color: var(--qk-color-action-pressed);
-  background: var(--qk-color-action-soft);
-  border-color: color-mix(in srgb, var(--qk-color-action-primary) 28%, transparent);
-  box-shadow: inset 3px 0 0 var(--qk-color-action-primary);
-  font-weight: 600;
+  gap: var(--qk-space-inline);
+  width: 100%;
 }
 
 .qk-classic-insert-groups__count {
@@ -372,7 +293,6 @@
 }
 
 .qk-classic-insert-item:focus-visible,
-.qk-classic-insert-groups__tab:focus-visible,
 .qk-classic-insert-group-card:focus-visible {
   outline: none;
   background-color: var(--qk-color-surface-hover);
@@ -380,7 +300,7 @@
 
 .qk-classic-insert-layer--sheet {
   pointer-events: auto;
-  background: rgb(24 30 40 / 24%);
+  background: var(--qk-color-surface-scrim);
 }
 
 .qk-classic-insert-layer--sheet .qk-classic-insert-surface {
@@ -437,16 +357,5 @@
   .qk-classic-insert-item--gallery,
   .qk-classic-insert-group-card,
   .qk-classic-insert-item__preview { border: 1px solid CanvasText; }
-  .qk-classic-insert-groups__tab.is-selected {
-    color: HighlightText;
-    background: Highlight;
-    box-shadow: inset 4px 0 0 HighlightText;
-  }
   .qk-classic-insert-item[aria-disabled="true"] { opacity: .65; }
-}
-
-.qk-classic-insert-surface__close:focus-visible,
-.qk-classic-insert-surface__back:focus-visible {
-  outline: none;
-  color: var(--qk-color-action-text);
 }

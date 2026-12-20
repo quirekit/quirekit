@@ -1,5 +1,5 @@
 import { clipQuireDrawingTextLayout } from "./clip";
-import type { QuireDrawingTextLayoutBox, QuireDrawingTextLayoutOptions } from "./types";
+import type { QuireDrawingTextFrameGeometry, QuireDrawingTextLayoutBox, QuireDrawingTextLayoutOptions } from "./types";
 
 /**
  * Measures a story and derives the inner frame used by placement and painting.
@@ -11,7 +11,8 @@ export function layoutQuireDrawingText<Layout extends QuireDrawingTextLayoutBox>
   options: QuireDrawingTextLayoutOptions<Layout>
 ): Layout {
   const { measure, sizing } = options;
-  const unwrapped = sizing === "fit-frame" || sizing === "width-and-height";
+  const preserve = sizing === "fixed-frame" && options.preserveInlineExtent === true;
+  const unwrapped = preserve || sizing === "fit-frame" || sizing === "width-and-height";
   const limit = sizing === "width-and-height" ? options.maxWidth ?? Infinity : Infinity;
   let width = sizing === "fit-frame" ? 1_000_000_000 : Math.min(options.width, limit);
   let story = measure(width, unwrapped);
@@ -23,6 +24,15 @@ export function layoutQuireDrawingText<Layout extends QuireDrawingTextLayoutBox>
     story = measure(width, unwrapped);
     height = Math.max(1, story.rect.height);
   } else if (sizing === "fixed-frame") {
+    // Explicitly unwrapped labels can extend beyond their shape. Remeasure
+    // only on overflow so shorter rows retain their paragraph alignment.
+    if (preserve) {
+      const natural = measureNaturalWidth(story);
+      if (natural > width + 0.01) {
+        width = natural;
+        story = measure(width, true);
+      }
+    }
     story = clipQuireDrawingTextLayout(story, story.rect.y + height);
   } else {
     if (sizing === "width-and-height") {
@@ -37,9 +47,33 @@ export function layoutQuireDrawingText<Layout extends QuireDrawingTextLayoutBox>
       width = Math.min(limit, Math.max(width, requiredWidth));
       if (requiredWidth > limit) story = measure(width, false);
     }
-    height = Math.max(height, story.rect.height);
+    // The last width pass owns line breaks and paragraph spacing. A floating
+    // auto-fit frame may be much taller in the file than its current text.
+    height = options.allowHeightShrink && story.rect.height > 0
+      ? story.rect.height : Math.max(height, story.rect.height);
   }
   return { ...story, rect: { ...story.rect, width, height } };
+}
+
+/**
+ * Derives an automatic frame from the final story, including any field reflow.
+ * @param layout - Measured text in frame-local coordinates.
+ * @param insets - Distances from the drawing edges to the text.
+ * @param fitLabel - Whether a start-aligned label may shrink horizontally.
+ * @returns The inner size and the matching outer drawing extent in CSS pixels.
+ */
+export function resolveQuireDrawingTextSize(
+  layout: QuireDrawingTextLayoutBox,
+  insets: QuireDrawingTextFrameGeometry["insets"],
+  fitLabel = false
+) {
+  const { x, width: available, height } = layout.rect;
+  const first = fitLabel && layout.children?.length === 1 && layout.children[0]?.textFragments?.[0];
+  const width = first && Math.abs(first.rect.x - x) <= 0.01 ? measureInlineEnd(layout, 0) || available : available;
+  return {
+    width, height,
+    frameExtent: { width: width + insets.left + insets.right, height: height + insets.top + insets.bottom }
+  };
 }
 
 /**
@@ -67,10 +101,11 @@ function measureNaturalWidth(layout: QuireDrawingTextLayoutBox): number {
  * Measures the physical end of an unwrapped story at its current width.
  *
  * @param layout - Story layout with its resolved alignment, tabs and text indents.
+ * @param minimum - Reserved width, zero for a label that can shrink.
  * @returns Inner width containing the laid-out text and inline content.
  */
-function measureInlineEnd(layout: QuireDrawingTextLayoutBox): number {
-  let end = layout.rect.x + layout.rect.width;
+function measureInlineEnd(layout: QuireDrawingTextLayoutBox, minimum = layout.rect.width): number {
+  let end = layout.rect.x + minimum;
   visitDrawingTextBlocks(layout, box => {
     for (const fragment of box.textFragments ?? []) {
       end = Math.max(end, fragment.rect.x + fragment.rect.width);

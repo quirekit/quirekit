@@ -1,6 +1,7 @@
 import { workbookMergeAutoRefreshChanges } from "../../data/assembly/merge/model";
 import type { WorkbookPublicationPolicy } from "../journal/types";
 import { workbookFilterEffects } from "../structure/data/filter";
+import { workbookFillChanged } from "../structure/refill";
 import { workbookPositionEffects } from "../structure/positions";
 import type { WorkbookDraft, WorkbookRevisionEvent } from "../types";
 import type { WorkbookPublicationPlan, WorkbookPublicationResults, WorkbookPublicationState } from "./types";
@@ -26,7 +27,7 @@ export function installWorkbookPublication(
     installWorksheetMetadata, installPivots, installComments, installMerges, stagedValidation, installCheckboxes,
     nextNames, mergeRecipes, nextCalculationSettings, nextLinks
   } = plan;
-  const { recordedDraft, nextStore, nextFormats, nextFormulaResults, pendingRevision } = results;
+  const { recordedDraft, fillUndo, nextStore, nextFormats, nextFormulaResults, pendingRevision } = results;
   const {
     worksheetDelta: directory, filterChanges, sortChanges, viewChanges, chartChanges, pictureChanges, shapeChanges,
     pivotChanges, structuredTableChanges, commentChanges, mergeChanges, validationChanges, checkboxChanges,
@@ -34,7 +35,9 @@ export function installWorkbookPublication(
   } = draft;
 
   const mergeAutoRefreshChanges = workbookMergeAutoRefreshChanges(draft.mergeRecipeChanges);
+  const fillReverted = fillUndo ? !workbookFillChanged(fillUndo) : policy.replay?.fillReverted;
   const receipt = Object.freeze({ operationId, baseRevision, revision: nextRevision, changedCells,
+    ...(fillReverted && { fillReverted: true as const }),
     ...workbookPositionEffects(position?.move),
     ...workbookFilterEffects(filterChanges),
     ...(sortChanges && { sortChanges }),
@@ -62,7 +65,8 @@ export function installWorkbookPublication(
   // The journal receives a checked, detached patch before canonical stores or observers can see it.
   if (policy.persist) {
     const recorded = draft.imageAssets ? { ...recordedDraft, imageAssets: newImages.length ? newImages : undefined } : recordedDraft;
-    policy.persist(structuredClone({ version: 1, workbookId: models.store.id, kind, receipt, draft: recorded }));
+    policy.persist(structuredClone({ version: 1, workbookId: models.store.id, kind, receipt, draft: recorded }),
+      fillUndo && structuredClone(fillUndo));
   }
   models.images.install(newImages);
   installHyperlinks?.();

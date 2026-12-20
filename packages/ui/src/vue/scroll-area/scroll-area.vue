@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef } from "vue";
+import { computed, shallowRef, watchPostEffect } from "vue";
 import type {
   QuireKitScrollAreaAxis,
   QuireKitScrollAreaEdge,
@@ -7,7 +7,7 @@ import type {
   QuireKitScrollAreaSize,
   QuireKitScrollAreaVisibility
 } from "../../components/scroll-area";
-import { useScrollSync } from "./use-scroll-sync";
+import { connectScrollArea, scrollToAreaEdge } from "../../components/scroll-area/sync";
 
 /** Vue ScrollArea 适配器的公开属性。 */
 interface Props {
@@ -80,11 +80,14 @@ function getViewportElement(): HTMLElement | null {
   return viewport.value;
 }
 
-const handleScroll = useScrollSync({
-  root, viewport, content, corner,
-  bars: { vertical: verticalBar, horizontal: horizontalBar },
-  thumbs: { vertical: verticalThumb, horizontal: horizontalThumb }
-}, (x, y) => emit("scroll", { x, y }));
+watchPostEffect(onCleanup => {
+  if (!viewport.value) return;
+  onCleanup(connectScrollArea({
+    root: root.value, viewport: viewport.value, content: content.value, corner: corner.value,
+    bars: { vertical: verticalBar.value, horizontal: horizontalBar.value },
+    thumbs: { vertical: verticalThumb.value, horizontal: horizontalThumb.value }
+  }, (x, y) => emit("scroll", { x, y })));
+});
 
 /**
  * Scrolls the viewport to an explicit coordinate.
@@ -105,15 +108,7 @@ function scrollToEdge(
   edge: QuireKitScrollAreaEdge,
   behavior: ScrollBehavior = "smooth"
 ): void {
-  const element = getViewportElement();
-  if (element === null) return;
-
-  const coordinates: ScrollToOptions = { behavior };
-  if (edge === "top") coordinates.top = 0;
-  if (edge === "bottom") coordinates.top = element.scrollHeight;
-  if (edge === "left") coordinates.left = 0;
-  if (edge === "right") coordinates.left = element.scrollWidth;
-  element.scrollTo(coordinates);
+  scrollToAreaEdge(getViewportElement(), edge, behavior);
 }
 
 defineExpose<Exposed>({ scrollTo, scrollToEdge, getViewportElement });
@@ -139,8 +134,6 @@ defineExpose<Exposed>({ scrollTo, scrollToEdge, getViewportElement });
       :aria-label="label"
       :tabindex="label === undefined ? undefined : 0"
       :class="['qk-scroll-area__viewport', viewportClass]"
-      style="overflow: auto"
-      @scroll.passive="handleScroll"
     >
       <div ref="content" data-scope="scroll-area" data-part="content" role="presentation" :class="['qk-scroll-area__content', contentClass]" :style="axis === 'vertical' ? undefined : { minWidth: 'fit-content' }">
         <slot />
@@ -158,7 +151,6 @@ defineExpose<Exposed>({ scrollTo, scrollToEdge, getViewportElement });
         'qk-scroll-area__scrollbar--vertical',
         `qk-scroll-area__scrollbar--${size}`
       ]"
-      style="position: absolute; top: 0; bottom: 0; inset-inline-end: 0"
     >
       <div ref="verticalThumb" data-scope="scroll-area" data-part="thumb" data-orientation="vertical" class="qk-scroll-area__thumb" />
     </div>
@@ -174,7 +166,6 @@ defineExpose<Exposed>({ scrollTo, scrollToEdge, getViewportElement });
         'qk-scroll-area__scrollbar--horizontal',
         `qk-scroll-area__scrollbar--${size}`
       ]"
-      style="position: absolute; bottom: 0; inset-inline-start: 0; inset-inline-end: 0"
     >
       <div ref="horizontalThumb" data-scope="scroll-area" data-part="thumb" data-orientation="horizontal" class="qk-scroll-area__thumb" />
     </div>
@@ -185,7 +176,6 @@ defineExpose<Exposed>({ scrollTo, scrollToEdge, getViewportElement });
       data-scope="scroll-area"
       data-part="corner"
       class="qk-scroll-area__corner"
-      style="position: absolute; bottom: 0; inset-inline-end: 0; width: 0; height: 0"
     />
   </div>
 </template>

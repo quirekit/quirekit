@@ -4,7 +4,7 @@ export const colorPickerRecipeCatalog = Object.freeze([
   "qk-color-picker__trigger--md", "qk-color-picker__trigger--lg", "qk-color-picker__trigger--xl",
   "qk-color-picker__trigger-grid", "qk-color-picker__trigger-swatch", "qk-color-picker__trigger-none",
   "qk-color-picker__positioner", "qk-color-picker__positioner--modal", "qk-color-picker__content", "qk-color-picker__content--editor",
-  "qk-color-picker__palette", "qk-color-picker__current", "qk-color-picker__current-swatch",
+  "qk-color-picker__swatches", "qk-color-picker__palette", "qk-color-picker__current", "qk-color-picker__current-swatch",
   "qk-color-picker__current-label", "qk-color-picker__section", "qk-color-picker__section-title",
   "qk-color-picker__recent-grid", "qk-color-picker__palette-grid", "qk-color-picker__swatch-trigger",
   "qk-color-picker__swatch", "qk-color-picker__swatch--white", "qk-color-picker__palette-actions",

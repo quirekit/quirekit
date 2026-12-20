@@ -25,8 +25,8 @@ export function insertionItems(editor: MsfeEditor, locale: MdEditorLocale, omit:
   const text = mdEditorMessages[locale];
   /** @param name - Public extension storage key. @returns Whether its source command is installed. */
   const installed = (name: string): boolean => Object.hasOwn(editor.storage, name);
-  const icons: Record<string, string> = { quote: "textQuote", list: "listBullet", ordered: "listNumbered", task: "listTodo",
-    table: "table", code: "codeXml", note: "circleInfo", warning: "circleAlert", details: "chevronRight", highlight: "lightbulb", nested: "layers", divider: "horizontalRule", definition: "bookOpen" };
+  const icons: Record<string, string> = { quote: "textQuote", list: "listBullet", ordered: "listNumbered", task: "listTask",
+    table: "table", code: "code", note: "circleInfo", warning: "circleAlert", details: "chevronRight", highlight: "lightbulb", nested: "layers", divider: "horizontalRule", definition: "bookOpen" };
   const blocks = insertionBlocks(locale).filter(block => installed(block.feature)).map(block => ({ value: `insert-${block.id}`, label: block.label, icon: icons[block.id] }));
   const groups: QuireKitMenuEntry[] = [
     { value: "common", label: text.common, kind: "group", children: [
@@ -41,8 +41,8 @@ export function insertionItems(editor: MsfeEditor, locale: MdEditorLocale, omit:
       { value: "flowchart", label: text.flow, icon: "workflow", disabled: !installed("flowchart") },
       { value: "mindMap", label: text.mindmap, icon: "mindMap", disabled: !installed("mindMap") },
       { value: "whiteboard", label: locale === "en" ? "Whiteboard" : "白板", icon: "whiteboard", disabled: !installed("whiteboard") },
-      { value: "inlineMath", label: text.inlineMath, icon: "sigma", disabled: !installed("math") },
-      { value: "displayMath", label: text.displayMath, icon: "superscriptSquare", disabled: !installed("math") },
+      { value: "inlineMath", label: text.inlineMath, icon: "equation", disabled: !installed("math") },
+      { value: "displayMath", label: text.displayMath, icon: "equation", disabled: !installed("math") },
     ] },
     { value: "structure", label: text.structure, kind: "group", children: blocks.filter(block => !["insert-table", "insert-code", "insert-quote", "insert-divider"].includes(block.value)) },
     { value: "references", label: text.references, kind: "group", children: [

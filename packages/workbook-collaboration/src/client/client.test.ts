@@ -1,5 +1,6 @@
 import { openUniverWorkbookCalculation } from "@quirekit/workbook-univer";
-import { createWorkbookImageAsset, parseWorkbookRange, type WorkbookCommandCall, type WorkbookSession, type WorkbookSnapshot } from "@quirekit/workbook";
+import { createWorkbookImageAsset, parseWorkbookRange, type WorkbookCalculationFactory, type WorkbookCommandCall,
+  type WorkbookSession, type WorkbookSnapshot } from "@quirekit/workbook";
 import { expect, it } from "vitest";
 import { openSqliteWorkbookRoomStore } from "../node/sqlite";
 import { openWorkbookRoom } from "../room/authority";
@@ -36,6 +37,197 @@ async function apply(workbook: WorkbookSession, id: string, commands: readonly W
   const candidate = workbook.prepare({ operationId: id, baseRevision: workbook.revision, commands });
   try { return await workbook.commit(candidate.id); } finally { workbook.cancel(candidate.id); }
 }
+
+it("keeps a confirmed write durable when catch-up stays offline and only retries the read once", async () => {
+  const store = openSqliteWorkbookRoomStore(":memory:");
+  store.create("orders", seed);
+  const workbook = { calculation: openUniverWorkbookCalculation };
+  const room = await openWorkbookRoom({ id: "orders", term: store.acquire("orders"), store, workbook,
+    member: id => ({ id, name: id, readable: true, writable: true }) });
+  const source = transport(room, "owner");
+  let offline = true, failures = 0, writes = 0;
+  const client = await connectWorkbookRoom({
+    ...source, subscribe: () => () => {},
+    submit(operation) { writes++; return source.submit(operation); },
+    async sync(after) {
+      if (after && offline) { failures++; throw new Error("offline"); }
+      return source.sync(after);
+    }
+  }, { workbook });
+  const book = client.workbook;
+  const total = { sheetId: "totals", row: 0, column: 0 };
+  try {
+    await expect(apply(book, "new-amount", [{ name: "setCells", target: parseWorkbookRange("orders", "B2"), params: { value: 40 } }]))
+      .rejects.toThrow("操作已保存");
+    expect({ failures, writes }).toEqual({ failures: 2, writes: 1 });
+    expect(store.entries("orders", 0, 10)).toHaveLength(1);
+    expect(client.state()).toMatchObject({ status: "disconnected", writable: false, cursor: { sequence: 0 } });
+    expect(book.getReceipt("new-amount")).toBeUndefined();
+    expect(book.readCell(total).result).toMatchObject({ value: 18 });
+    await expect(client.refresh()).rejects.toThrow("操作已保存");
+    expect({ failures, writes }).toEqual({ failures: 3, writes: 1 });
+    offline = false;
+    await client.refresh();
+    expect(writes).toBe(1);
+    expect(book.getReceipt("new-amount")).toMatchObject({ revision: 1 });
+    expect(book.readCell(total).result).toMatchObject({ value: 46 });
+    expect(client.state()).toMatchObject({ status: "ready", cursor: { sequence: 1 }, history: { undo: true } });
+    offline = true;
+    await expect(book.undo("undo-amount", 1)).rejects.toThrow("操作已保存");
+    expect(book.getReceipt("undo-amount")).toBeUndefined();
+    offline = false;
+    await client.refresh();
+    expect(await book.undo("undo-amount", 1)).toMatchObject({ revision: 2 });
+    expect(writes).toBe(2);
+    expect(book.readCell(total).result).toMatchObject({ value: 18 });
+    expect(book.history()).toEqual({ undo: false, redo: true });
+  } finally { await book.close(); room.destroy(); await room.drain(); store.close(); }
+});
+
+it("replays a confirmed paste after a local calculation interruption and retains a saved insertion across reconnect", async () => {
+  const store = openSqliteWorkbookRoomStore(":memory:");
+  store.create("orders", seed);
+  const room = await openWorkbookRoom({ id: "orders", term: store.acquire("orders"), store,
+    workbook: { calculation: openUniverWorkbookCalculation },
+    member: id => ({ id, name: id, readable: true, writable: true }) });
+  const source = transport(room, "owner");
+  const submitted: string[] = [], cursors: number[] = [];
+  let failures = 1;
+  const calculation: WorkbookCalculationFactory = async (snapshot, layout) => {
+    const local = await openUniverWorkbookCalculation(snapshot, layout);
+    return { ...local, async apply(changes, rules) {
+      if (failures > 0) {
+        failures--;
+        await local.apply(changes.slice(0, 1), rules);
+        throw new Error("Local recalculation interrupted");
+      }
+      await local.apply(changes, rules);
+    } };
+  };
+  const client = await connectWorkbookRoom({
+    ...source, subscribe: () => () => {},
+    submit(operation) { submitted.push(operation.operationId); return source.submit(operation); },
+    async sync(after) {
+      if (after) cursors.push(after.sequence);
+      return source.sync(after);
+    }
+  }, { workbook: { calculation } });
+  const book = client.workbook, total = { sheetId: "totals", row: 0, column: 0 };
+  const revisions: number[] = [];
+  book.subscribe(({ receipt }) => revisions.push(receipt.revision));
+  try {
+    // Only this replica loses a solve. The authoritative SQLite log already contains both pasted rows.
+    await apply(book, "paste", [{ name: "pasteCells", target: parseWorkbookRange("orders", "B2:B3"),
+      params: { cells: [[{ kind: "value", value: 40 }], [{ kind: "value", value: 50 }]] } }]);
+    expect(cursors).toEqual([0, 0]);
+    expect(revisions).toEqual([1]);
+    expect(book.readCell(total).result).toMatchObject({ value: 90 });
+    expect(book.getReceipt("paste")).toMatchObject({ revision: 1 });
+
+    // A second failure must leave the old coordinate space readable until an explicit sync succeeds.
+    failures = 2;
+    const change = book.prepare({ baseRevision: 1, operationId: "insert", commands: [
+      { name: "insertRows", target: parseWorkbookRange("orders", "A2"), params: {} }
+    ] });
+    await expect(book.commit(change.id)).rejects.toThrow("操作已保存");
+    expect(cursors).toEqual([0, 0, 1, 1]);
+    expect(store.entries("orders", 0, 10)).toHaveLength(2);
+    expect(client.state()).toMatchObject({ status: "disconnected", writable: false, cursor: { sequence: 1 }, coordinateRevision: 0 });
+    expect(book.getReceipt("insert")).toBeUndefined();
+    expect(book.readCell(total)).toMatchObject({ input: { formula: "=SUM('订单'!B2:B3)" }, result: { value: 90 } });
+    await client.refresh();
+    expect(client.state()).toMatchObject({ status: "ready", writable: true, cursor: { sequence: 2 }, coordinateRevision: 2 });
+    expect(book.getReceipt("insert")).toMatchObject({ revision: 2 });
+    await expect(book.commit(change.id, { rebaseLiterals: true })).rejects.toMatchObject({ code: "operation-conflict" });
+    expect(await book.commit(change.id)).toEqual(book.getReceipt("insert"));
+    expect(book.readCell(total)).toMatchObject({ input: { formula: "=SUM('订单'!B3:B4)" }, result: { value: 90 } });
+    expect(submitted).toEqual(["paste", "insert"]);
+    await book.undo("undo-insert", 2);
+    expect(book.readCell(total).input).toMatchObject({ formula: "=SUM('订单'!B2:B3)" });
+    await book.undo("undo-paste", 3);
+    expect(book.readCell(total).result).toMatchObject({ value: 18 });
+    expect(revisions).toEqual([1, 2, 3, 4]);
+    expect(submitted).toEqual(["paste", "insert", "undo-insert", "undo-paste"]);
+  } finally { await book.close(); room.destroy(); await room.drain(); store.close(); }
+});
+
+it("closes on access withdrawal during synchronization without retrying or exposing the accepted edit", async () => {
+  const store = openSqliteWorkbookRoomStore(":memory:");
+  store.create("orders", seed);
+  let readable = true, syncs = 0;
+  const room = await openWorkbookRoom({ id: "orders", term: store.acquire("orders"), store,
+    member: id => ({ id, name: id, readable, writable: true }) });
+  const source = transport(room, "owner");
+  const client = await connectWorkbookRoom({ ...source, subscribe: () => () => {},
+    async submit(operation) {
+      const response = await source.submit(operation);
+      readable = false;
+      return response;
+    },
+    async sync(after) {
+      if (after) syncs++;
+      return source.sync(after);
+    }
+  });
+  try {
+    await expect(apply(client.workbook, "amount", [{ name: "setCells", target: parseWorkbookRange("orders", "B2"), params: { value: 40 } }]))
+      .rejects.toMatchObject({ code: "permission-denied" });
+    expect(store.entries("orders", 0, 10)).toHaveLength(1);
+    expect(syncs).toBe(1);
+    expect(client.state().status).toBe("closed");
+    expect(client.workbook.isOpen()).toBe(false);
+    expect(client.workbook.getReceipt("amount")).toBeUndefined();
+  } finally { await client.workbook.close(); room.destroy(); await room.drain(); store.close(); }
+});
+
+it("submits history only for the observed room revision and can retry a confirmed action", async () => {
+  const store = openSqliteWorkbookRoomStore(":memory:");
+  store.create("orders", seed);
+  const workbook = { calculation: openUniverWorkbookCalculation };
+  const room = await openWorkbookRoom({ id: "orders", term: store.acquire("orders"), store, workbook,
+    member: id => ({ id, name: id, readable: true, writable: true }) });
+  const sent: string[] = [];
+  const source = transport(room, "owner");
+  const client = await connectWorkbookRoom({ ...source, submit(operation) {
+    sent.push(operation.kind);
+    return source.submit(operation);
+  } }, { workbook });
+  const book = client.workbook;
+  try {
+    await apply(book, "new-amount", [{ name: "setCells", target: parseWorkbookRange("orders", "B2"), params: { value: 40 } }]);
+    expect(await book.undo("stale", 0)).toBeNull();
+    const confirmed = await book.undo("undo-amount", 1);
+    expect(confirmed?.revision).toBe(2);
+    expect(await book.undo("undo-amount", 1)).toEqual(confirmed);
+    expect(await book.redo("stale-redo", 1)).toBeNull();
+    expect((await book.redo("redo-amount", 2))?.revision).toBe(3);
+    expect(sent).toEqual(["edit", "undo", "redo"]);
+  } finally { await book.close(); room.destroy(); await room.drain(); store.close(); }
+});
+
+it("reports a reverted fill to the author even when an earlier undo entry remains", async () => {
+  const store = openSqliteWorkbookRoomStore(":memory:");
+  store.create("orders", seed);
+  const workbook = { calculation: openUniverWorkbookCalculation };
+  const room = await openWorkbookRoom({ id: "orders", term: store.acquire("orders"), store, workbook,
+    member: id => ({ id, name: id, readable: true, writable: true }) });
+  const client = await connectWorkbookRoom(transport(room, "owner"), { workbook });
+  const book = client.workbook;
+  try {
+    await apply(book, "amount", [{ name: "setCells", target: parseWorkbookRange("orders", "B2"), params: { value: 40 } }]);
+    const drag = await apply(book, "drag", [{ name: "fillCells", target: parseWorkbookRange("orders", "B2:B3"),
+      params: { direction: "down", sourceLength: 1, mode: "copy", overwrite: true } }]);
+    const request = { operationId: "formats", previousOperationId: drag.operationId, baseRevision: drag.revision, mode: "formats" } as const;
+    const receipt = await book.changeFillMode(request);
+    expect(receipt.fillReverted).toBe(true);
+    expect(await book.changeFillMode(request)).toEqual(receipt);
+    expect(book.history().undo).toBe(true);
+    const total = { sheetId: "totals", row: 0, column: 0 };
+    expect(book.readCell(total).result).toMatchObject({ value: 46 });
+    await book.undo("undo-amount", receipt.revision);
+    expect(book.readCell(total).result).toMatchObject({ value: 18 });
+  } finally { await book.close(); room.destroy(); await room.drain(); store.close(); }
+});
 
 it("updates worksheet-protection support when a host upgrades at the same room cursor", async () => {
   const store = openSqliteWorkbookRoomStore(":memory:");

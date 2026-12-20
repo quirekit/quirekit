@@ -1,0 +1,49 @@
+main {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 0 5vw 8vh;
+  background: var(--qk-color-surface-workspace);
+  color: var(--qk-color-text-primary);
+  font: 14px/1.5 system-ui, sans-serif;
+}
+main nav, main section {
+  max-width: 800px;
+  margin-inline: auto;
+}
+main nav, main section > header, main section > footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+main nav { padding-block: 26px; }
+main nav strong { font-size: 17px; letter-spacing: -.5px; }
+main nav small { color: var(--qk-color-text-muted); margin-inline-end: auto; }
+main section {
+  background: var(--qk-color-surface-page);
+  border: 1px solid var(--qk-color-border-default);
+  border-radius: 12px;
+  overflow: hidden;
+}
+main section > header { padding: 16px 20px; flex-wrap: wrap; }
+main h1 { margin: 0 auto 0 0; font-size: 16px; }
+main article {
+  padding: clamp(26px, 6vw, 68px) clamp(24px, 9vw, 96px);
+  border-block: 1px solid var(--qk-color-border-subtle);
+  font: 17px/2.05 "Songti SC", "Noto Serif CJK SC", serif;
+}
+main article > div { font: 12px/1.6 system-ui, sans-serif; color: var(--qk-color-text-accent); letter-spacing: .13em; }
+main h2 { margin: 14px 0 26px; font-size: clamp(23px, 4vw, 34px); line-height: 1.45; }
+main p { margin: 0 0 1em; }
+main section > footer {
+  padding: 9px 18px;
+  justify-content: space-between;
+  color: var(--qk-color-text-muted);
+  font-size: 12px;
+}
+main [role="toolbar"] { margin: 0 14px 10px; }
+@media (max-width: 500px) {
+  main { padding-inline: 10px; }
+  main nav { padding-block: 14px; }
+  main section > header { padding: 12px; gap: 5px; }
+  main h1 { font-size: 14px; }
+}

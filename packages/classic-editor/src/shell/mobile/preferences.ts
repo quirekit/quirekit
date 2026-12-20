@@ -1,4 +1,4 @@
-import type { ClassicEditorUiController } from "../../types";
+import type { ClassicEditorContribution, ClassicEditorUiController } from "../../types";
 import type { ClassicMobileDesktopPreferences } from "./types";
 
 // UI ownership survives theme/locale Shell replacement. Primitive preferences
@@ -9,10 +9,17 @@ const desktopPreferences = new WeakMap<ClassicEditorUiController, ClassicMobileD
  * Applies a breakpoint transition once per UI owner, including Shell remounts.
  * @param ui - Instance-owned UI state, independent from the current Shell.
  * @param compact - Whether the current host requires mobile presentation.
+ * @param contributions - Panels that manage their own transition between compact and desktop.
  */
-export function reconcileClassicMobilePreferences(ui: ClassicEditorUiController, compact: boolean): void {
-  if (compact) {
-    if (desktopPreferences.has(ui)) return;
+export function reconcileClassicMobilePreferences(
+  ui: ClassicEditorUiController, compact: boolean, contributions: readonly ClassicEditorContribution[] = []
+): void {
+  const saved = desktopPreferences.get(ui);
+  if (compact === !!saved) return;
+  // Only inspect the active panel on a breakpoint transition, never on ordinary editor updates.
+  const right = ui.state.rightSidebar;
+  const preserve = contributions.some(item => item.kind === "sidebar-panel" && item.id === right.activePanelId && item.preserveOnResize);
+  if (!saved) {
     const state = ui.state;
     desktopPreferences.set(ui, {
       zoom: state.zoom, zoomMode: state.zoomMode,
@@ -20,15 +27,13 @@ export function reconcileClassicMobilePreferences(ui: ClassicEditorUiController,
     });
     // Record the transition before synchronous UI subscribers re-enter it.
     ui.setSidebarVisible("left", false);
-    ui.setSidebarVisible("right", false);
+    if (!preserve) ui.setSidebarVisible("right", false);
     ui.setZoomMode("fit-content");
     return;
   }
-  const saved = desktopPreferences.get(ui);
-  if (!saved) return;
   desktopPreferences.delete(ui);
   ui.setSidebarVisible("left", saved.leftVisible);
-  ui.setSidebarVisible("right", saved.rightVisible);
+  if (!preserve) ui.setSidebarVisible("right", saved.rightVisible);
   ui.setZoom(saved.zoom);
   ui.setZoomMode(saved.zoomMode);
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hierarchyPanelGap } from "../../theme/spacing";
 import { useQuireOverlayHost } from "../overlay-provider";
 import QuireThemePortal from "../theme-provider/portal.vue";
 import { Menu } from "@ark-ui/vue/menu";
@@ -9,10 +10,11 @@ import type {
 } from "@ark-ui/vue/menu";
 import type { QuireKitMenuLength, QuireKitMenuAnchorPoint, QuireKitMenuEntry, QuireKitMenuInitialFocus } from "../../components/menu";
 import QuireMenuItems from "./items/items.vue";
-import { resolveViewportMenuContentStyle } from "./content-size";
+import { resolveViewportMenuContentStyle } from "../../components/menu/content-size";
 import { useMenuLayerClass } from "./surface/use-layer";
 import { useMenuInitialFocus } from "./initial-focus";
 import { provideSubmenuSiblings } from "./surface/siblings";
+import { provideMenuDismissal } from "./surface/escape";
 import { provideMenuPortal } from "./surface/portal";
 import { useNestedMenuScroll } from "./surface/scroll";
 import MenuTrigger from "./surface/trigger.vue";
@@ -105,6 +107,12 @@ defineOptions({ inheritAttrs: false });
 const contentAttrs = useAttrs();
 const emit = defineEmits<Emits>();
 const open = defineModel<boolean | undefined>("open", { default: undefined });
+const canDismiss = provideMenuDismissal();
+
+/** @param next - Requested state after root or nested keyboard navigation. */
+function updateOpen(next: boolean): void {
+  if (next || canDismiss()) open.value = next;
+}
 const content = ref<ComponentPublicInstance | HTMLElement>();
 useNestedMenuScroll(() => content.value, () => open.value ?? defaultOpen);
 useMenuInitialFocus(() => content.value, () => open.value ?? defaultOpen, () => initialFocus);
@@ -129,7 +137,7 @@ const rootProps = computed(() => ({
   ...(anchorPoint === undefined ? {} : { anchorPoint }),
   positioning: {
     placement,
-    gutter: 6,
+    gutter: hierarchyPanelGap,
     flip: true,
     slide: true,
     overflowPadding: 8,
@@ -179,7 +187,7 @@ function handleHighlightChange(details: MenuHighlightChangeDetails): void {
     v-bind="rootProps"
     lazy-mount
     unmount-on-exit
-    @update:open="open = $event"
+    @update:open="updateOpen"
     @select="handleSelect"
     @highlight-change="handleHighlightChange"
   >

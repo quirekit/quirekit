@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelCloseClass } from "../../shared/controls";
 import QuireThemePortal from "../theme-provider/portal.vue";
 import { Drawer } from "@ark-ui/vue/drawer";
 import { computed, inject } from "vue";
@@ -63,7 +64,7 @@ const grabberVisible = computed(() => interaction.dragEnabled.value && (props.sh
               </span>
               <span v-if="$slots.headerActions || showClose" class="qk-drawer__header-actions">
                 <slot name="headerActions" />
-                <Drawer.CloseTrigger v-if="showClose" :aria-label="text.close" :class="['qk-drawer__close-trigger', side === 'bottom' && 'qk-drawer__close-trigger--touch']">
+                <Drawer.CloseTrigger v-if="showClose" :aria-label="text.close" :class="[panelCloseClass, 'qk-drawer__close-trigger', side === 'bottom' && 'qk-drawer__close-trigger--touch']">
                   <QuireIcon name="close" :size="16" />
                 </Drawer.CloseTrigger>
               </span>

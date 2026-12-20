@@ -60,8 +60,11 @@ for (const kind of [...kinds, ...new Set([...merged.values()].map((entry) => ent
   const entries = [...merged.values()].filter((entry) => entry.kind === kind);
   if (entries.length === 0 || out.some((line) => line === `### ${kind}`)) continue;
   out.push(`### ${kind}`, "");
-  for (const { text, names } of entries) {
-    out.push(text, "", `  Packages / 涉及的包：${names.map((name) => `\`${name}\``).join(", ")}`, "");
+  // Reuse the package heading so large bilingual releases fit GitHub's body limit.
+  const groups = Map.groupBy(entries, ({ names }) => names.map((name) => `\`${name}\``).join(", "));
+  for (const [heading, changes] of groups) {
+    out.push(`#### ${heading}`, "");
+    for (const { text } of changes) out.push(text, "");
   }
 }
 if (out.length === 0) out.push("No user-facing changes in this version.", "", "此版本没有面向用户的改动。", "");

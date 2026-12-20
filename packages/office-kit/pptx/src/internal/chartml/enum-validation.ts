@@ -1,3 +1,4 @@
+import { hasStackedBarPlot, isStackedBarPlot } from './label-position.ts';
 import { oneOf } from '../bounds.ts';
 import { LINE_DASHES } from '../enum-values.ts';
 import type { ReadChartSpec, ChartDataLabels, ChartAxisScaling } from './types.ts';
@@ -74,7 +75,15 @@ export const ORIENTATIONS = ['minMax', 'maxMin'] as const;
 export const CROSS_BETWEEN = ['between', 'midCat'] as const;
 export const TIME_UNITS = ['days', 'months', 'years'] as const;
 
-const validateLabels = (labels: ChartDataLabels | null | undefined, field: string): void => {
+/**
+ * @param labels - Optional label overrides.
+ * @param field - Path to the supplied options.
+ * @param stacked - Whether the target includes a stacked bar or column.
+ */
+const validateLabels = (labels: ChartDataLabels | null | undefined, field: string, stacked: boolean): void => {
+  if (stacked && labels?.position === 'outEnd') {
+    throw new Error(`${field}.position: outEnd is unavailable on stacked bars or columns. Use inEnd, ctr or inBase.`);
+  }
   if (labels?.position !== undefined) oneOf(labels.position, LABEL_POSITIONS, `${field}.position`);
 };
 
@@ -192,7 +201,7 @@ export const validateChartSpecEnums = (spec: ReadChartSpec, caller: string): voi
     oneOf(spec.valueAxisCrosses, AXIS_CROSSES, `${caller}: valueAxisCrosses`);
   if (spec.legend?.position != null)
     oneOf(spec.legend.position, LEGEND_POSITIONS, `${caller}: legend.position`);
-  validateLabels(spec.dataLabels, `${caller}: dataLabels`);
+  validateLabels(spec.dataLabels, `${caller}: dataLabels`, hasStackedBarPlot(spec));
   validateScaling(spec.valueAxis, `${caller}: valueAxis`);
   validateScaling(spec.categoryAxisScaling, `${caller}: categoryAxisScaling`);
   const secondary = spec.secondaryValueAxis;
@@ -217,9 +226,10 @@ export const validateChartSpecEnums = (spec: ReadChartSpec, caller: string): voi
       oneOf(series.markerSymbol, MARKER_SYMBOLS, `${field}.markerSymbol`);
     if (series.trendline !== undefined)
       oneOf(series.trendline.type, TRENDLINE_TYPES, `${field}.trendline.type`);
-    validateLabels(series.dataLabels, `${field}.dataLabels`);
+    const stacked = isStackedBarPlot(series.chartKind ?? spec.kind, spec.grouping);
+    validateLabels(series.dataLabels, `${field}.dataLabels`, stacked);
     for (const [point, labels] of (series.pointDataLabels ?? []).entries())
-      validateLabels(labels, `${field}.pointDataLabels[${point}]`);
+      validateLabels(labels, `${field}.pointDataLabels[${point}]`, stacked);
     for (const direction of ['errorBars', 'xErrorBars'] as const) {
       const bars = series[direction];
       if (bars === undefined) continue;

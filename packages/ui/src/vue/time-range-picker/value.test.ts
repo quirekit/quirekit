@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { copyTimeRange, rangeEndsNextDay, timeRangeError, timeRangeEndpointRules } from "./value";
+import { copyTimeRange, rangeEndsNextDay, timeRangeError, timeRangeEndpointRules } from "../../components/time-range-picker/value";
 import { quireKitEn } from "../../locale/packs/en";
 
 it("preserves end-first and reversed values without mutating input", () => {

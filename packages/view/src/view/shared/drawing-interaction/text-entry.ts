@@ -1,7 +1,7 @@
 import type { QuireEditor } from "@quirekit/core";
 import type { QuireLayoutRegion } from "@quirekit/layout/identity";
-import { Selection } from "@quirekit/pm";
-import { NodeSelection } from "@quirekit/pm";
+import { NodeSelection, Selection } from "@quirekit/pm";
+import { mapQuirePageTurnPoint, resolveQuirePageTurnPages } from "@quirekit/layout/pagination";
 import type { QuireViewEvent } from "@quirekit/renderer";
 import {
   resolveQuireDocumentProfile,
@@ -215,7 +215,7 @@ function resolveDrawingTextEntryPosition(
   }
   const hit = resolveQuireInteractionNearestCaretAtPoint({
     snapshot,
-    point,
+    point: mapQuirePageTurnPoint(resolveQuirePageTurnPages(snapshot), point, true),
     region: storyRegion.ref
   });
   if (

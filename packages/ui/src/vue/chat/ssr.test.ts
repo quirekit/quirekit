@@ -7,12 +7,13 @@ import { QuireChatMessageList, QuireChatComposer, QuireChatProcess, QuireChatToo
 it('renders the public composition without a browser, protocol or parsing dependency', async () => {
   const html = await renderToString(createSSRApp({ render: () => h('div', [
     h(QuireChatMessageList, { messages: [{ messageId: 'host-id', author: '作者', align: 'end', parts: [{ id: 'text', kind: 'text', text: '<script>literal</script>' }] }] }),
-    h(QuireChatComposer, { modelValue: '草稿' })
+    h(QuireChatComposer, { modelValue: '草稿', inlineActionsOnNarrow: true })
   ]) }));
   expect(html).toContain('data-message-key="host-id"');
   expect(html).toContain('aria-label="作者"');
   expect(html).toContain('&lt;script&gt;literal&lt;/script&gt;');
   expect(html).toContain('草稿');
+  expect(html).toContain('data-inline-actions-on-narrow="true"');
   expect(html).not.toContain('<script>');
 });
 

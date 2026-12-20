@@ -5,7 +5,7 @@ import type { MathFormulaLayout } from '../output/layout/types';
 import { freezeMathValue } from '../shared/freeze';
 import { bindMathInput } from './input';
 import { bindMathPointer } from './pointer';
-import { revealMathCaret } from './viewport';
+import { readMathSurfaceScale, revealMathCaret } from './viewport';
 import type { MathBrowserBinding, MathBrowserOptions, MathBrowserSnapshot } from './types';
 
 /**
@@ -80,12 +80,13 @@ export function bindMathEditor(options: MathBrowserOptions): MathBrowserBinding 
     }
     const origin = surface.getBoundingClientRect();
     const box = graphic.getBoundingClientRect();
+    const scale = readMathSurfaceScale(surface, origin);
     measurements++;
     geometry = freezeMathValue(projectMathGeometry(mounted, {
-      left: box.left - origin.left - surface.clientLeft + surface.scrollLeft,
-      top: box.top - origin.top - surface.clientTop + surface.scrollTop,
-      scaleX: box.width / mounted.width,
-      scaleY: box.height / mounted.height,
+      left: (box.left - origin.left) / scale.x - surface.clientLeft + surface.scrollLeft,
+      top: (box.top - origin.top) / scale.y - surface.clientTop + surface.scrollTop,
+      scaleX: box.width / scale.x / mounted.width,
+      scaleY: box.height / scale.y / mounted.height,
     }));
     publish();
   }

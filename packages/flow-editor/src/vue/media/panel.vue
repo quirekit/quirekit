@@ -7,6 +7,7 @@ import { importFlowImage } from "../../media/import";
 import { useFlowMessages } from "../messages";
 import type { FlowMediaRequest } from "./types";
 import MediaPreview from "./preview.vue";
+import "./panel.css";
 
 const props = defineProps<{ /** Frozen source task. */ request: FlowMediaRequest; /** Current host theme for the initial icon color. */ theme: QuireKitTheme; /** Guarded commit. */ apply: (image: FlowchartImage) => void }>();
 const emit = defineEmits<{ close: [] }>();
@@ -65,7 +66,7 @@ function save(): void { if (!draft.value || busy.value || composing.value || !ca
 </script>
 <template>
   <QuireDialogContent :title="t(request.node ? '编辑图片' : '插入图片与图标')" :description="t('图片随图表保存，支持 PNG、JPEG、WebP 和静态 SVG。')" size="large" :error-text="failure(error)">
-    <div class="qk-flow-media" @compositionstart="composing = true" @compositionend="composing = false">
+    <div class="qk-flow-media qk-layout-section" @compositionstart="composing = true" @compositionend="composing = false">
       <div v-if="cropping && original" class="qk-flow-media__crop">
         <QuireImageCropper ref="cropper" v-model="crop" :src="original.dataUrl" :alt="alt" :height="320" @ready="cropReady = true" @error="failCrop" />
         <QuireButton variant="outline" icon="check" :disabled="!cropReady" @click="finishCrop">{{ t('完成裁剪') }}</QuireButton>
@@ -73,12 +74,12 @@ function save(): void { if (!draft.value || busy.value || composing.value || !ca
       </div>
       <div v-else class="qk-flow-media__chooser">
         <QuireSegmented v-model="tab" class="justify-self-start" :label="t('图片来源')" :items="[{ value: 'upload', label: t('上传图片') }, { value: 'icons', label: t('常用图标') }]" :disabled="busy" />
-        <div v-if="tab === 'upload'" ref="uploadHost" class="qk-flow-media__upload">
+        <div v-if="tab === 'upload'" ref="uploadHost" class="qk-flow-media__upload qk-layout-form">
           <QuireFileUpload v-model="files" :label="t('选择图片文件')" :description="t('拖放图片到这里，或点击选择')" :hint="t('单个文件最多 8 MB；图片内容与尺寸会在导入时检查。')" :accept="{ 'image/png': ['.png'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/webp': ['.webp'], 'image/svg+xml': ['.svg'] }" :max-file-size="8e6" :disabled="busy" :invalid="!!error" @file-change="upload" />
           <span v-if="busy" role="status">{{ t('正在读取图片…') }}</span>
         </div>
-        <div v-else class="qk-flow-media__icons" role="group" :aria-label="t('常用图标')">
-          <QuireButton v-for="item in icons" :key="item.id" class="qk-flow-media__icon-button" variant="ghost" :aria-label="item.label" :aria-pressed="icon === item.id" @click="choose(item.id)"><span class="qk-flow-media__icon"><img :src="item.image.dataUrl" alt="" /><span>{{ item.label }}</span></span></QuireButton>
+        <div v-else class="qk-flow-media__icons qk-layout-stack" role="group" :aria-label="t('常用图标')">
+          <QuireButton v-for="item in icons" :key="item.id" class="qk-flow-media__icon-button" variant="ghost" :aria-label="item.label" :aria-pressed="icon === item.id" @click="choose(item.id)"><span class="qk-flow-media__icon qk-layout-stack"><img :src="item.image.dataUrl" alt="" /><span>{{ item.label }}</span></span></QuireButton>
         </div>
       </div>
       <div class="qk-flow-media__details">
@@ -93,18 +94,3 @@ function save(): void { if (!draft.value || busy.value || composing.value || !ca
     <template #footer><QuireButton variant="outline" @click="emit('close')">{{ t('取消') }}</QuireButton><QuireButton color="primary" variant="solid" :disabled="!draft || busy || composing || (cropping && !cropReady)" @click="save">{{ t(request.node ? '应用图片' : '插入图片') }}</QuireButton></template>
   </QuireDialogContent>
 </template>
-<style scoped>
-.qk-flow-media { display: grid; grid-template-columns: minmax(0,1fr) 210px; gap: 24px; }
-.qk-flow-media__chooser, .qk-flow-media__details, .qk-flow-media__crop { display: grid; align-content: start; gap: 16px; min-width: 0; }
-.qk-flow-media__crop p { margin: 0; font-size: 12px; color: var(--qk-color-text-secondary); }
-.qk-flow-media__icons { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
-.qk-flow-media__icon-button { height: auto; padding: 12px 4px; }
-.qk-flow-media__icon { display: grid; justify-items: center; gap: 8px; }
-.qk-flow-media__icons img { width: 32px; height: 32px; }
-.qk-flow-media__icons span { font-size: 12px; }
-.qk-flow-media__icons [aria-pressed=true] { background: var(--qk-color-surface-selected); outline: 1px solid var(--qk-color-action-primary); }
-.qk-flow-media__upload { display: grid; gap: 12px; color: var(--qk-color-text-secondary); min-width: 0; }
-.qk-flow-media__preview { display: grid; place-items: center; height: 150px; border: 1px solid var(--qk-color-border-subtle); border-radius: var(--qk-radius-control); background: var(--qk-color-surface-page); }
-.qk-flow-media__preview svg { width: calc(100% - 24px); height: 126px; }
-@media (max-width: 680px) { .qk-flow-media { grid-template-columns: minmax(0,1fr); } .qk-flow-media__details { grid-template-columns: minmax(0,1fr); align-items: start; } .qk-flow-media__preview { height: 100px; } .qk-flow-media__preview svg { height: 76px; } }
-</style>

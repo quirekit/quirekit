@@ -22,7 +22,8 @@ afterEach(() => cleanup.splice(0).forEach(dispose => dispose()));
 it("preserves caller sizing and supports explicit or anchor-width list surfaces", async () => {
   const cases = [
     { props: { style: { width: '260px' } }, expected: ['width:260px'] },
-    { props: { width: 240 }, expected: ['width:240px'] },
+    { props: { width: 240, maxHeight: 320 }, expected: ['width:240px', 'max-height:320px'] },
+    { props: { maxHeight: 'var(--available-height)' }, expected: ['max-height:var(--available-height)'] },
     { props: { width: 'anchor', padding: 'none' as const }, expected: ['width:min(var(--reference-width), calc(100vw - 16px))', 'padding:0', 'gap:0'] }
   ];
   for (const { props, expected } of cases) {
@@ -87,7 +88,7 @@ for (const owner of ["page", "dialog", "drawer"] as const) {
         expect(positioner.closest('[aria-hidden="true"]')).toBeNull();
         if (family === "popover") {
           const content = positioner.querySelector('.qk-popover__content')!;
-          expect((content as HTMLElement).style.maxHeight).toBe("min(60dvh, var(--available-height, calc(100dvh - 16px)))");
+          expect((content as HTMLElement).style.maxHeight).toBe("min(var(--qk-anchored-surface-limit, 60dvh), var(--available-height, calc(100dvh - 16px)))");
           const arrow = positioner.querySelector('.qk-popover__arrow')!;
           expect(arrow.parentElement).toBe(positioner);
           expect(content.contains(arrow)).toBe(false);

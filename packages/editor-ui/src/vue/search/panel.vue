@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { QuireButton, QuireCheckbox, QuireIcon, QuireIconButton, QuireInput, QuireSegmented } from "@quirekit/ui/vue";
 import EditorUISearchResultList from "./result-list.vue";
 import type { EditorUISearchCommand, EditorUISearchPanelProps } from "./types";
+import "./styles.css";
 
 const props = withDefaults(defineProps<EditorUISearchPanelProps>(), { ignoreWidthAvailable: true });
 const emit = defineEmits<{
@@ -85,12 +86,3 @@ onMounted(focusQuery);
     <EditorUISearchResultList v-if="committed" :results="results" :label="labels.results" :legacy-class-prefix="legacyClassPrefix" @select="emit('select', { kind: 'index', index: $event })" />
   </div>
 </template>
-
-<style scoped>
-.qk-editor-search { display: grid; gap: var(--qk-space-surface-compact); padding: var(--qk-space-surface-compact); }
-.qk-editor-search__options { display: flex; flex-wrap: wrap; gap: var(--qk-space-inline) var(--qk-space-surface-compact); }
-.qk-editor-search__navigation { display: flex; align-items: center; gap: var(--qk-space-inline); }
-.qk-editor-search__status { flex: 1; min-width: 0; margin: 0; color: var(--qk-color-text-secondary); font-size: var(--qk-type-helper-font-size); }
-.qk-editor-search__notice { margin: 0; color: var(--qk-color-text-secondary); font-size: var(--qk-type-helper-font-size); }
-.qk-editor-search__actions { display: flex; justify-content: flex-end; gap: var(--qk-space-inline); }
-</style>

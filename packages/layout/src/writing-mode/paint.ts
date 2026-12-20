@@ -18,7 +18,7 @@ export interface QuireUprightPaintNode {
 }
 
 /** Share of the em above the baseline at the center of an ideographic em box. */
-const ideographicCenterRaise = 0.38;
+export const quireIdeographicCenterRaise = 0.38;
 
 /**
  * Splits the text of logical vertical content so each upright cluster paints
@@ -189,7 +189,9 @@ function standUpright(command: QuireDisplayCommand): QuireDisplayCommand {
   if (command.kind !== "text" || [...command.text].length !== 1) return command;
   if (!resolveQuireUprightCluster(command.text).upright) return command;
   const em = Number(/(\d+(?:\.\d+)?)px/.exec(command.font)?.[1] ?? command.rect.height);
-  const center = { x: command.rect.x + command.rect.width / 2, y: command.origin.y - em * ideographicCenterRaise };
+  // The em box starts at the pen; spacing after the cluster, such as before Western text, stays outside it.
+  const advance = Math.min(command.rect.x + command.rect.width - command.origin.x, em);
+  const center = { x: command.origin.x + advance / 2, y: command.origin.y - em * quireIdeographicCenterRaise };
   const box = { x: center.x - em, y: center.y - em, width: em * 2, height: em * 2 };
   return {
     id: `${command.id}:upright`,

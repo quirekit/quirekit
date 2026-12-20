@@ -1,5 +1,5 @@
-import type { Color } from "@ark-ui/vue/color-picker";
-import { parseColor } from "@ark-ui/vue/color-picker";
+import type { Color } from "@zag-js/color-utils";
+import { parseColor } from "@zag-js/color-utils";
 
 /** QuireKit Color Picker 的安全回退颜色。 */
 export const quireColorPickerFallbackValue = "#1677FF";

@@ -6,6 +6,7 @@ import FormulaGrid from '../palette/grid.vue';
 import { formulaChoices, featuredFormulaIds, matchesFormula } from '../palette/catalog';
 import { moveFormulaChoice } from '../palette/navigation';
 import { useMathUiText } from '../locale';
+import './styles.css';
 const emit = defineEmits<{ /** Admitted template or literal symbol. */ choose: [value: string]; /** Cancel without editing source. */ cancel: [] }>();
 const text = useMathUiText();
 const content = ref<HTMLElement>();
@@ -42,16 +43,10 @@ const popupTarget = useMathPopupTarget();
   <QuirePopoverRoot :open="true" :auto-focus="false" :restore-focus="false" placement="bottom-start" @update:open="open => { if (!open) emit('cancel'); }">
     <QuirePopoverAnchor><span class="qk-math-command-anchor" /></QuirePopoverAnchor>
     <QuirePopoverContent :portal-target="popupTarget()" class="qk-math-command" @pointerdown.stop @keydown="keydown">
-      <div :ref="mounted" class="qk-math-command__body">
+      <div :ref="mounted" class="qk-math-command__body qk-layout-column">
         <QuireInput v-model="query" :aria-label="text.messages.searchCommands" :placeholder="text.messages.searchCommandsPlaceholder" size="sm" width="100%" />
         <FormulaGrid :items="choices" :active="active" :label="text.messages.commands" @choose="emit('choose', $event)" />
       </div>
     </QuirePopoverContent>
   </QuirePopoverRoot>
 </template>
-<style>
-.qk-math-command-anchor { display:block;width:1px;height:1px; }
-.qk-math-command { width:min(360px,calc(100vw - 32px));display:flex;flex-direction:column;overflow:hidden;--qk-math-preview-size:18px; }
-.qk-math-command__body { display:flex;flex-direction:column;min-height:0;gap:var(--qk-space-surface-compact); }
-.qk-math-command__body > :first-child { flex:none; }
-</style>

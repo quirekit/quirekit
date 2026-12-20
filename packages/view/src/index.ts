@@ -1,24 +1,19 @@
 export {
-  registerQuireDrawingToolbarRenderer
-} from "./view/shared/drawing-interaction/command/renderer";
-export type {
-  QuireDrawingToolbarState,
-  QuireDrawingToolbarRenderer,
-  QuireDrawingToolbarController
+  registerQuireDrawingToolbarRenderer,
+  type QuireDrawingToolbarState,
+  type QuireDrawingToolbarRenderer,
+  type QuireDrawingToolbarController
 } from "./view/shared/drawing-interaction/command/renderer";
 export {
-  registerQuireHeaderFooterToolbarRenderer
+  registerQuireHeaderFooterToolbarRenderer,
+  type QuireHeaderFooterChromeLocale,
+  type QuireHeaderFooterChromeMessages,
+  type QuireHeaderFooterToolbarController,
+  type QuireHeaderFooterToolbarRegion,
+  type QuireHeaderFooterToolbarRenderer,
+  type QuireHeaderFooterToolbarState
 } from "./view/shared/header-footer-editing/toolbar";
-export type {
-  QuireHeaderFooterChromeLocale,
-  QuireHeaderFooterChromeMessages,
-  QuireHeaderFooterToolbarController,
-  QuireHeaderFooterToolbarRegion,
-  QuireHeaderFooterToolbarRenderer,
-  QuireHeaderFooterToolbarState
-} from "./view/shared/header-footer-editing/toolbar";
-export { readQuireUnavailableImageCopy } from "./view/shared/image-resource";
-export type { QuireUnavailableImageCopy } from "./view/shared/image-resource";
+export { readQuireUnavailableImageCopy, type QuireUnavailableImageCopy } from "./view/shared/image-resource";
 export {
   canvasViewExtension,
   createQuireEditorDecorationSourceView,

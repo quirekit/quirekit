@@ -5,11 +5,11 @@ import "./types";
 
 /** @param page - Private context. @param name - Real original class template. Installs through the public gallery. */
 async function setup(page: Page, name = "订单领域类图"): Promise<void> {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await openFlowTemplates(page);
   const gallery = page.getByRole("dialog", { name: "选择图表模板" });
   await gallery.getByRole("button", { name: "UML 类图", exact: true }).click();
-  await expect(gallery.getByRole("group", { name: "模板列表" }).getByRole("button")).toHaveCount(3);
+  await expect(gallery.getByRole("listbox", { name: "模板列表" }).getByRole("option")).toHaveCount(3);
   await gallery.getByRole("button", { name, exact: true }).click(); await gallery.getByRole("button", { name: "使用模板", exact: true }).click();
   await expect(gallery).toBeHidden();
   await page.evaluate(async () => { const e = window.flowFixture.editor(); e.select([(await e.getDocument()).nodes[0]!.id]); });
@@ -55,7 +55,7 @@ test("class compartments edit literal attributes and operations with atomic hist
   await page.getByRole("button", { name: "撤销", exact: true }).click(); expect(await page.evaluate(() => window.flowFixture.editor().getDocument())).toEqual(before);
   await page.getByRole("button", { name: "重做", exact: true }).click();
   await page.getByRole("button", { name: "保存到本机", exact: true }).click(); await page.reload();
-  await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   expect((await page.evaluate(() => window.flowFixture.editor().getDocument())).nodes).toEqual(after.nodes);
 });
 

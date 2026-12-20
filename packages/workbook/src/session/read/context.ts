@@ -53,7 +53,10 @@ export function createWorkbookReadContext(
       ? workbook.calculation.read(address)
       : workbookLiteralResult(input);
     const hyperlink = workbook.hyperlink(address);
-    return { row, column, input, result, ...(spill && { spill }), ...(hyperlink && { hyperlink }) };
+    const savedInputsMatch = input?.kind === "formula" && input.savedCalculation
+      ? workbook.calculation.savedInputsMatch(address) : undefined;
+    return { row, column, input, result, ...(savedInputsMatch !== undefined && { savedInputsMatch }),
+      ...(spill && { spill }), ...(hyperlink && { hyperlink }) };
   }
 
   const reader: WorkbookQueryReader = {

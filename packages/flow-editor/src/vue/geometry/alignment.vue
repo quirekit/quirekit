@@ -5,6 +5,7 @@ import { computed, watch } from "vue";
 import { QuireIcon, QuireToolbar, QuireToolbarAction, QuireToolbarGroup, type QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
 import { flowAlignmentRows } from "../../ui/arrange";
 import type { FlowFormattingContext } from "../formatting/types";
+import "./styles.css";
 
 const { t, locale } = useFlowMessages();
 
@@ -25,8 +26,8 @@ watch([() => context.value.editor, () => JSON.stringify(context.value.state.sele
 
 <template>
   <QuireToolbar :label="t('对齐与尺寸')" align="start" overflow="visible">
-    <div class="qk-flow-alignment">
-      <section v-for="row in rows" :key="row.value" class="qk-flow-alignment__section">
+    <div class="qk-flow-alignment qk-layout-form">
+      <section v-for="row in rows" :key="row.value" class="qk-flow-alignment__section qk-layout-field-tight">
         <strong>{{ row.label }}</strong>
         <QuireToolbarGroup :label="row.label">
           <QuireToolbarAction v-for="item in row.items" :key="item.value" :label="item.label" v-bind="item.text === undefined ? {} : { text: item.text }"
@@ -39,10 +40,3 @@ watch([() => context.value.editor, () => JSON.stringify(context.value.state.sele
     </div>
   </QuireToolbar>
 </template>
-
-<style scoped>
-.qk-flow-alignment { display: grid; gap: var(--qk-space-surface-compact); min-width: 224px; max-width: 100%; }
-.qk-flow-alignment__section { display: grid; gap: var(--qk-space-inline-tight); }
-.qk-flow-alignment strong { color: var(--qk-color-text-secondary); font-size: 12px; font-weight: 500; }
-.qk-flow-alignment p { margin: 0; color: var(--qk-color-text-secondary); font-size: 12px; font-weight: 400; }
-</style>

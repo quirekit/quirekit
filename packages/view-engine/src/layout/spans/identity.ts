@@ -1,5 +1,5 @@
-import { shiftQuireDocumentNodeIdIndex } from "../../invalidation/identity";
-import type { QuireChildSpanOrigin } from "./types";
+import { shiftQuireDocumentNodeIdIndex } from "@quirekit/layout/identity";
+import type { QuireChildSpanOrigin } from "@quirekit/layout/block-flow";
 
 /**
  * Reads the current id of a child without placing it.

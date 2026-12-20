@@ -141,6 +141,7 @@ const lineChildKey = (child: XmlElement): string => {
   ) {
     return 'join';
   }
+  if (child.name.localName === 'prstDash' || child.name.localName === 'custDash') return 'dash';
   return child.name.localName;
 };
 

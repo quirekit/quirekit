@@ -15,9 +15,9 @@ export async function applyFlowchartTemplate(page: Page, label: string): Promise
   const task = await expectFlowchartTask(page);
   await openFlowTemplates(page, task);
   const gallery = page.getByRole("dialog", { name: "选择图表模板", exact: true });
-  const card = gallery.getByRole("group", { name: "模板列表" }).getByRole("button", { name: label, exact: true });
+  const card = gallery.getByRole("listbox", { name: "模板列表" }).getByRole("option", { name: label, exact: true });
   await card.click();
-  await expect(card).toHaveAttribute("aria-pressed", "true");
+  await expect(card).toHaveAttribute("aria-selected", "true");
   await gallery.getByRole("button", { name: "使用模板", exact: true }).click();
   await expect(gallery).toBeHidden();
   await expect(task.locator(".qk-flow-editor__surface .x6-node").first()).toBeVisible();
@@ -36,7 +36,7 @@ export async function exerciseFlowPlayback(page: Page): Promise<void> {
     const path = element as SVGPathElement, p = path.getPointAtLength(path.getTotalLength() / 2).matrixTransform(path.getScreenCTM()!); return { x: p.x, y: p.y };
   });
   await page.mouse.click(point.x, point.y);
-  await task.getByRole("button", { name: "图表", exact: true }).click(); await page.getByRole("menuitem", { name: "演示模式…", exact: true }).click();
+  await task.getByRole("button", { name: "文件", exact: true }).click(); await page.getByRole("menuitem", { name: "演示…", exact: true }).click();
   await expect(task.getByRole("button", { name: /载入.*(动画|示例)/ })).toHaveCount(0);
   await task.getByRole("button", { name: "新增步骤", exact: true }).click();
   await expect(task.getByRole("combobox", { name: "动效", exact: true })).toContainText("流动虚线");
@@ -56,9 +56,9 @@ export async function exerciseFlowPlayback(page: Page): Promise<void> {
 /** @param page - Real Classic, Block or Markdown workspace. @param name - Per-host reusable template name. */
 export async function roundtripFlowLibrary(page: Page, name: string): Promise<void> {
   const task = await expectFlowchartTask(page);
-  await task.getByRole("button", { name: "图表", exact: true }).click(); await page.getByRole("menuitem", { name: "保存到图形库", exact: true }).hover();
-  await page.getByRole("menuitem", { name: "整张图存为模板", exact: true }).click();
+  await openFlowLibrary(page, task);
   const library = page.getByRole("dialog", { name: "我的图形库", exact: true });
+  await library.getByRole("button", { name: "保存整图为模板", exact: true }).click();
   await library.getByRole("textbox", { name: "图形名称", exact: true }).fill(name);
   await library.getByRole("button", { name: "保存到图形库", exact: true }).click();
   await expect(library.getByRole("button", { name, exact: true })).toBeVisible();
@@ -81,13 +81,14 @@ export async function exercisePrecisionAuthoring(page: Page, name: string): Prom
   await task.getByRole("application", { name: "流程图编辑区", exact: true }).press("F2");
   await task.getByRole("textbox", { name: "图形文字", exact: true }).fill(name);
   await page.keyboard.press("ControlOrMeta+Enter");
-  await task.getByRole("application", { name: "流程图编辑区" }).focus(); await page.keyboard.press("Shift+F10");
-  await page.getByRole("menuitem", { name: "位置与尺寸", exact: true }).click();
-  const panel = page.getByRole("form", { name: "位置与尺寸", exact: true });
+  await openFlowObject(page, "geometry", task);
+  const panel = page.getByRole("group", { name: "位置与尺寸", exact: true });
   for (const [label, value] of [["X 坐标", "1100"], ["Y 坐标", "120"], ["宽度", "180"], ["高度", "80"], ["旋转角度", "15"]] as const) {
-    await panel.getByRole("spinbutton", { name: label, exact: true }).fill(value);
+    const field = panel.getByRole("spinbutton", { name: label, exact: true });
+    await field.fill(value);
+    await field.press("Enter");
   }
-  await panel.getByRole("button", { name: "应用属性", exact: true }).click(); await expect(panel).toBeHidden();
+  await page.keyboard.press("Escape"); await expect(panel).toBeHidden();
   await task.getByRole("application", { name: "流程图编辑区" }).focus();
   await page.keyboard.press("Shift+ArrowRight"); await page.keyboard.press("ArrowRight");
   await task.getByRole("button", { name: "插入与结构", exact: true }).click(); await page.getByRole("menuitem", { name: "向右添加相同图形", exact: true }).click();
@@ -110,21 +111,26 @@ export function expectPrecisionSource(source: FlowchartDocument, name: string): 
 async function exerciseFinishingAuthoring(page: Page, name: string): Promise<void> {
   const task = await expectFlowchartTask(page);
   await openFlowObject(page, "shape", task);
-  await page.getByRole("button", { name: "更换为六边形", exact: true }).click();
+  await page.getByRole("option", { name: "六边形", exact: true }).click();
   await task.getByRole("button", { name: "文字样式", exact: true }).click();
-  const text = page.getByRole("form", { name: "图形文字属性", exact: true });
-  await text.getByRole("button", { name: "加粗", exact: true }).click(); await text.getByRole("button", { name: "应用文字样式" }).click();
-  await task.getByRole("button", { name: "格式复用", exact: true }).click(); await page.getByRole("menuitem", { name: "复制格式", exact: true }).click();
+  const text = page.getByRole("group", { name: "图形文字属性", exact: true });
+  await text.getByRole("button", { name: "加粗", exact: true }).click(); await page.keyboard.press("Escape");
+  await task.getByRole("button", { name: "格式刷", exact: true }).click();
   await task.getByRole("button", { name: "查找图形", exact: true }).click();
   await task.getByRole("textbox", { name: "查找画布文字" }).fill(name);
   await task.getByRole("button", { name: `定位：${name}`, exact: true }).click();
   await task.getByRole("button", { name: "关闭查找" }).click();
-  await task.getByRole("button", { name: "格式复用", exact: true }).click(); await page.getByRole("menuitem", { name: "粘贴格式", exact: true }).click();
+  // The selected target receives the painter click through X6's selection overlay.
+  const target = task.locator(".x6-node").filter({ has: page.getByText(name, { exact: true }) });
+  const bounds = (await target.boundingBox())!;
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await expect(task.getByRole("button", { name: "格式刷", exact: true })).toBeVisible();
   await task.getByRole("button", { name: "适应选区", exact: true }).click();
   await task.getByRole("button", { name: "画布缩略图", exact: true }).click();
   const overview = task.getByRole("button", { name: "缩略图定位画布，方向键平移，回车居中" });
   await expect(overview).toBeVisible(); await overview.press("ArrowRight"); await overview.press("Escape");
-  await task.getByRole("button", { name: "图表", exact: true }).click(); await page.getByRole("menuitem", { name: "导出矢量图（SVG）…", exact: true }).click();
+  await task.getByRole("button", { name: "文件", exact: true }).click(); await page.getByRole("menuitem", { name: "导出", exact: true }).hover();
+  await page.getByRole("menuitem", { name: /矢量图/ }).click();
   const output = page.getByRole("dialog", { name: "导出图片", exact: true }); await output.getByText("当前选区", { exact: true }).click();
   await expect(output.getByRole("button", { name: "下载图片" })).toBeEnabled();
   const pending = page.waitForEvent("download"); await output.getByRole("button", { name: "下载图片" }).click();

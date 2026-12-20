@@ -20,9 +20,10 @@ export const functionNames = new Set(["sin", "cos", "tan", "cot", "sec", "csc", 
   "coth", "sech", "csch", "log", "ln", "lg", "exp", "arg", "deg", "dim", "hom", "ker"]);
 
 /** Limit-like operator names → commands. */
-export const limitOperators: Readonly<Record<string, string>> = {
-  lim: "lim", "lim sup": "limsup", "lim inf": "liminf", max: "max", min: "min", sup: "sup", inf: "inf", det: "det", gcd: "gcd", Pr: "Pr"
-};
+export const limitOperators: ReadonlyMap<string, string> = new Map([
+  ["lim", "lim"], ["lim sup", "limsup"], ["lim inf", "liminf"], ["max", "max"], ["min", "min"], ["sup", "sup"], ["inf", "inf"],
+  ["det", "det"], ["gcd", "gcd"], ["Pr", "Pr"]
+]);
 
 /** Delimiter characters → `\left`/`\right` spellings; an empty side is `.`. */
 export const delimiterSpellings: Readonly<Record<string, string>> = {
@@ -32,5 +33,5 @@ export const delimiterSpellings: Readonly<Record<string, string>> = {
 
 /** Matrix environments wrapped by a delimiter pair, keyed by `begin|end`. */
 export const fencedMatrices: Readonly<Record<string, string>> = {
-  "(|)": "pmatrix", "[|]": "bmatrix", "{|}": "Bmatrix", "||": "vmatrix", "‖|‖": "Vmatrix"
+  "(|)": "pmatrix", "[|]": "bmatrix", "{|}": "Bmatrix", "|||": "vmatrix", "‖|‖": "Vmatrix"
 };

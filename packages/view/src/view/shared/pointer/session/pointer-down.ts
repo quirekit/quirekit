@@ -24,14 +24,14 @@ import {
   resolveMountedPointerPolicyDecision,
   withMountedPointerPolicyDiagnostics
 } from "../policy";
-import { dispatchMountedPointerClickProps } from "../props";
-import { createMountedPointerSelectionOptions } from "../selection-options";
+import { dispatchMountedPointerClickProps, dispatchMountedSelectedNodeDoubleClick } from "../props";
 import { shouldStartMountedPointerSelection } from "../start";
 import {
   constrainMountedSelectionScopePointerHit,
   isMountedHeaderFooterSelectionTarget,
   isMountedPointerHitOwnedBySelectionTarget
 } from "./story-selection";
+import { canonicalPointerHit } from "./canonical-hit";
 import type { HandleMountedPointerDownOptions } from "./types";
 
 /**
@@ -81,15 +81,13 @@ export function handleMountedPointerDown(
   event.preventDefault();
   clearMountedNativeSelection(bindingOptions.root.ownerDocument);
 
-  const pointerHit = bindingOptions.hitTestPointer(
-    createMountedPointerSelectionOptions({
-      geometrySnapshot: renderState.renderResult.interactionSnapshot,
-      clientPoint: event,
-      canvasClientRect: surfaceClientRect,
-      surfaceBounds
-    }),
-    renderState
-  );
+  const frameHit = bindingOptions.hitTestPointer({
+    geometrySnapshot: renderState.renderResult.interactionSnapshot,
+    clientPoint: event,
+    canvasClientRect: surfaceClientRect,
+    surfaceBounds
+  }, renderState);
+  const pointerHit = canonicalPointerHit(frameHit, renderState.renderResult.canonicalPositionMapping);
   const hitTestResult = pointerHit.hitTestResult;
   const preHitPolicyDecision = resolveMountedPointerPolicyDecision({
     status: bindingOptions.mountedView.status
@@ -107,27 +105,11 @@ export function handleMountedPointerDown(
     interactionTarget: pointerHit.interactionTarget
   });
 
-  if (!isMountedPointerHitOwnedBySelectionTarget(
-    pointerHit.interactionTarget,
-    hitTestResult
-  )) {
-    bindingOptions.prepareHeaderFooterPointerSelection?.(null, clickCount);
-    bindingOptions.setInteractionTarget(null);
-    bindingOptions.setSelectionGeometryContext(undefined);
-    bindingOptions.onPointerHitTest(
-      withMountedPointerPolicyDiagnostics(hitTestResult, policyDecision)
-    );
-    bindingOptions.renderSelection("request");
-    return;
-  }
-
-  const headerFooterPreparation =
-    bindingOptions.prepareHeaderFooterPointerSelection?.(
-      pointerHit.interactionTarget,
-      clickCount
-    ) ?? "allow";
-
-  if (headerFooterPreparation === "block") {
+  const owned = isMountedPointerHitOwnedBySelectionTarget(pointerHit.interactionTarget, hitTestResult);
+  const headerFooterPreparation = bindingOptions.prepareHeaderFooterPointerSelection?.(
+    owned ? pointerHit.interactionTarget : null, clickCount
+  ) ?? "allow";
+  if (!owned || headerFooterPreparation === "block") {
     bindingOptions.setInteractionTarget(null);
     bindingOptions.setSelectionGeometryContext(undefined);
     bindingOptions.onPointerHitTest(
@@ -144,6 +126,11 @@ export function handleMountedPointerDown(
   });
 
   if (!policyDecision.shouldStartSelection) {
+    if (policyDecision.kind === "target-dispatch"
+      && dispatchMountedSelectedNodeDoubleClick(bindingOptions.mountedView, hitTestResult, event, clickCount)) {
+      bindingOptions.focus();
+      return;
+    }
     let pointerCaptureRequested = false;
     const interactionTargetBeforeDispatch =
       bindingOptions.getInteractionTarget();
@@ -262,51 +249,31 @@ export function handleMountedPointerDown(
     installedSelectionContext = true;
     bindingOptions.mountedView.dispatch(transaction);
   };
-  let result: ReturnType<typeof selectQuireViewPointerHit>;
-
-  // Multi-click expansion belongs to text. Exact retained objects keep their node selection
-  // after plugin/target actions have had the opportunity to enter a nested editing domain.
+  const selectionOptions = {
+    state: bindingOptions.mountedView.state,
+    dispatchTransaction: dispatchSelectionTransaction,
+    geometrySnapshot: pointerHit.geometrySnapshot,
+    hitTestResult: selectionHitTestResult
+  };
+  // Double and triple clicks expand text only. Preserve the exact node or
+  // the new story's caret when the gesture changed interaction ownership.
   const exactMultiClickTarget = clickCount >= 2
     && (nextInteractionTarget?.domain === "object" || nextInteractionTarget?.domain === "node");
+  let result: ReturnType<typeof selectQuireViewPointerHit>;
   if (headerFooterPreparation === "transition" || exactMultiClickTarget) {
-    result = selectQuireViewPointerHit({
-      state: bindingOptions.mountedView.state,
-      dispatchTransaction: dispatchSelectionTransaction,
-      geometrySnapshot: pointerHit.geometrySnapshot,
-      hitTestResult: selectionHitTestResult
-    });
+    result = selectQuireViewPointerHit(selectionOptions);
   } else if (extendFromSelectionAnchor) {
     result = selectQuireViewPointerHitFromSelectionAnchor({
-      state: bindingOptions.mountedView.state,
-      dispatchTransaction: dispatchSelectionTransaction,
-      geometrySnapshot: pointerHit.geometrySnapshot,
-      hitTestResult: selectionHitTestResult,
-      createSelectionBetween: (anchor, head) =>
-        resolveMountedSelectionBetween(bindingOptions.mountedView, anchor, head)
+      ...selectionOptions,
+      createSelectionBetween: (anchor, head) => resolveMountedSelectionBetween(bindingOptions.mountedView, anchor, head)
     });
-  } else if (clickCount >= 3) {
+  } else if (clickCount >= 2) {
     result = selectQuireViewPointerExpandedHit({
-      state: bindingOptions.mountedView.state,
-      dispatchTransaction: dispatchSelectionTransaction,
-      geometrySnapshot: pointerHit.geometrySnapshot,
-      hitTestResult: selectionHitTestResult,
-      kind: "textblock"
-    });
-  } else if (clickCount === 2) {
-    result = selectQuireViewPointerExpandedHit({
-      state: bindingOptions.mountedView.state,
-      dispatchTransaction: dispatchSelectionTransaction,
-      geometrySnapshot: pointerHit.geometrySnapshot,
-      hitTestResult: selectionHitTestResult,
-      kind: "word"
+      ...selectionOptions,
+      kind: clickCount === 2 ? "word" : "textblock"
     });
   } else {
-    result = selectQuireViewPointerHit({
-      state: bindingOptions.mountedView.state,
-      dispatchTransaction: dispatchSelectionTransaction,
-      geometrySnapshot: pointerHit.geometrySnapshot,
-      hitTestResult: selectionHitTestResult
-    });
+    result = selectQuireViewPointerHit(selectionOptions);
   }
 
   // A double-click is also the explicit entry gesture for header/footer
@@ -317,12 +284,7 @@ export function handleMountedPointerDown(
     && clickCount >= 2
     && isMountedHeaderFooterSelectionTarget(pointerHit.interactionTarget)
   ) {
-    result = selectQuireViewPointerHit({
-      state: bindingOptions.mountedView.state,
-      dispatchTransaction: dispatchSelectionTransaction,
-      geometrySnapshot: pointerHit.geometrySnapshot,
-      hitTestResult: selectionHitTestResult
-    });
+    result = selectQuireViewPointerHit({ ...selectionOptions, state: bindingOptions.mountedView.state });
   }
 
   if (!installedSelectionContext) {
@@ -347,33 +309,19 @@ export function handleMountedPointerDown(
   // ownership would reinterpret an unchanged pointerup as a text caret and
   // overwrite that NodeSelection; object controls start target capture instead.
   if (clickCount < 2 && !preservesExactNodeSelection) {
-    options.setPointerDragState(
-      extendFromSelectionAnchor && selectionHitTestResult.kind !== "miss"
-        ? {
-            kind: "selection-anchor",
-            pointerId: event.pointerId,
-            pressClientPoint: {
-              clientX: event.clientX,
-              clientY: event.clientY
-            },
-            anchorHitTestResult: createMountedSelectionAnchorHitTestResult({
-              selection: selectionBeforePointerDown,
-              ...(anchorVisualContext === undefined
-                ? {}
-                : { visualContext: anchorVisualContext }),
-              fallbackRect: selectionHitTestResult.rect
-            })
-          }
-        : {
-            kind: "selection-anchor",
-            pointerId: event.pointerId,
-            pressClientPoint: {
-              clientX: event.clientX,
-              clientY: event.clientY
-            },
-            anchorHitTestResult: result.hitTestResult
-          }
-    );
+    const anchorHitTestResult = extendFromSelectionAnchor && selectionHitTestResult.kind !== "miss"
+      ? createMountedSelectionAnchorHitTestResult({
+          selection: selectionBeforePointerDown,
+          ...(anchorVisualContext === undefined ? {} : { visualContext: anchorVisualContext }),
+          fallbackRect: selectionHitTestResult.rect
+        })
+      : result.hitTestResult;
+    options.setPointerDragState({
+      kind: "selection-anchor",
+      pointerId: event.pointerId,
+      pressClientPoint: { clientX: event.clientX, clientY: event.clientY },
+      anchorHitTestResult
+    });
 
     if (policyDecision.shouldCapturePointer) {
       trySetMountedPointerCapture(bindingOptions.coordinateSurface, event.pointerId);

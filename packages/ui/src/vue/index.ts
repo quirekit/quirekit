@@ -134,3 +134,4 @@ export * from "./html-sandbox";
 export * from "./table-size-picker";
 export * from "./overlay-provider";
 export * from "./media-player";
+export { useQuireNarrowLayout } from "./shared/surface/narrow";

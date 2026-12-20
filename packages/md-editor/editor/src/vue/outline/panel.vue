@@ -3,6 +3,7 @@ import { nextTick, shallowRef, watch } from "vue";
 import { QuireEmptyState, QuireTreeView } from "@quirekit/ui/vue";
 import type { QuireKitTreeViewExpandedChangeDetails } from "@quirekit/ui";
 import type { MdOutlineTree } from "../../outline";
+import "./styles.css";
 
 /** Outline panel inputs. */
 interface Props {
@@ -57,9 +58,3 @@ function keepEditorFocus(event: PointerEvent): void {
     <QuireEmptyState v-else :title="empty" :label="label" :heading-level="3" size="sm" scene="data" />
   </div>
 </template>
-
-<style scoped>
-.md-outline { min-height: 0; overflow: auto; overscroll-behavior: contain; }
-/* Inactive headings recede so the current one stands out under any host accent color. */
-.md-outline :deep(:is([data-part="item"], [data-part="branch-control"]):not([data-selected])) { color: var(--qk-color-text-muted); }
-</style>

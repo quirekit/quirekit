@@ -1,22 +1,26 @@
 <script setup lang="ts">
-import { computed, provide, type PropType } from "vue";
+import { computed, inject, provide, type PropType } from "vue";
 import { quireKitThemeKey } from "./context";
 import QuireThemeSurface from "./surface.vue";
-import type { QuireKitTheme } from "../../theme/types";
+import { resolveThemeScope } from "../../styles/surface";
+import type { QuireKitTheme, QuireKitThemeOverrides } from "../../theme/types";
 
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps({
   theme: {
-    type: Object as PropType<QuireKitTheme>,
-    required: true
+    type: Object as PropType<QuireKitTheme>
+  },
+  overrides: {
+    type: Object as PropType<QuireKitThemeOverrides>
   },
   surface: {
     type: Boolean,
     default: true
   }
 });
-provide(quireKitThemeKey, computed(() => props.theme));
+const parent = inject(quireKitThemeKey, undefined);
+provide(quireKitThemeKey, computed(() => resolveThemeScope(parent?.value, props.theme, props.overrides)));
 </script>
 
 <template>

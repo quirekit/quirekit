@@ -1,6 +1,7 @@
 import { Type } from "typebox";
 import { defineWorkbookCommand } from "../../commands/definition";
 import { workbookCellTextLimit } from "../../model/cell";
+import { workbookTransactionCellLimit } from "../../model/range";
 import { workbookSearchQueryLimit } from "./pattern";
 
 /** Replaces authored text through the regular history, validation and approval lane. */
@@ -10,6 +11,10 @@ export const replaceMatchingCells = defineWorkbookCommand({
   params: Type.Object({
     query: Type.String({ minLength: 1, maxLength: workbookSearchQueryLimit }),
     replacement: Type.String({ maxLength: workbookCellTextLimit }),
+    onlyCells: Type.Optional(Type.Array(Type.String({ minLength: 2, maxLength: 10 }), {
+      minItems: 1, maxItems: workbookTransactionCellLimit,
+      description: "Restrict replacement to distinct A1 cells inside the target. Omit when using a visible selection reference."
+    })),
     wholeCell: Type.Optional(Type.Boolean()),
     matchCase: Type.Optional(Type.Boolean()),
     matchWidth: Type.Optional(Type.Boolean()),

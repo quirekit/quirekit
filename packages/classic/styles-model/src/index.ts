@@ -12,5 +12,5 @@ export type { OoxmlThemeFontLanguages, OoxmlThemeFontScheme, OoxmlThemeFontSet, 
 export { scanOoxmlXmlElements } from "./model/theme/font-theme/xml";
 export { hasWordStyleAbsoluteToggle, readWordStyleBoolean } from "./model/text/toggles";
 export { readWordThemeColors, resolveWordThemeColor } from "./model/theme/color";
-export { resolveWordStyleTheme } from "./model/theme/context";
+export { resolveWordStyleTheme, resolveWordStyleThemeContext } from "./model/theme/context";
 export { resolveWordFontSelection } from "./layout/font-selection";

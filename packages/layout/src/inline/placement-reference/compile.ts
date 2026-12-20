@@ -4,6 +4,7 @@ import type { QuireInlinePlacementSource, QuireInlineVisualPlacementCompileResul
 import { resolveAxisOrigin, readInlineReference, readBlockReference } from "./axes";
 import { constrainPlacement } from "./constraints";
 import { gap, isValidRect } from "./errors";
+import { resolveQuireTurnedPagePlacementRect } from "./turned";
 
 /**
  * Compiles one anchored-object declaration against explicit layout references.
@@ -73,6 +74,16 @@ export function compileQuireInlineVisualPlacement(
   if (!isValidRect(inlineReference) || !isValidRect(blockReference)) {
     return gap(anchor, "invalid-reference-geometry", declaration.objectId,
       `Object "${declaration.objectId}" references invalid layout geometry.`);
+  }
+
+  if (declaration.pageTurn === "vertical-rl") {
+    const turned = resolveQuireTurnedPagePlacementRect(anchor.placementReferences, declaration);
+    if (turned === undefined) {
+      return gap(anchor, "invalid-reference-geometry", declaration.objectId,
+        `Object "${declaration.objectId}" lacks the page references of its vertical page.`);
+    }
+    return { status: "resolved", placement: { sourceAnchorId: anchor.sourceAnchorId, objectId: declaration.objectId,
+      occurrence: anchor.occurrence, rect: turned } };
   }
 
   const inlineOrigin = resolveAxisOrigin({

@@ -163,7 +163,15 @@ describe("table style chain", () => {
 
   it("stops at inheritance cycles", () => {
     const styles = registry(style("A", { basedOn: "B" }), style("B", { basedOn: "A" }));
-    expect(resolveWordTableStyle(styles, "A").chain).toEqual(["B", "A"]);
+    expect(resolveWordTableStyle(styles, "A").chain).toEqual(["TableNormal", "B", "A"]);
+  });
+
+  it("uses the built-in Normal Table when the document has no default table style", () => {
+    const resolved = resolveWordTableStyle(resolveWordTableStyleRegistry(null), null);
+    expect(resolved.chain).toEqual(["TableNormal"]);
+    expect(resolved.base.table?.cellMargins).toEqual({
+      top: { value: 0, unit: "dxa" }, left: { value: 108, unit: "dxa" }, bottom: { value: 0, unit: "dxa" }, right: { value: 108, unit: "dxa" }
+    });
   });
 });
 

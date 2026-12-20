@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { QuireButton, QuireField, QuireInputNumber, QuireSpace } from "@quirekit/ui/vue";
 import type { EditorUITableSplitPanelProps } from "./types";
+import "./panel.css";
 defineProps<EditorUITableSplitPanelProps>();
 const emit = defineEmits<{
   /** Updates only the local draft. */ "update:rows": [value: string];
@@ -29,7 +30,3 @@ const emit = defineEmits<{
     <QuireButton :disabled="!available || disabled" @click="emit('apply')">{{ label('拆分单元格', 'Split cell') }}</QuireButton>
   </QuireSpace>
 </template>
-<style>
-.qk-editor-table-split { width: 100%; padding-block-start: var(--qk-space-inline); }
-.qk-editor-table-split p { margin: 0; color: var(--qk-color-text-secondary); font-size: 12px; line-height: 1.5; }
-</style>

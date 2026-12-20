@@ -1,8 +1,9 @@
-import { inject, provide, type ComputedRef, type InjectionKey } from "vue";
+import { computed, inject, provide, type ComputedRef, type InjectionKey } from "vue";
+import type { QuireKitThemeScope } from "../../styles/types";
 import type { QuireKitTheme } from "../../theme/types";
 
 /** Internal logical-tree authority, preserved when descendants teleport. */
-export const quireKitThemeKey: InjectionKey<ComputedRef<QuireKitTheme>> = Symbol("quirekit-theme");
+export const quireKitThemeKey: InjectionKey<ComputedRef<QuireKitThemeScope>> = Symbol("quirekit-theme");
 
 const quireKitInheritedThemePortalsKey: InjectionKey<boolean> = Symbol(
   "quirekit-inherited-theme-portals"
@@ -11,8 +12,8 @@ const quireKitInheritedThemePortalsKey: InjectionKey<boolean> = Symbol(
 /**
  * Declares that descendant portal targets remain inside the current physical theme scope.
  *
- * Descendant floating components then inherit variables from their target instead of
- * creating duplicate complete-variable bridges.
+ * Descendant portals inherit the host projection. Nested providers then write
+ * only their local changes on the portal.
  */
 export function provideQuireInheritedThemePortals(): void {
   provide(quireKitInheritedThemePortalsKey, true);
@@ -29,5 +30,6 @@ export function useQuireInheritedThemePortals(): boolean {
  * @returns The provided theme, or undefined outside any provider.
  */
 export function useQuireKitTheme(): ComputedRef<QuireKitTheme> | undefined {
-  return inject(quireKitThemeKey, undefined);
+  const scope = inject(quireKitThemeKey, undefined);
+  return scope && computed(() => scope.value.theme);
 }

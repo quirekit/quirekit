@@ -20,6 +20,7 @@ describe("EmptyState recipe", () => {
     expect(css).toContain("var(--qk-space-group)");
     expect(css).toContain("var(--qk-space-surface)");
     expect(css).toContain("font-weight:var(--qk-type-control-font-weight)");
+    expect(css).toContain("text-wrap:balance");
     expect(css).toContain("var(--qk-color-text-muted)");
     expect(css).not.toContain("var(--qk-type-heading-font-weight)");
     expect(css).toContain("width:calc(var(--qk-space-group) * 6)");

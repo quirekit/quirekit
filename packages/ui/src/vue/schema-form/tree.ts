@@ -4,7 +4,7 @@ import Fieldset from "../fieldset/fieldset.vue";
 import FormField from "../form-field/form-field.vue";
 import { useQuireForm } from "../form/context";
 import { renderSchemaControl } from "./render-control";
-import { validateSchemaTree } from "./validate-tree";
+import { validateSchemaTree } from "../../components/schema-form/validate-tree";
 import type { QuireKitFormFieldSlotProps } from "../form-field/types";
 import type { QuireKitSchemaCondition, QuireKitSchemaNode, QuireKitSchemaRegistry } from "./types";
 

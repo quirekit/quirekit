@@ -1,12 +1,15 @@
 import { intersectQuireRects } from "@quirekit/renderer";
 import type { QuireTableLayoutSnapshot } from "../../../table";
 import type { QuireLayoutBox, QuireLayoutContainer } from "../../../types";
-import { unionQuireRects } from "@quirekit/layout/pagination";
+import {
+  unionQuireRects,
+  clipQuireRectToSourceFlowRect,
+  intersectQuireSourceFlowClips
+} from "@quirekit/layout/pagination";
 import { resolveQuireProjectionOccurrence } from "../occurrence";
-import { clipQuireRectToSourceFlowRect, intersectQuireSourceFlowClips } from "@quirekit/layout/pagination";
 import { unionQuireTableFragmentRange } from "../split-box/union";
 import { projectQuireTableBodyToPage } from "../table-body";
-import { resolveQuireTablePartSourceId } from "../table/part-ids";
+import { resolveQuireTablePartSourceId } from "@quirekit/layout/table";
 import { translateQuireRect, translateQuireTableLayoutSnapshot } from "../translate";
 import { createProjectedLayoutBoxBase } from "./box";
 import type { QuireFlowClipLayoutBoxProjectionOptions } from "./types";

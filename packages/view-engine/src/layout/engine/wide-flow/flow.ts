@@ -1,16 +1,19 @@
-import { advanceQuireBlockFlowCursor, forwardQuireLayoutSignature, placeQuireBlockFlowChild, resolveQuireBlockFlowAdditionalBefore,
-  resolveQuireBlockFlowTrailingDistance, type QuireBlockFlowCursor } from "@quirekit/layout/block-flow";
-import { shiftCanvasLeafBlockLayoutBox, shiftQuireStableLeafBox } from "../../cache/block/layout-shift";
-import { acceptsQuireBoxRelocation } from "../../cache/block/relocation/admission";
 import {
+  advanceQuireBlockFlowCursor,
+  forwardQuireLayoutSignature,
+  placeQuireBlockFlowChild,
+  resolveQuireBlockFlowAdditionalBefore,
+  resolveQuireBlockFlowTrailingDistance,
   appendQuireChildSpan,
   compactQuireChildSpans,
   createQuireChildSpanList,
-  createQuireSpannedContainerBox,
-  readQuireBlockInputSpans,
+  type QuireBlockFlowCursor,
   type QuireChildSpan,
   type QuireChildSpanList
-} from "../../spans";
+} from "@quirekit/layout/block-flow";
+import { shiftCanvasLeafBlockLayoutBox, shiftQuireStableLeafBox } from "../../cache/block/layout-shift";
+import { acceptsQuireBoxRelocation } from "../../cache/block/relocation/admission";
+import { createQuireSpannedContainerBox, readQuireBlockInputSpans } from "../../spans";
 import type { QuireBlockLayoutInput } from "../block-types";
 import type { QuireLayoutBox } from "../types";
 import { isSameQuireWideFlowGeometry, resolveQuireWideFlowCandidates } from "./reuse";

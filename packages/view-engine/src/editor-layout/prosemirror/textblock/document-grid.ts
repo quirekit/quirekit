@@ -103,7 +103,7 @@ export function resolveQuireTextblockMeasurementCacheVariant(
   sectionGrid: QuireLineGrid | null | undefined,
   includeParagraphFormatting = true
 ): string {
-  const gridVariant = resolveQuireLineGridParticipation(paragraph, sectionGrid)?.cacheVariant ?? "default";
+  const gridVariant = resolveQuireLineGridParticipation(paragraph, sectionGrid)?.cacheVariant ?? sectionGrid?.signature ?? "default";
   if (!includeParagraphFormatting) return gridVariant;
   return `${gridVariant}|paragraph:${paragraph.signature}`;
 }

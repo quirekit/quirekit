@@ -45,6 +45,10 @@ describe("common optional plugins in a single canonical parser", () => {
     expect(nodes(source, "Superscript")).toHaveLength(1);
     expect(nodes(String.raw`\^[escaped] ^[unclosed`, "InlineFootnote")).toHaveLength(0);
   });
+  it("keeps a term and its description in the same quote", () => {
+    for (const source of ["> Term\n\n> : description", "Term\n>\n: description"]) expect(nodes(source, "DefinitionList"), source).toHaveLength(0);
+    expect(nodes("> Term\n>\n> : description", "DefinitionList")).toHaveLength(1);
+  });
   it("owns consecutive terms and definitions, lazy text and multi-block descriptions without swallowing the next paragraph", () => {
     const source = "Term 1\n: first\nlazy continuation\n\n    second **paragraph**\n\n    - child\n\n    ```js\n    code()\n    ```\n\nTerm 2\n~ next\n~ another\n\noutside";
     const list = nodes(source, "DefinitionList")[0]!;

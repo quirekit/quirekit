@@ -176,7 +176,8 @@ for (const [file, minimumSize] of [
   ["NotoSansHans-Bold.otf", 5_000_000],
   ["NotoSansSymbols2-Regular.ttf", 1_000_000],
   ["DejaVuSans.ttf", 650_000],
-  ["DejaVuSans-Bold.ttf", 650_000]
+  ["DejaVuSans-Bold.ttf", 650_000],
+  ["ZhuqueFangsong-Regular.ttf", 5_000_000]
 ]) {
   const path = resolve(packageRoot, "dist/pdf/fonts", file);
   assert(
@@ -192,7 +193,8 @@ for (const file of [
   "Carlito-BoldItalic.ttf",
   "NotoSansSymbols2-Regular.ttf",
   "DejaVuSans.ttf",
-  "DejaVuSans-Bold.ttf"
+  "DejaVuSans-Bold.ttf",
+  "ZhuqueFangsong-Regular.ttf"
 ]) {
   const bytes = readFileSync(resolve(packageRoot, "dist/pdf/fonts", file));
   assert(
@@ -210,6 +212,14 @@ for (const codePoint of [0x25a1, 0x2610, 0x2611, 0x2612, 0x2713, 0x2714]) {
     symbolFont.glyphForCodePoint(codePoint).id > 0,
     `Noto Sans Symbols 2 must cover U+${codePoint.toString(16).toUpperCase()}.`
   );
+}
+
+const fangsongFont = create(readFileSync(resolve(packageRoot, "dist/pdf/fonts/ZhuqueFangsong-Regular.ttf")));
+// Every GB2312 hanzi of the chunked webfont must survive the join, with its original advance.
+for (const text of ["仿宋", "测空间更新", "齄", "A"]) {
+  for (const glyph of fangsongFont.layout(text).glyphs) {
+    assert(glyph.id > 0 && glyph.advanceWidth > 0, `Zhuque Fangsong must cover "${text}".`);
+  }
 }
 
 for (const file of ["DejaVuSans.ttf", "DejaVuSans-Bold.ttf"]) {

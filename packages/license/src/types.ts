@@ -4,7 +4,7 @@
  * PDF/OFD add-on, `md` the MD Editor enhancements, `docx` the standalone DOCX SDK, and `ofd`
  * the standalone OFD editor.
  */
-export type QuireKitProduct = "classic" | "classic-pro" | "export" | "md" | "docx" | "ofd" | "sheets" | "pptx";
+export type QuireKitProduct = "classic" | "classic-pro" | "export" | "md" | "docx" | "ofd" | "sheets" | "pptx" | "pdf";
 
 /** License plans; every plan removes the evaluation notice for the products it covers. `open-source` keys are issued to reviewed open-source projects; `community` keys are no longer issued but still verify. */
 export type QuireKitPlan = "community" | "education" | "nonprofit" | "commercial" | "enterprise" | "open-source";
@@ -14,7 +14,7 @@ export type QuireKitCheckPlan = QuireKitPlan | "oem";
 
 /** A standard key covers releases up to a date, expires at a time, or covers all releases permanently. */
 export type QuireKitLicenseTerm =
-  | { /** Releases built on or before this date stay licensed, `YYYY-MM-DD`. */ readonly updatesUntil: string;
+  | { /** Release lines first released on or before this date stay licensed with all their patches, `YYYY-MM-DD`. */ readonly updatesUntil: string;
       /** Unused for a release cutoff. */ readonly expiresAt?: never;
       /** Unused for a release cutoff. */ readonly permanent?: never }
   | { /** Unused for a runtime deadline. */ readonly updatesUntil?: never;
@@ -46,7 +46,7 @@ export interface QuireKitOemCertificatePayload {
   /** Vendor product the certificate is limited to. */ readonly application: string;
   /** Covered product lines; `*` covers every product. */ readonly products: readonly (QuireKitProduct | "*")[];
   /** Issue date, `YYYY-MM-DD`. */ readonly issuedAt: string;
-  /** Releases built on or before this date stay licensed forever, `YYYY-MM-DD`. */ readonly updatesUntil: string;
+  /** Release lines first released on or before this date stay licensed forever with all their patches, `YYYY-MM-DD`. */ readonly updatesUntil: string;
   /** Vendor Ed25519 public keys, raw and base64url; a sub-license signed by any of them verifies, so a replaced vendor key keeps earlier sub-licenses valid. */ readonly publicKeys: readonly string[];
   /** Console countersign public key, raw and base64url; sub-licenses carrying its signature verify without address binding. */ readonly countersignKey?: string;
   /** Whether the vendor may also sign address-bound sub-licenses offline, without the console countersignature. */ readonly offline?: boolean;
@@ -109,8 +109,9 @@ export interface QuireKitLicenseCheck {
 /** Environment facts a check depends on; omitted fields are read from the running platform. */
 export interface QuireKitLicenseContext {
   /** Product line being checked. */ readonly product: QuireKitProduct;
+  /** Product lines whose operations run the check; a covered caller also covers the components it uses internally. */ readonly callers?: readonly QuireKitProduct[] | undefined;
   /** Current host name; undefined outside a browser, where domain-bound keys never apply. */ readonly hostname?: string | undefined;
-  /** Build date of the running release, `YYYY-MM-DD`; undefined skips the update window check. */ readonly releaseDate?: string | undefined;
+  /** First release date of the running major.minor line, `YYYY-MM-DD`; undefined skips the update window check. */ readonly releaseDate?: string | undefined;
   /** Raw Ed25519 public key; defaults to the QuireKit issuer key. */ readonly publicKey?: Uint8Array;
   /** Revoked issuance identifiers. */ readonly revoked?: ReadonlySet<string>;
   /** OEM certificate shipped by the host product; required for sub-licenses. */ readonly certificate?: string | undefined;

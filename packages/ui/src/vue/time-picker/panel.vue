@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
-import type { TimePanelProps } from "./types";
-import { availableTimes, draftTime, timeDraft, timeError } from "./value";
+import type { TimePanelProps } from "../../components/time-picker/types";
+import { availableTimes, draftTime, timeDraft, timeError } from "../../components/time-picker/value";
 import TimeColumns from "./columns.vue";
 import QuireButton from "../button/button.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
@@ -36,7 +36,7 @@ function confirm(): void { if (complete.value && !timeError(complete.value, prop
     <div class="qk-time-picker__footer">
       <QuireButton size="sm" variant="text" @click="now">{{ pickerText.now }}</QuireButton>
       <span class="qk-time-picker__spacer" />
-      <QuireButton size="sm" variant="text" @click="emit('cancel')">{{ pickerText.cancel }}</QuireButton>
+      <QuireButton size="sm" variant="soft" @click="emit('cancel')">{{ pickerText.cancel }}</QuireButton>
       <QuireButton size="sm" color="primary" variant="solid" :disabled="!complete || Boolean(error) || !allowed.length" @click="confirm">{{ pickerText.confirm }}</QuireButton>
     </div>
   </div>

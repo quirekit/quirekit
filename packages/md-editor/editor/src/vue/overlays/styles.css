@@ -1,0 +1,7 @@
+/* No containing transform or layout box: clients keep viewport CSS coordinates. */
+.md-overlay-host { position: fixed; inset: 0; pointer-events: none; z-index: var(--qk-layer-overlay); }
+.md-overlay-target { display: contents; pointer-events: auto; }
+
+/* Same box as the editor and inside its scroll flow: children use layer-local px and move
+   with the document natively. Below sticky chrome so scrolled-away controls pass under it. */
+.md-document-layer { position: absolute; inset: 0; z-index: calc(var(--qk-layer-chrome) - 1); pointer-events: none; }

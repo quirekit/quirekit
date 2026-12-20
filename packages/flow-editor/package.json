@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/flow-editor",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -48,6 +48,7 @@
     "test:browser": "playwright test --config test-support/playwright.config.ts"
   },
   "dependencies": {
+    "@quirekit/editor-ui": "workspace:*",
     "@quirekit/flowchart": "workspace:*",
     "@quirekit/flowchart-pdf": "workspace:*",
     "@quirekit/flowchart-x6": "workspace:*",

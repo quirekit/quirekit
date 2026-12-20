@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { badgeCount } from "./count";
+import { badgeCount } from "../../components/badge/count";
 it("caps only the visual count and preserves meaningful zero and full text", () => {
   expect(badgeCount(120, 99)).toEqual({ visual: "99+", accessible: "120" });
   expect(badgeCount(0, 99)).toEqual({ visual: "0", accessible: "0" });

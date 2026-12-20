@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { timelineIcons } from "../../components/display/icons";
 import { computed } from 'vue';
 import QuireIcon from '../icon/icon.vue';
 import { useQuireKitMessages } from '../locale-provider/context';
-import type { QuireKitTimelineItem, QuireKitTimelineProps, QuireKitTimelineSlots } from './types';
+import type { QuireKitTimelineItem, QuireKitTimelineProps, QuireKitTimelineSlots } from '../../components/timeline/types';
 
 const props = withDefaults(defineProps<QuireKitTimelineProps>(), {
   reverse: false, density: 'regular', timePosition: 'inline', timeWidth: '9em'
@@ -19,7 +20,7 @@ const records = computed(() => {
  * @returns Registered icon name, or undefined for an ordinary neutral ring.
  */
 function eventIcon(item: QuireKitTimelineItem): string | undefined {
-  return item.icon ?? ({ neutral: undefined, info: 'circleInfo', success: 'check', warning: 'triangleAlert', danger: 'close' }[item.status ?? 'neutral']);
+  return item.icon ?? timelineIcons[item.status ?? "neutral"];
 }
 
 /** Give state a textual equivalent alongside the decorative indicator.

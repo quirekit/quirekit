@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { alertIcons } from "../../components/display/icons";
 import QuireTypography from "../typography/typography.vue";
 import { computed, useId } from "vue";
 import type { QuireKitAlertColor, QuireKitAlertRole, QuireKitAlertVariant } from "../../components/alert";
@@ -20,6 +21,8 @@ interface Props {
   readonly icon?: string | false | undefined;
   /** 显示图标关闭按钮。 */
   readonly closable?: boolean;
+  /** 提供具体的关闭操作名称，未传时使用当前语言的通用名称。 */
+  readonly closeLabel?: string;
   /** group 用于静态内容；status 温和播报更新，alert 播报紧急更新。 */
   readonly role?: QuireKitAlertRole;
 }
@@ -50,10 +53,7 @@ const emit = defineEmits<{
 defineSlots<Slots>();
 const text = useQuireKitMessages("alert");
 const titleId = `qk-alert-${useId()}-title`;
-const iconName = computed(() => props.icon === false ? undefined : props.icon ?? ({
-  neutral: "circleInfo", primary: "circleInfo", info: "circleInfo",
-  success: "circleCheck", warning: "triangleAlert", danger: "circleX"
-}[props.color]));
+const iconName = computed(() => props.icon === false ? undefined : props.icon ?? alertIcons[props.color]);
 
 /** 关闭当前提示并通知调用方。 */
 function dismiss(): void {
@@ -78,7 +78,7 @@ function dismiss(): void {
       <div v-if="$slots.default" class="qk-alert__content"><slot /></div>
       <div v-if="$slots.actions" class="qk-alert__actions"><slot name="actions" /></div>
     </div>
-    <QuireIconButton v-if="closable" :label="text.close" class="qk-alert__close" @click="dismiss">
+    <QuireIconButton v-if="closable" :label="closeLabel ?? text.close" inline class="qk-alert__close qk-panel-close" @click="dismiss">
       <QuireIcon name="close" :size="16" />
     </QuireIconButton>
   </div>

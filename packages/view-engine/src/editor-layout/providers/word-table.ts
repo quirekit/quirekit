@@ -16,6 +16,9 @@ import type { QuireTableProductCache } from "../../layout/cache/table";
 import { createQuireWordTableProviderInput } from "../prosemirror/table";
 import { layoutQuireTableProviderContribution } from "../../layout/engine/table/block-layout";
 
+/** Last accepted output of each table node, with the key of everything it was laid out from. */
+const retainedOutputs = new WeakMap<object, { readonly key: readonly unknown[]; readonly output: QuireLayoutProviderOutput }>();
+
 const editableCapabilities = {
   editable: true,
   selectable: true,
@@ -82,6 +85,17 @@ function layoutWordGridProvider(
   fitToWidth = false
 ): QuireLayoutProviderOutput {
   const id = context.source.sourceId.replace(/^document-node:/u, "");
+  // Same node, source, constraints and style give the same cache keys; an
+  // unchanged table revision means each of them would hit the same entry.
+  /** @returns Everything the table layout reads besides its node. */
+  const readKey = (): readonly unknown[] => [tableProductCache, tableProductCache?.readTableRevision(id), tableModel, fitToWidth,
+    styleContext.signature, styleContext.blockSignature, JSON.stringify([context.providerId, context.source, context.root.id,
+      context.region.regionId, context.constraints])];
+  const retained = tableProductCache === undefined ? undefined : retainedOutputs.get(context.sourceIdentity);
+  const key = readKey();
+  if (retained !== undefined && retained.key.every((value, index) => value === key[index])) {
+    return { ...retained.output, snapshotVersion: context.snapshotVersion, source: context.source };
+  }
   const table = createQuireWordTableProviderInput({
     context,
     id,
@@ -136,7 +150,7 @@ function layoutWordGridProvider(
     fragments
   );
 
-  return {
+  const output = {
     providerId: context.providerId,
     snapshotVersion: context.snapshotVersion,
     source: context.source,
@@ -145,6 +159,8 @@ function layoutWordGridProvider(
     fragments,
     continuation: null
   };
+  if (tableProductCache !== undefined) retainedOutputs.set(context.sourceIdentity, { key: readKey(), output });
+  return output;
 }
 
 /**
@@ -165,14 +181,9 @@ function createWordTableFlowRect(
   visualRect: QuireLayoutBox["rect"],
   floating: QuireTableSource["floating"]
 ): QuireLayoutBox["rect"] {
-  const floatingFootprint = floating == null
-    ? null
-    : resolveQuireTableFloatingFlowFootprint({
-        placement: floating,
-        tableWidth: visualRect.width,
-        tableHeight: visualRect.height,
-        containingInlineSize: context.constraints.inlineSize
-      });
+  const floatingFootprint = floating == null ? null : resolveQuireTableFloatingFlowFootprint({
+    placement: floating, tableWidth: visualRect.width, tableHeight: visualRect.height, containingInlineSize: context.constraints.inlineSize
+  });
 
   return {
     x: context.constraints.origin.x,

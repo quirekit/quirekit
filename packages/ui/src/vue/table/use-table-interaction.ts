@@ -1,8 +1,8 @@
 import { computed, shallowRef } from "vue";
 import type { QuireKitTableColumn, QuireKitTableHeaderContext, QuireKitTableSorting } from "../../components/table";
 import type { TableInteractionProps } from "./types";
-import { tableRowIds } from "./model";
-import { changeTableSelection, tablePageChecked } from "./selection";
+import { tableRowIds } from "../../components/table/model";
+import { changeTableSelection, tablePageChecked } from "../../components/table/selection";
 import { nextTableSorting, resolveTableSorting, sortTableRows, tableColumnSortable } from "./sorting";
 
 /**

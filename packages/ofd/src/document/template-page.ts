@@ -1,4 +1,4 @@
-import { OFDPageContent } from "./page-content";
+import { OFDPageContent } from "./page/content";
 import type { OFDTemplatePageSnapshot } from "./state";
 import type { OFDTemplatePageOptions } from "./types";
 

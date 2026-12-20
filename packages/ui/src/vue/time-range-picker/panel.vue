@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
-import type { QuireKitTimeRangeValue, TimeRangeEndpoint, TimeRangePanelProps } from "./types";
-import { copyTimeRange, rangeEndsNextDay, timeRangeEndpointRules, timeRangeError } from "./value";
-import { availableTimes, draftTime, timeDraft } from "../time-picker/value";
+import type { QuireKitTimeRangeValue, TimeRangeEndpoint, TimeRangePanelProps } from "../../components/time-range-picker/types";
+import { copyTimeRange, rangeEndsNextDay, timeRangeEndpointRules, timeRangeError } from "../../components/time-range-picker/value";
+import { availableTimes, draftTime, timeDraft } from "../../components/time-picker/value";
 import TimeColumns from "../time-picker/columns.vue";
 import QuireTabs from "../tabs/tabs.vue";
 import { usePickerBottom } from '../shared/picker/context';
@@ -10,7 +10,7 @@ const bottom = usePickerBottom();
 import QuireButton from "../button/button.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
 const props = defineProps<TimeRangePanelProps>();
-const emit = defineEmits<{ /** Atomic, complete validated range. */ confirm: [value: QuireKitTimeRangeValue]; /** Abandon both endpoint drafts. */ cancel: [] }>();
+const emit = defineEmits<{ /** Atomic, complete validated range. */ confirm: [value: QuireKitTimeRangeValue]; /** Abandon both endpoint drafts. */ cancel: []; /** Active endpoint drives the input's location indicator. */ 'update:endpoint': [value: TimeRangeEndpoint] }>();
 defineSlots<{ /** Host shortcuts change the whole draft without publishing it. */ footer?: (props: { setRange: (range: QuireKitTimeRangeValue) => void }) => unknown }>();
 const selected = ref<string>(props.initialEndpoint);
 const desktopEditors = ref<InstanceType<typeof TimeColumns>[]>([]);
@@ -28,6 +28,8 @@ const complete = computed(() => range.value.start !== null && range.value.end !=
 const overnight = computed(() => rangeEndsNextDay(range.value, props.rules.allowOvernight ?? false));
 const items = computed(() => [{ value: "start", label: text.value.start }, { value: "end", label: text.value.end }]);
 const message = computed(() => error.value || (!hasCandidates.value[active.value] ? text.value.noTimes : !complete.value ? text.value.incomplete : overnight.value ? text.value.overnight : `${range.value.start} → ${range.value.end}`));
+watch(() => props.initialEndpoint, value => { selected.value = value; });
+watch(active, value => emit('update:endpoint', value));
 watch([() => props.value, () => props.hourCycle], () => { drafts.value = { start: timeDraft(props.value.start, props.hourCycle), end: timeDraft(props.value.end, props.hourCycle) }; });
 /** @param value - Host shortcut range; complete validation remains at confirmation. */
 async function setRange(value: QuireKitTimeRangeValue): Promise<void> { copyTimeRange(value); drafts.value = { start: timeDraft(value.start, props.hourCycle), end: timeDraft(value.end, props.hourCycle) }; await nextTick(); await Promise.all([columns.value, ...desktopEditors.value].map(view => view?.revealSelections())); }
@@ -59,7 +61,7 @@ function confirm(): void { if (complete.value && !timeRangeError(range.value, pr
     <div class="qk-time-picker__footer">
       <QuireButton size="sm" variant="text" @click="now">{{ pickerText.now }}</QuireButton>
       <span class="qk-time-picker__spacer" />
-      <QuireButton size="sm" variant="text" @click="emit('cancel')">{{ pickerText.cancel }}</QuireButton>
+      <QuireButton size="sm" variant="soft" @click="emit('cancel')">{{ pickerText.cancel }}</QuireButton>
       <QuireButton size="sm" variant="solid" color="primary" :disabled="!complete || Boolean(error)" @click="confirm">{{ pickerText.confirm }}</QuireButton>
     </div>
   </div>

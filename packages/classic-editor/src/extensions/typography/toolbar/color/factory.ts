@@ -20,6 +20,7 @@ const releasedAction: { readonly pressed?: boolean } = Object.freeze({ pressed: 
  */
 export function useClassicColorToolbar(state: ClassicEditorToolbarContributionState, target: ClassicEditorColorTarget) {
   let mounted = true;
+  let focusRequest = 0;
   onBeforeUnmount(() => { mounted = false; });
   const context = computed(() => state.context);
   const slot = resolveClassicColorToolbarTarget(target);
@@ -74,10 +75,22 @@ export function useClassicColorToolbar(state: ClassicEditorToolbarContributionSt
    * @returns Completion after the public popup state has settled.
    */
   async function finishSelection(editor: ClassicEditorToolbarContributionState["context"]["editor"]): Promise<void> {
+    if (!mounted || editor.isDestroyed) return;
+    const request = ++focusRequest;
+    const doc = editor.view.dom.ownerDocument;
+    const origin = doc.activeElement;
+    const dialogId = origin?.closest('[role="dialog"]')?.id;
     await nextTick();
-    if (mounted && !paletteVisible.value && context.value.editor === editor && editor.isEditable && state.isTargetCurrent?.() !== false) {
-      editor.commands.focus(null, { scrollIntoView: false });
-    }
+    // The picker restores its disclosure on dismissal. Check ownership in the focus frame,
+    // after the popup has settled, so a different input can take focus in the meantime.
+    const win = doc.defaultView;
+    if (win?.requestAnimationFrame) await new Promise<void>(resolve => win.requestAnimationFrame(() => resolve()));
+    if (!mounted || editor.isDestroyed || request !== focusRequest || paletteVisible.value ||
+      context.value.editor !== editor || !editor.isEditable || state.isTargetCurrent?.() === false) return;
+    const current = doc.activeElement;
+    const disclosure = dialogId && current?.getAttribute("aria-controls") === dialogId;
+    if (current && current !== origin && current !== doc.body && !disclosure) return;
+    editor.view.focus();
   }
 
   /**
@@ -129,6 +142,7 @@ export function useClassicColorToolbar(state: ClassicEditorToolbarContributionSt
 
   /** @param open - Public ColorPicker state, including its precise editor. */
   function updateOpen(open: boolean): void {
+    if (open) focusRequest++;
     paletteVisible.value = open;
     // Numeric channels publish live values. Closing retains the final color too,
     // without requiring a second document mutation or stealing Escape focus.

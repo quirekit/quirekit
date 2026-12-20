@@ -2,7 +2,9 @@
 
 [English](./README.md) | 简体中文
 
-Vue 的 Markdown 阅读组件，既能显示完整文章，也能显示正在逐步收到的 AI 回复。它显示内容，不提供编辑工具栏。
+Vue 3 的 Markdown 阅读组件，既能显示完整文章，也能显示正在逐步收到的 AI 回复。它显示内容，不提供编辑工具栏。
+
+> **React 19** 项目请使用 [`@quirekit/incremark-react`](https://github.com/quirekit/quirekit/blob/main/packages/incremark-react/README.zh-CN.md)。如果只需解析 Markdown，可直接使用两个版本共用的 [`@quirekit/incremark-core`](https://github.com/quirekit/quirekit/blob/main/packages/incremark-core/README.zh-CN.md)，无需安装 Vue 或 React。
 
 ## 安装
 

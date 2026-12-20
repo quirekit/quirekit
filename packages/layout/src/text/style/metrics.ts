@@ -14,11 +14,13 @@ export function resolveQuireTextMetricStyle(
   let shift: number | undefined;
   let offset: number | undefined;
   let scale: number | undefined;
+  let inlineFit: QuireTextMetricStyle["inlineFit"];
   let characterGrid: boolean | undefined;
 
   // Consume adapter precedence once. Keep the em shift unresolved until each
   // script run has its final font, and never multiply tracking by glyph scale.
   for (const delta of styles) {
+    if (delta.inlineFit && Number.isFinite(delta.inlineFit.width) && delta.inlineFit.width > 0) inlineFit = delta.inlineFit;
     if (typeof delta.characterGrid === "boolean") characterGrid = delta.characterGrid;
     if (typeof delta.letterSpacing === "string") {
       const match = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(pt|px)$/u.exec(delta.letterSpacing.trim());
@@ -40,6 +42,7 @@ export function resolveQuireTextMetricStyle(
     ...(spacing === undefined ? {} : { letterSpacing: roundQuireCssPixelSize(spacing) }),
     ...(shift === undefined ? {} : { baselineShiftEm: shift }),
     ...(offset === undefined ? {} : { baselineOffset: roundQuireCssPixelSize(offset) }),
+    ...(inlineFit === undefined ? {} : { inlineFit }),
     ...(scale === undefined ? {} : { horizontalScale: scale })
   };
 }

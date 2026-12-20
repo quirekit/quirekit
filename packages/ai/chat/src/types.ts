@@ -1,6 +1,8 @@
-import type { QuireDocumentChange, QuireDocumentSdk, QuireDocumentSelectionSource } from "@quirekit/ai-runtime";
+import type { AiChatDocumentResult, AiChatOutcome, AiChatReference, AiChatReferences } from "./document/types";
+import type { QuireKitChatQuestionAnswer, QuireKitTheme } from "@quirekit/ui";
+import type { QuireAiQuestion, QuireAiSessionActions, QuireAiTaskStep, QuireAiModelRequestUsage, QuireDocumentChange, QuireDocumentSdk, QuireDocumentSelectionSource } from "@quirekit/ai-runtime";
 import type { AiChatContextUsage, AiChatConversationLibrary, AiChatConversationSummary } from "./conversations/types";
-import type { AiChatAttachment } from "./attachments/types";
+import type { AiChatEvidence, AiChatAttachment, AiChatAttachmentOptions, AiChatPageRenderer } from "./attachments/types";
 import type { AiChatStartPage } from "./start/types";
 
 /** Capability flags declared by one application-supplied chat model. */
@@ -48,6 +50,8 @@ export interface AiChatSlashCommand {
 
 /** Submission details beyond the draft. */
 export interface AiChatSubmitInput {
+  /** Explicitly selected or inspected locations, without page content. */
+  readonly references?: readonly AiChatReference[] | undefined;
   /** What the model reads instead of the draft; the conversation shows the draft. */
   readonly modelPrompt?: string | undefined;
   /** Images and files sent with the request. */
@@ -62,10 +66,24 @@ export interface AiChatProviderStatus {
   readonly label: Readonly<Record<"zh-CN" | "en", string>>;
 }
 
+/** Product language supported by the AI workspace. */
+export type AiChatLocale = "zh-CN" | "en";
+
+/** Appearance shared by the workspace and any separately mounted settings dialog. */
+export interface AiChatPresentation {
+  /** Immutable theme snapshot applied to the workspace surface. */
+  readonly theme: QuireKitTheme;
+  /** Current product language. */
+  readonly locale: AiChatLocale;
+}
+
 /** Application-owned entry point for configuring the active provider connection. */
 export interface AiChatProviderSettingsAction {
-  /** Opens the application provider settings without transferring credential ownership to Chat. */
-  open(): void;
+  /**
+   * Opens the host's settings without transferring credential ownership to Chat.
+   * @param presentation - Current appearance and language at the time of opening.
+   */
+  open(presentation?: AiChatPresentation): void;
 }
 
 /** Application action shown as an icon button in the workspace header, such as a skill library. */
@@ -76,8 +94,10 @@ export interface AiChatHeaderAction {
   readonly label: string;
   /** Icon name from the QuireKit icon registry. */
   readonly icon: string;
-  /** Runs the action; the application owns what it opens. */
-  run(): void;
+  /** @param locale - Live workspace language. @returns Accessible label in that language. */
+  labelForLocale?(locale: AiChatLocale): string;
+  /** @param presentation - Current appearance for actions mounting their own dialogs. */
+  run(presentation?: AiChatPresentation): void;
 }
 
 /** Host-owned persistence boundary for the selected Chat model profile. */
@@ -132,6 +152,8 @@ export interface AiChatExecutionTraceEntry {
   readonly finishedAt?: string | undefined;
   /** Measured duration after completion. */
   readonly durationMs?: number | undefined;
+  /** Per-request accounting attached to the task's terminal trace. */
+  readonly requests?: readonly QuireAiModelRequestUsage[] | undefined;
   /** Stable safe failure code when applicable. */
   readonly errorCode?: string | undefined;
 }
@@ -207,7 +229,35 @@ export interface AiChatCompactionMessagePart {
   readonly kind: "compaction";
 }
 
+/** Serializable user decisions. The live continuation only exists on the active run. */
+export interface AiChatQuestionPart {
+  /** Unique across turns, including when a provider reuses a tool call id. */
+  readonly id: string;
+  /** Discriminator for question projection. */
+  readonly kind: "question";
+  /** Requested decisions in order. */
+  readonly questions: readonly QuireAiQuestion[];
+  /** Only pending cards accept input. */
+  readonly state: "pending" | "answered" | "expired";
+  /** Local answer draft or confirmed answers. */
+  readonly answers: readonly QuireKitChatQuestionAnswer[];
+}
+
+/** Latest reported state of a plan or helper group. */
+export interface AiChatTaskPart {
+  /** Stable per-run progress identity. */
+  readonly id: string;
+  /** Discriminator for progress projection. */
+  readonly kind: "tasks";
+  /** Whether the steps correspond to independent helpers. */
+  readonly parallel: boolean;
+  /** Last reported status of each step. */
+  readonly steps: readonly QuireAiTaskStep[];
+}
+
 export type AiChatMessagePart =
+  | AiChatQuestionPart
+  | AiChatTaskPart
   | AiChatCompactionMessagePart
   | AiChatContentMessagePart
   | AiChatReasoningMessagePart
@@ -218,6 +268,14 @@ export type AiChatMessagePart =
 
 /** Conversation message rendered by the workspace. */
 export interface AiChatMessage {
+  /** Application model key, without any connection credentials. */
+  readonly modelId?: string | undefined;
+  /** Bounded file locations from completed tool operations. */
+  readonly evidence?: readonly AiChatEvidence[] | undefined;
+  /** Model identity that received these references. Older messages require explicit reuse. */
+  readonly attachmentScope?: string | undefined;
+  /** Explicitly selected or inspected locations, without page content. */
+  readonly references?: readonly AiChatReference[] | undefined;
   /** Stable message id within one conversation. */
   readonly id: string;
   /** Author role. */
@@ -318,9 +376,17 @@ export interface AiChatResponder {
   /**
    * Summarizes the conversation to free context.
    * @param model - Model that writes the summary, the one selected now.
+   * @param settings - Optional focus, current thinking preference and estimate observer.
    * @returns Whether it was compacted; false when there was nothing to compact.
    */
-  compact?(model: AiChatModelDescriptor): Promise<boolean>;
+  compact?(model: AiChatModelDescriptor, settings?: {
+    /** Requested focus of this summary. */
+    readonly focus?: string | undefined;
+    /** Thinking level selected for this conversation. */
+    readonly thinkingLevel?: AiChatThinkingLevel | undefined;
+    /** Receives the estimated size after a successful compaction. */
+    readonly measured?: (context: AiChatContextUsage) => void;
+  }): Promise<boolean>;
   /**
    * Copies a stored session up to one of its entries, for a conversation branched from an answer.
    * @param sessionId - Session to copy.
@@ -333,6 +399,20 @@ export interface AiChatResponder {
 }
 /** Immutable request passed to a model adapter. */
 export interface AiChatResponderRequest {
+  /** @param source - A verified reference read, never a model-generated claim. */
+  readonly onSource?: (source: AiChatEvidence) => void;
+  /** User-approved maximum for this task. */
+  readonly helperLimit?: number | undefined;
+  /** Explicit preferences. Never grant permissions or replace task instructions. */
+  readonly preferences?: string | undefined;
+  /** Documents available for on-demand follow-up. Never inline these in the new request. */
+  readonly previousAttachments?: readonly AiChatAttachment[] | undefined;
+  /** Model-specific context budget for new references. */
+  readonly attachmentPreviewChars?: number | undefined;
+  /** Local semantic ranking, when the workspace supplies it. */
+  readonly rankAttachments?: AiChatAttachmentOptions["rank"];
+  /** Optional interactions bound to this turn and its cancellation signal. */
+  readonly actions?: QuireAiSessionActions | undefined;
   /** Product-assigned turn identity, separate from SDK operation identities. */
   readonly id: string;
   /** Literal user request. */
@@ -355,6 +435,8 @@ export interface AiChatResponderRequest {
   readonly onContentDelta: (content: string, detail?: unknown) => void;
   /** Provider-supplied visible reasoning. */
   readonly onReasoningDelta: (content: string) => void;
+  /** Ends the current visible reasoning block without waiting for the final answer. */
+  readonly onReasoningEnd?: (() => void) | undefined;
   /** Sanitized harness progress. */
   readonly onTrace: (entry: AiChatExecutionTraceEntry) => void;
 }
@@ -376,6 +458,20 @@ export interface AiChatResponderResult {
 
 /** Application-owned configuration for one independent conversation controller. */
 export interface AiChatWorkspaceOptions {
+  /** @returns Native delivery actions, only after a verified committed document operation. */
+  readonly delivery?: (() => AiChatDocumentResult | undefined) | undefined;
+  /** Host-provided unit prices per million tokens, keyed by application model ID. */
+  readonly modelPrices?: Readonly<Record<string, { currency: string; input: number; output: number; cacheRead: number; cacheWrite?: number }>>;
+  /** Host-defined project namespace for preferences, falling back to the document key. */
+  readonly projectKey?: string | undefined;
+  /** Insert the original image at the active editor location. */
+  readonly insertAttachment?: ((file: AiChatAttachment) => Promise<boolean>) | undefined;
+  /** Offer optional automatic delegation for sufficiently large independent tasks. */
+  readonly parallelPlanning?: boolean | undefined;
+  /** On-demand candidates and native navigation for this editor. */
+  readonly references?: AiChatReferences | undefined;
+  /** @param requestId - Native request. @returns A finalizer that stops tracking this turn and reports only confirmed changes. */
+  readonly watchEdits?: ((requestId: string) => () => AiChatDocumentResult | undefined) | undefined;
   /** Public document capability port bound to this editor instance. */
   readonly document: QuireDocumentSdk;
   /** Persistent harness adapter for this conversation. */
@@ -408,10 +504,14 @@ export interface AiChatWorkspaceOptions {
   readonly title?: string;
   /** Prompt placeholder for the host workflow. */
   readonly composerPlaceholder?: string | undefined;
+  /** Minimum rows for a docked prompt. Longer drafts expand automatically. */
+  readonly composerRows?: 1 | 2;
   /** Greeting, tasks and templates of an empty conversation; default a few general document tasks. */
   readonly startPage?: AiChatStartPage | ((locale: "zh-CN" | "en") => AiChatStartPage) | undefined;
-  /** Whether people may add images and files to a request; default true. */
-  readonly attachments?: boolean | undefined;
+  /** Attachment enablement or workspace limits and services. Defaults to enabled with built-in local readers. */
+  readonly attachments?: boolean | AiChatAttachmentOptions | undefined;
+  /** Optional local page renderer factory. Return undefined for unsupported attachments. */
+  readonly attachmentRenderer?: ((file: File) => AiChatPageRenderer | undefined) | undefined;
   /** Stored conversations; with `documentKey`, people keep several conversations per document across reloads. */
   readonly conversations?: AiChatConversationLibrary | undefined;
   /** Document the conversations belong to, as the host names it. */
@@ -447,8 +547,12 @@ export interface AiChatImage {
 }
 /** A follow-up accepted for a future turn in this document binding. */
 export interface AiChatQueuedRequest {
+  /** Explicitly selected or inspected locations, without page content. */
+  readonly references?: readonly AiChatReference[] | undefined;
   /** Stable identity for withdrawing one unsent request. */
   readonly id: string;
+  /** Original files retained while editing an unsent request. */
+  readonly attachments?: readonly AiChatAttachment[] | undefined;
   /** Literal accepted prompt. */
   readonly prompt: string;
   /** Selection excerpt fixed when the follow-up was queued. */
@@ -463,10 +567,16 @@ export interface AiChatDraftSelection extends QuireDocumentSelectionSource {
 
 /** Immutable presentation snapshot, independent of Vue and panel lifetime. */
 export interface AiChatSnapshot {
+  /** Live actions for the latest changed document. Excluded from stored conversations. */
+  readonly outcome?: AiChatOutcome | undefined;
+  /** Live, bounded results in consecutive native document revisions. */
+  readonly checkpoints?: readonly AiChatOutcome[] | undefined;
   /** Identity of the displayed conversation. */
   readonly conversationId: string;
   /** Current editable draft, preserved while generation runs. */
   readonly draft: string;
+  /** Local files stay with the composer across panel remounts. */
+  readonly draftAttachments?: readonly AiChatAttachment[] | undefined;
   /** Accepted follow-ups in dispatch order. A nonempty idle queue waits for explicit resumption. */
   readonly queued: readonly AiChatQueuedRequest[];
   /** Ordered visible messages; never used as model authority. */
@@ -505,6 +615,17 @@ export type AiChatRestoredConversation = Pick<AiChatSnapshot, "conversationId" |
 
 /** Headless controller retained by the product, never by a mounted component. */
 export interface AiChatController {
+  /** @param file - Library file. @param action - User choice. @param signal - Dialog lifetime. @returns Whether the change was saved. */
+  manageFile?(file: AiChatAttachment, action: "remove" | "retain" | "forget" | "reparse", signal: AbortSignal): Promise<boolean>;
+  /** @param messageId - Owning answer. @param resume - Also branch before this request. @returns Whether restoration succeeded. */
+  restoreCheckpoint?(messageId: string, resume: boolean): Promise<boolean>;
+  /** Update or confirm a live question.
+   * @param id - Question part identity.
+   * @param answers - User selections and typed answers.
+   * @param draft - Keep editing without resuming the model.
+   * @returns Whether the batch belonged to the pending request and was accepted.
+   */
+  answerQuestion(id: string, answers: readonly QuireKitChatQuestionAnswer[], draft?: boolean): boolean;
   /** Stable application configuration. */
   readonly options: AiChatWorkspaceOptions;
   /** Live composer quote, when supported by the document binding. */
@@ -522,6 +643,8 @@ export interface AiChatController {
    * @param text - Literal composer content.
    */
   setDraft(text: string): void;
+  /** @param files - Local files selected for this draft, without sending them. */
+  setDraftAttachments(files: readonly AiChatAttachment[]): void;
   /** Select and persist a model for the next turn.
    * @param id - Configured model identity.
    */
@@ -534,8 +657,12 @@ export interface AiChatController {
   cycleModel(): void;
   /** @returns Whether the draft was added to the running request; false when nothing runs or the responder cannot take it. */
   steer(): Promise<boolean>;
-  /** @returns Whether the conversation was compacted. */
-  compactConversation(): Promise<boolean>;
+  /** @param id - Active plan. @param text - Requested plan change. @returns Whether the model accepted the guidance. */
+  directPlan?(id: string, text: string): Promise<boolean>;
+  /** @param id - Active helper group. @param index - Helper ordinal. @returns Whether this helper was still running. */
+  stopHelper?(id: string, index: number): boolean;
+  /** @param focus - Optional guidance for the summary. @returns Whether the conversation was compacted. */
+  compactConversation(focus?: string): Promise<boolean>;
   /**
    * Starts a new stored conversation holding this one up to an answer, with the model's memory up to the same point.
    * @param messageId - Answer the new conversation continues from.

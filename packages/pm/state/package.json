@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/pm-state",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "QuireKit vendored ProseMirror state boundary.",
   "license": "MIT",
   "repository": {

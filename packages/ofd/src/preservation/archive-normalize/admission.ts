@@ -27,9 +27,10 @@ export function archiveEnvelopeBlockers(entries: ReadonlyMap<string, Uint8Array>
  * Checks that the input can be independently rewritten without invalidating security evidence or overriding export policy.
  * @param base - Independently opened source graph.
  * @param parts - Standard lexical parts from the source.
+ * @param projecting - A strict converter will validate the complete archive against the 2016 schemas before release.
  * @returns Reasons to leave all source entry payloads unchanged.
  */
-export function archiveAdmissionBlockers(base: SourceBase, parts: ReadonlyMap<string, ArchivePart>): OFDArchiveStructureBlocker[] {
+export function archiveAdmissionBlockers(base: SourceBase, parts: ReadonlyMap<string, ArchivePart>, projecting = false): OFDArchiveStructureBlocker[] {
   const blockers: OFDArchiveStructureBlocker[] = [];
   const root = base.xml.get("OFD.xml")!.root;
   if (base.signatureStatus !== "absent") {
@@ -57,7 +58,9 @@ export function archiveAdmissionBlockers(base: SourceBase, parts: ReadonlyMap<st
   if (bodies.some(body => sourceChildren(body, "Versions").length)) {
     blockers.push({ clause: "6.2.1 d、6.14", path: "OFD.xml", message: "文件有多版本信息，须验证版本和引用内容的完整保留。" });
   }
-  if (root.attributes.get("Version")?.value !== "1.0" || (base.documentType !== "OFD" && base.documentType !== "OFD-A")) {
+  const version = root.attributes.get("Version")?.value;
+  const compatible = projecting && root.namespace === ofdNamespace && (version === "1.1" || version === "1.2");
+  if ((!compatible && version !== "1.0") || (base.documentType !== "OFD" && base.documentType !== "OFD-A")) {
     blockers.push({ clause: "GB/T 33190-2016 7.4", path: "OFD.xml", message: "无法确认入口文件的版本或文档类型。" });
   }
 

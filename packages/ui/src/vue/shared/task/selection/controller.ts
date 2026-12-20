@@ -1,6 +1,6 @@
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import type { TaskSelectionItem, TaskSelectionOptions, TaskSelectionRequest } from "./types";
-import { copySelection, equalSelection, isSelectionAvailable } from "./value";
+import { copySelection, equalSelection, isSelectionAvailable } from "../../../../components/shared/task/selection/value";
 import { useSelectionQuery } from "./query";
 
 /**

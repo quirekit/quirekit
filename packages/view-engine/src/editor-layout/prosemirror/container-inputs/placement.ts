@@ -1,8 +1,8 @@
 import type { QuireBlockLayoutInput } from "../../../layout/engine/block-types";
 import { readQuireInputRelocationFields } from "../../../layout/cache/block/relocation/admission";
 import { relocateQuireTextblockInput } from "../../../layout/cache/block/relocation/input";
-import type { QuireChildSpan } from "../../../layout/spans";
-import { shiftQuireDocumentNodeIdIndex } from "../../../invalidation/identity";
+import type { QuireChildSpan } from "@quirekit/layout/block-flow";
+import { shiftQuireDocumentNodeIdIndex } from "@quirekit/layout/identity";
 import { createTextblockLayoutSignature } from "../block-layout-signature";
 import type { QuireProseMirrorBlockInputOptions } from "../types";
 

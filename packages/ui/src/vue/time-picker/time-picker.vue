@@ -1,8 +1,8 @@
 <script setup lang="ts" generic="Range extends boolean = false">
 import { computed } from 'vue';
-import type { QuireKitTimePickerProps, QuireKitTimeSinglePickerProps, TimePickerFooterProps } from './types';
-import type { QuireKitPickerValue, QuireKitPickerRange } from '../date-picker/types';
-import type { QuireKitTimeRangePickerProps } from '../time-range-picker/types';
+import type { QuireKitTimePickerProps, QuireKitTimeSinglePickerProps, TimePickerFooterProps } from '../../components/time-picker/types';
+import type { QuireKitPickerValue, QuireKitPickerRange } from '../../components/date-picker/types';
+import type { QuireKitTimeRangePickerProps } from '../../components/time-range-picker/types';
 import Single from './single.vue';
 import TimeRange from '../time-range-picker/time-range-picker.vue';
 const props = withDefaults(defineProps<QuireKitTimePickerProps<Range>>(), { open: undefined, openOnFocus: true, clearable: true });

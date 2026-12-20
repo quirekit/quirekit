@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, it, vi } from 'vitest';
-import { captureAnchors, restoreAnchor } from './anchors';
+import { captureAnchors, restoreAnchor } from '../../../components/chat/message-list/anchors';
 
 it('preserves the visible key after prepend, growing media and deletion with bounded reads', () => {
   const viewport = document.createElement('div'); viewport.scrollTop = 5100;

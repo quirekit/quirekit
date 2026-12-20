@@ -27,13 +27,13 @@ export function blockToolbarItems(editor: Editor, state: BlockFormattingState, e
       { value: "redo", label: "重做", icon: "redo", disabled: disabled || !redo },
       { value: "formatPainter", label: "格式刷", icon: "formatPainter", kind: "toggle", pressed: state.painter, disabled: disabled || !editor.commands.toggleFormatPainter },
       { value: "copyFormatting", label: "复制格式", icon: "copy", tooltip: "复制当前文字格式，供其他文字使用", disabled: disabled || !editor.commands.copyFormatting },
-      { value: "pasteFormatting", label: "粘贴格式", icon: "clipboard", tooltip: state.hasCopiedFormat ? "将已复制的格式应用到当前选区" : "请先复制格式", disabled: disabled || !state.hasCopiedFormat || !editor.commands.pasteFormatting },
+      { value: "pasteFormatting", label: "粘贴格式", icon: "clipboardPaste", tooltip: state.hasCopiedFormat ? "将已复制的格式应用到当前选区" : "请先复制格式", disabled: disabled || !state.hasCopiedFormat || !editor.commands.pasteFormatting },
       { value: "clearFormatting", label: "清除格式", icon: "clearFormatting", disabled: disabled || !editor.commands.clearFormatting }
     ] },
     { value: "history-separator", label: "", kind: "separator" },
     { value: "text", label: "文本", kind: "group", disabled, children: [
       { value: "fontTarget", label: "字体作用范围", icon: "fontScript", kind: "menu", trigger: "disclosure", items: [
-        { value: "font-settings", label: "字体配置", icon: "settings" },
+        { value: "font-settings", label: "字体配置", icon: "fontLibrary" },
         { value: "font-target:all", label: "所有文字" }, { value: "font-target:eastAsia", label: "中文字体" },
         { value: "font-target:latin", label: "西文字体" }, { value: "font-target:complexScript", label: "复杂文字字体" }
       ] },
@@ -61,7 +61,7 @@ export function blockToolbarItems(editor: Editor, state: BlockFormattingState, e
       ...(lists ? [{ value: "taskList", label: "任务列表", icon: "listTask", kind: "toggle" as const, pressed: state.list === "task" }] : []),
       ...(paragraphs ? [{ value: "alignment", label: "段落对齐", icon: ({ start: "alignLeft", center: "alignCenter", end: "alignRight", justify: "alignJustify" } as Readonly<Record<string, string>>)[String(state.paragraph?.alignment ?? "start")] ?? "alignLeft", kind: "menu" as const, trigger: "disclosure" as const, disabled: !state.paragraph,
         items: ["start", "center", "end", "justify"].map((value, index) => ({ value: `align:${value}`, label: ["左对齐", "居中对齐", "右对齐", "两端对齐"][index]!, icon: ["alignLeft", "alignCenter", "alignRight", "alignJustify"][index]!, checked: state.paragraph?.alignment === value })) },
-        { value: "paragraphSettings", label: "段落设置", icon: "slidersHorizontal", kind: "disclosure" as const, contentRenderer: "paragraph", disabled: !state.paragraph }] : []),
+        { value: "paragraphSettings", label: "段落设置", icon: "paragraphSettings", kind: "disclosure" as const, contentRenderer: "paragraph", disabled: !state.paragraph }] : []),
       { value: "indent", label: "增加缩进", icon: "indentIncrease" },
       { value: "outdent", label: "减少缩进", icon: "indentDecrease" }
     ] },

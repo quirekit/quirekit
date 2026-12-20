@@ -1,5 +1,85 @@
 # @quirekit/xlsx
 
+## 0.4.0
+
+### Patch Changes
+
+- The offline XLSX viewer now stores consecutive numeric cells more compactly without rounding values or increasing the memory budget. Range download and import actions stay visible at the bottom of the viewer, including on narrow screens.
+
+  离线 XLSX 查看器对连续数值采用更紧凑的索引，保持原始精度和内存上限。下载范围副本和预览导入固定在窗口底部，窄屏也能直接操作。
+
+- Desktop users can try editing existing values in large numeric XLSX sheets. Packed rows and targeted writes reduce the memory needed to open and save files. The editor checks whether the output can reopen before delivering it.
+
+  桌面端可尝试编辑大型数值明细中的已有单元格。工作簿紧凑存储连续数值，按修改行写回，交付前检查保存结果的重开容量。
+
+- Edit unrelated sheets in local XLSX templates that have a single fixed-size column, line or pie chart on a separate sheet. The chart sheet and its references stay read-only, with an original download and native parts preserved on save. Hosts can preload chart code for offline use.
+
+  本地 XLSX 模板在独立工作表上包含一张符合条件的单格锚定柱形图、折线图或饼图时，可编辑其他工作表。图表及其源数据保持只读，支持下载原件，保存时原样保留相关部件。宿主可以提前加载图表代码以便离线查看。
+
+- Desktop users can open large XLSX ledgers with same-row arithmetic and cross-sheet references in a local, cancellable calculation mode. Editing an input recalculates the affected rows, and saved copies include refreshed formula results.
+
+  桌面端可在本地分批重算含同行算术及跨表引用的大型 XLSX 台账。打开时可查看进度和取消，改值后重算涉及的行，保存副本时写入新的公式结果。
+
+- Offline XLSX preview retains only the shared strings used by the selected worksheet. You can cancel while the remaining text is checked. Workbooks with at least 2 MiB of expanded shared strings open in preview before you choose whether to edit.
+
+  离线查看 XLSX 时只保留所选工作表引用的共享文本，核对其余文字期间可以取消。共享文本展开达到 2 MiB 时会先进入查看窗口，再由你决定是否尝试编辑。
+
+- Sheets can open saved TRANSLATE and DETECTLANGUAGE results without contacting a translation service. Formulas that reference them use the original text until the source or language changes. The editor warns you before saving results that need recalculation.
+
+  表格可直接读取文件中 TRANSLATE 和 DETECTLANGUAGE 的保存值，无需调用翻译服务。引用这些结果的公式会使用文件中的文本。当原文或语言参数改变时，受影响的结果会失效，保存前会提示需要重算的单元格。
+
+- Dense numeric worksheets with explicit cell styles can now open within the existing editing budget. Editing amounts preserves their source number formats and the original XML of adjacent values.
+
+  带逐格样式的连续数值明细可以在原有编辑预算内打开。修改金额时保留原数字格式和相邻单元格的原始标记。
+
+- Sheets now displays saved FORECAST.ETS results when the referenced numbers can be checked, including references to other sheets. Changing an input invalidates the old result and warns you before saving. You can download the original local file or undo the edit to restore the saved values.
+
+  表格现在会在引用的数值可核对时显示文件保存的 FORECAST.ETS 系列预测结果，支持跨表引用。修改源数据后，旧预测值会失效，保存前会提示受影响的单元格。可以下载本地原件，也可以撤销修改来恢复原值。
+
+- Workbooks with nested MAP and LAMBDA formulas can be reopened and recalculated after saving. Editing an unrelated header also preserves saved Excel forecast results and their dependents when the same-sheet inputs can be verified as unchanged.
+
+  包含 MAP 嵌套 LAMBDA 公式的工作簿可以在保存后重新打开并继续计算。修改无关表头时，若能确认同表引用的输入未变，导出的 XLSX 会保留原有预测值和相应下游结果。
+
+- Large reports with editable in-cell images load and save one image at a time in the local browser. You can cancel opening without losing your current work. The values-only preview flags saved errors that may stand in for images and explains what gets copied.
+
+  含可编辑格内图片的大型报告可以在本地浏览器逐张载入和保存图片。取消打开后能继续原来的编辑。按值查看时会提示哪些错误值可能代表格内图片，并说明提取范围时会复制哪些内容。
+
+- Large worksheet previews use less index memory for amounts with cents, repeated text and flags alongside integer columns. Range extraction preserves the original values and types.
+
+  大表中整数列与含分币金额、重复文本和布尔值的列并存时，查看索引占用更小。按范围提取会保留原值和类型。
+
+- Large worksheet previews now keep only the number formats in use and pack numeric columns with different formats together. Previewing and extracting values respects explicit cell and row overrides, including General.
+
+  查看大表时只保留用到的数字格式，编号和金额等不同格式的数值列可以一起紧凑存储。预览和提取时会正确处理单元格和行上明确指定的格式，包括常规格式。
+
+- Large workbooks with row-local formulas can now use parentheses, ROUND with a literal precision, and SUM over a single horizontal range. These formulas can refer to the same row on another worksheet. Edited rows recalculate before the workbook saves its formula results.
+
+  大表分批重算现支持带括号的四则运算、指定位数的 ROUND 四舍五入，以及对单行连续区域使用 SUM 求和。可引用同一工作簿中其他工作表的同行数据。修改后按受影响的行重算，保存时写入最新公式结果。
+
+- When the other sheets in a workbook contain a large amount of data, the editor keeps the local viewer open after scanning the selected sheet. You can inspect or extract the data before choosing to check the whole workbook for editing. This includes data on hidden worksheets.
+
+  其他工作表包含大量数据时，扫描所选表后保留本地查看窗口。可以先查看或提取数据，再决定是否检查整本工作簿的编辑容量。隐藏工作表的数据也计入判断。
+
+- The local XLSX viewer can total a column by up to 256 groups across all populated worksheet rows. Review the counts and skipped values, then jump to the first source cell for a group. The viewer keeps the open workbook and the extraction range intact.
+
+  本地大表查看支持按另一列汇总整表数据，最多 256 组。可核对每组的数值个数、合计和跳过项，点击首项地址查看来源。当前工作簿和提取范围保持不变。
+
+- Open and import local XLSX files up to 128 MiB, including larger image workbooks. The reader checks the expanded size, image data, populated cells and formulas across sheets before accepting a workbook. Oversized files are flagged before replacing current edits.
+
+  本地打开和导入普通 XLSX 的文件上限提高至 128 MiB，支持包含更多图片的工作簿。读取时会检查解压体积、图片、各表的单元格和公式。选择超出文件大小限制的工作簿时，会在替换当前编辑前提示。
+
+- View large XLSX files locally, check whole-column totals, and extract a range as a value-only copy or an undoable new worksheet. Cancelling a scan leaves the current workbook and its edits intact. Full editing retains its own capacity checks.
+
+  现在可在本地查看大表、核对整列合计，按范围下载数值副本或导入可一次撤销的新工作表。取消扫描会保留当前工作簿和修改。完整编辑继续执行独立容量检查。
+
+- Excel now checks that saved workbooks fit local opening limits before downloading them or sending them to a host. Rewritten rows omit redundant numeric type markers to leave room for updated formula results. If a file would exceed those limits, edits and undo history remain available.
+
+  Excel 在下载或交给宿主保存前会检查工作簿能否满足本地打开容量要求。写回时省略行中多余的数字类型标记，为更新后的公式结果留出空间。超限时保留未保存的修改和撤销记录。
+
+- Dense XLSX files with a single column span starting at column A can now use compact storage for supported numeric and formula rows. Editing preserves the original span hints. When a worksheet has formulas, the large workbook viewer explains that totals and extracts use saved results that may be out of date.
+
+  带有从 A 列开始的单段列跨度提示的 XLSX 明细，现在可对符合条件的数值和公式行使用紧凑存储，编辑后保留原始跨度提示。工作表含公式时，大表查看器会提醒用户，统计和提取使用的已保存结果可能已过期。
+
 ## 0.3.3
 
 ## 0.3.2

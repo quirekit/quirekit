@@ -1,3 +1,5 @@
+import { mapWorkbookNameReferences, workbookDefinedNameLookup } from "../../formula/names/references";
+import type { WorkbookDefinedName } from "../../formula/names/types";
 import { rewriteWorkbookTableLaneFormula } from "../../formula/tables/syntax";
 import { copyWorkbookCell } from "../../model/cell";
 import { WorkbookError } from "../../model/error";
@@ -5,6 +7,7 @@ import { workbookRangeContains, workbookRangeSize, workbookTransactionCellLimit 
 import type { WorkbookAddress, WorkbookRange } from "../../model/types";
 import { copyWorkbookCellFormat, resolveWorkbookCellFormat, sourceWorkbookStyleId } from "../../presentation/format";
 import type { WorkbookAppearance } from "../../presentation/types";
+import { mapWorkbookTransferredAddress, mapWorkbookTransferredRange } from "../../structure/transfer";
 import { worksheetWriteRange } from "../../structure/worksheets";
 import type { createWorkbookOverlay } from "../overlay";
 import type { WorkbookDraftCell, WorkbookDraftSource } from "../types";
@@ -26,10 +29,12 @@ function point({ sheetId, row, column }: WorkbookAddress): WorkbookRange {
  * @param appearance - Retained style base at current draft positions.
  * @param from - Original source rectangle. @param to - Same-sized destination rectangle.
  * @param rewriteColumns - Formula templates that may reference the moved source.
+ * @param names - Definitions available to the formula before the move.
  * @returns Authorized movement and formula ranges. */
 export function transferWorkbookCells(overlay: ReturnType<typeof createWorkbookOverlay>, authority: WorkbookDraftSource,
   appearance: WorkbookAppearance | undefined, from: WorkbookRange, to: WorkbookRange,
-  rewriteColumns: (rewrite: (formula: string, address: WorkbookAddress) => string) => void): readonly WorkbookRange[] {
+  rewriteColumns: (rewrite: (formula: string, address: WorkbookAddress) => string) => void,
+  names: readonly WorkbookDefinedName[]): readonly WorkbookRange[] {
   const fromName = overlay.sheetName(from.sheetId);
   const toName = overlay.sheetName(to.sheetId);
   if (from.endRow - from.startRow !== to.endRow - to.startRow || from.endColumn - from.startColumn !== to.endColumn - to.startColumn) {
@@ -39,6 +44,9 @@ export function transferWorkbookCells(overlay: ReturnType<typeof createWorkbookO
   if (workbookRangeSize(from) > workbookTransactionCellLimit / 2) throw new WorkbookError("resource-limit", "请选择较小的区域剪切。");
   const scopes = [from, to];
   authority.authorize(scopes);
+  const hasLocalNames = from.sheetId !== to.sheetId && names.some(({ scopeSheetId }) =>
+    scopeSheetId === from.sheetId || scopeSheetId === to.sheetId);
+  const resolve = hasLocalNames ? workbookDefinedNameLookup(names, overlay.worksheetList()) : undefined;
 
   /** @param address - Current position in retained XLSX styles. @returns Base cell style. */
   function inherited(address: WorkbookAddress) {
@@ -48,8 +56,18 @@ export function transferWorkbookCells(overlay: ReturnType<typeof createWorkbookO
   /** @param formula - Authored spreadsheet expression. @param ownerName - Original worksheet.
    * @param nextOwnerName - Destination worksheet. @returns The same references after the move. */
   function rewriteFormula(formula: string, ownerName: string, nextOwnerName: string): string {
-    return rewriteWorkbookTableLaneFormula(formula, source =>
+    const rewritten = rewriteWorkbookTableLaneFormula(formula, source =>
       authority.rewriteCellMoveReferences({ formula: source, ownerName, nextOwnerName, fromName, toName, from, to }));
+    if (!resolve || ownerName === nextOwnerName) return rewritten;
+
+    // A sheet qualifier can retain a local definition. A shadowed global has no unambiguous local spelling.
+    return mapWorkbookNameReferences(rewritten, ({ name, qualifier }) => {
+      if (qualifier !== undefined) return;
+      const before = resolve(name, from.sheetId);
+      if (before?.id === resolve(name, to.sheetId)?.id) return;
+      if (before?.scopeSheetId === from.sheetId) return `'${fromName.replaceAll("'", "''")}'!${name}`;
+      throw new WorkbookError("operation-conflict", "目标工作表的同名定义会改变公式含义，请先调整名称。");
+    });
   }
 
   /** @param input - Captured cell. @param ownerName - Original formula worksheet.
@@ -64,8 +82,7 @@ export function transferWorkbookCells(overlay: ReturnType<typeof createWorkbookO
   const moved: WorkbookDraftCell[] = [];
   for (const address of addresses(from)) {
     const original = overlay.get(address);
-    const destination = { sheetId: to.sheetId, row: address.row - from.startRow + to.startRow,
-      column: address.column - from.startColumn + to.startColumn };
+    const destination = mapWorkbookTransferredAddress(address, from, to);
     const format = appearance
       ? replaceWorkbookTableFormat(inherited(destination), appearance.normal,
         copyWorkbookCellFormat(resolveWorkbookCellFormat(inherited(address), original.format)))
@@ -100,5 +117,18 @@ export function transferWorkbookCells(overlay: ReturnType<typeof createWorkbookO
   }
   for (const cell of moved) overlay.set(cell);
   for (const cell of dependent) overlay.set(cell);
+
+  // Consult the final anchors, including just-pasted links. A replaced target's old link no longer participates.
+  for (const address of overlay.hyperlinkAddresses(({ target }) =>
+    target.kind === "worksheet" && workbookRangeContains(from, target.range))) {
+    const cell = overlay.get(address);
+    const { hyperlink } = cell;
+    if (hyperlink?.target.kind !== "worksheet") continue;
+    if (references.length >= workbookTransactionCellLimit) throw new WorkbookError("resource-limit", "剪切涉及的关联单元格过多。");
+    const range = mapWorkbookTransferredRange(hyperlink.target.range, from, to);
+    overlay.set({ ...cell, hyperlink: { ...hyperlink, target: { kind: "worksheet", range } } });
+    const anchor = point(address);
+    if (!workbookRangeContains(to, anchor)) references.push(anchor);
+  }
   return [...scopes, ...references];
 }

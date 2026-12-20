@@ -41,7 +41,7 @@ export type TextDiagramCommitResult = "saved" | "conflict" | "readonly" | "missi
 export interface TextDiagramEditRequest {
   /** Detached baseline. */ readonly document: TextDiagramEmbed;
   /** @param document - Complete proposed source and preview. @returns Atomic acceptance. */
-  readonly commit: (document: TextDiagramEmbed) => TextDiagramCommitResult;
+  readonly commit: (document: TextDiagramEmbed) => TextDiagramCommitResult | Promise<TextDiagramCommitResult>;
   /** Releases the mapped target without modifying content. */ readonly release: () => void;
 }
 /** A real editable example in a named grammar. */

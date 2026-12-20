@@ -28,13 +28,13 @@ export const listboxShortcuts = [
   ["qk-listbox__visually-hidden", "sr-only", { layer: "qk-recipes" }],
   ["qk-listbox", "grid min-w-0 gap-2 text-qk-compact leading-qk-compact text-qk-text-primary", { layer: "qk-recipes" }],
   ["qk-listbox__label", "font-medium text-qk-compact leading-qk-compact", { layer: "qk-recipes" }],
-  ["qk-listbox__content", ["grid auto-rows-max content-start min-h-8 min-w-0 gap-1 overflow-y-auto p-1 [outline:none] data-[highlight-empty]:focus-visible:underline data-[highlight-empty]:focus-visible:underline-offset-4", {
+  ["qk-listbox__content", ["grid auto-rows-max content-start min-h-8 min-w-0 gap-1 overflow-y-auto p-qk-overlay-list [outline:none] data-[highlight-empty]:focus-visible:underline data-[highlight-empty]:focus-visible:underline-offset-4", {
     "max-height": "var(--qk-listbox-max-height,20rem)"
   }], { layer: "qk-recipes" }],
   ["qk-listbox__content--list", "grid-cols-1", { layer: "qk-recipes" }],
   ["qk-listbox__content--grid", [{ "grid-template-columns": "var(--qk-listbox-grid-template,repeat(var(--qk-listbox-columns,1),minmax(0,1fr)))" }], { layer: "qk-recipes" }],
   ["qk-listbox__group", "grid auto-rows-max content-start min-w-0 gap-1", { layer: "qk-recipes" }],
-  ["qk-listbox__group-label", "px-2 pb-1 pt-3 text-qk-helper leading-qk-helper font-medium text-qk-text-tertiary", { layer: "qk-recipes" }],
+  ["qk-listbox__group-label", "px-2 pb-1 pt-3 text-qk-helper leading-qk-helper font-medium text-qk-text-muted", { layer: "qk-recipes" }],
   [
     "qk-listbox__item",
     ["relative min-w-0 cursor-pointer select-none items-center gap-2 rounded-qk-control bg-transparent px-2 [outline:none] transition-colors [&:not([data-disabled]):hover]:bg-[var(--qk-listbox-item-hover-background,var(--qk-color-surface-hover))] data-[selected]:bg-[var(--qk-listbox-item-selected-background,var(--qk-color-surface-selected))] [outline:none] data-[focus-visible]:underline data-[focus-visible]:underline-offset-4 data-[disabled]:cursor-not-allowed data-[disabled]:text-qk-text-disabled motion-reduce:transition-none", {

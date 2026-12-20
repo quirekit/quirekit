@@ -5,7 +5,7 @@ import type {} from "./types";
 
 /** @param page - Isolated preview. @param english - Interface language. @returns Ready page/PDF dialog. */
 async function pages(page: Page, english = false) {
-  await page.getByRole("button", { name: english ? "Diagram" : "图表", exact: true }).click();
+  await page.getByRole("button", { name: english ? "File" : "文件", exact: true }).click();
   await page.getByRole("menuitem", { name: english ? "Page setup and print…" : "页面与打印…", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: english ? "Page setup and print" : "页面与打印", exact: true });
   await expect(dialog.getByRole("button", { name: english ? "Download PDF" : "下载 PDF", exact: true })).toBeEnabled(); return dialog;

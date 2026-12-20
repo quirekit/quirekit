@@ -195,11 +195,11 @@ interface Located {
   readonly parByCTn: ReadonlyMap<XmlElement, XmlElement>;
 }
 
-const locate = (timing: XmlElement, id: number, fn: string): Located => {
+const locate = (slide: SlideData, timing: XmlElement, id: number, fn: string): Located => {
   const node = readTimingSteps(timing).find((n) => n.step.id === id);
   if (node === undefined) throw new Error(`${fn}: the slide has no animation with id ${id}.`);
   if (!node.step.editable) throw new Error(`${fn}: animation ${id} ${NOT_EDITABLE}.`);
-  const layout = readMainSeqLayout(timing);
+  const layout = readMainSeqLayout(timing, slide);
   const index = layout === null ? -1 : layout.steps.findIndex((s) => s.cTn === node.cTn);
   if (layout === null || index < 0) throw new Error(`${fn}: ${NOT_LAYOUTABLE}.`);
   return {
@@ -337,7 +337,7 @@ const TEXT_BUILDS: readonly AnimationTextBuild[] = ['asOneObject', 'allAtOnce', 
 export const updateSlideAnimation = (slide: SlideData, id: number, patch: AnimationPatch): void => {
   const fn = 'updateSlideAnimation';
   editTiming(slide, fn, (timing) => {
-    const { layout, index, node, parByCTn } = locate(timing, id, fn);
+    const { layout, index, node, parByCTn } = locate(slide, timing, id, fn);
     const current = layout.steps[index]!;
     const paragraph = paragraphOf(node, fn);
     const wasBuild: AnimationTextBuild =
@@ -355,6 +355,34 @@ export const updateSlideAnimation = (slide: SlideData, id: number, patch: Animat
     const start = patch.start ?? current.start;
     const spid = node.step.target.shapeId!;
     const ids = idsAfter(timing);
+    // Retiming keeps the original behavior subtree and every referenced id.
+    /** Apply the common timing fields to the draft. */
+    function retime(): void {
+      if (
+        patch.delayMs !== undefined &&
+        !setEffectDelayMs(node.cTn, boundedMs(patch.delayMs, `${fn}: delayMs`))
+      ) {
+        throw new Error(`${fn}: animation ${id} ${NOT_PLAIN_START}.`);
+      }
+      if (
+        patch.durationMs !== undefined &&
+        !setEffectDurationMs(node.cTn, boundedMs(patch.durationMs, `${fn}: durationMs`))
+      ) {
+        throw new Error(`${fn}: animation ${id} ${NOT_ONE_DURATION}.`);
+      }
+    }
+    const graphic = node.step.target.kind === 'chart' || node.step.target.kind === 'diagram';
+    if (node.step.path || graphic) {
+      if (Object.keys(patch).some(key => !['delayMs', 'durationMs', 'start'].includes(key))) {
+        if (graphic) throw new Error(`${fn}: retime a graphic build without changing its target.`);
+        throw new Error(`${fn}: use updateMotionPath to change a path's geometry.`);
+      }
+      retime();
+      const steps = layout.steps.map(step => step === current ? { ...current, start } : step);
+      if (!writeMainSeqLayout(timing, layout, steps, ids, slide)) throw new Error(`${fn}: ${CANNOT_CHAIN}`);
+      return;
+    }
+
 
     // Changing the preset or the text build means writing a new effect node;
     // anything else is set on the one that is there, so an effect this library
@@ -416,18 +444,7 @@ export const updateSlideAnimation = (slide: SlideData, id: number, patch: Animat
     let orphanedBuild: string | null = null;
 
     if (!rebuild) {
-      if (
-        patch.delayMs !== undefined &&
-        !setEffectDelayMs(node.cTn, boundedMs(patch.delayMs, `${fn}: delayMs`))
-      ) {
-        throw new Error(`${fn}: animation ${id} ${NOT_PLAIN_START}.`);
-      }
-      if (
-        patch.durationMs !== undefined &&
-        !setEffectDurationMs(node.cTn, boundedMs(patch.durationMs, `${fn}: durationMs`))
-      ) {
-        throw new Error(`${fn}: animation ${id} ${NOT_ONE_DURATION}.`);
-      }
+      retime();
       replacements = [{ ...current, start }];
     } else {
       if (!isPlainEffect(current.par, node.step.effect)) {
@@ -518,7 +535,7 @@ export const updateSlideAnimation = (slide: SlideData, id: number, patch: Animat
     const steps = layout.steps.flatMap((step) =>
       step.cTn === node.cTn ? replacements : replaced.has(step.cTn) ? [] : [step],
     );
-    if (!writeMainSeqLayout(timing, layout, steps, ids)) throw new Error(`${fn}: ${CANNOT_CHAIN}`);
+    if (!writeMainSeqLayout(timing, layout, steps, ids, slide)) throw new Error(`${fn}: ${CANNOT_CHAIN}`);
     if (orphanedBuild !== null) pruneBuildEntries(timing, new Set([orphanedBuild]));
   });
 };
@@ -552,7 +569,7 @@ const CANNOT_CHAIN =
 export const removeSlideAnimation = (slide: SlideData, id: number): void => {
   const fn = 'removeSlideAnimation';
   editTiming(slide, fn, (timing) => {
-    const { layout, node, parByCTn } = locate(timing, id, fn);
+    const { layout, node, parByCTn } = locate(slide, timing, id, fn);
     const key = buildKeyOf(node.cTn, node.step.target.shapeId!);
     refuseIfReferenced(
       timing,
@@ -562,7 +579,7 @@ export const removeSlideAnimation = (slide: SlideData, id: number): void => {
       fn,
     );
     const steps = layout.steps.filter((s) => s.cTn !== node.cTn);
-    if (!writeMainSeqLayout(timing, layout, steps, idsAfter(timing)))
+    if (!writeMainSeqLayout(timing, layout, steps, idsAfter(timing), slide))
       throw new Error(`${fn}: ${CANNOT_CHAIN}`);
     pruneBuildEntries(timing, new Set([key]));
   });
@@ -580,7 +597,7 @@ export const removeSlideAnimation = (slide: SlideData, id: number): void => {
 export const moveSlideAnimation = (slide: SlideData, id: number, index: number): void => {
   const fn = 'moveSlideAnimation';
   editTiming(slide, fn, (timing) => {
-    const located = locate(timing, id, fn);
+    const located = locate(slide, timing, id, fn);
     const { layout } = located;
     if (!Number.isInteger(index) || index < 0 || index >= layout.steps.length) {
       throw new Error(
@@ -591,7 +608,7 @@ export const moveSlideAnimation = (slide: SlideData, id: number, index: number):
     const steps = [...layout.steps];
     const [moved] = steps.splice(located.index, 1);
     steps.splice(index, 0, moved!);
-    if (!writeMainSeqLayout(timing, layout, steps, idsAfter(timing)))
+    if (!writeMainSeqLayout(timing, layout, steps, idsAfter(timing), slide))
       throw new Error(`${fn}: ${CANNOT_CHAIN}`);
   });
 };

@@ -9,5 +9,5 @@ it('publishes every floating panel recipe as a raised, draggable overlay card', 
   const { css, matched } = await generator.generate('');
   for (const name of floatingPanelRecipeCatalog) expect(matched.has(name)).toBe(true);
   for (const variable of ['--qk-color-surface-raised', '--qk-elevation-overlay', '--qk-radius-overlay', '--qk-layer-overlay']) expect(css).toContain(`var(${variable}`);
-  expect(css).toContain('cursor:move');
+  expect(css).toContain('cursor:grab;');
 });

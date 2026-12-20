@@ -29,6 +29,7 @@ export function gridLayout(
   const rowData: IObjectArrayPrimitiveType<IRowData> = {}, columnData: IObjectArrayPrimitiveType<IColumnData> = {};
   const rowHeights: Record<number, number> = {}, columnWidths: Record<number, number> = {};
   const automaticRows = new Set<number>();
+  const hiddenRows = new Set<number>(), hiddenColumns = new Set<number>();
   for (const [row, entry] of appearance?.rows ?? []) {
     rowData[row] = {
       ...(entry.size !== undefined && { h: entry.size, ia: entry.autoHeight ? BooleanNumber.TRUE : BooleanNumber.FALSE }),
@@ -37,15 +38,29 @@ export function gridLayout(
     };
     if (entry.size !== undefined) rowHeights[row] = entry.size;
     if (entry.autoHeight) automaticRows.add(row);
+    if (entry.hidden) hiddenRows.add(row);
     lastRow = Math.max(lastRow, row);
   }
+  let lastDeclaredColumn = -1;
   for (const { first, last, size, hidden, style } of appearance?.columns ?? []) {
     const w = size === undefined ? undefined : gridColumnWidth(size, digitWidth);
     const s = gridStyleId(style, styleCount);
-    if ((w === defaultColumnWidth || w === undefined) && !hidden && s === undefined) continue;
+    // An overlapping default run clears earlier source flags without materializing the blank tail of a sheet.
+    if ((w === defaultColumnWidth || w === undefined) && !hidden && s === undefined) {
+      for (let column = first; column <= Math.min(last, lastDeclaredColumn); column++) {
+        hiddenColumns.delete(column);
+        delete columnData[column];
+        delete columnWidths[column];
+      }
+      continue;
+    }
+    lastDeclaredColumn = Math.max(lastDeclaredColumn, last);
     for (let column = first; column <= last; column++) {
       columnData[column] = { ...(w !== undefined && { w }), ...(s !== undefined && { s }), ...(hidden && { hd: BooleanNumber.TRUE }) };
+      if (hidden) hiddenColumns.add(column);
+      else hiddenColumns.delete(column);
       if (w !== undefined) columnWidths[column] = w;
+      else delete columnWidths[column];
     }
     lastColumn = Math.max(lastColumn, last);
   }
@@ -108,7 +123,7 @@ export function gridLayout(
     lastColumn = Math.max(lastColumn, range.endColumn);
   }
   return {
-    base: { rowHeights, automaticRows, columnWidths },
+    base: { rowHeights, automaticRows, columnWidths, hiddenRows, hiddenColumns },
     settings: {
       rowCount: Math.min(workbookRows, Math.max(1000, lastRow + 100)),
       columnCount: Math.min(workbookColumns, Math.max(80, lastColumn + 20)),

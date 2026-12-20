@@ -23,7 +23,7 @@ export function typographyDeclarations(
 
 /** Shared inline code surface, independent of its font role and document spacing. */
 export const inlineCodeDeclarations = Object.freeze({
-  border: "var(--qk-border-width-default) solid var(--qk-color-border-subtle)",
+  border: "0",
   "border-radius": "var(--qk-radius-control)",
   "background-color": "var(--qk-color-surface-subtle)",
   padding: ".125em .35em",

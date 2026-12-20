@@ -14,7 +14,7 @@ import {
   type OFDCompositeGraphicUnitOptions
 } from "../resources";
 import { compileOFDDocument } from "../writer";
-import { OFDPage } from "./page";
+import { OFDPage } from "./page/read";
 import { OFDTemplatePage } from "./template-page";
 import { OFDCompositeGraphicUnit } from "./composite-graphic-unit";
 import type { OFDDocumentSnapshot } from "./state";

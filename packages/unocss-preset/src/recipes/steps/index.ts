@@ -1,1 +1,1 @@
-export { stepsShortcuts, stepsRecipeCatalog } from './steps';
+export { stepsShortcuts, stepsRecipeCatalog, stepsStaticCss } from './steps';

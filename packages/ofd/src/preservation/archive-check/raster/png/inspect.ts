@@ -1,5 +1,6 @@
 import { pngChunkCrc } from "../../../../scene/raster/png";
 import type { ArchiveRasterEvidence } from "../types";
+import { indexedPixelCheck } from "./palette";
 import { hasPngScanlines } from "./scanlines";
 
 const evidenceByteLimit = 64 * 1024 * 1024;
@@ -48,7 +49,7 @@ export function inspectArchivePng(data: Uint8Array): ArchiveRasterEvidence | str
         if (offset !== 8) return broken;
         break;
       case "PLTE":
-        if (palette || started || knownChunks.has("tRNS") || colour === 0 || colour === 4 || size < 3 || size > 768 || size % 3 !== 0) return broken;
+        if (palette || started || knownChunks.has("tRNS") || knownChunks.has("bKGD") || colour === 0 || colour === 4 || size < 3 || size > 768 || size % 3 !== 0) return broken;
         palette = size / 3;
         if (colour === 3 && palette > 2 ** depth) return broken;
         break;
@@ -66,7 +67,7 @@ export function inspectArchivePng(data: Uint8Array): ArchiveRasterEvidence | str
         if (hasCheckedPngChunk(name)) {
           const content = data.subarray(payload, crcAt);
           if (knownChunks.has(name) || started || (colourChunks.has(name) && palette !== 0)
-            || !isCheckedPngChunk(name, content, colour, palette)) return broken;
+            || !isCheckedPngChunk(name, content, colour, palette, depth)) return broken;
           knownChunks.set(name, content);
         } else if (animationChunks.has(name)) {
           unknownFormat ??= "动画 PNG 的分帧结构尚未验证。";
@@ -79,10 +80,11 @@ export function inspectArchivePng(data: Uint8Array): ArchiveRasterEvidence | str
     }
     offset = next;
   }
-  if (!ended || dataStart === undefined || !hasConsistentSrgb(knownChunks)
-    || !hasPngScanlines(data.subarray(dataStart, dataEnd), compressedSize, stride, height)) return broken;
-  if (colour === 3 && palette < 2 ** depth) return "PNG 的调色板未覆盖所有索引值，尚未核对像素索引。";
+  if (!ended || dataStart === undefined || !hasConsistentSrgb(knownChunks)) return broken;
+  const indexed = colour === 3 && palette < 2 ** depth ? indexedPixelCheck(width, depth, palette) : undefined;
+  if (!hasPngScanlines(data.subarray(dataStart, dataEnd), compressedSize, stride, height, indexed)) return broken;
   return {
+    dimensions: { width, height },
     format: unknownFormat ? { status: "unverified", note: unknownFormat } : { status: "pass", note: "已验证静态 PNG。" },
     customData: privateChunk ? { status: "fail", note: `PNG 含私有块 ${privateChunk}。` }
       : unknownChunk ? { status: "unverified", note: `PNG 块 ${unknownChunk} 的内容尚未核对。` }
@@ -104,7 +106,7 @@ function hasPngDepth(colour: number, depth: number): boolean {
 
 /** @param name - PNG chunk type. @returns Whether this inspection can account for all its bytes. */
 function hasCheckedPngChunk(name: string): boolean {
-  return colourChunks.has(name) || name === "pHYs" || name === "tRNS";
+  return colourChunks.has(name) || name === "pHYs" || name === "tRNS" || name === "bKGD";
 }
 
 /**
@@ -112,15 +114,23 @@ function hasCheckedPngChunk(name: string): boolean {
  * @param name - Supported ancillary chunk type.
  * @param data - Chunk data.
  * @param colour - Image colour type.
+ * @param depth - Bits per sample from IHDR.
  * @param palette - Number of entries in the preceding PLTE, or zero.
  * @returns Whether the record has its expected field layout.
  */
-function isCheckedPngChunk(name: string, data: Uint8Array, colour: number, palette: number): boolean {
+function isCheckedPngChunk(name: string, data: Uint8Array, colour: number, palette: number, depth: number): boolean {
   switch (name) {
     case "cHRM": return data.length === 32 && hasPngChromaticities(data);
     case "gAMA": return data.length === 4 && data[0]! < 128 && data.some(byte => byte !== 0);
     case "sRGB": return data.length === 1 && data[0]! <= 3;
     case "pHYs": return data.length === 9 && data[8]! <= 1;
+    case "bKGD": {
+      if (colour === 3) return data.length === 1 && data[0]! < palette;
+      if (data.length !== (colour === 0 || colour === 4 ? 2 : 6)) return false;
+      const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+      for (let offset = 0; offset < data.length; offset += 2) if (view.getUint16(offset) >= 2 ** depth) return false;
+      return true;
+    }
     case "tRNS":
       if (colour === 0) return data.length === 2;
       if (colour === 2) return data.length === 6;

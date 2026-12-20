@@ -4,6 +4,7 @@ import "katex/dist/katex.min.css";
 import { onMounted, onBeforeUnmount, shallowRef, watch } from "vue";
 import { TaskScope, type ComponentViewHandle } from "@quirekit/msfe-core";
 import { createMathRenderer, createMermaidRenderer, createTextDiagramRenderer, type PreviewProps } from "@quirekit/msfe-markdown-extras";
+import "./preview.css";
 const props = defineProps<{
   /** Confirmed semantic renderer. */ kind: PreviewProps["kind"];
   /** Exact original fallback, including delimiters. */ source: string;
@@ -33,9 +34,3 @@ watch(() => [props.kind, props.source, props.text, props.language], (next, previ
 onBeforeUnmount(() => { handle?.destroy(); scope.dispose(); });
 </script>
 <template><span ref="parent" :class="['md-reading-preview', { 'md-reading-preview--block': kind !== 'inlineMath', 'qk-code-block qk-prose-source': ['mermaid', 'textDiagram'].includes(kind) }]" data-variant="soft" data-qk-not-prose /></template>
-<style>
-.md-reading-preview--block { display: block; overflow-x: auto; max-width: 100%; }
-.md-reading-preview svg { max-width: 100%; height: auto; }
-.md-reading-preview .msfe-preview-mermaid > svg, .md-reading-preview .msfe-preview-textDiagram > svg { display: block; margin-inline: auto; }
-.md-reading-preview .msfe-preview[data-status='error'] { white-space: pre-wrap; font-family: var(--qk-font-code); }
-</style>

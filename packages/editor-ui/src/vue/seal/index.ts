@@ -8,7 +8,8 @@ export { default as EditorSealPlacementControls } from "./authoring/placement-co
 export { default as EditorSealSigningPane } from "./authoring/signing-pane.vue";
 export { createEditorSealDraft } from "./draft";
 export { editorSealLibraryDragType } from "./drag";
+export { describeEditorSealBinding, editorSealBindingActions } from "./binding-summary";
 export { useEditorSealLibrary } from "./library-state";
-export type { EditorSealDraft, EditorSealLibraryDraft, EditorSealPlacementListItem, EditorSignatureFont } from "./types";
+export type { EditorSealBindingState, EditorSealDraft, EditorSealLibraryAction, EditorSealLibraryDraft, EditorSealPlacementListItem, EditorSignatureFont } from "./types";
 export { default as EditorSignatureReview } from "./review.vue";
 export type { EditorSignatureReviewEntry, EditorSignatureReviewGroup, EditorSignatureReviewOverview } from "./types";

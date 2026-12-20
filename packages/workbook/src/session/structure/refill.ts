@@ -61,6 +61,9 @@ export async function prepareWorkbookFillReplacement(commands: ReturnType<typeof
   })), source.worksheetList()) : source.tableMergeRecipes();
   const spills = previous.formulaResultsChange && indexWorkbookFormulaSpills(previous.formulaResultsChange.before?.flatMap(result => result.spill ? [result.spill] : []) ?? []);
   const bands = workbookFillRanges(fill.target, fill.options.direction, fill.options.sourceLength);
+  if (fill.hasGaps && (choice.mode === "examples" || choice.mode === "generated")) {
+    throw new WorkbookError("command-unavailable", "智能填充和 AI 填充需要连续可见的区域。");
+  }
   if (choice.mode === "examples" && !commands.usesExactScope("fillFromExamples")) {
     throw new WorkbookError("command-unavailable", "当前工作簿没有提供原生智能填充规则。");
   }

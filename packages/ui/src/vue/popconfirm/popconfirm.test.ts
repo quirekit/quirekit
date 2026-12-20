@@ -3,7 +3,7 @@ import { createApp, defineComponent, h, reactive } from 'vue';
 import { afterEach, expect, it, vi } from 'vitest';
 import DialogRoot from '../dialog/root.vue';
 import { usePopconfirm } from './use-popconfirm';
-import type { PopconfirmInput } from './types';
+import type { PopconfirmInput } from '../../components/popconfirm/types';
 import type { QuireKitTaskRequestContext } from '../../components/task/types';
 
 const cleanups: Array<() => void> = [];

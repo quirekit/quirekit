@@ -25,7 +25,7 @@ export function renderBlock<Output>(context: ReadingContext<Output>, node: Synta
   if (/^(?:ATXHeading[1-6]|SetextHeading[12])$/u.test(node.name)) {
     const marks = node.getChildren("HeaderMark"), first = marks[0];
     const atx = node.name.startsWith("ATX");
-    const from = atx && first ? first.to + Number(state.sliceDoc(first.to, first.to + 1) === " ") : node.from;
+    const from = atx && first ? first.to + Number(/[ \t]/u.test(state.sliceDoc(first.to, first.to + 1))) : node.from;
     const to = atx ? marks.length > 1 ? marks.at(-1)!.from : node.to : first?.from ?? node.to;
     return context.element(node, `h${node.name.slice(-1)}`, {}, context.adapter.fragment(inlineChildren(context, node, from, to)));
   }

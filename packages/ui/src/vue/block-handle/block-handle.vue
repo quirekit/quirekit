@@ -2,8 +2,8 @@
 import { computed } from "vue";
 import QuireButton from "../button/button.vue";
 import QuireIcon from "../icon/icon.vue";
-import { quireBlockHandleHeight, quireBlockHandleRadius, quireBlockHandleWidth, quireBlockToneColor } from "./presentation";
-import type { QuireBlockHandleProps } from "./types";
+import { quireBlockHandleHeight, quireBlockHandleRadius, quireBlockHandleWidth, quireBlockToneColor } from "../../components/block-handle/presentation";
+import type { QuireBlockHandleProps } from "../../components/block-handle/types";
 
 const props = withDefaults(defineProps<QuireBlockHandleProps>(), { tone: "neutral" });
 const typeStyle = computed(() => ({ color: quireBlockToneColor(props.tone) }));

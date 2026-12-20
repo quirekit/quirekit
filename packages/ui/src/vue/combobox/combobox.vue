@@ -1,17 +1,19 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { useQuireOverlayHost } from "../overlay-provider";
 import QuireThemePortal from "../theme-provider/portal.vue";
-import { shallowRef, type StyleValue } from "vue";
+import { shallowRef, type HTMLAttributes, type StyleValue } from "vue";
 import { Combobox } from "@ark-ui/vue/combobox";
 import type {
   QuireKitComboboxProps,
   QuireKitComboboxSlots
 } from "../../components/combobox/types";
 import QuireIcon from "../icon/icon.vue";
-import { useModalPortal } from "../shared/surface/use-modal-portal";
+import { useModalPortal } from "../shared/surface/modal/portal";
 import { useComboboxForm } from "./form";
 import { useComboboxModel } from "./use-combobox-model";
 import { useQuireKitMessages } from "../locale-provider/context";
+import { focusFieldSurface } from "../../components/input/surface";
 
 /** 可搜索单选表单控件的公开事件。 */
 interface Emits {
@@ -30,10 +32,10 @@ interface Emits {
 }
 
 const portal = useQuireOverlayHost();
-const props = withDefaults(defineProps<QuireKitComboboxProps>(), {
+const props = withDefaults(defineProps<QuireKitComboboxProps<HTMLAttributes>>(), {
   open: undefined,
   showSearchIcon: true,
-  size: "sm",
+  size: defaultControlSize,
   variant: "outline",
   width: "200px",
   border: "none",
@@ -103,21 +105,22 @@ const { hasModalOwner: ownedByModal, disabled: portalDisabled } = useModalPortal
       :style="controlStyle"
       :class="['qk-combobox__control', `qk-combobox__control--${size}`]"
       :data-variant="variant"
+      @mousedown="focusFieldSurface"
     >
       <span v-if="showSearchIcon" aria-hidden="true" class="qk-combobox__search-icon">
         <QuireIcon name="search" :size="16" />
       </span>
       <Combobox.Input :required="false" :aria-required="required || undefined" class="qk-combobox__input" />
-      <span v-if="clearable" class="qk-combobox__clear-slot">
+      <span v-if="clearable" class="qk-field-action__slot">
         <Combobox.ClearTrigger
           v-if="visibleInputValue.length > 0 && !readOnly"
           :aria-label="text.clear"
-          class="qk-combobox__clear-trigger"
+          class="qk-field-action qk-combobox__clear-trigger"
         >
-          <QuireIcon name="close" :size="16" />
+          <QuireIcon name="close" :size="12" />
         </Combobox.ClearTrigger>
       </span>
-      <Combobox.Trigger :aria-label="text.open" class="qk-combobox__trigger">
+      <Combobox.Trigger :aria-label="label ? text.open + ' · ' + label : text.open" class="qk-combobox__trigger">
         <QuireIcon name="chevronDown" :size="16" />
       </Combobox.Trigger>
     </Combobox.Control>
@@ -128,12 +131,18 @@ const { hasModalOwner: ownedByModal, disabled: portalDisabled } = useModalPortal
           <Combobox.Content
             v-bind="contentProps"
             :style="[contentStyle, contentProps?.style as StyleValue]"
-            :class="[contentProps?.class, 'qk-combobox__content', `qk-combobox__content--${contentDensity ?? (size === 'xs' || size === 'sm' ? 'compact' : 'regular')}`, `qk-combobox__content--border-${border}`]"
+            :class="[contentProps?.class, 'qk-combobox__content', `qk-combobox__content--${contentDensity ?? (size !== 'lg' && size !== 'xl' ? 'compact' : 'regular')}`, `qk-combobox__content--border-${border}`]"
           >
             <div v-if="loading" class="qk-combobox__status" role="status">
               <slot name="loading">{{ text.loading }}</slot>
             </div>
-            <Combobox.List v-else class="qk-combobox__list">
+            <!-- Keep focus on mouse down without letting the content cancel WebKit's touch click. -->
+            <Combobox.List
+              v-else
+              class="qk-combobox__list"
+              @pointerdown="$event.pointerType === 'touch' && $event.stopPropagation()"
+              @mousedown.left.prevent
+            >
               <Combobox.Empty class="qk-combobox__status">
                 <slot name="empty">{{ text.empty }}</slot>
               </Combobox.Empty>

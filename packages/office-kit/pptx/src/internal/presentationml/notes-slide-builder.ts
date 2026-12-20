@@ -16,6 +16,8 @@ import {
   NS,
   attr,
   elem,
+  firstChildElement,
+  getAttrValue,
   qname,
   text as textNode,
 } from '../xml/index.ts';
@@ -103,6 +105,36 @@ const buildNotesBodyPlaceholder = (id: number, notes: string): XmlElement => {
   });
   return elem(NAME_SP, { children: [nvSpPr, elem(NAME_SP_PR), txBody] });
 };
+
+/**
+ * @param tree - Existing notes shape tree, possibly containing images or just the slide number.
+ * @param nextId - Unused shape ID within the notes page.
+ * @returns The notes text body, retaining all siblings and existing placeholder metadata.
+ */
+export function ensureNotesBody(tree: XmlElement, nextId: number): XmlElement {
+  const fresh = buildNotesBodyPlaceholder(nextId, '');
+  const text = firstChildElement(fresh, NAME_TX_BODY)!;
+  // Both shape trees and individual shapes keep extensions after all authored children.
+  /** @param owner - Parent receiving the new child. @param child - Body placeholder or text body. */
+  function insert(owner: XmlElement, child: XmlElement): void {
+    const index = owner.children.findIndex(node => node.kind === 'element' &&
+      node.name.namespaceURI === NS.pml && node.name.localName === 'extLst');
+    owner.children.splice(index < 0 ? owner.children.length : index, 0, child);
+  }
+  for (const shape of tree.children) {
+    if (shape.kind !== 'element' || shape.name.namespaceURI !== NS.pml || shape.name.localName !== 'sp') continue;
+    const nonVisual = firstChildElement(shape, NAME_NV_SP_PR);
+    const properties = nonVisual && firstChildElement(nonVisual, NAME_NV_PR);
+    const placeholder = properties && firstChildElement(properties, NAME_PH);
+    if (!placeholder || getAttrValue(placeholder, ATTR_TYPE) !== 'body') continue;
+    const prior = firstChildElement(shape, NAME_TX_BODY);
+    if (prior) return prior;
+    insert(shape, text);
+    return text;
+  }
+  insert(tree, fresh);
+  return text;
+}
 
 /**
  * Returns a fresh `<p:notes>` document with the given notes text in

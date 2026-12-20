@@ -23,7 +23,7 @@ export const scrollAreaShortcuts = [
   ],
   [
     "qk-scroll-area__viewport",
-    "size-full overscroll-contain [outline:none] focus-visible:bg-qk-surface-hover",
+    "size-full overflow-auto overscroll-contain [outline:none] focus-visible:bg-qk-surface-hover",
     { layer: "qk-recipes" }
   ],
   [
@@ -34,17 +34,17 @@ export const scrollAreaShortcuts = [
   [
     "qk-scroll-area__scrollbar",
     // Overflow visibility must share the flex recipe's cascade layer to win.
-    "z-1 flex touch-none select-none p-px transition-[opacity,background-color] duration-150 hover:bg-qk-surface-hover data-[dragging]:bg-qk-surface-hover motion-reduce:transition-none data-[orientation=vertical]:[&:not([data-overflow-y])]:hidden data-[orientation=horizontal]:[&:not([data-overflow-x])]:hidden",
+    "absolute bottom-0 z-1 flex touch-none select-none p-px transition-[opacity,background-color] duration-150 hover:bg-qk-surface-hover data-[dragging]:bg-qk-surface-hover motion-reduce:transition-none data-[orientation=vertical]:[&:not([data-overflow-y])]:hidden data-[orientation=horizontal]:[&:not([data-overflow-x])]:hidden",
     { layer: "qk-recipes" }
   ],
   [
     "qk-scroll-area__scrollbar--vertical",
-    "flex-col",
+    "top-0 [inset-inline-end:0] flex-col",
     { layer: "qk-recipes" }
   ],
   [
     "qk-scroll-area__scrollbar--horizontal",
-    "flex-row",
+    "[inset-inline-start:0] [inset-inline-end:0] flex-row",
     { layer: "qk-recipes" }
   ],
   [
@@ -65,7 +65,7 @@ export const scrollAreaShortcuts = [
   ],
   [
     "qk-scroll-area__corner",
-    "bg-qk-surface-subtle",
+    "absolute bottom-0 [inset-inline-end:0] size-0 bg-qk-surface-subtle",
     { layer: "qk-recipes" }
   ]
 ] satisfies UserShortcuts;

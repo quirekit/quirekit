@@ -1,5 +1,5 @@
 import { LifecycleStages, LocaleService } from "@univerjs/core";
-import type { WorkbookAddress } from "@quirekit/workbook";
+import type { WorkbookAddress, WorkbookRowProjection } from "@quirekit/workbook";
 import { bindGridClipboard } from "./clipboard";
 import { createGridDrawingClipboard, gridDrawingPasteNear } from "./clipboard/drawings";
 import { bindGridContextMenu } from "./context-menu/bind";
@@ -109,6 +109,12 @@ export function mountGridProjection(host: WorkbookGridOptions) {
         state.drawings!.replace(resources);
       },
       position: positions.position,
+      /** @param order - Requested row order. @returns A display rectangle before mapping to disjoint source rows. */
+      displaySelection(order: WorkbookRowProjection) {
+        const current = activeSelection();
+        return current && rows.read(current.range.sheetId) === order ? current : null;
+      },
+      pendingSelection: positions.pendingSelection,
       showSheet: positions.showSheet,
       select: positions.select,
       /** @param cell - Column owning the visible heading button. @param x - Popup x in viewport pixels. @param y - Popup y in viewport pixels. */

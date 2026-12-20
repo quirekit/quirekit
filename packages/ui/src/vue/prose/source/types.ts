@@ -15,7 +15,7 @@ export interface QuireKitProseSourceProps extends Omit<QuireKitCodeBlockProps, "
   readonly collapsible?: boolean | undefined;
   /** 受控折叠状态；undefined 保留非受控模式。 */
   readonly collapsed?: boolean | undefined;
-  /** 非受控初始折叠状态，默认 true。 */
+  /** 非受控初始折叠状态。正文默认收起，嵌入式源码默认展开。 */
   readonly defaultCollapsed?: boolean | undefined;
   /** document 保留正文间距；embedded 隐去独立外框并收紧留白；折叠模式始终保留操作标题。 */
   readonly presentation?: "document" | "embedded";

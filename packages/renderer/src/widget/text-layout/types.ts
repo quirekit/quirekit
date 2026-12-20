@@ -54,6 +54,13 @@ export interface QuireTextRun {
   readonly letterSpacing?: number | undefined;
   /** Horizontal glyph-width ratio; tracking and vertical metrics remain independent. */
   readonly horizontalScale?: number | undefined;
+  /** Optional contiguous text span with one target advance across style boundaries. */
+  readonly inlineFit?: {
+    /** Identity local to the current paragraph. */
+    readonly key: string;
+    /** Target inline advance in CSS pixels. */
+    readonly width: number;
+  } | undefined;
   /**
    * Optional atomic inline replacement carried by this run.
    *
@@ -444,8 +451,8 @@ export interface QuireTextLayoutOptions {
   /**
    * Optional block-axis quantum for a grown minimum line box.
    *
-   * The final ascent/descent aggregate is rounded up to this step while the
-   * baseline stays fixed. Exact line height ignores this field.
+   * A line whose content outgrows the layout line height is rounded up to this
+   * step with the content centred. Exact line height ignores this field.
    */
   readonly lineHeightStep?: number | undefined;
   /** Baseline offset from each line's top edge. */

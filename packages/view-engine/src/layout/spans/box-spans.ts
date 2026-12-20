@@ -1,5 +1,5 @@
 import type { QuireLayoutBox } from "../engine/types";
-import type { QuireChildSpanList } from "./types";
+import type { QuireChildSpanList } from "@quirekit/layout/block-flow";
 
 /** Child span list of each container box that was laid out as spans. */
 const boxSpans = new WeakMap<QuireLayoutBox, QuireChildSpanList<QuireLayoutBox>>();

@@ -31,7 +31,7 @@ export function mdObjectActions(kind: MdObjectKind, facts: MdObjectFacts, readOn
   const entry = (value: string, label: string, icon: string, extra: Partial<QuireKitToolbarEntry> = {}): QuireKitToolbarEntry => ({ value, label, icon, ...extra });
   return [
     ...(readOnly ? [] : [entry("edit", diagram ? text.objectEdit : text.editImage, "edit")]),
-    ...(kind === "whiteboard" && !readOnly ? [entry("rename", text.objectRename, "type")] : []),
+    ...(kind === "whiteboard" && !readOnly ? [entry("rename", text.objectRename, "edit")] : []),
     ...(picture ? [entry("preview", text.objectPreview, "maximize", { disabled: !facts.src })] : []),
     ...(diagram && picture ? [entry("download", text.objectDownload, "download", { disabled: !facts.src })] : []),
     { value: "divider", label: "", kind: "separator" },

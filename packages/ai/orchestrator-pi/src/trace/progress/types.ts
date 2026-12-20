@@ -5,6 +5,8 @@ export interface QuireAiTraceProgressState {
    * @returns Opaque document operation identity.
    */
   readonly operationId: (toolCallId: string) => string;
+  /** Provider block receiving visible reasoning deltas, cleared at the first subsequent output boundary. */
+  reasoningIndex?: number | undefined;
   /** Shared lifecycle start times. */
   readonly starts: Map<string, number>;
   /** Native Tool-call argument progress keyed by provider call identity. */

@@ -2,6 +2,7 @@ import { hitMathGeometry, selectMathGeometry } from '../geometry/hit';
 import type { MathCaret } from '../visual/types';
 import { bindMathEvents } from './events';
 import type { MathPointerBinding, MathPointerOptions } from './types';
+import { readMathSurfaceScale } from './viewport';
 
 /**
  * Owns one captured drag, with retained geometry and at most one tracking update per frame.
@@ -22,8 +23,9 @@ export function bindMathPointer(options: MathPointerOptions): MathPointerBinding
    */
   function point(event: MouseEvent): void {
     const rect = surface.getBoundingClientRect();
-    latest = { left: event.clientX - rect.left - surface.clientLeft + surface.scrollLeft,
-      top: event.clientY - rect.top - surface.clientTop + surface.scrollTop };
+    const scale = readMathSurfaceScale(surface, rect);
+    latest = { left: (event.clientX - rect.left) / scale.x - surface.clientLeft + surface.scrollLeft,
+      top: (event.clientY - rect.top) / scale.y - surface.clientTop + surface.scrollTop };
   }
   /** Accepts only the latest pending point; pointerup calls the same exact projection. */
   function accept(): void {

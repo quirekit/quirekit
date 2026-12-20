@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useId } from 'vue';
-import type { QuireKitSeparatorProps } from './types';
+import type { QuireKitSeparatorProps } from '../../components/separator/types';
 withDefaults(defineProps<QuireKitSeparatorProps>(), {
   orientation: 'horizontal', position: 'center', type: 'solid', decorative: false, stretch: false
 });

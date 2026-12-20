@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createTable, getCoreRowModel } from "@tanstack/vue-table";
-import { tableColumns, tableRowIds } from "./model";
+import { tableColumns, tableRowIds } from "../../components/table/model";
 
 const rows = [{ id: "b", name: "Beta" }, { id: "a", name: "Alpha" }];
 describe("Table display model", () => {

@@ -14,11 +14,14 @@ describe("Progress accessible task names", () => {
     document.body.append(host);
     const app = createApp({ render: () => h("div", [
       h(Progress, { label: state.label, modelValue: state.value, showValue: false }),
-      h(Progress, { label: "同步资源", shape: "circle", modelValue: null }, {
+      h(Progress, { label: "同步资源", shape: "circle", circleSize: 12, circleThickness: 2, modelValue: null }, {
         label: () => h("strong", "同步团队资源")
       })
     ]) });
     app.mount(host);
+    const circle = host.querySelector<SVGElement>(".qk-progress__circle")!;
+    expect(circle.style.getPropertyValue("--size")).toBe("12px");
+    expect(circle.style.getPropertyValue("--thickness")).toBe("2px");
     cleanup.push(() => { app.unmount(); host.remove(); });
     await nextTick();
 

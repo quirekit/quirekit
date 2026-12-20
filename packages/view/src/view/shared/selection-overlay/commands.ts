@@ -1,3 +1,4 @@
+import { replaceMountedCommandFamily } from "../display-chunks/replace";
 import type { QuireDisplayCommand } from "@quirekit/renderer";
 
 /**
@@ -42,22 +43,5 @@ export function replaceMountedSelectionOverlayCommands(
     return isMountedSelectionOverlayCommand(command)
       || (typeof command.id === "string" && replacedCommandIds.has(command.id));
   }
-  const firstTransientIndex = previousCommands.findIndex(
-    shouldReplace
-  );
-  const persistentCommands = previousCommands.filter(
-    (command) => !shouldReplace(command)
-  );
-  const insertionIndex = firstTransientIndex < 0
-    ? 0
-    : previousCommands
-      .slice(0, firstTransientIndex)
-      .filter((command) => !shouldReplace(command))
-      .length;
-
-  return [
-    ...persistentCommands.slice(0, insertionIndex),
-    ...transientCommands,
-    ...persistentCommands.slice(insertionIndex)
-  ];
+  return replaceMountedCommandFamily(previousCommands, transientCommands, shouldReplace, "start");
 }

@@ -22,7 +22,7 @@ export async function drawWhiteboard(page: Page, text = "共享白板测试", lo
 /** @param page - Live workspace. @returns Native exported source, after flushing active input. */
 export async function exportWhiteboard(page: Page): Promise<{ elements: { type: string; text?: string }[] }> {
   const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "导出可编辑文件", exact: true }).click();
+  await page.getByRole("button", { name: "下载源文件", exact: true }).click();
   const download = await pending;
   return JSON.parse(await readFile((await download.path())!, "utf8"));
 }

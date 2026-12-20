@@ -1,5 +1,5 @@
 import type { OFDCompositeGraphicUnit, OFDDrawParam, OFDFont, OFDImage } from "../resources";
-import type { OFDPageImage } from "../document/page-resources";
+import type { OFDPageImage } from "../document/page/resources";
 import type { OFDAction } from "../action";
 
 /** Rectangle in OFD millimetre coordinates. */

@@ -175,11 +175,11 @@ export async function openWorkbookRoomWriter(options: WorkbookRoomOptions, basel
     }, workbookRoomAdmissionFailure);
   }
 
-  const submit = createWorkbookRoomSubmission(options, baseline.workbook.revision, runtime, {
+  const submission = createWorkbookRoomSubmission(options, baseline.workbook.revision, runtime, {
     journal, head: () => head, assertOwner, requireReader, drafts, finalizations, history, protections,
     setActive(context) { active = context; }, commitEdit, persist, publishAccepted
   });
 
-  return { journal, get head() { return head; }, assertOwner, recordCommitted, submit, stage, describeCollection, collect, closeDrafts: drafts.close,
+  return { journal, get head() { return head; }, assertOwner, recordCommitted, ...submission, stage, describeCollection, collect, closeDrafts: drafts.close,
     history: history.available, protection: protections.state, finalizations };
 }

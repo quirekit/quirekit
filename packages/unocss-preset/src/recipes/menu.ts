@@ -61,7 +61,7 @@ export const menuShortcuts = [
   [
     "qk-menu__item",
     [
-      "flex h-qk-menu-item data-[described]:h-auto data-[described]:min-h-10 data-[described]:py-qk-inline data-[described]:items-start min-w-0 cursor-pointer select-none items-center gap-qk-menu-item-gap rounded-qk-menu-item px-qk-menu-item text-qk-menu-foreground transition-colors duration-qk-menu-feedback ease-qk-menu-feedback data-[highlighted]:bg-qk-menu-highlighted-background data-[highlighted]:text-qk-menu-highlighted-foreground data-[disabled]:cursor-not-allowed data-[disabled]:text-qk-menu-disabled-foreground [&[data-tone=danger]:not([data-disabled])]:text-qk-menu-danger-foreground data-[tone=danger]:data-[highlighted]:bg-qk-menu-danger-highlighted-background",
+      "flex h-qk-menu-item data-[wrap]:h-auto data-[wrap]:min-h-[var(--qk-menu-item-height)] data-[wrap]:py-1 data-[described]:h-auto data-[described]:min-h-10 data-[described]:py-qk-inline data-[described]:items-start min-w-0 cursor-pointer select-none items-center gap-qk-menu-item-gap rounded-qk-menu-item px-qk-menu-item text-qk-menu-foreground transition-[color] duration-qk-menu-feedback ease-qk-menu-feedback data-[highlighted]:bg-qk-menu-highlighted-background data-[highlighted]:text-qk-menu-highlighted-foreground data-[disabled]:cursor-not-allowed data-[disabled]:text-qk-menu-disabled-foreground [&[data-tone=danger]:not([data-disabled])]:text-qk-menu-danger-foreground data-[tone=danger]:data-[highlighted]:bg-qk-menu-danger-highlighted-background",
       { outline: "0" }
     ],
     { layer: "qk-recipes" }
@@ -73,7 +73,7 @@ export const menuShortcuts = [
   ],
   [
     "qk-menu__label",
-    "font-qk-menu-weight min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap",
+    "font-qk-menu-weight min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap data-[wrap]:whitespace-normal data-[wrap]:break-words",
     { layer: "qk-recipes" }
   ],
   ["qk-menu__copy", "grid min-w-0 flex-1 gap-qk-inline-tight", { layer: "qk-recipes" }],
@@ -101,7 +101,7 @@ export const menuShortcuts = [
   ],
   [
     "qk-menu__group-label",
-    "cursor-default select-none overflow-hidden text-ellipsis whitespace-nowrap px-qk-menu-group-label-inline pt-qk-menu-group-label-block pb-0 font-qk-product font-qk-menu-weight text-qk-menu-metadata leading-qk-menu-metadata text-qk-text-muted [&~.qk-menu\\_\\_item]:ps-[calc(var(--qk-menu-item-padding-inline)+var(--qk-space-inline))]",
+    "cursor-default select-none overflow-hidden text-ellipsis whitespace-nowrap px-qk-menu-group-label-inline pt-qk-menu-group-label-block pb-0 font-qk-product font-qk-menu-weight text-qk-menu-metadata leading-qk-menu-metadata text-qk-text-muted [&~.qk-menu\\_\\_item:not(:has(>.qk-menu\\_\\_indicator))]:ps-[calc(var(--qk-menu-item-padding-inline)+var(--qk-space-inline))]",
     { layer: "qk-recipes" }
   ],
   [
@@ -138,3 +138,13 @@ export const menuShortcuts = [
     { layer: "qk-recipes" }
   ]
 ] satisfies UserShortcuts;
+
+/** Pointer targets remain independent from the compact desktop icon size. */
+export const menuStaticCss = `
+.qk-menu .qk-menu__indicator .qk-file-icon { height: 20px; }
+@media (pointer: coarse) {
+  .qk-menu .qk-menu__item { min-height: max(44px, var(--qk-menu-item-height)); height: auto; }
+  .qk-menu .qk-menu__label { white-space: normal; overflow-wrap: anywhere; }
+  .qk-menu .qk-menu__shortcut { display: none; }
+}
+`;

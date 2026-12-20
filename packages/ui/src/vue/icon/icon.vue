@@ -4,6 +4,7 @@ import type {
   QuireKitIconData,
   QuireKitIconSize
 } from "../../components/icon";
+import { quireIconRegistry } from "../../components/icon/catalog";
 import { quireKitIconRegistryKey } from "./context";
 
 /** Public properties for the Vue SVG icon renderer. */
@@ -31,16 +32,17 @@ const props = withDefaults(defineProps<Props>(), {
   empty: false
 });
 const providedRegistry = inject(quireKitIconRegistryKey, undefined);
+const registry = computed(() => providedRegistry?.value ?? quireIconRegistry);
 const resolved = computed<QuireKitIconData | undefined>(() =>
   props.data
     ?? (props.name === undefined
       ? undefined
-      : providedRegistry?.value.resolve(props.name))
+      : registry.value.resolve(props.name))
 );
 const missing = computed(() =>
   props.data === undefined
   && props.name !== undefined
-  && !(providedRegistry?.value.has(props.name) ?? false)
+  && !registry.value.has(props.name)
 );
 const iconStyle = computed(() => ({
   ...(props.accentColor === undefined ? {} : { "--qk-icon-accent": props.accentColor }),

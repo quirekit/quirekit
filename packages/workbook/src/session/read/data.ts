@@ -26,6 +26,7 @@ export function createWorkbookDataQueries(
    * @returns Read authority and an isolated visibility index for one table operation. */
   function tableReader(action: WorkbookTableAssemblyAction, viewRows?: readonly number[]): WorkbookTableReader {
     const rows = viewRows && (action.kind === "exportFilterResults" || action.kind === "copyWorksheetTables") ? () => viewRows : filteredRows;
+    const pendingSummary = action.kind === "createSummaryReport" && workbook.formulaPendingRevision() !== undefined;
     return {
       dateSystem: workbook.dateSystem,
       worksheets: workbook.store.worksheetList, sheetName: workbook.store.sheetName, input: workbook.store.get,
@@ -33,7 +34,12 @@ export function createWorkbookDataQueries(
       *inputRows(range) { for (const { row } of workbook.store.inputsInRange(range)) yield row; },
       mergeRecipe: sheetId => workbook.tableMergeRecipes().find(recipe => recipe.output.sheetId === sheetId),
       pivotTable: id => workbook.pivotTables().find(table => table.id === id.toLowerCase()),
-      result: ({ sheetId, row, column }) => cell(sheetId, row, column).result,
+      /** @param address - Eligible source cell. @returns Its value unless the summary would freeze a stale formula. */
+      result({ sheetId, row, column }) {
+        const source = cell(sheetId, row, column);
+        if (pendingSummary && (source.input?.kind === "formula" || source.spill)) return { status: "pending" };
+        return source.result;
+      },
       formatResult: workbook.calculation.formatResult,
       hyperlinkLabel: address => workbook.hyperlink(address)?.display,
       format: address => copyWorkbookCellFormat(workbook.formats.resolve(address)),

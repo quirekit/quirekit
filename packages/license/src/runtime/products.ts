@@ -20,7 +20,7 @@ function registry(): DeclaredProducts {
 
 /** Options for a product declaration. */
 export interface QuireKitProductDeclaration {
-  /** Release date of the declaring package, `YYYY-MM-DD`; omitted while running from source. */
+  /** First release date of the declaring package's major.minor line, `YYYY-MM-DD`; omitted while running from source. */
   readonly releaseDate?: string | undefined;
 }
 

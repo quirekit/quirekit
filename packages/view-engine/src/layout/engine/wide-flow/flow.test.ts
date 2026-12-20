@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createQuireLeafFlowCache } from "../../cache/leaf-flow";
 import type { QuireLeafFlowCache } from "../../cache/leaf-flow";
-import {
-  createQuireChildSpanList,
-  createQuireSpannedContainerInput,
-  readQuireLayoutBoxSpans,
-  type QuireChildSpan
-} from "../../spans";
+import { createQuireSpannedContainerInput, readQuireLayoutBoxSpans } from "../../spans";
+import { createQuireChildSpanList, type QuireChildSpan } from "@quirekit/layout/block-flow";
 import { layoutQuireBlockContainer } from "../block";
 import type { QuireBlockLayoutInput } from "../block-types";
 import { visitQuireContributingChildBoxes } from "../child-contributors";

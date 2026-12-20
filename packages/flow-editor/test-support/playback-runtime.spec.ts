@@ -10,7 +10,7 @@ const trace: FlowchartPlaybackTrace = { title: "依赖运行", steps: [
 ] };
 /** @param page - Isolated preview. @returns A settled negative-coordinate, rotated and hand-drawn graph. */
 async function setup(page: Page): Promise<void> {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(() => {
     const e = window.flowFixture.editor(); e.replaceDocument({ format: "quirekit-flowchart", version: 1, revision: 0, nodes: [
       { id: "n0", shape: "note", x: -150, y: -80, width: 150, height: 90, rotation: 23, flipX: true, text: "解析节点", style: { fill: "#fff8e7", stroke: "#b88945", color: "#6c4721", drawing: "pencil" } },

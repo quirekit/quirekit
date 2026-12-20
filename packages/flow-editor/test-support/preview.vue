@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, createApp, ref, shallowRef, watch, type App } from "vue";
 import { createTheme } from "@quirekit/ui";
+import PreviewActions from "./preview-actions.vue";
 import { QuireLocaleProvider, QuireButton, QuireIcon, QuireIconButton } from "@quirekit/ui/vue";
 import { createFlowchartDraft, parseFlowchart, readFlowchart, serializeFlowchart } from "@quirekit/flowchart";
 import type { FlowchartEditor } from "@quirekit/flowchart-x6";
@@ -77,12 +78,14 @@ Object.assign(window, { flowFixture: fixture });
 </script>
 <template>
   <QuireLocaleProvider :locale="locale"><QuireFlowEditor :document="source" :theme="theme" :read-only="readOnly" title="QuireKit Flow Editor" @ready="editor = $event" @change="invalidations++; message = ''">
-    <template #actions>
-      <span v-if="message" role="status" style="font-size:12px">{{ t(message) }}</span>
-      <QuireIconButton :label="t('切换明暗主题')" variant="ghost" size="sm" @click="scheme = scheme === 'light' ? 'dark' : 'light'"><QuireIcon :name="scheme === 'light' ? 'sun' : 'moon'" :size="16" /></QuireIconButton>
-      <LocaleControl :locale="locale" @select="locale = resolveFlowLocale($event)" />
-      <QuireIconButton :label="t(readOnly ? '允许编辑' : '切换只读')" variant="ghost" size="sm" @click="readOnly = !readOnly"><QuireIcon :name="readOnly ? 'lock' : 'lockOpen'" :size="16" /></QuireIconButton>
-      <QuireButton size="sm" variant="ghost" :disabled="saving" @click="cancel">{{ t('取消修改') }}</QuireButton>
+    <template #actions="{ compact }">
+      <PreviewActions :compact="compact" :title="t('更多')">
+        <QuireIconButton :label="t('切换明暗主题')" variant="ghost" size="sm" @click="scheme = scheme === 'light' ? 'dark' : 'light'"><QuireIcon :name="scheme === 'light' ? 'sun' : 'moon'" :size="16" /></QuireIconButton>
+        <LocaleControl :locale="locale" @select="locale = resolveFlowLocale($event)" />
+        <QuireIconButton :label="t(readOnly ? '允许编辑' : '切换只读')" variant="ghost" size="sm" @click="readOnly = !readOnly"><QuireIcon :name="readOnly ? 'lock' : 'lockOpen'" :size="16" /></QuireIconButton>
+        <QuireButton size="sm" variant="ghost" :disabled="saving" @click="cancel">{{ t('取消修改') }}</QuireButton>
+      </PreviewActions>
+      <span v-if="message" role="status" class="qk-layout-truncate">{{ t(message) }}</span>
       <QuireButton size="sm" color="primary" variant="solid" :disabled="!editor || saving || readOnly" @click="save">{{ t('保存到本机') }}</QuireButton>
     </template>
   </QuireFlowEditor></QuireLocaleProvider>

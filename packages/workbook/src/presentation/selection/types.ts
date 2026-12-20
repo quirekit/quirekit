@@ -1,5 +1,9 @@
 import type { WorkbookRange } from "../../model/types";
 import type { WorkbookCellFont } from "../types";
+import type { createWorkbookSelectionVisibility } from "./visibility";
+
+/** Visibility captured with the inherited format indexes. */
+export type WorkbookSelectionVisibility = ReturnType<ReturnType<typeof createWorkbookSelectionVisibility>>;
 
 /** Difference from inherited presentation at one physical position. */
 export interface WorkbookStyleDelta<Totals> {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeTableSelection, tablePageChecked } from "./selection";
+import { changeTableSelection, tablePageChecked } from "../../components/table/selection";
 describe("Table page selection", () => {
   it("reports mixed state from enabled page keys only", () => {
     expect(tablePageChecked(["a", "b"], ["off-page", "a"])).toBe("indeterminate");

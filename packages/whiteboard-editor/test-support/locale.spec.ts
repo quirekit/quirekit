@@ -13,7 +13,7 @@ test("language menus keep the runtime, entered text and native scene intact", as
   });
   await selectWhiteboardSetting(page, "English");
   await expect(page.getByRole("radio", { name: "Rectangle", exact: true })).toBeAttached();
-  await expect(page.getByRole("button", { name: "Export editable file", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download source file", exact: true })).toBeVisible();
   // The menu owns navigation focus and returns it to its trigger after selection.
   await expect(page.getByRole("button", { name: "Interface language: English", exact: true })).toBeFocused();
   expect(await page.evaluate(() => {
@@ -21,7 +21,7 @@ test("language menus keep the runtime, entered text and native scene intact", as
     return { same: owner.whiteboardDemo === owner.localeRuntime, scene: owner.whiteboardDemo.captureDraft() };
   })).toEqual({ same: true, scene: before });
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export editable file", exact: true }).click();
+  await page.getByRole("button", { name: "Download source file", exact: true }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe("灵感白板.excalidraw");
   expect(JSON.parse(await readFile((await file.path())!, "utf8")).elements).toEqual(before!.elements);
@@ -38,7 +38,7 @@ test("language menus keep the runtime, entered text and native scene intact", as
   await page.getByRole("button", { name: "Save locally", exact: true }).click();
   await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Export editable file", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download source file", exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as unknown as { whiteboardDemo: WhiteboardEditor }).whiteboardDemo?.captureDraft()?.elements.length)).toBe(2);
 });
 

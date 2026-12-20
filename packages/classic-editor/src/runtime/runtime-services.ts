@@ -63,6 +63,8 @@ export abstract class ClassicEditorRuntimeServices implements ClassicEditorInsta
   protected readonly resourceTasksValue: ClassicEditorHostResourceTaskRuntime;
   protected documentNameValue: string | null = null;
   protected documentRevisionValue = 0;
+  private shellRefreshing = false;
+  private shellRefreshPending = false;
   protected readonly documentImports: ClassicDocumentImportController;
 
   /** @returns Whether final product destruction has completed. */
@@ -150,6 +152,11 @@ export abstract class ClassicEditorRuntimeServices implements ClassicEditorInsta
   /** @returns Mounted product root, or undefined while unmounted. */
   get root(): HTMLElement | undefined {
     return this.shellValue?.root;
+  }
+
+  /** @returns Scrolling element that holds the document pages, or undefined while unmounted. */
+  get workspaceViewport(): HTMLElement | undefined {
+    return this.shellValue?.workspaceViewport;
   }
 
   /** @returns Current resolved feature map. */
@@ -307,10 +314,23 @@ export abstract class ClassicEditorRuntimeServices implements ClassicEditorInsta
     return readClassicEditorJSON(this.editorValue, this.documentValue);
   }
 
-  /** Refreshes dynamic action, panel, and status contributions. */
+  /**
+   * Refreshes dynamic action, panel, and status contributions. Mounting a contribution can run effects that
+   * update the product; such a refresh follows the current one, which would otherwise mount its panels twice.
+   */
   protected refreshShell(): void {
-    const context = this.renderContext();
-    if (this.shellValue && context) this.shellValue.update(context);
+    this.shellRefreshPending = true;
+    if (this.shellRefreshing) return;
+    this.shellRefreshing = true;
+    try {
+      while (this.shellRefreshPending) {
+        this.shellRefreshPending = false;
+        const context = this.renderContext();
+        if (this.shellValue && context) this.shellValue.update(context);
+      }
+    } finally {
+      this.shellRefreshing = false;
+    }
   }
 
   /** @returns Current mounted render context, or undefined while unmounted. */
@@ -342,6 +362,7 @@ export abstract class ClassicEditorRuntimeServices implements ClassicEditorInsta
       editor: this.editorValue,
       root: this.shellValue?.root,
       workspaceToolbarHost: this.shellValue?.workspaceToolbar,
+      paper: this.shellValue?.paper,
       theme: this.resolved.theme,
       features: this.resolved.features,
       locale: this.resolved.locale,

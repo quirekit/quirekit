@@ -1,20 +1,19 @@
 import { projectWordParagraphTabs } from "./tabs";
 import { projectWordParagraphFrame } from "./frame";
 import { wordExactLineBaselineRatio } from "../model/spacing";
-import type {
-  WordParagraphBorder,
-  WordParagraphFormatting,
-  WordParagraphMarkFormatting,
-  WordParagraphMeasurement
-} from "../types";
+import type { WordParagraphBorder, WordParagraphFormatting, WordParagraphMarkFormatting } from "../types";
 import type {
   WordParagraphModelBorder,
   WordParagraphModelFormatting,
   WordParagraphModelMarkTypography
 } from "./types";
 import { resolveWordFontLineExtents } from "./font-line-extents";
+import { createWordParagraphLayoutSignature, measurementSignature } from "./signatures";
+
+export { createWordParagraphLayoutSignature } from "./signatures";
 
 const cssPixelsPerPoint = 96 / 72;
+
 const supportedParagraphBorderStyles = new Set([
   "single", "thick", "double", "triple", "dotted", "dashSmallGap", "dashed", "dotDash", "dotDotDash",
   "thinThickSmallGap", "thickThinSmallGap", "thinThickThinSmallGap"
@@ -32,6 +31,7 @@ const supportedParagraphBorderStyles = new Set([
  * @param defaultTabInterval - Effective document interval for literal-tab paragraphs, in twips.
  * @param lineFit - Document line-edge policies for Word paragraphs.
  * @param styleKey - Effective paragraph style identity compared by contextual spacing (§17.3.1.9).
+ * @param place - Effective numbering instance and whether the paragraph sits in a table cell, for automatic spacing.
  * @returns Layout projection carrying the formatting as its token.
  */
 export function projectWordParagraphLayoutFormatting(
@@ -39,9 +39,14 @@ export function projectWordParagraphLayoutFormatting(
   useNaturalMetrics: boolean,
   defaultTabInterval?: number,
   lineFit?: WordParagraphModelFormatting["lineFit"],
-  styleKey?: string
+  styleKey?: string,
+  place?: { readonly numId?: string | undefined; readonly insideTableCell?: boolean | undefined }
 ): WordParagraphModelFormatting {
   const contextual = formatting.spacing.contextual === true;
+  const key = styleKey ?? formatting.styleId ?? "";
+  const { beforeAutoSpacing, afterAutoSpacing } = formatting.spacing;
+  const automatic = beforeAutoSpacing === true || afterAutoSpacing === true
+    ? { before: beforeAutoSpacing === true, after: afterAutoSpacing === true, afterAtEnd: place?.insideTableCell === true } : undefined;
   // Baseline and auto keep the shared baseline every run already sits on.
   const textAlignment = formatting.textAlignment === "top" || formatting.textAlignment === "center"
     || formatting.textAlignment === "bottom" ? formatting.textAlignment : undefined;
@@ -55,7 +60,7 @@ export function projectWordParagraphLayoutFormatting(
     token: formatting,
     signature: createWordParagraphLayoutSignature(formatting) + (tabs?.defaultInterval === undefined ? '' : `|default-tab:${tabs.defaultInterval}`)
       + (lineFit ? `|line-fit:${lineFit.hangTrailingSpaces}:${lineFit.compressPunctuation}` : '')
-      + (contextual ? '|contextual' : '') + (frame === undefined ? '' : `|frame:${frame.key}`)
+      + (contextual ? '|contextual' : '') + (automatic === undefined ? '' : `|auto-end:${automatic.afterAtEnd}`) + (frame === undefined ? '' : `|frame:${frame.key}`)
       + (textAlignment === undefined ? '' : `|text-alignment:${textAlignment}`),
     // overflowPunct is on unless a style or the paragraph sets it off (ECMA-376 §17.3.1.21).
     // Word compresses adjacent full-width marks whatever characterSpacingControl says.
@@ -81,63 +86,12 @@ export function projectWordParagraphLayoutFormatting(
     naturalLineMetrics: useNaturalMetrics || line !== null,
     fontLineExtents: resolveWordFontLineExtents,
     pagination: projectPagination(formatting.pagination),
-    spacingContext: { key: styleKey ?? formatting.styleId ?? "", contextual },
+    spacingContext: { key, contextual, ...(place?.numId === undefined ? {} : { listKey: `${key}|${place.numId}` }),
+      ...(automatic === undefined ? {} : { automatic }) },
     ...(frame === undefined ? {} : { frame }),
     markTypography: projectMarkTypography(formatting.markFormatting ?? null),
     decoration: projectDecoration(formatting)
   };
-}
-
-/**
- * Creates stable cache identity from the effective layout-affecting fields.
- *
- * @param formatting - Effective canonical paragraph formatting.
- * @returns Deterministic JSON-safe signature for retained measurement caches.
- */
-export function createWordParagraphLayoutSignature(formatting: WordParagraphFormatting): string {
-  return JSON.stringify([
-    formatting.alignment,
-    formatting.direction,
-    measurementSignature(formatting.indentation.start),
-    measurementSignature(formatting.indentation.end),
-    measurementSignature(formatting.indentation.firstLine),
-    formatting.tabs,
-    measurementSignature(formatting.spacing.before),
-    formatting.spacing.beforeLines,
-    formatting.spacing.beforeAutoSpacing,
-    measurementSignature(formatting.spacing.after),
-    formatting.spacing.afterLines,
-    formatting.spacing.afterAutoSpacing,
-    formatting.spacing.line?.rule ?? null,
-    formatting.spacing.line?.value ?? null,
-    formatting.pagination.widowControl,
-    formatting.pagination.keepNext,
-    formatting.pagination.keepLines,
-    formatting.pagination.pageBreakBefore,
-    formatting.documentGrid.adjustRightIndent,
-    formatting.documentGrid.snapToGrid,
-    formatting.eastAsianLayout.autoSpaceLatin,
-    formatting.eastAsianLayout.autoSpaceNumber,
-    formatting.eastAsianLayout.wordWrap,
-    formatting.eastAsianLayout.kinsoku,
-    formatting.eastAsianLayout.overflowPunctuation,
-    formatting.eastAsianLayout.compressLineStartPunctuation,
-    formatting.borders ?? null,
-    formatting.shading ?? null,
-    formatting.markFormatting ?? null
-  ]);
-}
-
-/**
- * Projects one optional paragraph measurement into primitive cache identity.
- *
- * @param measurement - Canonical absolute or character-relative measurement.
- * @returns Stable unit/value pair, or null for inheritance.
- */
-function measurementSignature(
-  measurement: WordParagraphMeasurement | null
-): readonly [WordParagraphMeasurement["unit"], number] | null {
-  return measurement === null ? null : [measurement.unit, measurement.value];
 }
 
 /**
@@ -150,14 +104,16 @@ function measurementSignature(
  * @returns Neutral block pagination policy.
  */
 function projectPagination(pagination: WordParagraphFormatting["pagination"]): WordParagraphModelFormatting["pagination"] {
-  if (pagination === null) return { widows: 2, orphans: 2 };
+  // Word fits a body line at the page end by its text; the extra spacing of multiple line spacing may pass the margin.
+  if (pagination === null) return { widows: 2, orphans: 2, lineFitsByText: true };
   const widows = pagination.widowControl === false ? 1 : 2;
   return {
     ...(pagination.pageBreakBefore === true ? { breakBefore: "page" as const } : {}),
     ...(pagination.keepLines === true ? { keepTogether: true } : {}),
     ...(pagination.keepNext === true ? { keepWithNext: true } : {}),
     widows,
-    orphans: widows
+    orphans: widows,
+    lineFitsByText: true
   };
 }
 
@@ -174,6 +130,9 @@ function projectMarkTypography(formatting: WordParagraphMarkFormatting | null): 
     italic: formatting.italic,
     fontSize: formatting.fontSizePt === null ? null : formatting.fontSizePt * 96 / 72,
     fontFamily: formatting.fontFamily,
+    fontFamilyEastAsia: formatting.fontFamilyEastAsia ?? null,
+    fontFamilyComplexScript: formatting.fontFamilyComplexScript ?? null,
+    fontSelectionHint: formatting.fontHint ?? null,
     underline: formatting.underline,
     strike: formatting.strike,
     color: formatting.color === null || formatting.color === "auto" ? null : formatting.color

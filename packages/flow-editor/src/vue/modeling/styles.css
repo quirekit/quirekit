@@ -1,0 +1,9 @@
+.qk-flow-class-form { min-width: 0; }
+.qk-flow-class-form__sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 620px) { .qk-flow-class-form__sections { grid-template-columns: minmax(0, 1fr); } }
+
+.qk-flow-members__form { min-width: 0; }
+.qk-flow-members__head, .qk-flow-members__row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(100px, 1fr) 108px; gap: var(--qk-space-inline); align-items: center; }
+.qk-flow-members__rows { max-height: 340px; overflow: auto; padding: 2px; }
+.qk-flow-members__row-actions { display: flex; gap: 2px; }
+@media (max-width: 620px) { .qk-flow-members__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .qk-flow-members__head { display: none; } }

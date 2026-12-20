@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { QuireDocumentChange } from "@quirekit/ai-runtime";
-import { QuireCollapsible } from "@quirekit/ui/vue";
+import { QuireButton, QuireCollapsible } from "@quirekit/ui/vue";
 import type { AiChatImage } from "../types";
 import { describeFormatChange, trimKeptText } from "./review-changes";
 import ReviewObjects from "./review-objects.vue";
@@ -32,7 +32,7 @@ function hasTextChange(change: QuireDocumentChange): boolean {
 <template>
   <ol class="qk-ai-review__changes">
     <li v-for="(change, index) in changes" :key="index" class="qk-ai-review__change" :data-kind="change.kind">
-      <component :is="locatable && change.source ? 'button' : 'div'" class="qk-ai-review__entry" :type="locatable && change.source ? 'button' : undefined"
+      <component :is="locatable && change.source ? QuireButton : 'div'" :layout="locatable && change.source ? 'content' : undefined" class="qk-ai-review__entry" :type="locatable && change.source ? 'button' : undefined"
         :title="locatable && change.source ? (locale === 'zh-CN' ? '在文档中查看' : 'Show in document') : undefined" @click="locatable && change.source && emit('locate', change)">
         <span v-if="change.section || (change.kind === 'edited' && !change.text)" class="qk-ai-review__where">
           {{ [change.section, change.kind === 'edited' && !change.text ? change.excerpt || (locale === 'zh-CN' ? '空段落' : 'Empty paragraph') : undefined].filter(Boolean).join(' · ') }}

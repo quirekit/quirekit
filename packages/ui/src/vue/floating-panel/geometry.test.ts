@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveFloatingPanelLayout } from "./geometry";
+import { resolveFloatingPanelLayout } from "../../components/floating-panel/geometry";
 
 describe("floating utility panel", () => {
   const viewport = { x: 224, y: 120, width: 1000, height: 700 };

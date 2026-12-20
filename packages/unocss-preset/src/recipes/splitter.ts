@@ -40,7 +40,12 @@ export const splitterShortcuts = [
   ],
   [
     "qk-splitter__panel-label",
-    "grid size-full min-h-20 place-items-center p-qk-surface text-qk-compact leading-qk-compact text-qk-text-secondary",
+    ["grid size-full min-h-20 grid-cols-1 place-items-center text-center text-qk-compact leading-qk-compact text-qk-text-secondary", {
+      // Keep room for the label when a side panel reaches its minimum fraction.
+      "padding-inline": "min(8%,var(--qk-space-surface))",
+      "padding-block": "min(6%,var(--qk-space-surface-compact))",
+      "overflow-wrap": "anywhere"
+    }],
     { layer: "qk-recipes" }
   ],
   [
@@ -63,7 +68,8 @@ export const splitterShortcuts = [
   ],
   [
     "qk-splitter__handle--hover-bar",
-    "data-[orientation=horizontal]:min-w-3 data-[orientation=vertical]:min-h-3",
+    // The transparent trigger extends 2px over each pane, leaving an 8px visible gap.
+    "data-[orientation=horizontal]:min-w-3 data-[orientation=horizontal]:-mx-0.5 data-[orientation=vertical]:min-h-3 data-[orientation=vertical]:-my-0.5",
     { layer: "qk-recipes" }
   ],
   [
@@ -78,6 +84,9 @@ export const splitterShortcuts = [
   ]
 ] satisfies UserShortcuts;
 
+// Only the splitter that owns the frame paints the gap. A nested splitter must not restyle its host.
+const framedBar = ".qk-splitter:not(.qk-splitter--borderless):has(> .qk-splitter__handle--hover-bar)";
+
 /** Splitter 内置调整柄视觉与跨 anatomy 状态使用的静态 CSS。 */
 export const splitterStaticCss = [
   // Mirror the registry's fine-pointer margin so resize cursors and hover feedback agree.
@@ -90,14 +99,30 @@ export const splitterStaticCss = [
   ".qk-splitter__handle--line[data-disabled] .qk-splitter__indicator{background-color:var(--qk-color-border-disabled)}",
   ".qk-splitter__handle--hover-line .qk-splitter__indicator{background-color:transparent}",
   ".qk-splitter__handle--hover-line:not([data-disabled]):hover .qk-splitter__indicator,.qk-splitter__handle--hover-line:not([data-disabled]):focus-visible .qk-splitter__indicator,.qk-splitter__handle--hover-line:not([data-disabled])[data-dragging] .qk-splitter__indicator{background-color:var(--qk-color-action-primary)}",
-  // The full-length transparent handle owns interaction; only the centered mark fades.
-  ".qk-splitter__handle--hover-bar .qk-splitter__indicator-mark{width:4px;height:32px;border-radius:var(--qk-radius-pill);background:var(--qk-color-border-default);opacity:0;transition:opacity var(--qk-motion-feedback-duration),background-color var(--qk-motion-feedback-duration)}",
+  // Let the workspace show through the full 8px gap without taking space from either pane.
+  `${framedBar}{background-color:var(--qk-color-surface-workspace);border-color:var(--qk-color-border-subtle);border-radius:var(--qk-radius-group)}`,
+  `${framedBar} > .qk-splitter__panel{border-radius:var(--qk-radius-group)}`,
+  `${framedBar} > .qk-splitter__panel:not(:focus-visible){background-color:var(--qk-color-surface-raised)}`,
+  ".qk-splitter__handle--hover-bar .qk-splitter__indicator-mark{width:4px;height:32px;border-radius:var(--qk-radius-pill);background:color-mix(in srgb,var(--qk-color-icon-secondary) 70%,transparent);opacity:0;transition:opacity var(--qk-motion-feedback-duration),background-color var(--qk-motion-feedback-duration)}",
   ".qk-splitter__handle--hover-bar[data-orientation=vertical] .qk-splitter__indicator-mark{width:32px;height:4px}",
   ".qk-splitter__handle--hover-bar.qk-splitter__handle--md[data-orientation=horizontal] .qk-splitter__indicator-mark{width:6px}",
   ".qk-splitter__handle--hover-bar.qk-splitter__handle--md[data-orientation=vertical] .qk-splitter__indicator-mark{height:6px}",
   ".qk-splitter__handle--hover-bar:not([data-disabled]):hover .qk-splitter__indicator-mark,.qk-splitter__handle--hover-bar:not([data-disabled]):focus-visible .qk-splitter__indicator-mark,.qk-splitter__handle--hover-bar:not([data-disabled])[data-dragging] .qk-splitter__indicator-mark{opacity:1}",
   ".qk-splitter__handle--hover-bar:not([data-disabled]):focus-visible .qk-splitter__indicator-mark,.qk-splitter__handle--hover-bar:not([data-disabled])[data-dragging] .qk-splitter__indicator-mark{background-color:var(--qk-color-action-primary)}",
+  // After a pointer drag, an arrow key can resize the focused handle without matching :focus-visible.
+  "html[data-qk-modality=keyboard] .qk-splitter__handle--hover-bar:not([data-disabled]):focus .qk-splitter__indicator-mark{background-color:var(--qk-color-action-primary);opacity:1}",
   "@media (hover:none){.qk-splitter__handle--hover-bar:not([data-disabled]) .qk-splitter__indicator-mark{opacity:1}}",
+  // System palettes can merge both surfaces. Keep a single structural line behind the grip.
+  `@media (forced-colors:active){
+    .qk-splitter__handle--hover-bar > .qk-splitter__indicator::before {
+      content:"";position:absolute;inset:0;margin:auto;forced-color-adjust:none;background:CanvasText;
+    }
+    .qk-splitter__handle--hover-bar[data-orientation=horizontal] > .qk-splitter__indicator::before{width:1px}
+    .qk-splitter__handle--hover-bar[data-orientation=vertical] > .qk-splitter__indicator::before{height:1px}
+    .qk-splitter__handle--hover-bar .qk-splitter__indicator-mark{position:relative;forced-color-adjust:none;background:CanvasText}
+    html[data-qk-modality=keyboard] .qk-splitter__handle--hover-bar:not([data-disabled]):focus .qk-splitter__indicator-mark,
+    .qk-splitter__handle--hover-bar:not([data-disabled]):is(:focus-visible,[data-dragging]) .qk-splitter__indicator-mark{background:Highlight}
+  }`,
   "@media (prefers-reduced-motion:reduce){.qk-splitter__handle--hover-bar .qk-splitter__indicator-mark{transition:none}}",
   ".qk-splitter__handle--grip .qk-splitter__indicator,.qk-splitter__handle--custom .qk-splitter__indicator{background-color:transparent}",
   ".qk-splitter__handle--grip .qk-splitter__indicator-mark{position:relative;display:grid;width:8px;height:36px;place-items:center;border:1px solid var(--qk-color-border-default);border-radius:var(--qk-radius-pill);background:var(--qk-color-surface-raised);color:var(--qk-color-icon-secondary);opacity:0;transform:scale(.88);transition:opacity var(--qk-motion-feedback-duration),transform var(--qk-motion-feedback-duration),border-color var(--qk-motion-feedback-duration),color var(--qk-motion-feedback-duration)}",

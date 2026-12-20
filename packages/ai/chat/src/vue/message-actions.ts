@@ -2,6 +2,8 @@ import type { AiChatMessage } from "../types";
 
 /** What the conversation can offer on its messages, as the host and responder support it. */
 export interface ChatMessageOffers {
+  /** The workspace accepts a recovery draft. */
+  readonly resume?: boolean;
   /** Another model can be chosen. */
   readonly switchModel?: boolean | undefined;
   /** The conversation can be compacted. */
@@ -32,6 +34,7 @@ export function messageActions(message: AiChatMessage, interrupted: boolean, has
   if (!interrupted || !hasPrompt) return [];
   const failure = message.errorCode ?? "";
   return [
+    ...(offers.resume ? [{ id: "resume", label: zh ? "续做未完成部分" : "Resume remaining work" }] : []),
     ...(offers.switchModel && recoverable.has(failure) ? [{ id: "retry-other-model", label: zh ? "换个模型重试" : "Retry with another model" }] : []),
     ...(offers.compact && failure === "context-exceeded" ? [{ id: "compact", label: zh ? "压缩对话记录" : "Compact the conversation" }] : []),
     { id: "restore-prompt", label: zh ? "将原请求加入草稿" : "Add original request to draft" }

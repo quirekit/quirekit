@@ -1,3 +1,4 @@
+import type { WorkbookNumberRequest, WorkbookNumberOptions } from "./numbers/types";
 import type { WorkbookSortOptions } from "../data/types";
 import type { WorkbookRowOrder } from "../structure/types";
 import type { WorkbookValidationError } from "../data/validation/evaluation/evaluate";
@@ -37,7 +38,7 @@ import type { WorkbookAxisFormulaEdit, WorkbookAxisMove, WorkbookAxisMoveFormula
 import type { WorkbookFormulaFunction, WorkbookFormulaHelpLocale } from "../formula/types";
 import type { WorkbookWorksheetOutline } from "../presentation/outline/types";
 import type { WorkbookSourceTable } from "../presentation/table/styles/types";
-import type { WorkbookAxisDimension, WorkbookDimensionAxis, WorkbookWorksheetDimensions, WorkbookWorksheetDimensionChange } from "../presentation/dimensions/types";
+import type { WorkbookAxisDimension, WorkbookDimensionAxis, WorkbookVisibleCellBands, WorkbookWorksheetDimensions, WorkbookWorksheetDimensionChange } from "../presentation/dimensions/types";
 import type { WorkbookFillIntent, WorkbookFillModeChange } from "../data/fill/types";
 import type { WorkbookPatternFillBands } from "../data/cleanup/pattern-fill/types";
 
@@ -127,6 +128,8 @@ export interface WorkbookCandidate {
 
 /** Result of a committed edit or an edit that was already satisfied. */
 export interface WorkbookReceipt {
+  /** A mode change restored the original cells and removed the fill's entire undo action. */
+  readonly fillReverted?: true | undefined;
   /** A source directory or cache changed at this revision. */
   readonly externalLinksChanged?: true | undefined;
   /** Explicit scope whose results were published or restored. */
@@ -141,7 +144,9 @@ export interface WorkbookReceipt {
   readonly baseRevision: number;
   /** Workbook revision after publication. */
   readonly revision: number;
-  /** Number of sparse cell changes. A checkpoint restoration reports its source revision instead. */
+  /** For a packed local operation, reread values in this rectangle instead of consuming a sparse patch. */
+  readonly numericRange?: WorkbookRange | undefined;
+  /** Number of changed cell values. A checkpoint restoration reports its source revision instead. */
   readonly changedCells: number;
   /** Historical content revision whose complete workbook state was installed, if any. */
   readonly restoredFromRevision?: number | undefined;
@@ -199,7 +204,7 @@ export interface WorkbookRevisionEvent {
   readonly kind: "commit" | "undo" | "redo";
   /** Operation result. */
   readonly receipt: WorkbookReceipt;
-  /** Full sparse patch delivered to editor projections and storage. */
+  /** Full sparse patch. Local packed operations instead invalidate receipt.numericRange. */
   readonly changes: readonly WorkbookCellChange[];
   /** Exact position changes in publication order, available for projections and replication. */
   readonly positionEdits?: readonly WorkbookPositionEdit[] | undefined;
@@ -241,6 +246,9 @@ export interface WorkbookSessionOptions {
   readonly drawingDigitWidth?: number | undefined;
   /** Opens a replaceable calculation projection, including recovery from its last checkpoint. */
   readonly calculation?: WorkbookCalculationFactory | undefined;
+  /** Optional host scheduling point between batches of 16,384 inputs per sheet during initial calculation.
+   * @returns Permission to resume, or a rejection to abandon opening. */
+  readonly yieldDuringOpen?: (() => Promise<void>) | undefined;
   /** Immutable display basis of an imported workbook, retained alongside its checkpoint. */
   readonly appearance?: WorkbookAppearance | undefined;
   /** Per-sheet diagnostics for source structures that cannot yet be relocated. */
@@ -331,6 +339,10 @@ export interface WorkbookStagedEdit {
 export interface WorkbookPresentationRead extends WorkbookPresentationMetadata {
   /** @param sheetId - Live worksheet to visit. @param visit - Synchronous reader of each authored input, in storage order. */
   visitInputs(sheetId: string, visit: WorkbookPresentationInputVisitor): void;
+  /** @param sheetId - Sheet at this published revision. @param visit - Synchronous reader of each input.
+   * @param pause - Schedule between batches of up to 16,384 positions. Reject to stop the visit.
+   * @returns Completion when the same session and revision are still current. */
+  visitInputsInBatches?(sheetId: string, visit: WorkbookPresentationInputVisitor, pause: () => Promise<void>): Promise<void>;
 }
 
 /** @param row - Zero-based worksheet row. @param column - Zero-based worksheet column.
@@ -461,7 +473,10 @@ export interface WorkbookSession {
   /** @param range - Area to visit synchronously at the current revision.
    * @returns Only cells with authored inputs, in storage order, with their evaluation state. */
   readInputCells(range: WorkbookRange): Iterable<WorkbookCellRead>;
-  /** @param ranges - One scope per worksheet. @param options - Content and matching options.
+  /** @param range - Physical area to inspect at this revision.
+   * @returns Each position with an authored input or an explicit link once, without reading calculated results. */
+  readContentPositions?(range: WorkbookRange): Iterable<WorkbookAddress>;
+  /** @param ranges - Search the union of areas on each worksheet in first-occurrence order. @param options - Content and matching options.
    * @param formatValue - Optional formatter for calculated or literal values.
    * @returns Cell matches bound to a single committed revision. */
   findCells(ranges: readonly WorkbookRange[], options: WorkbookSearchOptions, formatValue?: WorkbookSearchFormatter): WorkbookSearchResult;
@@ -493,13 +508,18 @@ export interface WorkbookSession {
    * @param axis - Axis of records being moved. Defaults to rows.
    * @returns Effective colors of visible records, including a separate no-fill choice. */
   sortColorChoices(range: WorkbookRange, source: WorkbookFilterColorSource, axis?: "row" | "column"): readonly WorkbookSortColorChoice[];
-  /** @param range - Format selection. @param rows - Optional sorted view filter mask. @returns Shared alignment in each direction. */
+  /** @param range - Physical selection. @param rows - Optional sorted filter mask in place of the shared filter.
+   * @returns Visible intervals after filtering, manual hiding and outline folding on both axes. */
+  visibleCellBands(range: WorkbookRange, rows?: readonly number[]): WorkbookVisibleCellBands;
+  /** @param range - Format selection. @param rows - Optional sorted view filter mask. @returns Shared alignment of visible cells in each direction. */
   readAlignment(range: WorkbookRange, rows?: readonly number[]): WorkbookSelectionAlignment;
   /** @param range - Font and fill selection. @param rows - Optional sorted view filter mask.
-   * @returns Common direct properties, or null when all targets are filtered out. */
+   * @returns Common direct properties, or null when no targets are visible. */
   readSelectionFont(range: WorkbookRange, rows?: readonly number[]): WorkbookSelectionFont | null;
   /** @param address - Location to inspect. @param rows - Optional sorted view filter mask. @returns Whether its row or column is hidden. */
   isCellHidden(address: WorkbookAddress, rows?: readonly number[]): boolean;
+  /** @param range - Physical area. @returns Whether a manual or outline-hidden dimension intersects the area, independent of filters. */
+  hasHiddenDimensions(range: WorkbookRange): boolean;
   /** @param range - Rectangle to read. @param options - Pagination. @returns A bounded, ordered page. */
   readRange(range: WorkbookRange, options?: WorkbookRangeReadOptions): WorkbookRangePage;
   /** @param request - Projection, filters and pagination. @returns Page and counts for the full filtered range. */
@@ -508,6 +528,10 @@ export interface WorkbookSession {
   aggregate(request: WorkbookAggregateRequest): WorkbookAggregate;
   /** @param request - Ordered edit on an explicit base revision. @returns Detached candidate and sample. */
   prepare(request: WorkbookEdit): WorkbookCandidate;
+  /** @param request - Numeric rectangle at an explicit local revision.
+   * @param options - Cancellation, progress and current permissions.
+   * @returns A single reversible publication. Unavailable in journalled and shared sessions. */
+  transformNumbers?(request: WorkbookNumberRequest, options?: WorkbookNumberOptions): Promise<WorkbookReceipt>;
   /** @param request - Last fill identity and the replacement mode. @param options - Caller's authority and validation choice.
    * @returns The replacement receipt, sharing the original fill's undo action. */
   changeFillMode(request: WorkbookFillModeChange, options?: WorkbookCommitOptions): Promise<WorkbookReceipt>;
@@ -524,12 +548,18 @@ export interface WorkbookSession {
   cancel(id: string): boolean;
   /** @param operationId - Logical operation identity. @returns Canonical receipt when settled. */
   getReceipt(operationId: string): WorkbookReceipt | undefined;
-  /** @param operationId - Undo operation identity. @returns Result, or null with no undoable edit. */
-  undo(operationId: string): Promise<WorkbookReceipt | null>;
-  /** @param operationId - Redo operation identity. @returns Result, or null with no redoable edit. */
-  redo(operationId: string): Promise<WorkbookReceipt | null>;
+  /** @param operationId - Undo operation identity.
+   * @param expectedRevision - Only start a new undo at this published revision.
+   * @returns The receipt, or null if the target is stale or the undo stack is empty. */
+  undo(operationId: string, expectedRevision?: number): Promise<WorkbookReceipt | null>;
+  /** @param operationId - Redo operation identity.
+   * @param expectedRevision - Only start a new redo at this published revision.
+   * @returns The receipt, or null if the target is stale or the redo stack is empty. */
+  redo(operationId: string, expectedRevision?: number): Promise<WorkbookReceipt | null>;
   /** @returns Availability for the canonical local history. */
   history(): { readonly undo: boolean; readonly redo: boolean };
+  /** @returns Local save position for equality comparisons within this session. Never use it as an edit revision. */
+  historyPosition?(): number;
   /** @param listener - Consumer of committed patches. @returns Unsubscribe function. */
   subscribe(listener: (event: WorkbookRevisionEvent) => void): () => void;
   /** @param listener - Closure observer. @returns Unsubscribe function. */
@@ -636,10 +666,12 @@ export interface WorkbookDraftSource {
   tableMergeRecipes(): readonly WorkbookMergeRecipe[];
   /** @returns Calculation options at the original draft basis. */
   calculationSettings(): WorkbookCalculationSettings;
+  /** @returns Whether the formula results available to the planner await manual recalculation. */
+  calculationPending(): boolean;
   /** @returns Original source directory and caches for this draft. */
   externalLinks(): readonly WorkbookExternalLink[];
-  /** @param names - Name IDs. @returns Sparse committed hyperlinks targeting them. */
-  namedLinkAddresses(names: ReadonlySet<string>): Iterable<WorkbookAddress>;
+  /** @param matches - Link predicate. @returns Anchors of matching committed links. */
+  hyperlinkAddresses(matches: (link: WorkbookHyperlink) => boolean): Iterable<WorkbookAddress>;
   /** @returns Committed name catalog for a draft. */
   definedNames(): readonly WorkbookDefinedName[];
   /** Excel date epoch used by the draft. */

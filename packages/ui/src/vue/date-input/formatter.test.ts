@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IsoDateFormatter } from "./formatter";
+import { IsoDateFormatter } from "../../components/date-input/formatter";
 
 describe("ISO picker date display", () => {
   it("keeps padded year-month-day parts and literal hyphens", () => {

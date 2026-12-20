@@ -40,6 +40,14 @@ export interface LitRubyPreservation {
   base?: LitRubyTextSource | undefined
 }
 
+/** Attributes of a `ruby` node, whose children hold the base text. */
+export interface LitRubyAttrs extends LitRubyProperties {
+  /** Inline nodes of the annotation shown above the base text. */
+  rubyText: readonly LitAstNode[]
+  /** Source details recorded by the parser; absent on newly created guides. */
+  _rubyPreservation?: LitRubyPreservation | undefined
+}
+
 /** Original text layer and immutable semantic snapshot. */
 export interface LitRubyTextSource {
   /** The original rt or rubyBase subtree. */

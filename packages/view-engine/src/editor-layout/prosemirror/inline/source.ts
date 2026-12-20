@@ -38,14 +38,7 @@ export function createInlineReplacementRun(
     font,
     ...(color === undefined ? {} : { color }),
     marks,
-    replacement: {
-      sourceAnchorId: product.anchor.id,
-      inlineSize: capability.placement.extent.inlineSize,
-      blockSize: capability.placement.extent.blockSize,
-      ...(capability.placement.extent.baselineOffset === undefined
-        ? {}
-        : { baselineOffset: capability.placement.extent.baselineOffset })
-    }
+    replacement: { sourceAnchorId: product.anchor.id, ...capability.placement.extent }
   };
 }
 

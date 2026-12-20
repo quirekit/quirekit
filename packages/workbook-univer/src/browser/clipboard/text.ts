@@ -1,5 +1,6 @@
 import { indexWorkbookValidationRules, isWorkbookTextValidationType, parseWorkbookInput, parseWorkbookValidationEntry, workbookStructuredTableHeaderAt, workbookTransactionCellLimit,
   type WorkbookCell, type WorkbookSession } from "@quirekit/workbook";
+import { clipboardColumn } from "./placement/visibility";
 import type { GridClipboardDestination } from "./types";
 
 /**
@@ -53,14 +54,20 @@ export function readGridClipboardText(text: string): string[][] {
  * @param workbook - Destination worksheet rules. @param target - Exact placement of clipboard rows.
  * @returns Parsed inputs following the rules at their actual destinations. */
 export function interpretGridClipboardText(fields: readonly (readonly (string | null)[])[], valuesOnly: boolean, workbook: WorkbookSession,
-  { range, rows }: GridClipboardDestination): (WorkbookCell | null)[][] {
+  target: GridClipboardDestination): (WorkbookCell | null)[][] {
+  const { range, rows } = target;
   const rules = workbook.dataValidations(range.sheetId, range)
     .filter(({ definition }) => definition.type === "progress" || isWorkbookTextValidationType(definition.type));
   const ruleAt = rules.length ? indexWorkbookValidationRules(rules) : undefined;
   return fields.map((row, index) => row.map((value, column) => {
-    if (value === null) return null;
+    const address = { sheetId: range.sheetId, row: rows[index]!, column: clipboardColumn(target, column) };
+    if (value === null) {
+      // An absent field under a span or on a short row is not an explicit instruction to erase a neighbour.
+      const { input, hyperlink, spill } = workbook.readCell(address);
+      if (input || hyperlink || spill) throw new Error("表格的合并或缺失位置对应的目标格已有内容，请改选空白区域。");
+      return null;
+    }
     const literal = valuesOnly && value.startsWith("=");
-    const address = { sheetId: range.sheetId, row: rows[index]!, column: range.startColumn + column };
     if (workbookStructuredTableHeaderAt(workbook, address)) return parseWorkbookInput(value, undefined, true);
     const type = ruleAt?.(address.sheetId, address.row, address.column)?.type;
     if (type === "progress" && value === "%") return { kind: "value", value };

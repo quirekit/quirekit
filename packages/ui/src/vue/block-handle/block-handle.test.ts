@@ -2,7 +2,7 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { describe, expect, it } from "vitest";
 import QuireBlockHandle from "./block-handle.vue";
-import { quireBlockToneColor } from "./presentation";
+import { quireBlockToneColor } from "../../components/block-handle/presentation";
 
 /** @param props - Handle props and fallthrough attributes. @returns Server-rendered HTML. */
 function render(props: Record<string, unknown>): Promise<string> {

@@ -11,19 +11,19 @@ export function createPopoverTokens(
   theme: QuireKitTheme
 ): QuireKitPopoverTokens {
   return Object.freeze({
-    background: theme.color.surface.overlay,
+    background: theme.components?.Popover?.background ?? theme.color.surface.overlay,
     foreground: theme.color.text.primary,
     mutedForeground: theme.color.text.secondary,
     borderColor: theme.color.border.default,
     borderWidth: theme.borderWidth.default,
     radius: theme.radius.overlay,
-    shadow: theme.elevation.overlay,
-    padding: theme.spacing.surface,
+    shadow: theme.components?.Popover?.shadow ?? theme.elevation.overlay,
+    padding: theme.spacing.overlayPanel,
     gap: theme.spacing.inline,
     arrowSize: theme.spacing.inline,
     closeSize: theme.control.default,
     closeRadius: theme.radius.control,
-    closeHoverBackground: theme.color.surface.hover,
+    closeHoverBackground: theme.color.surface.transparent,
     closeForeground: theme.color.icon.secondary,
     focusColor: theme.color.border.focus,
     fontFamily: theme.typography.body.fontFamily,

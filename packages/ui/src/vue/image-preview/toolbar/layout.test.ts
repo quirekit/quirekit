@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { quireImagePreviewToolbarPresets, resolveToolbarLayout } from './layout';
+import { quireImagePreviewToolbarPresets, resolveToolbarLayout } from '../../../components/image-preview/toolbar/layout';
 it('resolves presets, legacy switches and explicit empty overrides', () => {
   expect(resolveToolbarLayout(true, true)).toEqual(quireImagePreviewToolbarPresets.standard);
   expect(resolveToolbarLayout('compact')).toEqual(['zoomOut', 'scale', 'zoomIn']);

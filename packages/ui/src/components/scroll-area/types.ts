@@ -17,3 +17,22 @@ export interface QuireKitScrollAreaPosition {
 
 /** ScrollArea 可以直接定位的内容边缘。 */
 export type QuireKitScrollAreaEdge = "top" | "right" | "bottom" | "left";
+
+/** 滚动轴。 */
+export type Axis = "vertical" | "horizontal";
+
+/** 滚动区域各部分的 DOM 引用。 */
+export interface ScrollAreaElements {
+  /** 根节点，悬停状态以它为准。 */
+  readonly root: HTMLElement | null;
+  /** 原生滚动的 viewport。 */
+  readonly viewport: HTMLElement | null;
+  /** viewport 内的内容容器，尺寸变化时重新计算滑块。 */
+  readonly content: HTMLElement | null;
+  /** 各轴滚动条轨道；未启用的轴为 null。 */
+  readonly bars: Readonly<Record<Axis, HTMLElement | null>>;
+  /** 各轴滑块。 */
+  readonly thumbs: Readonly<Record<Axis, HTMLElement | null>>;
+  /** 两个轴都启用时的角落块。 */
+  readonly corner: HTMLElement | null;
+}

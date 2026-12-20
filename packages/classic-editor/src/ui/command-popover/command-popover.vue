@@ -11,6 +11,7 @@ import type {
   ClassicEditorCommandPopoverProps,
   ClassicEditorCommandPopoverSlots
 } from "./types";
+import "./command-popover.css";
 
 const props = withDefaults(defineProps<ClassicEditorCommandPopoverProps>(), {
   themeRoot: undefined,
@@ -92,7 +93,7 @@ watch(
       :as-child="false"
       v-bind="ownerAttributes"
       role="none"
-      style="display: block; width: 100%"
+      class="qk-classic-editor__command-popover-anchor"
     >
       <slot name="trigger" />
     </QuirePopoverAnchor>
@@ -101,7 +102,7 @@ watch(
     </QuirePopoverTrigger>
     <QuirePopoverContent v-if="show && !disabled" v-bind="ownerAttributes" :portal-target="teleportTarget" :show-arrow="false"
       border="subtle" class="qk-classic-editor__command-popover" data-qk-command-popover-shell=""
-      style="padding: 0" :aria-label="label">
+      :aria-label="label">
       <div v-bind="ownerAttributes" class="qk-classic-editor__command-popover-surface" :class="surfaceClass"
         :data-padding="padding" :role="role" :aria-label="label" @pointerdown.stop><slot /></div>
     </QuirePopoverContent>

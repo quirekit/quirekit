@@ -1,8 +1,9 @@
-import { WorkbookError, workbookTransactionCommandLimit, type WorkbookCommandInfo, type WorkbookCommitOptions, type WorkbookEdit } from "@quirekit/workbook";
+import { WorkbookError, workbookSparseCellEdit, workbookTransactionCommandLimit, type WorkbookCommandInfo, type WorkbookCommitOptions, type WorkbookEdit } from "@quirekit/workbook";
 import { Type, type Static } from "typebox";
 import { Check } from "typebox/value";
 import { QuireDocumentSdkError } from "../../document-sdk/error";
 import { describeQuireSchemaMismatch } from "../../document-sdk/validation";
+import { normalizeWorkbookViewMatrix, overlapsWorkbookView, resolveWorkbookViewFill, resolveWorkbookViewReplacement, resolveWorkbookViewWrite, supportsWorkbookView } from "../selection/operations";
 import { resolveWorkbookTarget, workbookTargetSchema } from "../target";
 import type { QuireAiWorkbookPort, WorkbookAiRequest } from "../types";
 
@@ -18,7 +19,7 @@ export const workbookOperationsSchema = Type.Array(Type.Object({
 
 /** @param commands - Native command descriptions for the current workbook.
  * @param operations - Model-authored commands to check before changing a draft. */
-export function checkWorkbookCommandParameters(commands: readonly WorkbookCommandInfo[], operations: Static<typeof workbookOperationsSchema>): void {
+function checkWorkbookCommandParameters(commands: readonly WorkbookCommandInfo[], operations: Static<typeof workbookOperationsSchema>): void {
   const catalog = new Map(commands.map(command => [command.name, command]));
   for (const { op, target, params } of operations) {
     const command = catalog.get(op);
@@ -37,13 +38,38 @@ export function checkWorkbookCommandParameters(commands: readonly WorkbookComman
 
 /** @param request - Captured revision and references.
  * @param operations - Model-authored command parameters.
+ * @param catalog - Commands allowed for this task, including any narrower parameter schemas.
+ * @param hasDraft - Whether earlier edits could have changed the mapping or visibility.
  * @returns The same native commands for inspection or submission. */
-export function resolveWorkbookOperations(request: WorkbookAiRequest, operations: Static<typeof workbookOperationsSchema>): WorkbookEdit["commands"] {
-  return operations.map(({ op, target, params }) => {
+export function resolveWorkbookOperations(request: WorkbookAiRequest, operations: Static<typeof workbookOperationsSchema>,
+  catalog: readonly WorkbookCommandInfo[], hasDraft = false): WorkbookEdit["commands"] {
+  const view = request.view;
+  const normalized = !view ? operations : operations.map(operation => {
+    const { target, op, params } = operation;
+    if ((op !== "setCells" && op !== "pasteCells") || target === "workbook" || !("ref" in target) || target.ref !== view.ref) return operation;
+    return { ...operation, params: normalizeWorkbookViewMatrix(view, params) };
+  });
+  checkWorkbookCommandParameters(catalog, normalized);
+  return normalized.map(({ op, target, params }) => {
     if (Object.hasOwn(params, "imageAssets")) {
       throw new WorkbookError("invalid-input", "Add new local images using the workbook editor. Reuse an existing image by its resource ID.");
     }
-    return { name: op, target: target === "workbook" ? target : resolveWorkbookTarget(request, target), params };
+    if (target === "workbook") return { name: op, target, params };
+    const usesView = supportsWorkbookView(op);
+    if (view && usesView && "ref" in target && target.ref === view.ref) {
+      if (operations.length !== 1 || hasDraft) throw new QuireDocumentSdkError("invalid-input",
+        "Edit the visible selection in a single operation before any other changes.");
+      if (op === "clearCells" || op === "setCellFormat") {
+        if (!view.enclosure) throw new QuireDocumentSdkError("invalid-input", "Choose a visible selection before editing it.");
+        return workbookSparseCellEdit(view.enclosure.sheetId, [...view.rows].sort((a, b) => a - b), view.columns, { name: op, params });
+      }
+      if (op === "setCells" || op === "pasteCells") return resolveWorkbookViewWrite(view, params);
+      return op === "fillCells" ? resolveWorkbookViewFill(view, params) : resolveWorkbookViewReplacement(view, params);
+    }
+    const range = resolveWorkbookTarget(request, target);
+    if (view && usesView && overlapsWorkbookView(view, range)) throw new QuireDocumentSdkError("invalid-input",
+      'Read {"selection":{}} and use its exact target for ' + op + '. A worksheet rectangle would ignore the current view.');
+    return { name: op, target: range, params };
   });
 }
 

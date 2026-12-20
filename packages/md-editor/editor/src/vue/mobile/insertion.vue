@@ -19,6 +19,7 @@ import MentionPicker from "../mentions/picker.vue";
 import { mdEditorMessages } from "../messages";
 import type { MdEditorLocale } from "../types";
 import { useMdOverlayTarget } from "../overlays/context";
+import "./styles.css";
 const props = defineProps<{
   /** Original source owner. */ editor: MsfeEditor;
   /** Accepted immutable state for capability and conflict checks. */ state: EditorState;
@@ -74,8 +75,8 @@ function chooseSide(value: SourceBlockSide): void {
 /** Returns one task level without creating or moving source content. */
 function back(): void {
   if (page.value) page.value = "";
-  else { writer?.release(); writer = null; side.value = ""; }
-  query.value = ""; error.value = "";
+  else { writer?.release(); writer = null; side.value = ""; query.value = ""; }
+  error.value = "";
 }
 /** @param value - Canonical directory action. @param _query - Directory query, already consumed once by the shared search. @returns Installed matching action. */
 function filter(value: { value: string }, _query: string): boolean { return matches.value.has(value.value); }
@@ -142,9 +143,9 @@ function finalFocus(): HTMLElement | null {
     :restore-focus="!handoff" :final-focus-el="finalFocus" @content-element-change="surfaceChanged" @update:open="emit('update:open', $event)" @back="back">
     <template v-if="!page && !side">
       <p v-if="hint" role="status" class="m-0 mb-qk-inline qk-type-helper text-qk-text-secondary">{{ hint }}</p>
-      <div v-if="adjacentReady" class="md-insertion-boundaries">
+      <div v-if="adjacentReady" class="md-insertion-boundaries qk-layout-field">
         <QuireButton v-for="location in (['before', 'after'] as const)" :key="location" variant="outline" class="md-insertion-boundary" @click="chooseSide(location)">
-          <QuireIcon :name="location === 'before' ? 'moveUp' : 'moveDown'" />{{ labels[location] }}
+          <template #leading><QuireIcon :name="location === 'before' ? 'moveUp' : 'moveDown'" /></template>{{ labels[location] }}
         </QuireButton>
       </div>
     </template>
@@ -157,13 +158,3 @@ function finalFocus(): HTMLElement | null {
     <template v-if="page === 'image'" #footer><QuireButton color="primary" @click="destination">{{ text.confirm }}</QuireButton></template>
   </QuireTaskPanel>
 </template>
-
-<style scoped>
-.md-insertion-boundaries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--qk-space-inline); margin-bottom: var(--qk-space-inline); }
-.md-insertion-boundary { min-height: 44px; white-space: normal; }
-.md-insertion-icon--media { color: var(--qk-color-success-text); }
-.md-insertion-icon--warning { color: var(--qk-color-warning-text); }
-.md-insertion-icon--accent { color: var(--qk-color-text-accent); }
-.md-insertion-icon--diagram { color: var(--qk-color-info-text); }
-.md-insertion-icon--neutral { color: var(--qk-color-text-secondary); }
-</style>

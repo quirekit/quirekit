@@ -52,9 +52,15 @@ export function describeWorkbookCommentChanges(changes: readonly WorkbookComment
     const { sheetId, range } = commentTarget(discussion);
     const target = `${names.get(sheetId) ?? sheetId}!${range}`;
     if (lines.length < 20) {
-      lines.push(!before ? `Start a comment in ${target}.` : !after ? `Delete the discussion in ${target}.`
-        : before.resolved !== after.resolved ? `${after.resolved ? "Resolve" : "Reopen"} the discussion in ${target}.`
-          : `Update comments in ${target}.`);
+      if (!before) lines.push(`Start a comment in ${target}.`);
+      else if (!after) lines.push(`Delete the discussion in ${target}.`);
+      else {
+        const origin = commentTarget(before);
+        const moved = origin.sheetId !== sheetId || origin.range !== range;
+        if (moved) lines.push(`Move the discussion from ${names.get(origin.sheetId) ?? origin.sheetId}!${origin.range} to ${target}.`);
+        if (before.resolved !== after.resolved) lines.push(`${after.resolved ? "Resolve" : "Reopen"} the discussion in ${target}.`);
+        else if (!moved) lines.push(`Update comments in ${target}.`);
+      }
     }
     if (!after || !authored.size) continue;
     const previous = new Map(before?.messages.map(message => [message.id, message.text]));

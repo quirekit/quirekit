@@ -3,7 +3,7 @@ import "./types";
 
 /** @param page - Private context. Installs two differently formatted rectangles. */
 async function setup(page: Page): Promise<void> {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(() => {
     const editor = window.flowFixture.editor();
     editor.replaceDocument({ format: "quirekit-flowchart", version: 1, revision: 0, nodes: [
@@ -45,7 +45,7 @@ test("typography panel applies arbitrary size, alignments and padding atomically
   await page.getByRole("button", { name: "撤销", exact: true }).click(); expect(await page.evaluate(() => window.flowFixture.editor().getDocument())).toEqual(before);
   await page.getByRole("button", { name: "重做", exact: true }).click(); expect(await page.evaluate(() => window.flowFixture.editor().getDocument())).toEqual(after);
   const svg = await page.evaluate(() => window.flowFixture.editor().exportSvg()); expect(JSON.parse(svg.source).nodes).toEqual(after.nodes); expect(svg.svg).toContain('text-anchor="start"');
-  await page.getByRole("button", { name: "保存到本机" }).click(); await page.reload(); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "保存到本机" }).click(); await page.reload(); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   expect((await page.evaluate(() => window.flowFixture.editor().getDocument())).nodes).toEqual(after.nodes);
 });
 

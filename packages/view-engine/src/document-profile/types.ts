@@ -1,9 +1,7 @@
-import type { QuireBlockFrameSpec } from "@quirekit/layout/block-flow";
-import type { QuireTextTabs, QuireTextLayoutOptions } from "@quirekit/renderer";
-import type { QuireDocumentFontTheme, QuireEditor, QuireEditorState, QuireFontSelectionResolver, QuireNodeCanvasTextStyle } from "@quirekit/core";
-import type { QuireBlockPaginationPolicy, QuireDrawingTextFlowFrame } from "@quirekit/layout/block-flow";
+import type { QuireDocumentFontSet, QuireDocumentFontTheme, QuireEditor, QuireEditorState, QuireFontSelectionResolver, QuireNodeCanvasTextStyle } from "@quirekit/core";
+import type { QuireDrawingTextFlowFrame, QuireLineGrid, QuireParagraphFormatting } from "@quirekit/layout/block-flow";
 import type { QuireTableSource } from "@quirekit/layout/table";
-import type { QuireInlineLayoutOptions, QuireInlineSourcePlacementDeclaration } from "@quirekit/layout/inline";
+import type { QuireInlineSourcePlacementDeclaration } from "@quirekit/layout/inline";
 import type { QuireMediaIntrinsicSize, QuireMediaReference } from "@quirekit/media";
 import type {
   DrawingAnchor, DrawingAnchorInput, DrawingAnchorPatch, DrawingPayload, DrawingPresetName, DrawingShapeGeometry,
@@ -85,14 +83,6 @@ export interface QuirePageNoteSeparator {
   readonly continuationLength?: number | undefined;
 }
 
-/** Line grid that snaps paragraph lines to a fixed pitch. */
-export interface QuireLineGrid {
-  /** Line pitch in CSS pixels. */
-  readonly linePitch: number;
-  /** Stable identity for measurement caches. */
-  readonly signature: string;
-}
-
 /** List marker a document model resolves for one paragraph. */
 export interface QuireListMarker {
   /** Position of the paragraph owning the marker. */
@@ -115,6 +105,22 @@ export interface QuireListMarker {
   readonly occurrencePosition?: number | undefined;
 }
 
+/** Paragraph-owned typography a list marker inherits before its own overrides. */
+export interface QuireListMarkerInheritance {
+  /** Inherited glyph color. */
+  readonly textColor?: string | undefined;
+  /** Inherited decoration lines. */
+  readonly textDecoration?: readonly ("underline" | "line-through")[] | undefined;
+  /** Inherited script font slots, absent when the paragraph names no slot family. */
+  readonly fontSet?: QuireDocumentFontSet | undefined;
+  /** Inherited opaque font-slot hint for the profile's character classification. */
+  readonly fontSelectionHint?: unknown;
+  /** Inherited East Asian language, which the hint classification may consult. */
+  readonly languageEastAsia?: string | undefined;
+  /** Paragraph base direction the marker text resolves its bidirectional order against. */
+  readonly baseDirection?: "ltr" | "rtl" | "auto" | undefined;
+}
+
 /** Marker typography shared by measurement and paint. */
 export interface QuireListMarkerTypography {
   /** Display text. */
@@ -129,6 +135,8 @@ export interface QuireListMarkerTypography {
   readonly explicitFontSize?: number | undefined;
   /** Upward baseline shift in CSS pixels, for superscript markers. */
   readonly baselineShift?: number | undefined;
+  /** Consecutive runs with their own fonts when the marker mixes script families; their texts join to `text`. */
+  readonly fontRuns?: readonly { readonly text: string; readonly font: string }[] | undefined;
 }
 
 /** Picture a list marker draws in place of its text, sized in CSS pixels; its bottom sits on the baseline. */
@@ -165,81 +173,6 @@ export interface QuireParagraphStyleContext {
   readonly finalTextblock?: ProseMirrorNode | null | undefined;
 }
 
-/** Logical paragraph alignment. */
-export type QuireParagraphAlignment = "start" | "center" | "end" | "justify" | "distribute";
-
-/** Paragraph border side in CSS pixels. */
-export interface QuireParagraphBorder {
-  /** Border style token understood by the renderer. */
-  readonly style: string;
-  /** Stroke color; omitted for automatic color. */
-  readonly strokeStyle?: string | undefined;
-  /** Line width. */
-  readonly lineWidth: number;
-  /** Distance from paragraph content. */
-  readonly space: number;
-}
-
-/** Effective paragraph formatting in layout terms. */
-export interface QuireParagraphFormatting extends Pick<QuireTextLayoutOptions, "autoSpacing" | "avoidPunctuationBreaks" | "lineFit">,
-  Pick<QuireInlineLayoutOptions, "fontLineExtents"> {
-  /** Explicit logical tab stops in CSS pixels; absent for ordinary text flow. */
-  readonly tabs?: QuireTextTabs | undefined;
-  /** Model-owned effective formatting passed back to the model. */
-  readonly token: unknown;
-  /** Stable identity of every layout-affecting field. */
-  readonly signature: string;
-  /** Indentation token resolved by `resolveIndentation`. */
-  readonly indentation: unknown;
-  /** Logical alignment, or null for start. */
-  readonly alignment: QuireParagraphAlignment | null;
-  /** Explicit base direction, or null to infer. */
-  readonly direction: "ltr" | "rtl" | null;
-  /** Line-grid snapping, or null to inherit participation. */
-  readonly snapToGrid: boolean | null;
-  /** Line spacing in lines (`multiple`) or CSS pixels, or null for single spacing. */
-  readonly lineSpacing: {
-    /** Rule used to compute the line advance. */
-    readonly mode: "exact" | "at-least" | "multiple";
-    /** Multiplier or physical height in CSS pixels. */
-    readonly value: number;
-    /** Baseline fraction used only for exact line boxes. */
-    readonly exactBaselineRatio?: number | undefined;
-  } | null;
-  /** Whether line metrics come from measured glyphs rather than the inherited strut. */
-  readonly naturalLineMetrics: boolean;
-  /** Block pagination policy. */
-  readonly pagination: QuireBlockPaginationPolicy;
-  /** Paragraph-mark typography with the font size in CSS pixels, or null when absent. */
-  readonly markTypography: {
-    readonly bold: boolean | null; readonly italic: boolean | null; readonly fontSize: number | null;
-    readonly fontFamily: string | null; readonly underline: boolean | null; readonly strike: boolean | null;
-    readonly color: string | null;
-  } | null;
-  /**
-   * Adjacent-paragraph spacing context. Between sibling paragraphs with equal keys, a contextual
-   * paragraph's spacing on the side facing the other is ignored; absent paragraphs never take part.
-   */
-  readonly spacingContext?: {
-    /** Identity compared with adjacent sibling paragraphs. */
-    readonly key: string;
-    /** Whether this paragraph's spacing toward a same-key neighbour is ignored. */
-    readonly contextual: boolean;
-  } | undefined;
-  /** Frame the paragraph leaves the text flow into; absent for paragraphs in the flow. */
-  readonly frame?: QuireBlockFrameSpec | undefined;
-  /** Fill and logical borders, or null for a plain paragraph. */
-  readonly decoration: {
-    /** Symmetric expansion of the text indentation interval in CSS pixels. */
-    readonly inlineOutset?: number | undefined;
-    readonly fill?: string | undefined; readonly top?: QuireParagraphBorder | undefined;
-    readonly bottom?: QuireParagraphBorder | undefined; readonly start?: QuireParagraphBorder | undefined;
-    readonly end?: QuireParagraphBorder | undefined; readonly between?: QuireParagraphBorder | undefined;
-    /** Adjacent paragraphs with equal keys form one border group. */
-    readonly groupKey?: string | undefined;
-  } | null;
-}
-
 /** Paragraph semantics consumed by the engine's paragraph pipeline. */
 export interface QuireParagraphModelProfile {
   /** Compiles an optional character font-slot override once per source run. */
@@ -256,7 +189,7 @@ export interface QuireParagraphModelProfile {
     { readonly position: number; readonly defaultGrid: boolean };
   /** Resolves marker typography from the paragraph font and paragraph-mark paint. */
   readonly markerTypography: (marker: QuireListMarker, bodyFont: string, theme: QuireDocumentFontTheme | undefined,
-    inheritance: { readonly textColor?: string | undefined; readonly textDecoration?: QuireListMarkerTypography["textDecoration"] | undefined }) =>
+    inheritance: QuireListMarkerInheritance) =>
     QuireListMarkerTypography;
   /** Resolves the picture a marker draws in place of its text, from its effective marker font. */
   readonly markerImage?: (marker: QuireListMarker, markerFont: string) => QuireListMarkerImage | undefined;
@@ -277,8 +210,8 @@ export interface QuireParagraphModelProfile {
   /** Resolves line metrics from natural metrics in CSS pixels. */
   readonly lineMetrics: (formatting: QuireParagraphFormatting, naturalLineHeight: number, naturalBaselineOffset: number) =>
     { readonly lineHeight: number; readonly baselineOffset: number; readonly mode: "minimum" | "exact" };
-  /** Resolves space before and after the paragraph in CSS pixels. */
-  readonly blockSpacing: (formatting: QuireParagraphFormatting, lineHeight: number) =>
+  /** Resolves space before and after the paragraph in CSS pixels; `gridLinePitch` is the section line grid's pitch, if any. */
+  readonly blockSpacing: (formatting: QuireParagraphFormatting, gridLinePitch: number | undefined) =>
     { readonly before: number; readonly after: number };
 }
 
@@ -490,6 +423,8 @@ export interface QuireDrawingPicture {
   readonly intrinsicSize: QuireMediaIntrinsicSize | null;
   /** Source-space crop fractions. */
   readonly crop: QuireImageSourceCrop;
+  /** Whether the picture is a media poster drawn with a play button. */
+  readonly playable?: boolean;
 }
 
 /** Drawing object a document model anchors in text. */
@@ -552,3 +487,4 @@ export interface QuirePageLineNumbering extends QuireLineNumberingRule {
   /** Reports whether a body textblock's lines are counted. */
   readonly counts: (textblock: ProseMirrorNode) => boolean;
 }
+export type { QuireLineGrid, QuireParagraphAlignment, QuireParagraphBorder, QuireParagraphFormatting } from "@quirekit/layout/block-flow";

@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { QuireButton, QuireCollapsible, QuireField, QuireIcon, QuireInput, QuireSelect } from "@quirekit/ui/vue";
+import { QuireButton, QuireCollapsible, QuireField, QuireIcon, QuireInput, QuireSelect, QuireTag, useQuireKitLocale } from "@quirekit/ui/vue";
 import { computed, reactive, ref, watch } from "vue";
 import { fetchQuireAiProviderModels, QuireAiProviderModelsError } from "../catalog";
 import type { QuireAiProviderPlugin } from "../types";
 import ModelCatalog from "./model-catalog.vue";
 import type { QuireAiProviderCheck, QuireAiProviderEdit } from "./types";
+import { useProviderText } from "./messages";
+import "./styles.css";
+
+const t = useProviderText();
+const locale = useQuireKitLocale();
 
 const props = defineProps<{
   /** Starting values; the form keeps its own copy. */
@@ -34,6 +39,7 @@ const emit = defineEmits<{
 const edit = reactive<QuireAiProviderEdit>(copy(props.initial));
 const check = ref<QuireAiProviderCheck>();
 const problem = ref("");
+const advancedTitle = computed(() => t("advanced"));
 const advanced = ref(props.custom === true || props.initial.models.length === 0);
 const signingIn = ref(false);
 watch(() => props.initial, initial => {
@@ -42,11 +48,10 @@ watch(() => props.initial, initial => {
   advanced.value = props.custom === true || initial.models.length === 0;
 });
 
-const protocols = [
-  { value: "openai-completions", label: "OpenAI 兼容" }, { value: "openai-responses", label: "OpenAI Responses" }, { value: "anthropic-messages", label: "Anthropic" }
-];
-const auths = [{ value: "bearer", label: "Authorization 请求头" }, { value: "x-api-key", label: "x-api-key 请求头" }, { value: "api-key", label: "api-key 请求头" }];
-const summary = computed(() => edit.models.length === 0 ? "还没有模型" : `${edit.models[0]!.id}${edit.models.length > 1 ? ` 等 ${edit.models.length} 个模型` : ""}`);
+const protocols = computed(() => [
+  { value: "openai-completions", label: t("compatible") }, { value: "openai-responses", label: "OpenAI Responses" }, { value: "anthropic-messages", label: "Anthropic" }
+]);
+const auths = computed(() => [{ value: "bearer", label: t("bearer") }, { value: "x-api-key", label: t("xApiKey") }, { value: "api-key", label: t("apiKeyHeader") }]);
 
 /** Asks the provider for its models, which also proves the address and key work. */
 async function fetchModels(): Promise<void> {
@@ -56,7 +61,7 @@ async function fetchModels(): Promise<void> {
       apiKey: edit.apiKey, model: "", providerLabel: edit.label, maxOutputTokens: 1_024, contextWindowTokens: 8_192, contextBudgetPercent: 70, thinkingLevel: "off" });
     check.value = { status: "connected", models };
   } catch (error) {
-    check.value = { status: "error", message: error instanceof QuireAiProviderModelsError ? error.message : "连接失败。" };
+    check.value = { status: "error", message: error instanceof QuireAiProviderModelsError ? error.localized(locale.value) : t("failed") };
   }
 }
 
@@ -69,16 +74,16 @@ async function signIn(): Promise<void> {
     edit.apiKey = result.apiKey;
     if (result.model && !edit.models.some(model => model.id === result.model)) edit.models = [{ id: result.model }, ...edit.models];
   } catch (error) {
-    problem.value = error instanceof Error && error.message ? error.message : `${props.plugin.label} 登录失败，请重试。`;
+    problem.value = error instanceof Error && error.message ? error.message : t("signInError", props.plugin.label);
   } finally { signingIn.value = false; }
 }
 
 /** Checks the form in people's terms before it reaches settings validation. */
 function submit(): void {
   problem.value = "";
-  if (props.custom && edit.label.trim() === "") { problem.value = "请填写服务名称。"; return; }
-  if (!/^https?:\/\/[^\s/]+/i.test(edit.baseUrl.trim())) { problem.value = "接口地址需要以 http:// 或 https:// 开头。"; advanced.value = true; return; }
-  if (edit.models.length === 0) { problem.value = "至少选择一个模型：点“获取可用模型”后勾选，或手动填写模型 ID。"; advanced.value = true; return; }
+  if (props.custom && edit.label.trim() === "") { problem.value = t("missingName"); return; }
+  if (!/^https?:\/\/[^\s/]+/i.test(edit.baseUrl.trim())) { problem.value = t("apiUrlInvalid"); advanced.value = true; return; }
+  if (edit.models.length === 0) { problem.value = t("missingModel"); advanced.value = true; return; }
   emit("submit", copy(edit), check.value);
 }
 
@@ -96,38 +101,48 @@ function copy(source: QuireAiProviderEdit): QuireAiProviderEdit {
 <template>
   <div class="qk-ai-provider-form">
     <template v-if="custom">
-      <QuireField v-slot="{ controlProps }" label="服务名称" width="100%">
-        <QuireInput v-bind="controlProps" v-model="edit.label" width="100%" placeholder="例如：公司网关" spellcheck="false" />
+      <QuireField v-slot="{ controlProps }" :label="t('serviceName')" width="100%">
+        <QuireInput v-bind="controlProps" v-model="edit.label" width="100%" :placeholder="t('example')" spellcheck="false" />
       </QuireField>
-      <QuireField v-slot="{ controlProps }" label="接口地址" width="100%">
+      <QuireField v-slot="{ controlProps }" :label="t('apiUrl')" width="100%">
         <QuireInput v-bind="controlProps" v-model="edit.baseUrl" width="100%" placeholder="https://api.example.com/v1" spellcheck="false" />
       </QuireField>
     </template>
-    <div v-if="plugin?.signIn && !managed && ownerDocument" class="qk-ai-provider-form__sign-in">
-      <QuireButton type="button" variant="outline" color="neutral" :busy="signingIn" @click="signIn">用 {{ plugin.label }} 账号登录</QuireButton>
-      <span class="qk-ai-provider-form__hint">登录后自动填入密钥，也可以直接填写</span>
+    <div v-if="plugin?.signIn && !managed && ownerDocument" class="qk-ai-provider-form__sign-in qk-layout-row">
+      <QuireButton type="button" variant="outline" color="neutral" :busy="signingIn" @click="signIn">{{ t('signIn', plugin.label) }}</QuireButton>
+      <span class="qk-ai-provider-form__hint">{{ t('signInHint') }}</span>
     </div>
-    <QuireField v-slot="{ controlProps }" label="API 密钥" width="100%" v-bind="managed ? { description: '保留掩码表示沿用已存密钥，清空表示不使用密钥。' } : {}">
+    <QuireField v-slot="{ controlProps }" :label="t('apiKey')" width="100%" v-bind="managed ? { description: t('keyHelp') } : {}">
       <QuireInput v-bind="controlProps" v-model="edit.apiKey" type="password" visibility-toggle width="100%" placeholder="sk-…" autocomplete="off" spellcheck="false" />
     </QuireField>
     <QuireButton v-if="plugin?.keyUrl && !managed" type="button" size="sm" variant="link" class="qk-ai-provider-form__key-link" @click="openKeyPage(plugin.keyUrl)">
-      没有密钥？去 {{ plugin.label }} 创建<template #trailing><QuireIcon name="externalLink" :size="16" /></template>
+      {{ t('getKey', plugin.label) }}<template #trailing><QuireIcon name="externalLink" :size="16" /></template>
     </QuireButton>
-    <p v-if="check?.status === 'connected'" class="qk-ai-provider-form__status" data-tone="ok" role="status"><QuireIcon name="circleCheck" :size="16" />已连接，找到 {{ check.models.length }} 个模型</p>
-    <p v-else-if="check?.status === 'error'" class="qk-ai-provider-form__status" data-tone="error" role="alert"><QuireIcon name="circleAlert" :size="16" />{{ check.message }}</p>
+    <p v-if="check?.status === 'connected'" class="qk-ai-provider-form__status qk-layout-row" data-tone="ok" role="status"><QuireIcon name="circleCheck" :size="16" />{{ t('found', check.models.length) }}</p>
+    <p v-else-if="check?.status === 'error'" class="qk-ai-provider-form__status qk-layout-row" data-tone="error" role="alert"><QuireIcon name="circleAlert" :size="16" />{{ check.message }}</p>
 
-    <QuireCollapsible v-model:open="advanced" title="自定义设置" v-bind="advanced ? {} : { description: summary }" variant="plain" size="sm" indicator-placement="inline">
+    <QuireCollapsible v-model:open="advanced" :title="advancedTitle" variant="plain" size="sm" indicator-placement="inline">
+      <template #trigger>
+        <span class="qk-ai-provider-form__summary qk-layout-row">
+          <span class="qk-layout-fixed">{{ advancedTitle }}</span>
+          <QuireTag v-if="edit.models[0]" variant="outline" truncate
+            v-bind="edit.models.length > 1 ? { label: `${edit.models[0].id}, ${t('count', edit.models.length)}` } : {}">
+            {{ edit.models[0].id }}
+            <template v-if="edit.models.length > 1" #trailing>+{{ edit.models.length - 1 }}</template>
+          </QuireTag>
+        </span>
+      </template>
       <div class="qk-ai-provider-form__advanced">
-        <QuireField v-if="!custom" v-slot="{ controlProps }" label="接口地址" width="100%">
+        <QuireField v-if="!custom" v-slot="{ controlProps }" :label="t('apiUrl')" width="100%">
           <QuireInput v-bind="controlProps" v-model="edit.baseUrl" width="100%" spellcheck="false" />
         </QuireField>
-        <div class="qk-ai-provider-form__row">
-          <QuireField v-slot="{ controlProps }" label="接口类型" width="100%">
-            <QuireSelect v-bind="controlProps" label="接口类型" :model-value="edit.protocol" :items="protocols" width="100%"
+        <div class="qk-ai-provider-form__row qk-layout-form">
+          <QuireField v-slot="{ controlProps }" :label="t('apiType')" width="100%">
+            <QuireSelect v-bind="controlProps" :label="t('apiType')" :model-value="edit.protocol" :items="protocols" width="100%"
               @update:model-value="edit.protocol = $event as QuireAiProviderEdit['protocol']" />
           </QuireField>
-          <QuireField v-slot="{ controlProps }" label="密钥放在" width="100%">
-            <QuireSelect v-bind="controlProps" label="密钥放在" :model-value="edit.authScheme" :items="auths" width="100%"
+          <QuireField v-slot="{ controlProps }" :label="t('authentication')" width="100%">
+            <QuireSelect v-bind="controlProps" :label="t('authentication')" :model-value="edit.authScheme" :items="auths" width="100%"
               @update:model-value="edit.authScheme = $event as QuireAiProviderEdit['authScheme']" />
           </QuireField>
         </div>
@@ -135,23 +150,10 @@ function copy(source: QuireAiProviderEdit): QuireAiProviderEdit {
       </div>
     </QuireCollapsible>
 
-    <p v-if="problem || error" class="qk-ai-provider-form__status" data-tone="error" role="alert">{{ problem || error }}</p>
+    <p v-if="problem || error" class="qk-ai-provider-form__status qk-layout-row" data-tone="error" role="alert">{{ problem || error }}</p>
     <div class="qk-ai-provider-form__actions">
-      <QuireButton type="button" variant="outline" color="neutral" :disabled="busy" @click="emit('cancel')">取消</QuireButton>
-      <QuireButton type="button" color="primary" variant="solid" :busy="busy" data-ai-provider-save @click="submit">保存</QuireButton>
+      <QuireButton type="button" variant="outline" color="neutral" :disabled="busy" @click="emit('cancel')">{{ t('cancel') }}</QuireButton>
+      <QuireButton type="button" color="primary" variant="solid" :busy="busy" data-ai-provider-save @click="submit">{{ t('save') }}</QuireButton>
     </div>
   </div>
 </template>
-
-<style scoped>
-.qk-ai-provider-form { display: flex; flex-direction: column; gap: 14px; }
-.qk-ai-provider-form__sign-in { display: flex; align-items: center; gap: var(--qk-space-inline); flex-wrap: wrap; }
-.qk-ai-provider-form__hint { color: var(--qk-color-text-tertiary); font-size: var(--qk-type-helper-font-size); }
-.qk-ai-provider-form__key-link { align-self: flex-start; margin-top: -8px; }
-.qk-ai-provider-form__status { display: flex; align-items: center; gap: 6px; margin: -6px 0 0; font-size: var(--qk-type-helper-font-size); }
-.qk-ai-provider-form__status[data-tone="ok"] { color: var(--qk-color-success-text); }
-.qk-ai-provider-form__status[data-tone="error"] { color: var(--qk-color-danger-text); }
-.qk-ai-provider-form__advanced { display: flex; flex-direction: column; gap: 14px; padding-top: 12px; }
-.qk-ai-provider-form__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.qk-ai-provider-form__actions { display: flex; justify-content: flex-end; gap: var(--qk-space-inline); }
-</style>

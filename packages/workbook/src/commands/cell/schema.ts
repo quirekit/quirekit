@@ -77,6 +77,8 @@ export const workbookPasteSchema = Type.Object({
   }, { additionalProperties: false })),
   rowOffsets: Type.Optional(Type.Array(rowIndex, { minItems: 1,
     description: "Strictly increasing row offsets from the target start, one per matrix row. Omit for contiguous writes." })),
+  columnOffsets: Type.Optional(Type.Array(columnIndex, { minItems: 1, maxItems: workbookColumns,
+    description: "Strictly increasing offsets from the left of the target, one per matrix column. Omit for contiguous writes. Cannot expand a table." })),
   source: Type.Optional(Type.Object({
     rows: Type.Array(rowIndex, { minItems: 1, description: "Original zero-based worksheet rows before any transposition." }),
     startColumn: columnIndex,

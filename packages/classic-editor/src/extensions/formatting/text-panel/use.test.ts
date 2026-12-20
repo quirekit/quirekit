@@ -83,3 +83,29 @@ it("sets, reads and clears the highlight through Word's named palette", async ()
     editor.destroy();
   }
 });
+
+it("shows the common text effect of segments edited separately", async () => {
+  const effect = () => ({ fill: { type: "solid" as const, color: "#FF0000", opacity: 1 } });
+  const editor = createEditor({ extensions: [ClassicEditorKit], content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "ABCD" }] }] } });
+  const context = shallowReactive({ editor, locale: "zh-CN" });
+  let controller!: ReturnType<typeof useTextPanel>;
+  const app = createApp(defineComponent({ setup() {
+    controller = useTextPanel(() => context as unknown as ClassicEditorRenderContext);
+    return () => h("div");
+  } }));
+  app.mount(document.createElement("div"));
+  try {
+    editor.chain().setTextSelection({ from: 1, to: 3 }).setTextEffect(effect()).run();
+    editor.chain().setTextSelection({ from: 3, to: 5 }).setTextEffect(effect()).setBold().run();
+    editor.commands.setTextSelection({ from: 1, to: 5 });
+    await nextTick();
+    expect(controller.value("textStyle", "textEffect")).toEqual(effect());
+    editor.chain().setTextSelection({ from: 3, to: 5 }).setTextEffect({ fill: { ...effect().fill, color: "#00FF00" } }).run();
+    editor.commands.setTextSelection({ from: 1, to: 5 });
+    await nextTick();
+    expect(controller.value("textStyle", "textEffect")).toBeUndefined();
+  } finally {
+    app.unmount();
+    editor.destroy();
+  }
+});

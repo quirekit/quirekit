@@ -32,7 +32,10 @@ export function translateQuireLayoutAnchor(
         : { margin: translateQuireRect(anchor.placementReferences.margin, projection) }),
       ...(anchor.placementReferences.page === undefined
         ? {}
-        : { page: translateQuireRect(anchor.placementReferences.page, projection) })
+        : { page: translateQuireRect(anchor.placementReferences.page, projection) }),
+      ...(anchor.placementReferences.clip === undefined
+        ? {}
+        : { clip: translateQuireRect(anchor.placementReferences.clip, projection) })
     }
   };
 }

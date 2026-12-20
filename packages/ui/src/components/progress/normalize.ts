@@ -23,3 +23,28 @@ export function normalizeProgressRange(min: number, max: number): { min: number;
 export function normalizeProgressValue(value: number | null, min: number, max: number): number | null {
   return value === null || !Number.isFinite(value) ? null : Math.min(max, Math.max(min, value));
 }
+
+/**
+ * Resolve circular progress geometry on the SVG that owns the track and range.
+ * @param size - Diameter in CSS pixels, if explicitly sized.
+ * @param thickness - Stroke width in CSS pixels.
+ * @returns Valid dimensions, leaving unspecified values to the size variant.
+ */
+export function progressCircleStyle(size?: number, thickness?: number) {
+  const diameter = size !== undefined && Number.isFinite(size) && size > 0 ? size : undefined;
+  return {
+    ...(diameter && { "--size": `${diameter}px` }),
+    ...(thickness !== undefined && Number.isFinite(thickness) && thickness > 0 &&
+      (diameter === undefined || thickness < diameter) && { "--thickness": `${thickness}px` }),
+  };
+}
+
+/**
+ * Names the widest percentage a progress value can show, so the number grows without moving its neighbours.
+ * @param locale - Active formatting locale.
+ * @param options - Number format of the value.
+ * @returns The completed percentage, or undefined when the format is not a percentage.
+ */
+export function widestProgressText(locale: string, options: Intl.NumberFormatOptions): string | undefined {
+  return options.style === "percent" ? new Intl.NumberFormat(locale, options).format(1) : undefined;
+}

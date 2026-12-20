@@ -9,7 +9,10 @@ describe("textarea recipe", () => {
     expect(shortcutNames).toContain("qk-textarea__field--resize-none");
     expect(shortcutNames).toContain("qk-textarea__field--counted");
     expect(shortcutNames).toContain("qk-textarea--embedded");
-    expect(JSON.stringify(textareaShortcuts)).toContain("pb-6");
+    const field = JSON.stringify(textareaShortcuts.find(([name]) => name === "qk-textarea__field"));
+    expect(field).toContain("calc(1lh +");
+    expect(field.match(/--qk-textarea-end-inset/g)).toHaveLength(2);
+    expect(JSON.stringify(textareaShortcuts)).toContain('"--qk-textarea-end-inset":"1.5rem"');
     expect(JSON.stringify(textareaShortcuts)).toContain("resize-y");
   });
 });

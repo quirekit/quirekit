@@ -7,30 +7,42 @@ export const hierarchyPickerShortcuts: StaticShortcut[] = [
   ['qk-hierarchy-picker__trigger', 'w-full min-w-0', { layer: 'qk-recipes' }],
   ['qk-hierarchy-picker__value', 'min-w-0 flex-1 truncate text-start', { layer: 'qk-recipes' }],
   ['qk-hierarchy-picker__clear', 'absolute top-1/2 -translate-y-1/2', { layer: 'qk-recipes' }],
-  ['qk-hierarchy-picker__search', 'p-qk-surface-compact border-b border-qk-border-subtle', { layer: 'qk-recipes' }],
-  ['qk-hierarchy-picker__viewport', 'min-h-0 overflow-auto overscroll-contain p-1', { layer: 'qk-recipes' }],
+  ['qk-hierarchy-picker__search', 'p-qk-overlay-hierarchy border-b border-qk-border-subtle', { layer: 'qk-recipes' }],
+  ['qk-hierarchy-picker__viewport', 'min-h-0 overflow-auto overscroll-contain', { layer: 'qk-recipes' }],
   ['qk-hierarchy-picker__empty', 'm-0 p-qk-surface text-qk-compact text-qk-text-secondary', { layer: 'qk-recipes' }],
-  ['qk-cascader__panels', 'relative min-w-0', { layer: 'qk-recipes' }],
-  ['qk-cascader__level', 'min-w-0 overflow-y-auto overscroll-contain p-1', { layer: 'qk-recipes' }],
-  ['qk-cascader__flyout', 'absolute box-border overflow-auto overscroll-contain border border-qk-border-subtle', { layer: 'qk-recipes' }],
-  ['qk-hierarchy-picker__option', 'min-w-0 flex-1 break-words', { layer: 'qk-recipes' }],
+  ['qk-cascader__columns', ['flex min-h-0 min-w-0 overflow-x-auto overflow-y-hidden overscroll-contain', { flex: '0 1 var(--qk-cascader-height,16.25rem)' }], { layer: 'qk-recipes' }],
+  ['qk-cascader__level', ['min-h-0 min-w-0', { flex: '1 1 100%' }], { layer: 'qk-recipes' }],
+  ['qk-cascader__results', ['min-h-0 min-w-0', { flex: '0 1 var(--qk-cascader-height,16.25rem)' }], { layer: 'qk-recipes' }],
+  ['qk-cascader__back', 'flex shrink-0 cursor-pointer items-center gap-qk-inline border-0 border-b border-solid border-qk-border-subtle bg-transparent px-qk-overlay-compact text-start text-qk-control font-medium text-qk-text-primary outline-none hover:bg-qk-surface-hover focus-visible:underline focus-visible:underline-offset-4', { layer: 'qk-recipes' }],
+  ['qk-cascader__back-icon', 'shrink-0 text-qk-icon-secondary rtl:rotate-180', { layer: 'qk-recipes' }],
+  ['qk-cascader__label', 'min-w-0 flex-1 truncate text-start', { layer: 'qk-recipes' }],
+  ['qk-cascader__check', 'shrink-0 text-qk-icon-secondary', { layer: 'qk-recipes' }],
   ['qk-hierarchy-picker__next', 'shrink-0 text-qk-icon-secondary rtl:rotate-180', { layer: 'qk-recipes' }],
-  ['qk-tree-view__checkbox', 'flex min-w-0 flex-1 cursor-pointer items-center gap-qk-inline self-stretch outline-none data-[disabled]:cursor-not-allowed', { layer: 'qk-recipes' }],
-  ['qk-tree-view__checkmark', 'relative block size-3.5 shrink-0 rounded-qk-control border border-qk-border-default bg-qk-surface-page', { layer: 'qk-recipes' }]
+  ['qk-tree-view__checkbox', 'flex min-w-0 flex-1 cursor-pointer items-center gap-qk-inline self-stretch outline-none data-[disabled]:cursor-not-allowed', { layer: 'qk-recipes' }]
 ];
 /** Selectors included in both preset and standalone output. */
 export const hierarchyPickerRecipeCatalog = Object.freeze(hierarchyPickerShortcuts.map(shortcut => shortcut[0]));
 /** Popup bounds share the existing positioning engine's available space. */
 export const hierarchyPickerStaticCss = `
+.qk-hierarchy-picker__viewport :is(.qk-tree-view__tree,.qk-listbox__content),
+:is(.qk-cascader__level,.qk-cascader__results) .qk-listbox__content {
+  padding: var(--qk-space-overlay-hierarchy);
+}
 .qk-hierarchy-picker__clear { inset-inline-end: 1.75rem; }
-.qk-hierarchy-picker__control:has(.qk-hierarchy-picker__clear) .qk-hierarchy-picker__value { padding-inline-end: 1.25rem; }
+.qk-hierarchy-picker__control[data-clearable] .qk-hierarchy-picker__value { padding-inline-end: 1.25rem; }
 .qk-hierarchy-picker[data-invalid=true] .qk-hierarchy-picker__trigger { border-color: var(--qk-color-danger-border); }
-.qk-popover__content.qk-hierarchy-picker__popup { padding: 0; width: max(18rem, var(--reference-width, 18rem)); max-width: min(calc(100vw - 2rem), var(--available-width, 100vw)); overflow: hidden; }
-.qk-popover__content.qk-hierarchy-picker__popup--flyouts { overflow: visible; }
-.qk-cascader__flyout { width: min(12rem, calc(100vw - 16px)); background: var(--qk-popover-background); color: var(--qk-popover-foreground); border-radius: var(--qk-popover-radius); box-shadow: var(--qk-popover-shadow); }
-.qk-cascader__flyout > .qk-cascader__level { max-height: none; overflow: visible; }
-.qk-tree-view__checkbox[data-state=checked] .qk-tree-view__checkmark, .qk-tree-view__checkbox[data-state=indeterminate] .qk-tree-view__checkmark { border-color: var(--qk-color-action-primary); background: var(--qk-color-action-primary); color: var(--qk-color-text-inverse); }
-.qk-tree-view__checkbox[data-state=checked] .qk-tree-view__checkmark::after { content: ''; position: absolute; width: 3px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); top: 1px; left: 4px; }
-.qk-tree-view__checkbox[data-state=indeterminate] .qk-tree-view__checkmark::after { content: ''; position: absolute; height: 1.5px; inset-inline: 3px; top: 5px; background: currentColor; }
-.qk-tree-view__checkbox[data-disabled] .qk-tree-view__checkmark { opacity: .5; }
+.qk-popover__content.qk-hierarchy-picker__popup { padding: 0; gap: 0; width: max(18rem, var(--reference-width, 18rem)); max-width: min(calc(100vw - 2rem), var(--available-width, 100vw)); overflow: hidden; }
+.qk-hierarchy-picker__popup:not(.qk-hierarchy-picker__popup--columns) { --qk-cascader-height: 20rem; }
+/* One level has room to wrap names that touch devices could not reveal by hovering. */
+.qk-hierarchy-picker__popup:not(.qk-hierarchy-picker__popup--columns) .qk-cascader__label { white-space: normal; overflow-wrap: anywhere; }
+/* Columns keep one width and one height; only the panel width follows the opened levels. */
+.qk-popover__content.qk-hierarchy-picker__popup:has(> .qk-cascader__columns,> .qk-cascader__results) { display: flex; flex-direction: column; }
+.qk-popover__content.qk-hierarchy-picker__popup--columns { width: max-content; max-width: min(calc(100vw - 16px), var(--available-width, 100vw)); }
+.qk-hierarchy-picker__popup--columns > .qk-hierarchy-picker__search { width: 0; min-width: 100%; box-sizing: border-box; }
+.qk-hierarchy-picker__popup--columns .qk-cascader__level { flex: 0 0 var(--qk-cascader-column,12rem); box-sizing: border-box; }
+.qk-hierarchy-picker__popup--columns .qk-cascader__level + .qk-cascader__level { border-inline-start: 1px solid var(--qk-color-border-subtle); }
+.qk-hierarchy-picker__popup--columns > .qk-cascader__results { width: max(20rem, calc(var(--qk-cascader-levels, 1) * var(--qk-cascader-column,12rem))); max-width: 100%; }
+:is(.qk-cascader__level,.qk-cascader__results) > .qk-listbox { height: 100%; grid-template-rows: minmax(0, 1fr); }
+:is(.qk-cascader__level,.qk-cascader__results) .qk-listbox__content { max-height: none; }
+.qk-cascader__back { min-height: var(--qk-control-touch-target); }
 `;

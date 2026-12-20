@@ -6,7 +6,7 @@ import { observeWork, observedWork } from "./performance/observer";
 import "./types";
 
 test("attention objects travel in parallel, reveal the matrix and preserve static exports and history", async ({ page }, info) => {
-  await page.goto("/"); await page.getByRole("button", { name: "图表", exact: true }).click(); await page.getByRole("menuitem", { name: "演示模式…", exact: true }).click();
+  await page.goto("/"); await page.getByRole("button", { name: "文件", exact: true }).click(); await page.getByRole("menuitem", { name: "演示模式…", exact: true }).click();
   const original = await page.evaluate(() => window.flowFixture.editor().getDocument());
   await page.evaluate(() => window.flowFixture.loadExample("attention"));
   await page.evaluate(() => window.flowFixture.editor().playback.seek(0));
@@ -41,7 +41,7 @@ test("attention objects travel in parallel, reveal the matrix and preserve stati
 });
 
 test("cached travel follows a real curve and reverse direction, reduced motion resolves visibility", async ({ page }) => {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled(); await mountSmartGraph(page, 100);
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled(); await mountSmartGraph(page, 100);
   const trace: FlowchartPlaybackTrace = { title: "curve", hidden: ["n3"], presentation: "motion", steps: [{ id: "one", title: "move", duration: 60000, changes: [], effects: [
     { id: "e0", kind: "travel", payload: "token", label: "data", direction: "reverse" }, { id: "n3", kind: "appear", delay: 10000, duration: 30000 },
   ] }] };
@@ -58,7 +58,7 @@ test("cached travel follows a real curve and reverse direction, reduced motion r
 });
 
 test("100/500/1000 graphs keep data motion sparse and avoid source, routing, overview and image updates", async ({ page }, info) => {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled(); const records = [];
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled(); const records = [];
   for (const count of [100, 500, 1000]) {
     await page.evaluate(() => window.flowFixture.editor().playback.close()); await mountSmartGraph(page, count); await observeWork(page);
     await page.evaluate(() => { const p = window.flowFixture.editor().playback; p.load({ title: "sparse", presentation: "motion", steps: [{ id: "flow", title: "parallel", duration: 60000, changes: [], effects: [{ id: "e0", kind: "travel", payload: "vector" }, { id: "e1", kind: "travel", payload: "token", label: "data" }, { id: "e2", kind: "travel", payload: "beam", count: 2 }, { id: "n3", kind: "pulse", halo: true }] }] }); p.play(); });
@@ -80,7 +80,7 @@ async function exportShowcase(page: import("@playwright/test").Page, output: str
 }
 
 test("residual beams follow rounded bypasses, junction halos breathe, modules dim and dark narrow controls remain usable", async ({ page }, info) => {
-  await page.goto("/"); await page.getByRole("button", { name: "图表", exact: true }).click(); await page.getByRole("menuitem", { name: "演示模式…", exact: true }).click();
+  await page.goto("/"); await page.getByRole("button", { name: "文件", exact: true }).click(); await page.getByRole("menuitem", { name: "演示模式…", exact: true }).click();
   await page.evaluate(() => window.flowFixture.loadExample("residual"));
   await page.getByRole("button", { name: "2 注意力结果与原输入相加", exact: true }).click(); await page.evaluate(() => window.flowFixture.editor().playback.seekProgress(.5));
   const source = await page.evaluate(() => window.flowFixture.editor().getDocument()), svg = await page.evaluate(() => window.flowFixture.editor().exportSvg()), png = await page.evaluate(() => window.flowFixture.editor().exportPng());
@@ -107,7 +107,7 @@ test("residual beams follow rounded bypasses, junction halos breathe, modules di
   await writeFile(info.outputPath("before.svg"), svg.svg); await writeFile(info.outputPath("after.svg"), after.svg);
   expect(after.source === svg.source).toBe(true); expect(await page.evaluate(() => window.flowFixture.editor().exportPng()) === png).toBe(true);
   await exportShowcase(page, info.outputPath("residual-sample.json"), "residual");
-  await page.evaluate(() => window.flowFixture.setLocale("en")); await page.getByRole("button", { name: "Diagram", exact: true }).click(); await page.getByRole("menuitem", { name: "Presentation…", exact: true }).click();
+  await page.evaluate(() => window.flowFixture.setLocale("en")); await page.getByRole("button", { name: "File", exact: true }).click(); await page.getByRole("menuitem", { name: "Presentation…", exact: true }).click();
   await page.evaluate(() => window.flowFixture.loadExample("residual", "en")); await page.getByRole("button", { name: "2 Add attention output to the input", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Residual connection animation", exact: true })).toBeVisible(); await expect(page.getByRole("slider", { name: "Preview within step", exact: true })).toBeVisible();
 });

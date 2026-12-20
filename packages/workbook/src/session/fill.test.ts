@@ -76,17 +76,23 @@ it("replaces the latest fill against its original cells and keeps one reversible
     const formats = { operationId: "formats", previousOperationId: "drag", baseRevision: 1, mode: "formats" } as const;
     writable = false;
     await expect(workbook.changeFillMode(formats)).rejects.toMatchObject({ code: "permission-denied" });
+    expect(workbook.historyPosition?.()).toBe(1);
     writable = true;
     const receipt = await workbook.changeFillMode(formats);
     expect(await workbook.changeFillMode(formats)).toEqual(receipt);
+    expect(workbook.historyPosition?.()).toBe(receipt.revision);
     expect(read()[1]).toMatchObject({ input: { value: "keep" }, format: { bold: true }, link: original[1]?.link });
     await workbook.changeFillMode({ operationId: "values", previousOperationId: "formats", baseRevision: receipt.revision, mode: "withoutFormat" });
     expect(read()[1]).toMatchObject({ input: { value: "PO-008" }, format: { italic: true } });
     const final = read();
+    const position = workbook.historyPosition?.();
+    expect(position).not.toBe(receipt.revision);
     await workbook.undo("undo-drag");
+    expect(workbook.historyPosition?.()).toBe(0);
     expect(read()).toEqual(original);
     expect(workbook.history()).toEqual({ undo: false, redo: true });
     await workbook.redo("redo-drag");
+    expect(workbook.historyPosition?.()).toBe(position);
     expect(read()).toEqual(final);
     await expect(workbook.changeFillMode({ ...formats, operationId: "expired", baseRevision: workbook.revision }))
       .rejects.toMatchObject({ code: "operation-conflict" });
@@ -108,7 +114,9 @@ it("restores the following filter and removes an undo action when its final cell
     expect(workbook.autoFilter(sheetId)?.range).toEqual(expanded);
     const formats = await workbook.changeFillMode({ operationId: "formats", previousOperationId: "drag", baseRevision: 1, mode: "formats" });
     expect(workbook.autoFilter(sheetId)?.range).toEqual(filter);
+    expect(formats.fillReverted).toBe(true);
     expect(workbook.history().undo).toBe(false);
+    expect(workbook.historyPosition?.()).toBe(0);
     await workbook.changeFillMode({ operationId: "copy", previousOperationId: "formats", baseRevision: formats.revision, mode: "copy" });
     expect(workbook.autoFilter(sheetId)?.range).toEqual(expanded);
     await workbook.undo("undo-fill");

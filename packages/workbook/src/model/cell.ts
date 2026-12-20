@@ -1,4 +1,6 @@
 import { copyWorkbookFormulaResult, sameWorkbookCachedFormulaResult } from "../formula/results/cache";
+import { workbookSavedFormulaKind } from "../formula/results/imported";
+import type { WorkbookCachedFormulaResult } from "../formula/results/types";
 import { usesWorkbookExternalAiFunction } from "../formula/tokens";
 import { copyWorkbookImageCell } from "../presentation/image/asset";
 import { WorkbookError } from "./error";
@@ -15,6 +17,18 @@ export function isWorkbookSpreadsheetErrorCode(code: string): code is WorkbookSp
 
 /** Maximum length of an authored worksheet text value. */
 export const workbookCellTextLimit = 32_767;
+
+/** @param formula - Authored expression.
+ * @param result - Imported scalar or error, before copying an input or attaching its proof.
+ * @returns Whether this function family can use this type of result. */
+export function isWorkbookSavedFormulaResult(formula: string, result: WorkbookCachedFormulaResult):
+  result is Exclude<WorkbookCachedFormulaResult, { readonly status: "unavailable" }> {
+  const family = workbookSavedFormulaKind(formula);
+  if (!family) return false;
+  if (result?.status === "error") return isWorkbookSpreadsheetErrorCode(result.code);
+  return result?.status === "value" && (family === "language"
+    ? typeof result.value === "string" && result.value.length <= workbookCellTextLimit : Number.isFinite(result.value));
+}
 
 /**
  * Validates a cell's serializable value and detaches it from caller-owned input.
@@ -34,7 +48,16 @@ export function copyWorkbookCell(input: WorkbookCell): WorkbookCell {
   }
   if (input.kind === "formula" && typeof input.formula === "string"
     && input.formula.startsWith("=") && input.formula.length > 1 && input.formula.length <= 8192) {
-    const { formula, externalResult } = input;
+    const { formula, externalResult, savedCalculation } = input;
+    if (savedCalculation !== undefined) {
+      if (externalResult || !savedCalculation || !isWorkbookSavedFormulaResult(formula, savedCalculation.result)
+        || typeof savedCalculation.source !== "string" || !/^[a-f0-9]{64}$/u.test(savedCalculation.source)) {
+        throw new WorkbookError("invalid-input", "A saved calculation requires a compatible scalar or worksheet error and a source digest.");
+      }
+      const { result, source } = savedCalculation;
+      const scalar = result.status === "error" ? { status: "error", code: result.code } as const : { status: "value", value: result.value } as const;
+      return Object.freeze({ kind: "formula", formula, savedCalculation: Object.freeze({ result: Object.freeze(scalar), source }) });
+    }
     if (externalResult === undefined) return Object.freeze({ kind: "formula", formula });
     const saved = copyWorkbookFormulaResult(externalResult);
     if (saved.status === "unavailable" || !usesWorkbookExternalAiFunction(formula)) {
@@ -58,6 +81,8 @@ export function sameWorkbookInputValue(first: WorkbookCell | null, second: Workb
   if (first?.kind === "value") return second?.kind === "value" && first.value === second.value;
   if (first?.kind === "error") return second?.kind === "error" && first.code === second.code;
   if (first?.kind !== "formula" || second?.kind !== "formula" || first.formula !== second.formula) return false;
+  const left = first.savedCalculation, right = second.savedCalculation;
+  if (left !== right && (!left || !right || left.source !== right.source || !sameWorkbookCachedFormulaResult(left.result, right.result))) return false;
   const a = first.externalResult, b = second.externalResult;
   return a === b || Boolean(a && b && sameWorkbookCachedFormulaResult(a, b));
 }

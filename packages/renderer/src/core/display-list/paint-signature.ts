@@ -85,6 +85,7 @@ export function createQuireDisplayCommandPaintSignature(
         opacity: normalizePaintOpacity(command.opacity),
         rect: command.rect,
         segments: command.segments,
+        fillRule: command.fillRule ?? "nonzero",
         fillStyle: command.fillStyle,
         strokeStyle: command.strokeStyle,
         lineWidth: command.lineWidth,

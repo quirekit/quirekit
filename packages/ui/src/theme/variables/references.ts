@@ -105,7 +105,8 @@ function mapIconReferences(): QuireKitThemeVariableReferences["color"]["icon"] {
 function mapBorderReferences(): QuireKitThemeVariableReferences["color"]["border"] {
   const name = themeCssVariableNames.color.border;
   return Object.freeze({
-    subtle: reference(name.subtle), default: reference(name.default), strong: reference(name.strong),
+    subtle: reference(name.subtle), default: reference(name.default),
+    control: reference(name.control), strong: reference(name.strong),
     focus: reference(name.focus), disabled: reference(name.disabled)
   });
 }

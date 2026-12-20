@@ -44,7 +44,7 @@ defineExpose({ requestClose: task.lifecycle.requestClose });
 
 <template>
   <TaskTrigger :id="task.triggerId" :disabled="disabled" :prepare="task.prepare" :get-bindings="task.getBindings" @element="task.setTrigger">
-    <slot name="trigger" :open="task.lifecycle.open.value" :disabled="disabled" :summary="title" :presentation="task.presentation.resolved.value"><QuireButton>{{ title }}</QuireButton></slot>
+    <slot name="trigger" :open="task.lifecycle.open.value" :disabled="disabled" :summary="title" :presentation="task.presentation.resolved.value"><QuireButton variant="soft">{{ title }}</QuireButton></slot>
   </TaskTrigger>
   <div v-if="$slots.context" role="group" :aria-label="contextLabel ?? title" :tabindex="disabled ? -1 : 0" class="qk-menu__context-trigger"
     :aria-haspopup="task.presentation.resolved.value === 'desktop' ? 'menu' : task.presentation.resolved.value === 'bottom' ? 'dialog' : undefined"

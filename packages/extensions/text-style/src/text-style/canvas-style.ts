@@ -3,6 +3,7 @@ import { readTextPosition } from "../text-position/value";
 import type { QuireMarkCanvasStyle } from "@quirekit/core";
 import type { Mark } from "@quirekit/pm";
 import { isTextStyleEmphasisMark } from "../style-attributes";
+import { readRunWidthGroup } from "../docx/fit-text";
 import { readTextStylePreservation } from "../docx/preservation";
 import { readTextBorder, resolveTextBorderCanvasStyle } from "../text-border/value";
 import { readTextEffect, resolveTextEffectCanvasStyle } from "../text-effect/value";
@@ -14,7 +15,10 @@ import { readTextEffect, resolveTextEffectCanvasStyle } from "../text-effect/val
  */
 export function resolveTextStyleCanvasStyle(mark: Mark): QuireMarkCanvasStyle | null {
   const style: { -readonly [Key in keyof QuireMarkCanvasStyle]: QuireMarkCanvasStyle[Key] } = {};
-  const hint = readTextStylePreservation(mark.attrs.litAstTextStylePreservation)?.attributes.fontHint;
+  const preserved = readTextStylePreservation(mark.attrs.litAstTextStylePreservation)?.attributes;
+  const hint = preserved?.fontHint;
+  const inlineFit = readRunWidthGroup(preserved?._rPrPreservation);
+  if (inlineFit) style.inlineFit = inlineFit;
   if (hint !== undefined) style.fontSelectionHint = hint;
   const fontFamily = mark.attrs.fontFamily;
   const fontFamilyLatin = mark.attrs.fontFamilyLatin;

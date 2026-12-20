@@ -2,10 +2,11 @@ export {
   deriveQuireLayoutDirtyRangeFromTransaction,
   deriveQuireLayoutDirtyRangeFromTransactions
 } from "./layout-dirty";
-export { createQuireDocumentNodeId, shiftQuireDocumentNodeIdIndex } from "./identity";
+export { createQuireDocumentNodeId } from "./identity";
+export { shiftQuireDocumentNodeIdIndex } from "@quirekit/layout/identity";
 export { deriveQuireViewUpdatePatch } from "./update-patch";
 export { mergeQuireInvalidationRanges } from "./ranges";
-export { mergeQuireInvalidationViewportRects } from "./rects";
+export { mergeQuireTouchingRects as mergeQuireInvalidationViewportRects } from "@quirekit/layout/products";
 export { buildQuireSelectionInvalidationPlan } from "./selection";
 export type {
   DeriveQuireViewUpdatePatchOptions,

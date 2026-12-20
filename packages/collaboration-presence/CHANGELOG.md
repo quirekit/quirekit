@@ -1,5 +1,13 @@
 # @quirekit/collaboration-presence
 
+## 0.4.0
+
+### Patch Changes
+
+- The real-time collaboration engine, server rules, and remote cursors are available as separate npm packages. Storage packages provide local, WebDAV, and S3 access, an optional relay, and Vue dialogs for browsing files and resolving save conflicts.
+
+  实时协同内核、服务端规则和远端光标可通过独立的 npm 包接入。存储系列提供本地文件、WebDAV 和 S3 接入、可选的转发服务，以及用于浏览文件和处理保存冲突的 Vue 对话框。
+
 ## 0.3.3
 
 ## 0.3.2

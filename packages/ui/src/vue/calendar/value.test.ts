@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { parseCalendarSelection, serializeCalendarSelection, findUnavailableRangeDate } from "./value";
+import { parseCalendarSelection, serializeCalendarSelection, findUnavailableRangeDate } from "../../components/calendar/value";
 test("keeps selection shapes and date order explicit", () => {
   expect(serializeCalendarSelection(parseCalendarSelection("2024-02-29", "single"), "single")).toBe("2024-02-29");
   expect(serializeCalendarSelection([], "single")).toBeNull();

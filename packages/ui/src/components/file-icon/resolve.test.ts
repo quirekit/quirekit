@@ -15,3 +15,14 @@ it('uses explicit kind, then filename, then MIME, without interpreting markup', 
   expect(resolveQuireKitFileIdentity({ mediaType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }).kind).toBe('spreadsheet');
   expect(resolveQuireKitFileIdentity({ name: '<script>oops</script>' })).toEqual({ kind: 'file', badge: 'FILE' });
 });
+
+it('resolves OFD from its extension or media type while preserving explicit and filename overrides', () => {
+  const ofd = { kind: 'ofd', badge: 'OFD' };
+  expect(resolveQuireKitFileIdentity({ name: '公文.OFD', mediaType: 'application/zip' })).toEqual(ofd);
+  expect(resolveQuireKitFileIdentity({ name: '公文.pdf', kind: 'ofd' })).toEqual(ofd);
+  expect(resolveQuireKitFileIdentity({ mediaType: 'application/ofd' })).toEqual(ofd);
+  expect(resolveQuireKitFileIdentity({ name: '公文.bin', mediaType: 'Application/Vnd.Ofd; version=1' })).toEqual(ofd);
+  expect(resolveQuireKitFileIdentity({ name: '公文', mediaType: 'application/vnd.china-ofd' })).toEqual(ofd);
+  expect(resolveQuireKitFileIdentity({ name: '合同.pdf', mediaType: 'application/ofd' }).kind).toBe('pdf');
+  expect(resolveQuireKitFileIdentity({ mediaType: 'application/x-quirekit-ofd-table+json' }).kind).toBe('code');
+});

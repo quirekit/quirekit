@@ -2,6 +2,8 @@
 import { computed, ref, type ComponentPublicInstance } from 'vue';
 import QuireScrollArea from '../../scroll-area/scroll-area.vue';
 import QuireButton from '../../button/button.vue';
+import QuireIconButton from '../../button/icon-button.vue';
+import QuireIcon from '../../icon/icon.vue';
 import QuireEmptyState from '../../empty-state/empty-state.vue';
 import QuireChatMessage from '../message/message.vue';
 import { useMessageListScroll } from './use-scroll';
@@ -72,7 +74,7 @@ defineExpose<QuireKitChatMessageListHandle>({ scrollToLatest, scrollToMessage })
 </script>
 
 <template>
-  <div class="qk-chat-message-list" :style="{ height }" :data-following="following">
+  <div class="qk-chat-message-list" :style="{ height }" :data-fill="height === '100%' || undefined" :data-following="following">
     <QuireScrollArea ref="area" class="qk-chat-message-list__area" :label="label ?? text.list.label"
       viewport-class="qk-chat-message-list__viewport" @scroll="onScroll">
       <div ref="content" class="qk-chat-message-list__content">
@@ -111,7 +113,10 @@ defineExpose<QuireKitChatMessageListHandle>({ scrollToLatest, scrollToMessage })
       </div>
     </QuireScrollArea>
     <div v-if="!following && latestBelow" class="qk-chat-message-list__latest">
-      <QuireButton variant="soft" @click="jumpToLatest">{{ text.list.latest }}</QuireButton>
+      <QuireIconButton :label="text.list.latest" :title="text.list.latest" shape="circle" size="lg"
+        variant="ghost" color="neutral" @click="jumpToLatest">
+        <QuireIcon name="arrowDown" :size="16" />
+      </QuireIconButton>
     </div>
   </div>
 </template>

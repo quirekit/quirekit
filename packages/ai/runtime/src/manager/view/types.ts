@@ -39,6 +39,8 @@ export interface QuireAiViewOptions {
   readonly stories: boolean;
   /** Normalized text a listed block must contain; every block when omitted. */
   readonly find?: string | undefined;
+  /** One-based physical page to list, including any body blocks that span its boundaries. */
+  readonly page?: number | undefined;
   /** Laid-out pages, shown as page break lines; omitted without a layout. */
   readonly pages?: readonly QuireAiLayoutPage[] | undefined;
 }

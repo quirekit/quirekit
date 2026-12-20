@@ -61,7 +61,7 @@ function keydown(event: KeyboardEvent): void {
 
 <template>
   <aside class="qk-mind-editor__formatting" :aria-label="t('formatTopic')" @keydown="keydown">
-    <header class="qk-mind-editor__outline-header"><strong>{{ t('formatTopic') }}</strong><QuireIconButton :label="t('closeFormat')" variant="ghost" size="sm" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
+    <header class="qk-mind-editor__outline-header"><strong>{{ t('formatTopic') }}</strong><QuireIconButton inline class="qk-panel-close" :label="t('closeFormat')" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
     <section class="qk-mind-editor__themes" :aria-label="t('wholeTheme')">
       <strong>{{ t('wholeTheme') }}</strong><p class="qk-mind-editor__outline-note">{{ t('themeHelp') }}</p>
       <div class="qk-mind-editor__theme-grid"><QuireButton v-for="item in mindMapThemes" :key="item.id" variant="outline" size="sm" :disabled="themeDisabled" @click="applyTheme(item.id)">

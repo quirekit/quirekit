@@ -32,6 +32,7 @@ import type { QuireDocumentFontSet } from "@quirekit/core";
 import { resolveQuireCanvasGlyphEffects, resolveQuireCanvasTextEffect } from "@quirekit/core";
 import { splitQuireDocumentFontRuns } from "./document-font-theme";
 import { styleDeltas } from "./typography/shared";
+import { omitQuireThemeHeadingFamily } from "./typography/node";
 import { resolveInlineCharacterGrid } from "./inline/character-grid";
 
 /**
@@ -194,13 +195,13 @@ export function collectQuireProseMirrorInlineSources(
         resolveDirect,
         inheritedStyle
       );
-      const markedFontSet = resolveQuireMarkedFontSet(directMarks, resolveDirect, inheritedStyle);
+      const markedFontSet = resolveQuireMarkedFontSet(directMarks, resolveDirect, omitQuireThemeHeadingFamily(inheritedStyle));
       const complexScriptEmphasis = resolveQuireMarkedComplexScriptEmphasis(
         directMarks,
         resolveDirect,
         inheritedStyle
       );
-      const { horizontalScale, letterSpacing, baselineShiftEm, baselineOffset, characterGrid } = resolveQuireTextMetricStyle(
+      const { baselineShiftEm, baselineOffset, characterGrid, ...horizontalMetrics } = resolveQuireTextMetricStyle(
         styleDeltas(directMarks, resolveDirect, inheritedStyle)
       );
       const languageSet = resolveQuireMarkedLanguageSet(
@@ -267,8 +268,7 @@ export function collectQuireProseMirrorInlineSources(
           ...(glyphEffects === undefined ? {} : { glyphEffects }), ...(textEffect === undefined ? {} : { textEffect }),
           ...(hiddenText === undefined ? {} : { hiddenText }),
           ...(baselineShift === undefined ? {} : { baselineShift }), ...(baselineOffset ? { lineExtentShift: baselineOffset } : {}),
-          ...(letterSpacing === undefined ? {} : { letterSpacing }),
-          ...(horizontalScale === undefined ? {} : { horizontalScale }),
+          ...horizontalMetrics,
           ...(direction === undefined ? {} : { direction }),
           marks
         });

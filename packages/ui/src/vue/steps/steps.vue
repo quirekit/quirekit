@@ -3,9 +3,9 @@ import { Steps, useSteps, type UseStepsProps } from '@ark-ui/vue/steps';
 import { computed, ref, watch } from 'vue';
 import QuireIcon from '../icon/icon.vue';
 import QuireEmptyState from '../empty-state/empty-state.vue';
-import { normalizeStep } from './position';
+import { normalizeStep } from '../../components/steps/position';
 import { useQuireKitMessages } from '../locale-provider/context';
-import type { QuireKitStepsProps, StepsSlots, StepsActions } from './types';
+import type { QuireKitStepsProps, StepsSlots, StepsActions } from '../../components/steps/types';
 const props = withDefaults(defineProps<QuireKitStepsProps>(), {
   defaultValue: 0, linear: true, orientation: 'horizontal', density: 'comfortable', disabled: false, busy: false
 });

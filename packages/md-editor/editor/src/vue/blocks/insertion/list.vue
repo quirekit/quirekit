@@ -6,6 +6,7 @@ import { blockInsertionCommand } from "./command";
 import type { MdEditorLocale } from "../../types";
 import { blockInsertionItems, blockInsertionSource } from "./catalog";
 import { blockToneStyle } from "../tones";
+import "./styles.css";
 const props = defineProps<{
   /** Frozen block boundary or empty-line destination. */ target: MdBlockInsertionTarget;
   /** Product language. */ locale: MdEditorLocale;
@@ -26,6 +27,3 @@ const groups = computed(() => blockInsertionItems(props.target.controls.editor, 
     </QuireMenuGroup>
   </QuireScrollArea>
 </template>
-<style scoped>
-.md-block-insert-scroll { height: min(440px, 56dvh, calc(var(--available-height, 100dvh) - 16px)); min-height: 0; }
-</style>

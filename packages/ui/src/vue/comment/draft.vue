@@ -5,7 +5,7 @@ import QuireButton from "../button/button.vue";
 import QuireCard from "../card/card.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
 import CommentField from "./field.vue";
-import type { QuireKitCommentDraftProps, QuireKitCommentMention } from "./types";
+import type { QuireKitCommentDraftProps, QuireKitCommentMention } from "../../components/comment/types";
 
 const props = withDefaults(defineProps<QuireKitCommentDraftProps>(), { busy: false, variant: "card", autofocus: true });
 const emit = defineEmits<{
@@ -31,7 +31,7 @@ function cancel(): void { if (props.variant === "plain") body.value = ""; emit("
       :mentions="mentions" @submit="submit" @cancel="cancel" />
     <div v-if="body.trim()" class="qk-comment-thread__composer-actions">
       <small>{{ text.submitHint }}</small>
-      <QuireButton variant="ghost" size="xs" :disabled="busy" @click="cancel">{{ text.cancel }}</QuireButton>
+      <QuireButton variant="soft" size="xs" :disabled="busy" @click="cancel">{{ text.cancel }}</QuireButton>
       <QuireButton color="primary" variant="solid" size="xs" :busy="busy" @click="submit">{{ text.submit }}</QuireButton>
     </div>
   </div>
@@ -51,7 +51,7 @@ function cancel(): void { if (props.variant === "plain") body.value = ""; emit("
           :mentions="mentions" @submit="submit" @cancel="cancel" />
         <div class="qk-comment-thread__composer-actions">
           <small>{{ text.submitHint }}</small>
-          <QuireButton variant="ghost" size="xs" :disabled="busy" @click="cancel">{{ text.cancel }}</QuireButton>
+          <QuireButton variant="soft" size="xs" :disabled="busy" @click="cancel">{{ text.cancel }}</QuireButton>
           <QuireButton color="primary" variant="solid" size="xs" :busy="busy" :disabled="!body.trim()" @click="submit">{{ text.submit }}</QuireButton>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { QuirePathCommand } from "../core/display-list";
-import { describeSvgPathPaint, hasSvgPathPaintEffects } from "./path-paint";
+import { describeSvgPathPaint, hasSvgPathPaintEffects } from "./paint/path";
 import { serializeSvgNode } from "./node";
 
 const base: QuirePathCommand = {
@@ -30,4 +30,10 @@ describe("SVG path paint effects", () => {
     expect(markup).toContain('<feDropShadow dx="2" dy="2" stdDeviation="2" flood-color="rgba(0, 0, 0, 0.4)" />');
     expect(node.attrs.filter).toBe("url(#shape-shadow)");
   });
+});
+
+it("keeps the even-odd fill on effect layers", () => {
+  const markup = serializeSvgNode(describeSvgPathPaint({ ...base, fillStyle: "#123", fillRule: "evenodd",
+    shadow: { color: "#000", blur: 2, offsetX: 0, offsetY: 1 } }));
+  expect(markup).toContain('fill-rule="evenodd"');
 });

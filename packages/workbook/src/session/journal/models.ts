@@ -15,6 +15,7 @@ import { createWorkbookChartStore } from "../../presentation/chart/store";
 import { createWorkbookCheckboxStore } from "../../presentation/checkbox/store";
 import { createWorkbookConditionalStore } from "../../presentation/conditional/store";
 import { createWorkbookHyperlinkStore } from "../../presentation/hyperlink/store";
+import type { WorkbookHyperlink } from "../../presentation/hyperlink/types";
 import { createWorkbookImageStore } from "../../presentation/image/store";
 import { createWorkbookMergeStore } from "../../presentation/merge/store";
 import { createWorkbookFormatStore } from "../../presentation/store";
@@ -88,8 +89,8 @@ export function createWorkbookModelReader(current: () => ReturnType<typeof creat
     commentThreadsIn: (range: WorkbookRange) => current().comments.inRange(range),
     /** @param cell - Requested cell. @returns Its comment thread, if present. */
     cellCommentAt: (cell: WorkbookAddress) => current().comments.at(cell),
-    /** @param names - Name IDs. @returns Sparse cells whose hyperlinks refer to those definitions. */
-    namedLinkAddresses: (names: ReadonlySet<string>) => current().hyperlinks.addressesForNames(names),
+    /** @param matches - Link predicate. @returns Matching anchors from the published revision. */
+    hyperlinkAddresses: (matches: (link: WorkbookHyperlink) => boolean) => current().hyperlinks.addresses(matches),
     /** @returns Installed defined names. */
     definedNames: () => current().definedNames,
     /** @returns Confirmed offline external workbook caches. */

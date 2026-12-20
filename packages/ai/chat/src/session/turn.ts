@@ -1,6 +1,13 @@
+import { createAiChatSemanticRank } from "../attachments/semantic";
+import { taskPreferences } from "./preferences";
+import { policy } from "../attachments/policy";
+import { attachmentScope, prepareFiles, previousFiles, previewBudget } from "../attachments/session";
+import { addressedPrompt, readReferences } from "../document/references";
+import { retainCheckpoint } from "../conversations/checkpoint";
 import { appendAiChatTextMessagePart, finalizeAiChatMessageParts, upsertAiChatTraceMessagePart } from "../message-parts/model";
 import type { AiChatSnapshot, AiChatSubmitInput, AiChatWorkspaceOptions } from "../types";
 import { captureDraftTarget, queueRows, readDraftTurn } from "./queue";
+import { turnActions } from "./interactions";
 import { publish, updateChatMessage } from "./state";
 import type { ChatState, QueuedChatTurn } from "./types";
 
@@ -17,7 +24,7 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
     selectedModelId: state.snapshot.selectedModelId, thinkingLevel: state.snapshot.thinkingLevel, authorizationMode: state.snapshot.authorizationMode
   }, draftInput?: AiChatSubmitInput): Promise<void> {
   const input = queued ?? readDraftTurn(state, draftInput);
-  const { id, prompt, modelPrompt, attachments, authorizationMode, model, thinkingLevel, selectionQuote } = input;
+  const { id, prompt, attachments, authorizationMode, model, thinkingLevel, selectionQuote } = input;
   const messageId = `${id}-assistant`;
   const controller = new AbortController();
   // A synchronous subscriber can reset on the very first publication. Give that reset a settlement to await.
@@ -35,9 +42,10 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
     ...(queued ? { queued: queueRows(state) } : { draft: "" }), pending: true, errorCode: undefined,
     selectedModelId: model.id, thinkingLevel, authorizationMode,
     messages: [...state.snapshot.messages,
-      { id: `${id}-user`, role: "user", content: prompt, selectionQuote, ...(attachments ? { attachments } : {}), createdAt: new Date().toISOString(), status: "complete" },
-      { id: messageId, role: "assistant", content: "", parts: [], createdAt: new Date().toISOString(), pending: true, status: "pending" }]
+      { id: `${id}-user`, role: "user", content: prompt, ...(input.references ? { references: input.references } : {}), selectionQuote, ...(attachments ? { attachments, attachmentScope: attachmentScope(model) } : {}), createdAt: new Date().toISOString(), status: "complete" },
+      { id: messageId, role: "assistant", modelId: model.id, content: "", parts: [], createdAt: new Date().toISOString(), pending: true, status: "pending" }]
   });
+  state.milestone?.();
   let sequence = 0;
   /** @returns Current assistant message. */
   const current = () => state.snapshot.messages.find(message => message.id === messageId)!;
@@ -61,11 +69,32 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
   /** Keep document events attached to this message through its final review, then transfer ownership. */
   async function execute(): Promise<void> {
     let completed = false;
+    let finish: ReturnType<NonNullable<AiChatWorkspaceOptions["watchEdits"]>> | undefined;
     try {
       controller.signal.throwIfAborted();
       if (requestId === undefined) throw captureError;
+      try { finish = options.watchEdits?.(requestId); } catch { /* An unavailable snapshot must not block reading. */ }
+      const setting = options.attachments;
+      const config = policy(setting);
+      if (attachments?.length && setting === false) throw new Error("Attachments disabled.");
+      const files = attachments?.length ? await prepareFiles(attachments, config, model, controller.signal) : undefined;
+      controller.signal.throwIfAborted();
+      const previous = previousFiles(state.snapshot.messages, files ?? [], model, setting);
       const result = await options.responder.respond({
-        id, prompt: modelPrompt ?? prompt, ...(attachments ? { attachments } : {}), model, ...(thinkingLevel === undefined ? {} : { thinkingLevel }), authorizationMode, document: options.document, requestId, signal: controller.signal,
+        ...taskPreferences(options, prompt, state.snapshot.messages),
+        ...(previous.length ? { previousAttachments: previous } : {}),
+        ...(config.rank ? { rankAttachments: config.rank } : config.embed ? { rankAttachments: createAiChatSemanticRank(config.embed) } : {}),
+        attachmentPreviewChars: previewBudget(config, model),
+        onSource(source) {
+          if (!live()) return;
+          const previous = current().evidence ?? [];
+          const evidence = [...previous.filter(item => item.fileId !== source.fileId || item.part !== source.part ||
+            item.from !== source.from || item.kind !== source.kind || item.range !== source.range), source].slice(-64);
+          updateChatMessage(state, messageId, { evidence });
+          state.milestone?.();
+        },
+        actions: turnActions(state, active, nextPart),
+        id, prompt: addressedPrompt(input, options), ...(files ? { attachments: files } : {}), model, ...(thinkingLevel === undefined ? {} : { thinkingLevel }), authorizationMode, document: options.document, requestId, signal: controller.signal,
         onContentDelta(content, detail) {
           if (!live() || active.previewExpired || !content) return;
           const message = current();
@@ -78,9 +107,21 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
           updateChatMessage(state, messageId, { status: "streaming",
             parts: appendAiChatTextMessagePart(current().parts ?? [], "reasoning", nextPart("reasoning"), content) });
         },
+        onReasoningEnd() {
+          if (!live() || active.previewExpired) return;
+          const parts = current().parts;
+          const tail = parts?.at(-1);
+          if (!parts || tail?.kind !== "reasoning" || tail.status !== "streaming") return;
+          updateChatMessage(state, messageId, {
+            parts: Object.freeze([...parts.slice(0, -1), Object.freeze({ ...tail, status: "available" as const })])
+          });
+        },
         onTrace(entry) {
           if (state.destroyed || state.active !== active) return;
-          updateChatMessage(state, messageId, { parts: upsertAiChatTraceMessagePart(current().parts ?? [], entry) });
+          const message = current();
+          const parts = upsertAiChatTraceMessagePart(message.parts ?? [], entry);
+          const references = readReferences(options.references, parts, entry, message.references);
+          updateChatMessage(state, messageId, { parts, ...(references ? { references } : {}) });
         }
       });
       controller.signal.throwIfAborted();
@@ -115,6 +156,12 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
         try { options.document.releaseRequest(requestId); }
         catch (error) { completed = false; fail(error); }
       }
+      try {
+        const { documentEvents, operationMessageIds } = state.snapshot;
+        const result = finish?.() ?? (options.delivery && documentEvents.some(event => event.type === "operation" &&
+          event.operation.committed && operationMessageIds[event.operation.id] === messageId) ? options.delivery() : undefined);
+        if (result && !state.destroyed) retainCheckpoint(state, options, messageId, result);
+      } catch { /* A detached editor no longer offers an outcome. */ }
       state.active = undefined;
       const next = state.queue.values().next().value;
       if (next && completed && !controller.signal.aborted && !state.resetting && !state.destroyed) {
@@ -134,6 +181,6 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
 function readErrorCode(error: unknown): string {
   if (error !== null && typeof error === "object" && "code" in error && typeof error.code === "string"
     && ["cancelled", "timeout", "turn-budget-exceeded", "no-progress", "provider-failed", "rate-limited", "context-exceeded",
-      "session-failed", "busy", "closed", "document-mismatch", "invalid-response", "stale-revision", "permission-denied", "draft-discarded"].includes(error.code)) return error.code;
+      "session-failed", "busy", "closed", "document-mismatch", "invalid-response", "stale-revision", "stale-view", "permission-denied", "draft-discarded"].includes(error.code)) return error.code;
   return "session-failed";
 }

@@ -331,6 +331,18 @@ describe("CanvasMeasuredSourceCache", () => {
     );
   });
 
+  it("remeasures a line when a wrap boundary is added or removed without moving its text", () => {
+    const cache = createQuireMeasuredSourceCache();
+    const first = createLineFragment("p", 0, 1, 6, 0, "first");
+    const last = createLineFragment("p", 1, 6, 10, 24, "last");
+    for (const breakAfter of [undefined, "column", "page", undefined] as const) {
+      const box = createTextBoxWithFragments("p", { from: 0, to: 10 }, [{ ...first, breakAfter }, last]);
+      const result = buildQuireBodyMeasuredContainer([box], cache);
+      expect(result.items[0]?.breakAfter).toBe(breakAfter);
+      expect(result).toEqual(buildQuireBodyMeasuredContainer([box]));
+    }
+  });
+
   it("reuses measured text-line prefix items for a new tail-edited long text box", () => {
     const cache = createQuireMeasuredSourceCache();
     const firstBox = createTextBoxWithFragments("paragraph-0", { from: 0, to: 31 }, [

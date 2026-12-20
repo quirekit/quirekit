@@ -8,7 +8,7 @@
 // LN_CHILD_RANK below.
 
 import type { Color } from './color.ts';
-import { LINE_DASHES } from '../enum-values.ts';
+import { buildDash } from './dash.ts';
 import { oneOf, lineWidthEmu } from '../bounds.ts';
 import {
   NS,
@@ -190,21 +190,15 @@ export type LineDash =
   | 'sysDashDot'
   | 'sysDashDotDot';
 
-const NAME_PRST_DASH = qname('a', 'prstDash', NS.dml);
-const ATTR_VAL = qname('', 'val', '');
+const dashChoices = new Set(['prstDash', 'custDash']);
 
-/**
- * Sets `<a:prstDash val="..."/>` inside the shape's `<a:ln>`. Creates
- * `<a:ln>` if absent. Replacing the dash choice on subsequent calls.
- */
-export const setStrokeDash = (spPr: XmlElement, dash: LineDash): void => {
-  oneOf(dash, LINE_DASHES, 'setShapeStrokeDash: dash');
+/** @param spPr - Shape properties receiving the outline.
+ * @param dash - A preset or pairs of dash and gap lengths in line widths. */
+export const setStrokeDash = (spPr: XmlElement, dash: LineDash | readonly number[]): void => {
+  const choice = buildDash(dash);
   const ln = ensureLn(spPr);
-  ln.children = ln.children.filter(
-    (c) =>
-      !(c.kind === 'element' && c.name.namespaceURI === NS.dml && c.name.localName === 'prstDash'),
-  );
-  insertLnChild(ln, elem(NAME_PRST_DASH, { attrs: [attr(ATTR_VAL, dash)] }));
+  removeChildrenIn(ln, dashChoices);
+  insertLnChild(ln, choice);
 };
 
 /** ECMA-376 §20.1.10.39 `ST_LineEndType`. */

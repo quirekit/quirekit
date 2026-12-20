@@ -23,12 +23,14 @@ export function wordParagraphMarkFormattingToLitAst(
 
   // The canonical subset does not own the whole run-property bag. Preserve
   // source semantics first so the generator invalidates only actual edits.
-  for (const key of ["fontFamily", "fontSizePt", "color"] as const) {
+  for (const key of ["fontFamily", "fontFamilyEastAsia", "fontFamilyComplexScript", "fontHint", "fontSizePt", "color"] as const) {
     if ((before?.[key] ?? null) === (value?.[key] ?? null)) continue;
     const property = key === "fontSizePt" ? "fontSize" : key;
     delete attrs[property];
     if (key === "fontFamily") {
       delete attrs.fontFamilyAsciiTheme; delete attrs.fontFamilyHighAnsiTheme;
+    } else if (key === "fontFamilyEastAsia" || key === "fontFamilyComplexScript") {
+      delete attrs[`${key}Theme`];
     } else if (key === "color") {
       delete attrs.themeColor; delete attrs.themeShade; delete attrs.themeTint;
     }

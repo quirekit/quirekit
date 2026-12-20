@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { Tabs } from "@ark-ui/vue/tabs";
 import { computed, ref, watch } from "vue";
 import type {
@@ -14,6 +15,8 @@ interface Props {
   readonly label: string;
   /** Render internal panels; false requires each item to name its external panelId. */
   readonly renderPanels?: boolean;
+  /** Allow horizontal triggers to wrap, using a selected background on each row. */
+  readonly wrap?: boolean;
   /** 面板留白；none 用于内部内容已管理留白的组合场景。 */
   readonly contentPadding?: "default" | "none";
   /** 按 DOM 顺序渲染的稳定页签。 */
@@ -62,12 +65,16 @@ const props = withDefaults(defineProps<Props>(), {
   renderPanels: true,
   contentPadding: "default",
   orientation: "horizontal",
-  size: "sm",
+  size: defaultControlSize,
   activationMode: "automatic",
   loopFocus: true,
   lazyMount: false,
   unmountOnExit: false
 });
+const emit = defineEmits<{
+  /** Explicit button activation, including re-selecting the current tab. */
+  triggerClick: [value: string, event: MouseEvent];
+}>();
 const selectedValue = defineModel<string | undefined>();
 defineSlots<Slots>();
 
@@ -96,6 +103,7 @@ function updateValue(value: string): void {
 <template>
   <Tabs.Root
     v-bind="optionalRootProps"
+    :data-external="!renderPanels || undefined"
     :orientation="orientation"
     :activation-mode="activationMode"
     :loop-focus="loopFocus"
@@ -104,7 +112,7 @@ function updateValue(value: string): void {
   >
     <Tabs.List
       :aria-label="label"
-      :class="['qk-tabs__list', `qk-tabs__list--${orientation}`]"
+      :class="['qk-tabs__list', `qk-tabs__list--${orientation}`, { 'qk-tabs__list--wrap': wrap && orientation === 'horizontal' }]"
     >
       <Tabs.Trigger
         v-for="item in items"
@@ -112,13 +120,14 @@ function updateValue(value: string): void {
         :value="item.value"
         v-bind="item.panelId ? { 'aria-controls': item.panelId } : {}"
         :disabled="item.disabled"
-        :class="['qk-tabs__trigger', `qk-tabs__trigger--${size}`]"
+        @click="emit('triggerClick', item.value, $event)"
+        :class="['qk-tabs__trigger', `qk-tabs__trigger--${size}`, { 'qk-tabs__trigger--wrap': wrap && orientation === 'horizontal' }]"
       >
         <slot name="trigger" :item="item" :selected="currentValue === item.value">
           {{ item.label }}
         </slot>
       </Tabs.Trigger>
-      <Tabs.Indicator class="qk-tabs__indicator" />
+      <Tabs.Indicator v-if="!wrap || orientation === 'vertical'" class="qk-tabs__indicator" />
     </Tabs.List>
 
     <div v-if="renderPanels" class="qk-tabs__panels">

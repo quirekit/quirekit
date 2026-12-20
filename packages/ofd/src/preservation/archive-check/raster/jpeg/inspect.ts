@@ -56,6 +56,7 @@ export function inspectArchiveJpeg(data: Uint8Array): ArchiveRasterEvidence | st
         if (!hasJpegBaselineEntropy(data, end, scan, restartInterval)) return "JPEG 的熵编码、重启或结束位置无效。";
         if (jfif && !frame.components.every((component, index) => component.id === index + 1)) metadata ??= "JFIF 分量标识";
         return {
+          dimensions: { width: frame.width, height: frame.height },
           format: { status: "pass", note: "已核对基线 JPEG 的帧、表与完整扫描数据。" },
           customData: metadata ? { status: "unverified", note: `JPEG 含待核对的 ${metadata}。` }
             : { status: "pass", note: "JPEG 仅含已核对的标准图像结构。" }

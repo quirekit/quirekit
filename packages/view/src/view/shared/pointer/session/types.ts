@@ -23,7 +23,7 @@ import type { MountedHeaderFooterPointerSelectionPreparation } from "../../heade
 /** Render products required by the shared mounted pointer session. */
 export interface MountedPointerSessionRenderState {
   /** Latest renderer-neutral geometry and selection products. */
-  readonly renderResult: Pick<QuireViewRenderResult, "layoutSnapshot" | "interactionSnapshot" | "selectionGeometry" | "selectionContext">;
+  readonly renderResult: Pick<QuireViewRenderResult, "canonicalPositionMapping" | "layoutSnapshot" | "interactionSnapshot" | "selectionGeometry" | "selectionContext">;
   /** Mounted surface geometry used for client/document projection. */
   readonly surfaceState: Readonly<{
     /** Document-space bounds represented by the coordinate surface. */

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { Menu } from "@ark-ui/vue/menu";
 import { createApp, h, nextTick, ref } from "vue";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import Submenu from "./menu-submenu.vue";
 import Item from "./menu-item.vue";
 import RadioGroup from "./menu-radio-group.vue";
@@ -59,7 +59,60 @@ it("returns from a child to parent menu navigation instead of its first embedded
   }
 });
 
+it("keeps a diagonal branch until the pointer pauses and cancels the switch on entry", async () => {
+  const parent = await mountSubmenu(true);
+  const trigger = parent.querySelector<HTMLElement>('[data-part="trigger-item"]')!;
+  const copy = parent.querySelector<HTMLElement>('[data-value="copy"]')!;
+  /** @param row - Pointer target. @param x - Viewport x. @param y - Viewport y. */
+  function move(row: HTMLElement, x: number, y: number): void {
+    row.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", bubbles: true, clientX: x, clientY: y }));
+  }
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
+  try {
+    move(trigger, 40, 110);
+    await vi.advanceTimersByTimeAsync(32);
+    const panel = document.querySelector<HTMLElement>("[data-qk-submenu-content]")!;
+    vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(new DOMRect(200, 0, 240, 220));
+    move(copy, 120, 75);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(trigger.hasAttribute("data-highlighted")).toBe(true);
+    parent.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse", relatedTarget: panel }));
+    await vi.advanceTimersByTimeAsync(300);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+
+    move(trigger, 40, 110);
+    move(copy, 120, 75);
+    await vi.advanceTimersByTimeAsync(310);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(copy.hasAttribute("data-highlighted")).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 for (const controlled of [false, true]) {
+  it(`cancels a pending hover when the pointer moves on and can reopen when controlled=${controlled}`, async () => {
+    const parent = await mountSubmenu(controlled);
+    const trigger = parent.querySelector<HTMLElement>('[data-part="trigger-item"]')!;
+    const copy = parent.querySelector<HTMLElement>('[data-value="copy"]')!;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
+    try {
+      trigger.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", bubbles: true }));
+      await vi.advanceTimersByTimeAsync(5);
+      trigger.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse", relatedTarget: copy }));
+      copy.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", bubbles: true }));
+      await vi.advanceTimersByTimeAsync(300);
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+      expect(document.querySelector("[data-qk-submenu-content]")).toBeNull();
+
+      trigger.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", bubbles: true }));
+      await vi.advanceTimersByTimeAsync(300);
+      expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it(`highlights the first enabled submenu item on both keyboard openings when controlled=${controlled}`, async () => {
     const parent = await mountSubmenu(controlled);
     parent.focus();

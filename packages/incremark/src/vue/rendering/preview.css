@@ -1,0 +1,4 @@
+.md-reading-preview--block { display: block; overflow-x: auto; max-width: 100%; }
+.md-reading-preview svg { max-width: 100%; height: auto; }
+.md-reading-preview .msfe-preview-mermaid > svg, .md-reading-preview .msfe-preview-textDiagram > svg { display: block; margin-inline: auto; }
+.md-reading-preview .msfe-preview[data-status='error'] { white-space: pre-wrap; font-family: var(--qk-type-code-font-family); }

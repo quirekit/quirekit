@@ -31,7 +31,7 @@ function apply(): void {
 <template>
  <QuireDialogRoot v-model:open="dialog" :restore-focus="false">
   <QuireDialogContent :title="t('字体配置')" size="mini" height="auto" as="form" @submit.prevent="apply">
-   <div style="display: grid; gap: 16px">
+   <div class="qk-layout-panel">
     <EditorUIFontInput v-for="(label, target) in labels" :key="target" :label="t(label)" :value="draft[target] || null" :placeholder="t('继承默认字体')"
      :options="localize(options)" :disabled="!editable" allow-custom-value @select="draft[target] = $event ?? ''" />
    </div>

@@ -17,12 +17,16 @@ export interface ClassicEditorSidebarState {
   readonly targetId: string | null;
   /** Monotonic revision of target-navigation requests. */
   readonly navigationRevision: number;
+  /** Monotonic revision of requests to move keyboard focus into the panel; absent until the first. */
+  readonly focusRevision?: number | undefined;
 }
 
 /** Optional navigation carried while opening a product sidebar panel. */
 export interface ClassicEditorSidebarOpenOptions {
   /** Stable semantic target that the panel should reveal. */
   readonly targetId?: string | undefined;
+  /** Whether keyboard focus moves into the panel once it renders, as a settings dialog takes it. */
+  readonly focus?: boolean | undefined;
 }
 
 /** Immutable product UI state exposed to actions and hosts. */

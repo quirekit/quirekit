@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { resolveQuireDisplayOwnerPageIndexes } from "../../display-ownership/identity";
 import { createQuireLayoutInteractionQueryIndex } from "../query-index/create";
 import type { QuireLayoutNode, QuireLayoutPage } from "../types";
-import { findQuirePageCandidateEnd, findQuirePageCandidateStart } from "./page-rect-order";
+import { findQuirePageCandidateEnd, findQuirePageCandidateStart } from "@quirekit/layout/pagination";
 
 /** Page size and gap of the fixtures. */
 const page = { width: 200, height: 300, gap: 20 };
@@ -57,7 +57,7 @@ describe("page candidates by vertical extent", () => {
   const arrangements = {
     stacked: createPages(60),
     rows: createPages(60, 3),
-    shuffled: createPages(60).reverse().map((item, index, all) => all[(index * 7) % all.length]!)
+    shuffled: createPages(60).reverse().map((_, index, all) => all[(index * 7) % all.length]!)
   };
 
   for (const [name, pages] of Object.entries(arrangements)) {

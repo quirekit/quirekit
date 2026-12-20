@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, shallowRef } from "vue";
-import { createTheme, defaultTheme } from "../theme";
-import { createUiThemeCssVariables } from "./theme";
+import { createTheme, defaultTheme, resolveThemeOverrides, type QuireKitThemeOverrides } from "../theme";
+import { resolveThemeScope, resolveThemeSurfaceStyle } from "./surface";
+import { createUiThemeCssVariables, createUiThemeOverrideStyle } from "./theme";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -55,4 +56,29 @@ describe("shared UI theme CSS projection", () => {
       app.unmount();
     }
   });
+});
+
+it("copies only permitted paths and projects their derived tokens onto native roots", () => {
+  const base = createTheme({ scheme: "dark" });
+  expect(resolveThemeOverrides(base, {})).toBe(base);
+  expect(resolveThemeOverrides(base, { scheme: "light", components: { Menu: { other: "ignored" } } } as unknown as QuireKitThemeOverrides)).toBe(base);
+  const local = resolveThemeOverrides(base, { control: { regular: "40px" } });
+  expect(Object.isFrozen(local.control)).toBe(true);
+  expect(local.color).toBe(base.color);
+  expect(createUiThemeCssVariables(local)["--qk-menu-item-height"]).toBe("40px");
+  const style = createUiThemeOverrideStyle({ components: { Menu: { itemHeight: "44px" } } }, local);
+  expect(style).toEqual({ "--qk-menu-item-height": "44px" });
+});
+
+it("restores an explicit replacement inside a scoped host and resets inherited prose spacing", () => {
+  const outer = resolveThemeScope(undefined, defaultTheme);
+  const article = resolveThemeScope(outer, undefined, { components: { Prose: { blockSpace: "2em" } } });
+  const replacement = resolveThemeScope(article, createTheme({ scheme: "dark" }));
+  expect(replacement.host).toBe(defaultTheme);
+  const style = resolveThemeSurfaceStyle(replacement.theme);
+  expect(style["--qk-prose-default-block-space"]).toBe("initial");
+  const inner = resolveThemeSurfaceStyle(article.theme, "contents", outer.theme);
+  expect(inner["--qk-prose-default-block-space"]).toBe("2em");
+  expect(inner["--qk-color-action-primary"]).toBeUndefined();
+  expect(resolveThemeSurfaceStyle(article.theme, "contents", outer.theme)).toBe(inner);
 });

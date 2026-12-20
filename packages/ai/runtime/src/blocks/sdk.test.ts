@@ -3,8 +3,9 @@ import { createQuireAiBlockDocumentSdk } from "./sdk";
 import type { QuireAiBlockSelection, QuireAiTextBlock } from "./types";
 import type { QuireDocumentEvent, QuireDocumentPreview } from "../document-sdk/types";
 
-/** @returns Revisioned editor fixture and a real document SDK on its native block port. */
-function fixture() {
+/** @param picturePage - Optional visual reader.
+ * @returns Revisioned editor fixture and a real document SDK on its native block port. */
+function fixture(picturePage?: (page: number, signal: AbortSignal) => Promise<Uint8Array>) {
   let blocks: readonly QuireAiTextBlock[] = [
     { key: "native/heading", role: "title", page: 1, text: "季度报告", writable: true },
     { key: "native/paragraph", page: 2, text: "目标 早到，目标 准时。", writable: true }
@@ -14,7 +15,7 @@ function fixture() {
   let selection: QuireAiBlockSelection | null = null;
   let denied = false;
   const readBlocks = vi.fn(() => blocks);
-  const document = createQuireAiBlockDocumentSdk({ identity: {}, revision: () => String(version),
+  const document = createQuireAiBlockDocumentSdk({ identity: {}, picturePage, revision: () => String(version),
     isOpen: () => true, isEditable: () => editable, blocks: readBlocks, captureSelection: () => selection,
     replace(edit) {
       if (edit.revision !== String(version)) return false;
@@ -42,6 +43,22 @@ function fixture() {
 }
 
 describe("block document assistant", () => {
+  it("limits page images to authorized reads and rechecks the revision on completion", async () => {
+    const render = vi.fn(async (index: number, _signal: AbortSignal) => Uint8Array.of(index));
+    const { document, changeDocument, denyReading, stopEditing } = fixture(render);
+    stopEditing();
+    const requestId = document.captureRequest().id;
+    const request = { toolName: "page_look", input: { page: 2 }, operationId: "picture", requestId };
+    expect(document.tools(requestId).find(tool => tool.name === "page_look")?.images).toBe(true);
+    expect((await document.invoke(request)).images).toEqual([{ data: "AQ==", mimeType: "image/png" }]);
+    render.mockImplementationOnce(async () => { changeDocument(); return Uint8Array.of(1); });
+    await expect(document.invoke({ ...request, operationId: "changed" })).rejects.toMatchObject({ code: "stale-target" });
+    denyReading();
+    await expect(document.invoke({ ...request, operationId: "denied" })).rejects.toMatchObject({ code: "permission-denied" });
+    expect(render).toHaveBeenCalledTimes(2);
+    document.destroy();
+  });
+
   it("indexes once per source, paginates literal reading, and captures the original range", async () => {
     const { document, readBlocks, setSelection } = fixture();
     const key = "native/paragraph";
@@ -52,6 +69,8 @@ describe("block document assistant", () => {
     expect(first.value).toMatchObject({ blocks: [{ id: "b1", role: "title", page: 1 }], next: "b2" });
     const second = await document.invoke({ toolName: "document_read", input: { from: "b2", find: "准时" }, operationId: "list-b", requestId });
     expect(second.value).toMatchObject({ blocks: [{ id: "b2", page: 2, text: "准时。" }] });
+    const page = await document.invoke({ toolName: "document_read", input: { page: 2 }, operationId: "page", requestId });
+    expect(page.value).toMatchObject({ blocks: [{ id: "b2", page: 2, text: "目标 早到，目标 准时。" }] });
     const selection = await document.invoke({ toolName: "document_read", input: { selection: {} }, operationId: "selection", requestId });
     expect(selection.value).toEqual({ text: "早到" });
     expect(document.describeRequest(requestId)).toContain("早到");

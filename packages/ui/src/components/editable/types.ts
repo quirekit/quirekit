@@ -1,3 +1,6 @@
+/** plain 是普通文字，由右侧图标进入编辑；block 是整块可点的字段。 */
+export type QuireKitEditableVariant = "plain" | "block";
+
 /** 就地编辑的激活方式。 */
 export type QuireKitEditableActivationMode = "focus" | "click" | "dblclick" | "none";
 

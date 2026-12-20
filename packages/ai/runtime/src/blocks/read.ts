@@ -9,6 +9,7 @@ import type { QuireAiBlockRequest, QuireAiBlockSnapshot, QuireAiIndexedBlock } f
 export const blockId = Type.String({ pattern: "^b[1-9][0-9]*$", description: "Block id returned by document_read." });
 
 const readParameters = Type.Object({
+  page: Type.Optional(Type.Integer({ minimum: 1, description: "Filter by 1-based page number. Keep this filter with from." })),
   from: Type.Optional(blockId),
   limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 20, description: "Maximum blocks per page, default 20." })),
   find: Type.Optional(Type.String({ minLength: 1, maxLength: 600, description: "Exact text to search for, matching case." })),
@@ -39,6 +40,7 @@ export function createBlockReadTool(read: () => QuireAiBlockSnapshot, request: (
       context.signal.throwIfAborted();
       const target = request(context.requestId);
       const snapshot = read();
+      if (input.page !== undefined && (input.block || input.selection)) throw new QuireDocumentSdkError("invalid-input", "Use page only for block listings.");
       if (input.selection !== undefined) {
         const captured = target.captured;
         if (!captured) return readSelectionPage(undefined, 0, () => "");
@@ -64,6 +66,7 @@ export function createBlockReadTool(read: () => QuireAiBlockSnapshot, request: (
       let next: string | undefined;
       for (let index = first; index < snapshot.blocks.length; index++) {
         const block = snapshot.blocks[index]!;
+        if (input.page !== undefined && block.page !== input.page) continue;
         const offset = input.find === undefined ? 0 : block.text.indexOf(input.find);
         if (offset < 0) continue;
         if (blocks.length >= (input.limit ?? 20)) { next = block.id; break; }
@@ -75,7 +78,7 @@ export function createBlockReadTool(read: () => QuireAiBlockSnapshot, request: (
         const location = [block.page === undefined ? undefined : `page ${block.page}`, block.role].filter(Boolean).join(", ");
         return `[${block.id}] ${location} ${JSON.stringify(block.text)}${block.truncated ? " (excerpt)" : ""}`;
       });
-      if (rows.length === 0) rows.push(input.find === undefined ? "No selectable text in the document." : "No matching blocks.");
+      if (rows.length === 0) rows.push(input.find === undefined ? (input.page === undefined ? "No selectable text in the document." : `No selectable text on page ${input.page}.`) : "No matching blocks.");
       if (next !== undefined) rows.push(`Continue with from=${next}${input.find === undefined ? "" : ` and find=${JSON.stringify(input.find)}`}.`);
       return { value: { blocks, next }, summary: rows.join("\n") };
     }

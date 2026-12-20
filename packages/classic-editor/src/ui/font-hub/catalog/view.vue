@@ -174,7 +174,7 @@ async function updateScriptFilter(value: string): Promise<void> {
             @click="showPreviewSettings = !showPreviewSettings"
           >
             {{ message("fontPreviewText") }}
-            <QuireIcon :name="showPreviewSettings ? 'chevronUp' : 'chevronDown'" />
+            <template #trailing><QuireIcon :name="showPreviewSettings ? 'chevronUp' : 'chevronDown'" /></template>
           </QuireButton>
         </div>
       </header>

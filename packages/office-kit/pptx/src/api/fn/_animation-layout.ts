@@ -27,6 +27,7 @@ import {
   type AnimationTextBuild,
   effectBehaviourNames,
 } from '../../internal/presentationml/index.ts';
+import type { SlideData } from '../_internal-symbols.ts';
 import { groupEndMs } from './_animation-timing.ts';
 import { rootChildTnLst } from './_media-timing.ts';
 
@@ -175,7 +176,7 @@ const mainSeqCTn = (timing: XmlElement): XmlElement | null => {
  * `nodeType` does not say when it starts. Laying such a tree out again would
  * have to invent a start for it, so the caller refuses the edit instead.
  */
-export const readMainSeqLayout = (timing: XmlElement): MainSeqLayout | null => {
+export const readMainSeqLayout = (timing: XmlElement, slide?: SlideData): MainSeqLayout | null => {
   const seq = mainSeqCTn(timing);
   if (seq === null) return null;
   const childTnLst = firstChildElement(seq, NAME_CHILD_TN_LST);
@@ -220,7 +221,7 @@ export const readMainSeqLayout = (timing: XmlElement): MainSeqLayout | null => {
     if (stopIndex > 0 && opening !== 'click') return null;
     if (delayOf(stop) !== (opening === 'click' ? 'indefinite' : '0')) return null;
     for (const [groupIndex, group] of groups.entries()) {
-      const expected = groupIndex === 0 ? '0' : stringifyEnd(groupEndMs(groups[groupIndex - 1]!));
+      const expected = groupIndex === 0 ? '0' : stringifyEnd(groupEndMs(groups[groupIndex - 1]!, slide));
       if (expected === null || delayOf(group) !== expected) return null;
       // Only the group that opens a stop may hold a step that is not "after"
       // the one before it; everything else joins the group it runs with.
@@ -322,6 +323,7 @@ export const writeMainSeqLayout = (
   layout: MainSeqLayout,
   steps: readonly LayoutStep[],
   ids: CTnIds,
+  slide?: SlideData,
 ): boolean => {
   // Effect ids stay as they are — they are the handles callers hold — so the
   // wrappers take ids from past everything the edit has used so far.
@@ -336,7 +338,7 @@ export const writeMainSeqLayout = (
       appendInto(stop, group);
       stops.push(stop);
     } else if (step.start === 'afterPrevious') {
-      const previousEnd = groupEndMs(group!);
+      const previousEnd = groupEndMs(group!, slide);
       if (previousEnd === null) return false;
       group = wrapperPar(ids.next++, String(previousEnd));
       appendInto(stop, group);
@@ -400,7 +402,7 @@ const effectBuildKeys = (timing: XmlElement): Set<string> => {
 };
 
 /**
- * Drops the `<p:bldP>` entries in `keys` that nothing animates any more, so a
+ * Drops the text and graphic build entries in `keys` that nothing animates any more, so a
  * removed effect leaves no build pointing at a group that is gone. Entries that
  * were already orphaned before the edit are left alone: they are the file's,
  * not ours to tidy.
@@ -410,7 +412,7 @@ export const pruneBuildEntries = (timing: XmlElement, keys: ReadonlySet<string>)
   if (bldLst === null || keys.size === 0) return;
   const live = effectBuildKeys(timing);
   bldLst.children = bldLst.children.filter((c) => {
-    if (c.kind !== 'element' || !isPml(c, 'bldP')) return true;
+    if (c.kind !== 'element' || (!isPml(c, 'bldP') && !isPml(c, 'bldGraphic'))) return true;
     const key = buildKey(getAttrValue(c, ATTR_SPID), getAttrValue(c, ATTR_GRP_ID));
     return !keys.has(key) || live.has(key);
   });
@@ -617,7 +619,7 @@ export const dropShapesFromTiming = (
   const staleBuilds =
     bldLst !== null &&
     elementChildren(bldLst).some(
-      (c) => isPml(c, 'bldP') && spids.has(Number(getAttrValue(c, ATTR_SPID))),
+      (c) => (isPml(c, 'bldP') || isPml(c, 'bldGraphic')) && spids.has(Number(getAttrValue(c, ATTR_SPID))),
     );
   if (doomed.size === 0 && !staleBuilds) return false;
 
@@ -645,7 +647,7 @@ export const dropShapesFromTiming = (
       (c) =>
         !(
           c.kind === 'element' &&
-          isPml(c, 'bldP') &&
+          (isPml(c, 'bldP') || isPml(c, 'bldGraphic')) &&
           spids.has(Number(getAttrValue(c, ATTR_SPID)))
         ),
     );
@@ -666,11 +668,14 @@ export const isEmptyTiming = (timing: XmlElement): boolean => {
 export const startOfEffect = (cTn: XmlElement): AnimationStartCondition | null =>
   START_OF_NODE_TYPE[getAttrValue(cTn, ATTR_NODE_TYPE) ?? ''] ?? null;
 
-/** Every `<p:spTgt spid>` value at or under `el`. */
+/** @param node - Time-tree descendant. @returns Whether this element targets a shape or a media position on a shape. */
+const namesShape = (node: XmlElement) => isPml(node, 'spTgt') || (node.name.namespaceURI === NS.p14 && node.name.localName === 'bmkTgt');
+
+/** @param el - Time-tree root. @returns All shape ids, including bookmark targets. */
 export const targetedSpids = (el: XmlElement): Set<string> => {
   const out = new Set<string>();
   const walk = (e: XmlElement): void => {
-    if (isPml(e, 'spTgt')) {
+    if (namesShape(e)) {
       const spid = getAttrValue(e, ATTR_SPID);
       if (spid !== null) out.add(spid);
     }
@@ -680,10 +685,10 @@ export const targetedSpids = (el: XmlElement): Set<string> => {
   return out;
 };
 
-/** Rewrites every `<p:spTgt spid>` at or under `el` through `idMap`. */
+/** @param el - Copied time tree. @param idMap - New ids for shape and bookmark targets. */
 export const remapSpids = (el: XmlElement, idMap: ReadonlyMap<string, string>): void => {
   const walk = (e: XmlElement): void => {
-    if (isPml(e, 'spTgt')) {
+    if (namesShape(e)) {
       e.attrs = e.attrs.map((a) =>
         a.name.namespaceURI === '' && a.name.localName === 'spid'
           ? { ...a, value: idMap.get(a.value) ?? a.value }

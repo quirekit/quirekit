@@ -1,4 +1,5 @@
 // Slide comments.
+import { linkModernComments, slideCreationId } from '../comments/slide-link.ts';
 import { getSlides } from './slide-query.ts';
 
 import {
@@ -11,10 +12,8 @@ import {
 import type { OpcPackage, Part } from '../../internal/parts/index.ts';
 import {
   DEFAULT_COMMENT_POSITION,
-  CREATION_ID_URI,
   MODERN_AUTHORS_CONTENT_TYPE,
   MODERN_COMMENTS_CONTENT_TYPE,
-  P14_NS,
   REL_TYPES,
   type CommentAuthor,
   type CommentPosition,
@@ -327,6 +326,7 @@ const saveModernComments = (slide: SlideData, open: { part: Part; doc: XmlDocume
     const pkg = slide[INTERNAL_PACKAGE];
     const name = modernCommentsName(slide);
     if (name !== null) pkg.removePart(name);
+    linkModernComments(slide, null);
     const rels = pkg.getRels(slide[SLIDE_PART_NAME]);
     if (rels !== null) {
       const before = rels.items.length;
@@ -335,6 +335,9 @@ const saveModernComments = (slide: SlideData, open: { part: Part; doc: XmlDocume
     }
     return;
   }
+  const rel = slide[INTERNAL_PACKAGE].getRels(slide[SLIDE_PART_NAME])?.items
+    .find(item => item.type === REL_TYPES.modernComment && item.targetMode !== 'External');
+  if (rel) linkModernComments(slide, rel.id);
   open.part.data = encode(serializeXml(open.doc));
 };
 
@@ -388,20 +391,6 @@ const modernAuthorFor = (
   return author;
 };
 
-/** The slide's `<p14:creationId>`, which an anchor names the slide by. */
-const slideCreationId = (slide: SlideData): number | null => {
-  const extLst = firstChildElement(slide[SLIDE_DOCUMENT].root, qname('p', 'extLst', NS.pml));
-  if (extLst === null) return null;
-  for (const ext of allChildElements(extLst, qname('p', 'ext', NS.pml))) {
-    if (getAttrValue(ext, qname('', 'uri', '')) !== CREATION_ID_URI) continue;
-    const creationId = firstChildElement(ext, qname('p14', 'creationId', P14_NS));
-    const value = creationId && getAttrValue(creationId, qname('', 'val', ''));
-    const parsed = value === null || value === undefined ? Number.NaN : Number.parseInt(value, 10);
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return null;
-};
-
 /** The slide's id as `<p:sldIdLst>` gives it. */
 const slideIdOf = (slide: SlideData): number | null => {
   const pkg = slide[INTERNAL_PACKAGE];
@@ -431,9 +420,8 @@ const slideIdOf = (slide: SlideData): number | null => {
 /**
  * The anchor for a new thread. An existing thread on the same slide already
  * names it exactly, so that one is copied; otherwise the moniker is built
- * from the slide's own identifiers. A slide that carries no creation id —
- * every slide the reference desktop app writes does, decks built from scratch do not — gets the
- * schema's own `unknownAnchor` rather than a made-up moniker.
+ * from the slide's own identifiers, assigning a missing creation id on
+ * the common slide data before writing the thread.
  */
 const anchorForSlide = (slide: SlideData, root: XmlElement): XmlElement => {
   for (const thread of modernCommentElements(root)) {
@@ -807,9 +795,17 @@ export const getSlideComments = (slide: SlideData): ReadonlyArray<SlideCommentDa
 
 /** Options shared by both comment formats. */
 interface AddCommentOptions {
+  /** Start a modern thread even in a new deck. Replies always follow their parent. */
+  modern?: boolean;
+  /** Convert an EMU pin into the chosen format once, before inserting the comment. */
+  positionUnit?: 'native' | 'emu';
+  /** Name and optional initials visible in the deck. */
   author: { name: string; initials?: string };
+  /** Plain message body. */
   text: string;
+  /** Pin in the requested coordinate system. */
   position?: CommentPosition | null;
+  /** Creation time, defaulting to now. */
   date?: Date;
   /** Existing comment on this slide to reply to. */
   replyTo?: SlideCommentData;
@@ -855,7 +851,7 @@ const addModernComment = (slide: SlideData, opts: AddCommentOptions): SlideComme
 /**
  * Adds a comment to the slide. Returns the new comment handle.
  *
- * Which format it is written in follows the file rather than the caller: a
+ * By default the format follows the file. Set `modern` to start a resolvable thread. A
  * reply joins its own thread, and a new thread goes where the slide — or,
  * failing that, the deck — already keeps its comments. Only a deck with no
  * comments at all starts an ECMA-376 `<p:cm>` list, which everything can
@@ -866,7 +862,7 @@ const addModernComment = (slide: SlideData, opts: AddCommentOptions): SlideComme
  * the legacy list, its `lastIdx` is bumped). Otherwise a new author is
  * allocated. `initials` defaults to the first character of `name`.
  *
- * `position` is the comment pin, in EMU. The legacy schema makes `<p:pos>`
+ * `position` is the pin in native units unless `positionUnit` is `emu`. The legacy schema makes `<p:pos>`
  * mandatory, so a legacy comment added without one is pinned to the slide's
  * origin rather than written without the element; the modern schema makes it
  * optional, so a modern comment added without one has no pin.
@@ -880,7 +876,7 @@ export const addSlideComment = (slide: SlideData, opts: AddCommentOptions): Slid
   const usesModern =
     opts.replyTo !== undefined
       ? opts.replyTo[COMMENT_MODERN] !== null
-      : modernCommentsName(slide) !== null ||
+      : opts.modern === true || modernCommentsName(slide) !== null ||
         (commentsPartNameForSlide(slide) === null &&
           modernAuthorsName(slide[INTERNAL_PACKAGE]) !== null);
   if (usesModern) return addModernComment(slide, opts);
@@ -920,7 +916,9 @@ export const addSlideComment = (slide: SlideData, opts: AddCommentOptions): Slid
     idx: newIdx,
     dt,
     text: opts.text,
-    position: opts.position ?? DEFAULT_COMMENT_POSITION,
+    position: opts.position && opts.positionUnit === 'emu'
+      ? scalePosition(opts.position, 1 / legacyPinUnit)
+      : opts.position ?? DEFAULT_COMMENT_POSITION,
   };
 
   comments.push(snap);
@@ -1074,6 +1072,27 @@ export const getCommentDate = (comment: SlideCommentData): string | null =>
   comment[COMMENT_SNAPSHOT].dt;
 export const getCommentPosition = (comment: SlideCommentData): CommentPosition | null =>
   comment[COMMENT_SNAPSHOT].position;
+
+// Legacy pins are in 576ths of an inch. Modern pins already use EMU.
+const legacyPinUnit = 914400 / 576;
+
+/**
+ * @param point - Pin in the input coordinate system.
+ * @param factor - Output units per input unit.
+ * @returns A pin rounded to integral output coordinates.
+ */
+function scalePosition(point: CommentPosition, factor: number): CommentPosition {
+  return { x: Math.round(point.x * factor), y: Math.round(point.y * factor) };
+}
+
+/**
+ * @param comment - Native comment handle.
+ * @returns Pin in slide EMU for either format, or null for an unpinned comment.
+ */
+export function getCommentPinEmu(comment: SlideCommentData): CommentPosition | null {
+  const position = getCommentPosition(comment);
+  return position && getCommentFormat(comment) === 'legacy' ? scalePosition(position, legacyPinUnit) : position;
+}
 
 /**
  * Returns the slide that owns this comment. Counterpart to

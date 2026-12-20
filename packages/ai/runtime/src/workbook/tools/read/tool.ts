@@ -1,6 +1,8 @@
 import { parseWorkbookRange, WorkbookError } from "@quirekit/workbook";
+import { QuireDocumentSdkError } from "../../../document-sdk/error";
 import type { QuireDocumentTool } from "../../../document-tools";
 import { presentWorkbookTablePreview } from "../../assembly";
+import { readWorkbookView } from "../../selection/read";
 import type { createWorkbookStagedRequests } from "../../staging";
 import { requireCurrentWorkbook, resolveWorkbookTarget, rethrowWorkbookError } from "../../target";
 import type { QuireAiWorkbookPort, QuireAiWorkbookSdkOptions, WorkbookAiRequest } from "../../types";
@@ -70,7 +72,7 @@ export function createWorkbookReadTool(
           ...(staged && { status: "staged", baseRevision: request.revision, step: staged.steps }) });
         if ("range" in input) {
           const { sheetId, range: address, offset, limit, includeFormat } = input;
-          const owner = sheetId ?? (staged?.selectionInvalidated ? undefined : request.range?.sheetId);
+          const owner = sheetId ?? (staged?.selectionInvalidated ? undefined : request.range?.sheetId ?? request.view?.displayRange.sheetId);
           if (owner === undefined) {
             throw new WorkbookError("invalid-input", "Read the directory with {} and retry with its sheetId and a current A1 range.");
           }
@@ -85,11 +87,22 @@ export function createWorkbookReadTool(
             return report({ selection: null, selectionInvalidated: true,
               message: "The draft moved cells. Read the worksheet directory and select the current range." });
           }
+          if (request.view) {
+            if (!request.view.enclosure) return report({ selection: null, message: "Select a smaller visible area within one sorted region." });
+            return report({ revision: request.revision, ...readWorkbookView(workbook, request.view, input.selection) });
+          }
           if (request.range === null) return report({ revision: request.revision, selection: null });
           return report(readRange(workbook, request, request.range, input.selection));
         }
         if ("query" in input) {
           const { query } = input;
+          if (request.view && "ref" in query.target && query.target.ref === request.view.ref) {
+            if (staged?.selectionInvalidated) throw new QuireDocumentSdkError("stale-target", "The draft moved cells. Read the current worksheet.");
+            if (query.op === "readRange") return report({ revision: request.revision, ...readWorkbookView(workbook, request.view, query.params) });
+            if (query.op === "evaluateEdit" && !staged) {
+              return result(await evaluateWorkbookEdit(published, request, request.view, query.params, context, authorize));
+            }
+          }
           const range = resolveWorkbookTarget(request, query.target);
           if (query.op === "traceFormula") {
             if (!workbook.traceFormula) throw new WorkbookError("command-unavailable", "Formula tracing is unavailable in this workbook.");

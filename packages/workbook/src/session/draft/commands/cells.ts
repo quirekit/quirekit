@@ -1,10 +1,10 @@
-import { workbookFillRanges } from "../../../data/fill/ranges";
+import { workbookFillLayout } from "../../../data/fill/layout";
+import { exactReplacementInputs } from "../../../data/search/areas";
 import { planWorkbookReplacements } from "../../../data/search/replace";
 import { applyWorkbookPaste } from "../../../commands/cell/paste";
 import { workbookRangeBorderMatrix } from "../../../presentation/borders/matrix";
 import type { WorkbookPasteOptions } from "../../../commands/cell/types";
 import type { WorkbookCommandContext } from "../../../commands/types";
-import { workbookFilterHidesRows } from "../../../data/visibility";
 import { indexWorkbookValidationRules } from "../../../data/validation/lookup";
 import { WorkbookError } from "../../../model/error";
 import { workbookRangesOverlap } from "../../../model/range";
@@ -12,6 +12,7 @@ import { workbookDecimalPaste } from "../../../presentation/number-format/comman
 import { workbookTableStylePaste } from "../../../presentation/table-style/command";
 import { applyWorkbookFill } from "../../structure/fill";
 import { createWorkbookDraftTableReader } from "../../structure/assembly/reader";
+import { createWorkbookRuleTransfer } from "../../structure/rules/formulas";
 import { transferWorkbookCells } from "../../structure/transfer";
 import type { WorkbookWholeCommandContext } from "../../../commands/types";
 import type { WorkbookDraftModel, WorkbookDraftScope, WorkbookRangeDraft } from "../types";
@@ -45,24 +46,15 @@ export function createWorkbookCellDraftCommands(
     paste,
     /** @param options - Fill mode, sample length and direction. */
     fill(options) {
-      const ranges = workbookFillRanges(target, options.direction, options.sourceLength);
-      const { destination } = ranges;
-      if (merges.intersects(target) || source.formulaSpills().some(spill => workbookRangesOverlap(spill.range, target))) {
+      const ranges = workbookFillLayout(target, options, filteredRows(sheetId), (axis, index) => hiddenByLayout(sheetId, axis, index));
+      if (merges.overlapping(target).some(merge => ranges.intersects(merge))
+        || source.formulaSpills().some(spill => ranges.intersects(spill.range))) {
         throw new WorkbookError("command-unavailable", "请避开合并格和动态数组结果再填充。");
-      }
-      if (workbookFilterHidesRows(target, filteredRows(sheetId))) {
-        throw new WorkbookError("command-unavailable", "请清除筛选或选择连续可见的填充区域。");
-      }
-      for (let row = target.startRow; row <= target.endRow; row++) {
-        if (hiddenByLayout(sheetId, "row", row)) throw new WorkbookError("command-unavailable", "填充区域包含隐藏行。");
-      }
-      for (let column = target.startColumn; column <= target.endColumn; column++) {
-        if (hiddenByLayout(sheetId, "column", column)) throw new WorkbookError("command-unavailable", "填充区域包含隐藏列。");
       }
       if (options.mode !== "formats") {
         for (const table of structuredTables.list()) {
-          if (table.header && workbookRangesOverlap(destination, { ...table.range, endRow: table.range.startRow })
-            || table.totals && workbookRangesOverlap(destination, { ...table.range, startRow: table.range.endRow })) {
+          if (table.header && ranges.intersects({ ...table.range, endRow: table.range.startRow }, true)
+            || table.totals && ranges.intersects({ ...table.range, startRow: table.range.endRow }, true)) {
             throw new WorkbookError("command-unavailable", "请避开原生表的标题和汇总行再填充。");
           }
         }
@@ -71,10 +63,13 @@ export function createWorkbookCellDraftCommands(
       const appearance = original && layout.size ? { ...original, sheets: new Map([...original.sheets, ...layout]) } : original;
       const changed = applyWorkbookFill(overlay, source, appearance, ranges, options);
       if (recordFill) {
-        flags.fill = Object.freeze({ target, options: Object.freeze({ ...options }) });
+        flags.fill = Object.freeze({ target, options: Object.freeze({ ...options,
+          ...(options.rowOffsets && { rowOffsets: Object.freeze([...options.rowOffsets]) }),
+          ...(options.skipRowOffsets && { skipRowOffsets: Object.freeze([...options.skipRowOffsets]) }) }),
+          ...(ranges.hasGaps && { hasGaps: true }) });
       }
       flags.inputsChanged ||= changed;
-      extraScopes.push(destination);
+      for (const write of ranges.writes) extraScopes.push(write);
     },
     /** @param from - Source of the values, formulas and styles to move. */
     moveCells(from) {
@@ -96,13 +91,24 @@ export function createWorkbookCellDraftCommands(
       const workbookAppearance = source.appearance();
       const appearance = workbookAppearance && layout.size ? { ...workbookAppearance, sheets: new Map([...workbookAppearance.sheets, ...layout]) }
         : workbookAppearance;
-      const writes = transferWorkbookCells(overlay, source, appearance, from, target, structuredTables.rewriteColumnFormulas);
+      const writes = transferWorkbookCells(overlay, source, appearance, from, target, structuredTables.rewriteColumnFormulas, names.read());
+      if (writes.length) {
+        const movement = createWorkbookRuleTransfer(from, target, overlay.sheetName, source);
+        validations.transfer(movement);
+        model.conditional.transfer(movement);
+        model.comments.transfer(from, target);
+        names.transfer(from, target);
+        model.charts.transferBindings(from, target);
+      }
       extraScopes.push(...writes);
       flags.inputsChanged ||= writes.length > 0;
     },
     /** @param options - Search and replacement options for authored inputs. */
     replaceMatchingCells(options) {
-      const changes = planWorkbookReplacements(overlay.inputsInRange(target), options, searchBudget);
+      const cells = options.onlyCells
+        ? exactReplacementInputs(target, options.onlyCells, address => overlay.get(address).input, searchBudget.cell)
+        : overlay.inputsInRange(target);
+      const changes = planWorkbookReplacements(cells, options, searchBudget);
       const scopes = changes.map(({ row, column }) =>
         ({ sheetId, startRow: row, endRow: row, startColumn: column, endColumn: column }));
       source.authorize(scopes);

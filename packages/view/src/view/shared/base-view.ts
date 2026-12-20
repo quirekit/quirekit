@@ -160,17 +160,17 @@ export abstract class BaseMountedEditorView<
   }
 
   /**
-   * Dispatches a ProseMirror transaction through the owning editor.
+   * Dispatches a transaction through the owning editor; bound so keymaps may call it detached.
    *
    * @param transaction - Transaction to apply to the shared editor state.
    */
-  dispatch(transaction: Transaction): void {
+  readonly dispatch = (transaction: Transaction): void => {
     if (this.status === "lock" || this.destroyed) {
       return;
     }
 
     this.editor.dispatchTransaction(transaction);
-  }
+  };
 
   /**
    * Reports whether this mounted view owns keyboard focus.

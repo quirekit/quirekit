@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref, watch } from "vue";
 import type { ClassicEditorRenderContext } from "../../../../types";
 import { useClassicEditorOverlay, type ClassicEditorOverlayController } from "../../../overlays/registry";
+import { captureClassicToolbarEditState, returnClassicToolbarFocusAfterEdit } from "../focus";
 import type { ClassicToolbarPopupEntry } from "./types";
 const props = defineProps<{
   /** Original entry and stable feature-local path. */
@@ -23,7 +24,13 @@ const visible = ref(false);
 const owner = useClassicEditorOverlay("ribbon-feature", visible, undefined,
   { resolveRoot: () => props.context.root },
   { dismissOnEscape: () => false, dismissOnOutsidePointer: () => false, resolveParentId: () => props.parentId });
-watch(visible, value => emit("visible", props.entry, value), { flush: "sync" });
+let opened = captureClassicToolbarEditState(props.context);
+watch(visible, value => {
+  emit("visible", props.entry, value);
+  // A popup that changed the document hands typing back to it when it closes.
+  if (value) opened = captureClassicToolbarEditState(props.context);
+  else returnClassicToolbarFocusAfterEdit(props.context, opened);
+}, { flush: "sync" });
 // Business commits may close a retained surface directly. Opening still passes
 // through the same admission boundary as native Toolbar activation.
 watch(() => props.entry.item.expanded, value => {

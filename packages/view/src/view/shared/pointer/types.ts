@@ -14,8 +14,8 @@ export interface ResolveMountedPointerCursorOptions {
   readonly targetCursor?: string | undefined;
   /** Whether the accepted hit belongs to a movable object rather than its underlying caret or a text-like object. */
   readonly overObject?: boolean | undefined;
-  /** Whether the pointer maps to editable document content. */
-  readonly overContent: boolean;
+  /** Whether the pointer maps to editable document content; `"vertical"` when that content runs in columns. */
+  readonly overContent: boolean | "vertical";
   /** Whether the mounted view currently accepts editing input. */
   readonly editable: boolean;
 }

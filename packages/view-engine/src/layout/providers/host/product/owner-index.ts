@@ -1,7 +1,7 @@
+import { isLayoutContainer } from "../container";
 import type {
   QuireHitTarget,
-  QuireLayoutBox,
-  QuireLayoutContainer
+  QuireLayoutBox
 } from "../../../engine/types";
 import type { QuireSubLayoutProjection } from "../../../engine/sub-layout";
 import { createQuireSubLayoutProjectionRegion } from "../../../engine/sub-layout/owner";
@@ -142,14 +142,4 @@ function visitLayoutBoxes(
   for (const child of box.children) {
     visitLayoutBoxes(child, visitor);
   }
-}
-
-/**
- * Reports whether one layout box owns recursive children.
- *
- * @param box - Layout box to inspect.
- * @returns Whether the box is a layout container.
- */
-function isLayoutContainer(box: QuireLayoutBox): box is QuireLayoutContainer {
-  return Array.isArray((box as Partial<QuireLayoutContainer>).children);
 }

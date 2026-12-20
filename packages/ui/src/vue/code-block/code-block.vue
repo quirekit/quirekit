@@ -6,7 +6,7 @@ import { quireKitEditorIconData } from "../../components/icon/catalog";
 import CodeLines from "./code-lines.vue";
 import QuireCodeBlockHeader from "./code-block-header.vue";
 import CodeBlockThemeSurface from "./theme-surface.vue";
-import { codeBlockColors } from "./appearance";
+import { codeBlockColors } from "../../components/code-block/appearance";
 import { useQuireKitMessages } from "../locale-provider/context";
 import type { QuireKitClipboardErrorDetails } from "../../components/clipboard";
 import type {

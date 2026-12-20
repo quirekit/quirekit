@@ -40,7 +40,7 @@ export function hasMountedSelectionPaintAuthority(
 function paintInputs(options: QuireViewBuildOptions): readonly unknown[] | undefined {
   const transform = options.displayListTransform;
   const version = transform === undefined ? 0 : readMountedImageTransformVersion(transform);
-  return version === undefined ? undefined : [paintSignature(options), transform, version];
+  return version === undefined ? undefined : [paintSignature(options), options.surfaceConfig?.createWordArtOutline, transform, version];
 }
 
 /**

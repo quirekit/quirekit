@@ -73,8 +73,29 @@ describe("Word paragraph spacing projection", () => {
         afterLines: 25,
         afterAutoSpacing: null,
         line: null
+      } as never, 20.8)
+    ).toEqual({ before: 10.4, after: 5.2 });
+  });
+
+  it("counts 12pt per line where the section has no line grid", () => {
+    expect(resolveWordParagraphBlockSpacing({
+      before: null, beforeLines: 200, beforeAutoSpacing: null,
+      after: null, afterLines: 50, afterAutoSpacing: null, line: { rule: "auto", value: 480 }
+    })).toEqual({ before: 32, after: 8 });
+  });
+
+  it("gives an automatic side 14pt whatever its numeric values say", () => {
+    expect(
+      resolveWordParagraphBlockSpacing({
+        before: { unit: "dxa", value: 100 },
+        beforeLines: 50,
+        beforeAutoSpacing: true,
+        after: { unit: "dxa", value: 100 },
+        afterLines: null,
+        afterAutoSpacing: true,
+        line: null
       } as never, 63.6)
-    ).toEqual({ before: 31.8, after: 15.9 });
+    ).toEqual({ before: 280 / 15, after: 280 / 15 });
   });
 
   it("keeps physical spacing when a line-unit value is zero", () => {

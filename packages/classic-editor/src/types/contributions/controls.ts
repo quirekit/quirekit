@@ -75,6 +75,12 @@ export interface ClassicEditorDocumentServiceMenuContribution
   readonly menuLabel: ClassicEditorText;
   /** Icon of the top-level menu row; the first contribution declaring one wins. */
   readonly menuIcon?: string | undefined;
+  /** File family shown alongside the service name in the File menu. */
+  readonly fileKind?: import("@quirekit/ui").QuireKitFileKind | undefined;
+  /** Extensions advertised by this service configuration. */
+  readonly suffix?: string | undefined;
+  /** Localized scope or data-loss notice visible before invocation. */
+  readonly description?: ClassicEditorText | undefined;
   /** Visible file-format label. */
   readonly label: ClassicEditorText;
   /** Registered import/export service id. */

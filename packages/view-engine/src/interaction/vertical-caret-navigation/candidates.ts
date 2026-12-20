@@ -1,3 +1,4 @@
+import { containsQuireRectCenter, findQuirePageTurnUprightRect } from "@quirekit/layout/pagination";
 import type { QuireDocumentPosition } from "@quirekit/renderer";
 import { isSameNavigationStory } from "./story";
 import { isSameQuireWritingModeFlow } from "@quirekit/layout/writing-mode";
@@ -28,8 +29,9 @@ export function resolveQuireVerticalCaretPositionFromCandidates(
   }
 
   const story = candidates.filter(candidate => isSameNavigationStory(candidate.storyRegion, currentCandidate.storyRegion));
-  // A caret in a vertical column steps through that column before leaving it.
-  const column = story.filter(candidate => isSameQuireWritingModeFlow(candidate, currentCandidate));
+  // A caret in a vertical column or an upright table steps through it before leaving it.
+  const upright = findQuirePageTurnUprightRect(options.snapshot, currentCandidate.rect);
+  const column = story.filter(candidate => upright === undefined ? isSameQuireWritingModeFlow(candidate, currentCandidate) : containsQuireRectCenter(upright, candidate.rect));
   const targetCandidate = (column.length === 0 ? null : findNearestCandidateOnAdjacentLine(column, currentCandidate, currentCandidate.rect.x, options.direction))
     ?? findNearestCandidateOnAdjacentLine(story, currentCandidate, currentCandidate.rect.x, options.direction);
 

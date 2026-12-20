@@ -1,5 +1,5 @@
 import type { AiChatAttachment } from "../attachments/types";
-import type { AiChatAuthorizationMode, AiChatModelDescriptor, AiChatQueuedRequest, AiChatSnapshot, AiChatThinkingLevel } from "../types";
+import type { AiChatController, AiChatAuthorizationMode, AiChatModelDescriptor, AiChatQueuedRequest, AiChatSnapshot, AiChatThinkingLevel } from "../types";
 import type { createDraftSelection } from "./selection";
 
 /** Execution facts fixed when the user accepts a new turn. */
@@ -38,6 +38,10 @@ export interface ChatState {
     settled: Promise<void>;
     /** A reviewed write expired and no subsequent write has committed. */
     previewExpired: boolean;
+    /** Live helper cancellations, scoped to this answer only. */
+    helperStops?: Map<string, () => void>;
+    /** Handler is released on answer, cancellation or expiry. */
+    answer?: AiChatController["answerQuestion"] | undefined;
   } | undefined;
   /** FIFO of accepted turns, including private target handles. */
   readonly queue: Map<string, QueuedChatTurn>;
@@ -47,6 +51,8 @@ export interface ChatState {
   destroyed: boolean;
   /** Snapshot listeners owned by mounted consumers. */
   readonly listeners: Set<(snapshot: AiChatSnapshot) => void>;
+  /** Persist new task boundaries without writing individual streaming deltas. */
+  milestone?: (() => void) | undefined;
   /** Runs after every turn settles, such as saving the stored conversation. */
   onTurnSettled?: (() => void) | undefined;
 }

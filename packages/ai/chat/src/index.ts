@@ -1,9 +1,15 @@
+export type * from "./document/types";
+export { createAiChatPageReferences } from "./document/pages";
 export { mountAiChatWorkspace } from "./mount/mount";
+export { aiChatFileKey } from "./conversations/identity";
 export { createAiChatController } from "./session/controller";
 export { aiChatConversationTitle, createAiChatMemoryConversationLibrary } from "./conversations/memory";
 export type { AiChatContextUsage, AiChatConversationLibrary, AiChatConversationRecord, AiChatConversationSummary } from "./conversations/types";
+export { createAiChatPageRenderer } from "./attachments/pages";
 export { aiChatAttachmentKind, aiChatAttachmentLimit, readAiChatAttachments } from "./attachments/read";
-export type { AiChatAttachment, AiChatAttachmentReadResult, AiChatAttachmentRejection } from "./attachments/types";
+export type * from "./attachments/types";
+export { createAiChatSemanticRank } from "./attachments/semantic";
+export { createAiChatOcr } from "./attachments/ocr";
 export type { AiChatStartPage, AiChatStartTask, AiChatStartTemplate } from "./start/types";
 export type {
   AiChatLayout, AiChatLocale, AiChatWorkspaceMount, AiChatWorkspaceMountOptions, AiChatWorkspaceMountState
@@ -11,7 +17,7 @@ export type {
 export type {
   AiChatAuthorizationMode, AiChatAuthorizationModeStore, AiChatAuthorizationPresentation, AiChatController, AiChatEditPreview, AiChatEditPreviewDecision, AiChatExecutionTraceEntry,
   AiChatModelCapabilities, AiChatModelDescriptor, AiChatModelSelectionStore, AiChatThinkingLevel,
-  AiChatDraftSelection, AiChatHeaderAction, AiChatImage, AiChatProviderSettingsAction, AiChatProviderStatus, AiChatResponder,
+  AiChatDraftSelection, AiChatHeaderAction, AiChatImage, AiChatPresentation, AiChatProviderSettingsAction, AiChatProviderStatus, AiChatResponder,
   AiChatQueuedRequest, AiChatResponderRequest, AiChatResponderResult, AiChatRestoredConversation, AiChatReview, AiChatSlashCommand, AiChatSnapshot,
   AiChatSubmitInput, AiChatWorkspaceOptions
 } from "./types";

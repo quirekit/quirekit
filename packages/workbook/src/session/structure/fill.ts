@@ -1,5 +1,5 @@
 import { workbookFillSeries } from "../../data/fill/series";
-import type { WorkbookFillOptions, WorkbookFillRanges } from "../../data/fill/types";
+import type { WorkbookFillLayout, WorkbookFillOptions } from "../../data/fill/types";
 import { copyWorkbookCell, sameWorkbookInputValue } from "../../model/cell";
 import { WorkbookError } from "../../model/error";
 import type { WorkbookAddress } from "../../model/types";
@@ -12,16 +12,14 @@ import { replaceWorkbookTableFormat } from "./assembly/format";
 
 /** @param overlay - Current draft, including any preceding edits.
  * @param authority - Workbook formula and access ports. @param appearance - Base styles at current coordinates.
- * @param ranges - Validated source and output strips. @param options - Requested fill behavior.
+ * @param layout - Visible physical coordinates and exact writes. @param options - Requested fill behavior.
  * @returns Whether the action changed any cell inputs and requires updated calculation. */
 export function applyWorkbookFill(overlay: ReturnType<typeof createWorkbookOverlay>, authority: WorkbookDraftSource,
-  appearance: WorkbookAppearance | undefined, { source, destination, vertical }: WorkbookFillRanges, options: WorkbookFillOptions): boolean {
-  authority.authorize([destination]);
+  appearance: WorkbookAppearance | undefined, layout: WorkbookFillLayout, options: WorkbookFillOptions): boolean {
+  const { source, vertical, outputs, lanes, writes } = layout;
+  authority.authorize(writes);
   const coordinate = vertical ? "row" : "column";
-  const first = vertical ? "startRow" : "startColumn";
-  const last = vertical ? "endRow" : "endColumn";
-  const laneFirst = vertical ? source.startColumn : source.startRow;
-  const laneLast = vertical ? source.endColumn : source.endRow;
+  const forward = options.direction === "down" || options.direction === "right";
   let changed = false;
 
   /** @param position - Coordinate along this fill. @param lane - Perpendicular coordinate. @returns A worksheet point. */
@@ -34,15 +32,15 @@ export function applyWorkbookFill(overlay: ReturnType<typeof createWorkbookOverl
     return appearance?.styles[sourceWorkbookStyleId(appearance, point)] ?? appearance?.normal;
   }
 
-  for (let lane = laneFirst; lane <= laneLast; lane++) {
-    const samples = Array.from({ length: options.sourceLength }, (_, index) => overlay.get(address(source[first] + index, lane)));
+  for (const lane of lanes) {
+    const samples = layout.samples.map(index => overlay.get(address(index, lane)));
     const styles = options.mode === "withoutFormat" ? [] : samples.map(cell =>
       copyWorkbookCellFormat(resolveWorkbookCellFormat(inherited(cell.address), cell.format)));
     const series = options.mode === "series" || options.mode === "withoutFormat"
       ? workbookFillSeries(samples.map(cell => cell.input)) : undefined;
-    // Coordinates are measured from the first sample even when extending to its left or above it.
-    for (let index = destination[first]; index <= destination[last]; index++) {
-      const position = index - source[first];
+    // Advance series by visible steps. Formula deltas below use physical coordinates of the actual sample.
+    for (const [offset, index] of outputs.entries()) {
+      const position = forward ? samples.length + offset : offset - outputs.length;
       const sampleIndex = (position % samples.length + samples.length) % samples.length;
       const sample = samples[sampleIndex]!;
       const cell = overlay.get(address(index, lane));

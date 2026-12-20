@@ -2,6 +2,10 @@ import { deflateSync, unzipSync, zipSync, type Zippable } from "fflate";
 import { readArchiveMembers, withoutArchivePrefix } from "./archive-directory";
 import { OFDSourceError } from "./error";
 import type { OFDSourceOptions } from "./types";
+import { safeEntryPath } from "./archive/locations";
+import { crc32 } from "./archive/checksum";
+
+export { findSourceEntryPath, findMisplacedSourceEntry, resolveSourceLocation } from "./archive/locations";
 
 const defaults: Required<OFDSourceOptions> = {
   maxArchiveBytes: 100 * 1024 * 1024,
@@ -202,118 +206,3 @@ export function writeSourceArchive(
 
 /** DOS date of 1980-01-01, the timestamp every member is written with. */
 const dosDate = (1 << 5) | 1;
-
-const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
-  let value = index;
-  for (let bit = 0; bit < 8; bit++) {
-    value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
-  }
-  return value >>> 0;
-});
-
-/**
- * @param bytes - Payload.
- * @returns Its CRC-32.
- */
-function crc32(bytes: Uint8Array): number {
-  let crc = 0xffffffff;
-  for (const byte of bytes) {
-    crc = crcTable[(crc ^ byte) & 0xff]! ^ (crc >>> 8);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
-/**
- * Finds the member a reference names, tolerating a producer that wrote the path in a different letter case than the
- * archive member, as long as exactly one member matches.
- * @param entries - Archive members.
- * @param path - Normalized package entry path.
- * @returns The existing member path, or undefined when none or several match.
- */
-export function findSourceEntryPath(
-  entries: ReadonlyMap<string, unknown>,
-  path: string
-): string | undefined {
-  if (entries.has(path)) {
-    return path;
-  }
-
-  const lower = path.toLowerCase();
-  const matches = [...entries.keys()].filter(entry => entry.toLowerCase() === lower);
-  return matches.length === 1 ? matches[0] : undefined;
-}
-
-/**
- * Finds a resource stored outside the folder its reference names: the only member of the same document folder with
- * the same file name, ignoring letter case.
- * @param entries - Package members.
- * @param path - Normalized entry path the reference resolves to.
- * @returns The member path, or undefined when none or several match.
- */
-export function findMisplacedSourceEntry(
-  entries: ReadonlyMap<string, unknown>,
-  path: string
-): string | undefined {
-  const slash = path.indexOf("/");
-  const name = path.slice(path.lastIndexOf("/") + 1).toLowerCase();
-
-  if (slash < 0 || !name) {
-    return undefined;
-  }
-
-  const folder = path.slice(0, slash + 1);
-  const matches = [...entries.keys()].filter(
-    entry =>
-      entry.startsWith(folder) && entry.slice(entry.lastIndexOf("/") + 1).toLowerCase() === name
-  );
-  return matches.length === 1 ? matches[0] : undefined;
-}
-
-/**
- * Resolves an OFD package location, accepting absolute paths and bounded dot segments.
- * @param owner - Path of the XML declaring the location.
- * @param location - Decoded ST_Loc value.
- * @returns A normalized package entry path.
- */
-export function resolveSourceLocation(owner: string, location: string): string {
-  if (!location || /[\\\u0000?#]/u.test(location) || /^[a-z][a-z\d+.-]*:/iu.test(location)) {
-    throw new OFDSourceError(`Invalid OFD reference path: ${location}`);
-  }
-
-  const parts = location.startsWith("/") ? [] : owner.split("/").slice(0, -1);
-
-  for (const part of location.split("/")) {
-    if (!part || part === ".") {
-      continue;
-    }
-    if (part === "..") {
-      if (!parts.length) {
-        throw new OFDSourceError(`OFD reference path escapes the package: ${location}`);
-      }
-      parts.pop();
-    } else {
-      parts.push(part);
-    }
-  }
-
-  const resolved = parts.join("/");
-
-  if (!safeEntryPath(resolved)) {
-    throw new OFDSourceError(`Invalid OFD reference path: ${location}`);
-  }
-  return resolved;
-}
-
-/**
- * Tests whether a ZIP entry names one unambiguous package member.
- * @param path - Entry name without its optional directory slash.
- * @returns Whether the path is safe and normalized.
- */
-function safeEntryPath(path: string): boolean {
-  return (
-    path.length > 0 &&
-    !/[\\\u0000]/u.test(path) &&
-    !path.startsWith("/") &&
-    path.split("/").every(part => part !== "" && part !== "." && part !== "..")
-  );
-}

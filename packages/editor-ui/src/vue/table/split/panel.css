@@ -1,0 +1,2 @@
+.qk-editor-table-split { width: 100%; padding-block-start: var(--qk-space-inline); }
+.qk-editor-table-split p { margin: 0; color: var(--qk-color-text-secondary); font-size: 12px; line-height: 1.5; }

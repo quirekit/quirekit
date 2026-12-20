@@ -1,3 +1,5 @@
+import type { QuireKitTheme } from "@quirekit/ui";
+import type { BlockEditorLocale } from "../localization/types";
 import type { BlockEditorInstance } from "../runtime";
 import type { Editor } from "@quirekit/core";
 import type { BlockFormattingState } from "../ui/state/types";
@@ -24,8 +26,18 @@ export interface BlockToolbarProps {
   readonly redo: boolean;
 }
 
+/** Host assistant receiving the current editor and workspace preferences. */
+export interface BlockAssistantContext {
+  /** Canonical target of the assistant. */ readonly editor: Editor;
+  /** Current light or dark workspace theme. */ readonly theme: QuireKitTheme;
+  /** Current interface language. */ readonly locale: BlockEditorLocale;
+  /** Close the assistant without destroying the conversation. */ readonly close: () => void;
+}
+
 /** Extension-owned contextual controls mounted within the document workspace. */
 export interface BlockEditorSlots {
+  /** @param context Mounted document and panel controls. @returns Optional document assistant. */
+  readonly assistant?: (context: BlockAssistantContext) => unknown;
   /** @returns Host-owned document actions within the shared themed header. */
   readonly "header-actions"?: () => unknown;
   /** @param context - Current canonical editor and edit policy. @returns Host-owned toolbar content. */

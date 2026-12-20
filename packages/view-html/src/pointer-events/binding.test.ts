@@ -2,9 +2,10 @@ import type { QuireLayoutQueryProductOwner } from "@quirekit/layout/products";
 import { createEditor, type QuireEditor } from "@quirekit/core";
 import type { Transaction } from "@quirekit/pm";
 import { describe, expect, it } from "vitest";
-import type {
-  QuireInteractionSelectionTarget,
-  QuireSelectionGeometryContext
+import {
+  buildQuireLayoutSnapshot,
+  type QuireInteractionSelectionTarget,
+  type QuireSelectionGeometryContext
 } from "@quirekit/view-engine";
 
 import { FakeCanvasMountDocument } from "@quirekit/view/test-support/canvas-mount";
@@ -21,6 +22,7 @@ describe("HTML mounted pointer binding", () => {
     const root = ownerDocument.createElement("section");
     const contentSurface = ownerDocument.createElement("div");
     const target = createSelectionTarget("body", 0);
+    const snapshot = createLayoutSnapshot(editor);
 
     bindHtmlMountedPointerEvents({
       mountedView: {
@@ -65,8 +67,8 @@ describe("HTML mounted pointer binding", () => {
       },
       getRenderState: () => ({
         renderResult: {
-          layoutSnapshot: createLayoutSnapshot(editor),
-          interactionSnapshot: createLayoutSnapshot(editor)
+          layoutSnapshot: snapshot,
+          interactionSnapshot: snapshot
         },
         surfaceState: {
           viewportRect: { x: 0, y: 0, width: 320, height: 180 },
@@ -97,6 +99,7 @@ describe("HTML mounted pointer binding", () => {
     const anchorTarget = createSelectionTarget("cell#p3", 4480);
     const headTarget = createSelectionTarget("cell#p5", 5960);
     const selectionContexts: QuireSelectionGeometryContext[] = [];
+    const snapshot = createLayoutSnapshot(editor);
 
     bindHtmlMountedPointerEvents({
       mountedView: {
@@ -141,8 +144,8 @@ describe("HTML mounted pointer binding", () => {
       },
       getRenderState: () => ({
         renderResult: {
-          layoutSnapshot: createLayoutSnapshot(editor),
-          interactionSnapshot: createLayoutSnapshot(editor)
+          layoutSnapshot: snapshot,
+          interactionSnapshot: snapshot
         },
         surfaceState: {
           viewportRect: { x: 0, y: 0, width: 320, height: 180 },
@@ -286,16 +289,16 @@ function createTestCapabilities() {
 }
 
 /**
- * Creates the minimal layout snapshot shape needed by pointer helper options.
+ * Retains the document geometry used to resolve the caret orientation at a text hit.
  *
  * @param editor - Canonical document used to resolve hit semantics.
- * @returns Layout snapshot test double.
+ * @returns Shared layout and interaction snapshot.
  */
 function createLayoutSnapshot(editor: QuireEditor): HtmlMountedPointerRenderState["renderResult"]["layoutSnapshot"] {
-  return {
+  return buildQuireLayoutSnapshot({
     state: editor.state,
     viewportRect: { x: 0, y: 0, width: 320, height: 180 }
-  } as HtmlMountedPointerRenderState["renderResult"]["layoutSnapshot"];
+  });
 }
 
 /**

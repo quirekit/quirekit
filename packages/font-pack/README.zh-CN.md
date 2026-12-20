@@ -22,6 +22,7 @@ import '@quirekit/font-pack/carlito.css'
 
 - 其他样式包括 `noto-sans-sc.css`、`noto-serif-sc.css`、`lxgw-wenkai.css`、`zhuque-fangsong.css` 和 `jetbrains-mono.css`。
 - PDF 字体资源从 `/pdf`、浏览器加载工具从 `/pdf/browser` 使用。浏览器 CSS 字体与导出字体需要分别配置。
+- `/pdf/fonts/ZhuqueFangsong-Regular.ttf` 是由朱雀仿宋网页分片合并出的完整字体，供 PDF 写入为仿宋补字；`quirePortablePdfFontSubstitutions("Zhuque Fangsong")` 给出它可替代的仿宋字体名。
 - 各字体有自己的许可文件，随资源位于 `licenses` 中。
 
 ## 许可

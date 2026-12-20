@@ -2,7 +2,7 @@
 import { Slider } from "@ark-ui/vue/slider";
 import { computed, ref, watch } from "vue";
 import { useQuireKitMessages } from "../locale-provider/context";
-import { mediaTime } from "./time";
+import { mediaTime } from "../../components/media-player/time";
 const props = defineProps<{
   /** Current native position. */ time: number;
   /** Finite duration, zero when unknown. */ duration: number;
@@ -23,6 +23,6 @@ function commit(values: number[]): void { emit("seek", values[0] ?? 0); draft.va
         <Slider.Thumb :index="0" class="qk-media-player__thumb" :aria-label="text.seek" :aria-valuetext="`${mediaTime(current)} / ${mediaTime(duration)}`"><Slider.HiddenInput /></Slider.Thumb>
       </Slider.Control>
     </Slider.Root>
-    <span class="qk-media-player__time" aria-hidden="true">{{mediaTime(current)}}<span> / {{duration?mediaTime(duration):'--:--'}}</span></span>
+    <span class="qk-media-player__time qk-steady-value" aria-hidden="true" :data-widest="`${mediaTime(duration)} / ${mediaTime(duration)}`">{{mediaTime(current)}}<span> / {{duration?mediaTime(duration):'--:--'}}</span></span>
   </div>
 </template>

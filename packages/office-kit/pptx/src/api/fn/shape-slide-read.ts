@@ -7,6 +7,7 @@ import {
   type ShapeBounds,
 } from './shape-read-base.ts';
 import { setShapePosition } from './shape-fill-stroke.ts';
+import { replaceDiagramText } from '../diagram/replacements.ts';
 import { replaceTokensInTree } from '../../internal/drawingml/index.ts';
 import type { Emu } from '../units.ts';
 import { emptyRels, nextRelId, partName, resolveTarget } from '../../internal/opc/index.ts';
@@ -471,16 +472,18 @@ export const findShapeInPresentation = (
  * Replaces `{{key}}` tokens in every text-bearing shape on this slide.
  * Returns the number of substitutions performed.
  *
- * Tokens must fit within a single text run (see `replaceTokensInTree`
+ * Native diagram tokens may span runs in one label. In ordinary shapes,
+ * tokens must fit within a single text run (see `replaceTokensInTree`
  * in `drawingml/`). Cross-run replacements aren't supported — use
  * `findSlidePlaceholder` + a setText path when the reference desktop app has
  * fragmented the run sequence.
  */
 export const replaceTokensInSlide = (slide: SlideData, tokens: Record<string, string>): number => {
+  const labels = replaceDiagramText(slide, tokens);
   const n = replaceTokensInTree(slide[SLIDE_DOCUMENT].root, tokens);
   if (n > 0) {
     commitSlideData(slide);
     refreshSlideData(slide);
   }
-  return n;
+  return n + labels;
 };

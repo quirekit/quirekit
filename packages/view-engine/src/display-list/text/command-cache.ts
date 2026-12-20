@@ -1,3 +1,4 @@
+import { translateQuireDocumentRange } from "@quirekit/layout/identity";
 import {
   translateQuireAffineTransform,
   type QuireDisplayCommand,
@@ -7,12 +8,11 @@ import type {
   QuireLayoutNode,
   QuireTableLayoutSnapshot
 } from "../../layout";
-import type { QuireTablePaintModel } from "@quirekit/layout/table";
+import { createQuireTablePaintModelCacheKey, type QuireTablePaintModel } from "@quirekit/layout/table";
 import {
   readQuireTextFragmentSource,
   type QuireTextFragment
 } from "@quirekit/layout/text";
-import { createQuireTablePaintModelCacheKey } from "../../layout/engine/table/paint/signature";
 import {
   createTextFragmentCommandShiftSignature,
   createTextFragmentCommandShiftSignatureByKeyParts
@@ -718,7 +718,7 @@ function remapTextFragmentCommand(
     id: rebaseTextFragmentCommandId(command.id, previousBaseId, currentBaseId),
     ...(command.range === undefined
       ? {}
-      : { range: shiftDocumentRange(command.range, delta) })
+      : { range: translateQuireDocumentRange(command.range, delta) })
   }, dx, dy);
 
   if (shifted.kind !== "clip") {
@@ -891,23 +891,6 @@ function rebaseTextFragmentCommandId(
   }
 
   return id;
-}
-
-/**
- * Shifts one document range by a document-position delta.
- *
- * @param range - Range to shift.
- * @param delta - Document offset to add.
- * @returns Shifted document range.
- */
-function shiftDocumentRange(
-  range: QuireDocumentRange,
-  delta: number
-): QuireDocumentRange {
-  return {
-    from: range.from + delta,
-    to: range.to + delta
-  };
 }
 
 /**

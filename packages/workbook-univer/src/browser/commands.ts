@@ -4,7 +4,7 @@ import { CancelFrozenCommand, ClearSelectionAllCommand, ClearSelectionContentCom
 import type { FUniver } from "@univerjs/core/facade";
 import { workbookFilterHidesRows, workbookRangeSize, type WorkbookRange, type WorkbookSession } from "@quirekit/workbook";
 import { projectGridSelection, sourceGridRows } from "./row-view/coordinates";
-import { gridSelectionEditAreas } from "./selection/areas";
+import { captureGridVisibleSelection } from "./selection/edit";
 import type { WorkbookGridOptions, WorkbookGridSelection } from "./types";
 import { fromGridCell } from "./values";
 
@@ -84,6 +84,7 @@ export function interceptGridCommands(api: FUniver, options: WorkbookGridOptions
           const active = selected.ranges ? { sheetId, startRow: row, endRow: row, startColumn: column, endColumn: column } : range;
           const command = captureEdit(params, active, options.workbook);
           if (workbookFilterHidesRows(command.target, filter)) throw new Error("编辑区域包含筛选隐藏的行，请选择连续可见的区域。");
+          if (options.workbook.hasHiddenDimensions(command.target)) throw new Error("编辑区域包含隐藏行列，请选择连续可见的区域。");
           const { target, params: { cells } } = command;
           const rows = sourceGridRows(options.filterView, target, cells.map((_, i) => target.startRow + i));
           if (rows.every((row, i) => row === target.startRow + i)) options.onEdit([command]);
@@ -91,9 +92,8 @@ export function interceptGridCommands(api: FUniver, options: WorkbookGridOptions
             params: { cells: [cells[index]!] } })), options.workbook.revision);
         } else {
           const canonical = projectGridSelection(options.filterView, selected, "source");
-          const targets = gridSelectionEditAreas(canonical, filter);
-          if (targets.length) options.onEdit(targets.map(target => ({ name: "clearCells", target, params: {} })),
-            canonical.ranges ? options.workbook.revision : undefined);
+          const scope = captureGridVisibleSelection(options.workbook, canonical, filter);
+          if (scope.ranges.length) options.onEdit(scope.commands({ name: "clearCells", params: {} }), options.workbook.revision);
         }
       } catch (error) { options.onError(error); }
       return;

@@ -1,0 +1,29 @@
+.qk-math-choice { width:100%;height:auto;min-width:0;min-height:64px;padding:var(--qk-space-surface-compact) var(--qk-space-inline); }
+.qk-math-choice.is-compact { min-height:var(--qk-control-touch-target);padding:var(--qk-space-inline); }
+.qk-math-choice.is-current { background:var(--qk-color-surface-selected); }
+.qk-math-choice__preview { display:grid;place-items:center;font-size:var(--qk-math-preview-size,20px);pointer-events:none; }
+.qk-math-choice.is-wide .qk-math-choice__preview { font-size:16px; }
+
+.qk-math-grid {grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;min-height:0;overflow:auto;overscroll-behavior:contain; }
+.qk-math-grid[data-density="symbols"] { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.qk-math-grid[data-density="structured"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.qk-math-grid[data-density="matrix"], .qk-math-grid[data-density="sequences"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.qk-math-grid[data-density="presets"] { grid-template-columns:minmax(0,1fr); }
+.qk-math-grid__empty { color:var(--qk-color-text-tertiary);font-size:var(--qk-type-helper-font-size); }
+@media (max-width:440px) {
+  .qk-math-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .qk-math-grid[data-density="symbols"] { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .qk-math-grid[data-density="structured"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .qk-math-grid[data-density="sequences"] { grid-template-columns:minmax(0,1fr); }
+}
+
+.qk-math-matrix__settings {flex-wrap:wrap;font-size:var(--qk-type-helper-font-size); }
+.qk-math-matrix__preview { display:grid;place-items:center;min-height:88px;max-height:180px;overflow:auto;padding:var(--qk-space-surface-compact);font-size:22px; }
+.qk-math-matrix__actions {justify-content:space-between; }
+
+.qk-math-gallery__glyph { font-family:math;font-size:18px;line-height:1;white-space:nowrap; }
+.qk-math-gallery__anchor { display:inline-flex; }
+.qk-math-gallery { display:flex;flex-direction:column;overflow:hidden; }
+.qk-math-gallery__header {flex:none;margin-bottom:var(--qk-space-surface-compact); }
+.qk-math-gallery__caption { color:var(--qk-color-text-tertiary);font-size:var(--qk-type-helper-font-size);white-space:nowrap; }
+@media (max-width:440px) { .qk-math-gallery__header { flex-wrap:wrap; } }

@@ -8,10 +8,13 @@ import type {
   QuireKitMenuItemTone,
   QuireKitMenuLength
 } from "../../components/menu";
-import { resolveSubmenuContentStyle } from "./content-size";
+import { resolveSubmenuContentStyle } from "../../components/menu/content-size";
 import { useMenuLayerClass } from "./surface/use-layer";
+import { useSubmenuPointer } from "./surface/pointer";
 import { useSubmenuSiblings } from "./surface/siblings";
-import { submenuAnchorRect } from "./surface/anchor";
+import { useMenuDismissal } from "./surface/escape";
+import { hierarchyPanelGap } from "../../theme/spacing";
+import { submenuAnchorRect } from "../../components/menu/surface/anchor";
 import { provideMenuPortal } from "./surface/portal";
 import { useNestedMenuScroll } from "./surface/scroll";
 
@@ -71,6 +74,7 @@ const {
 const open = defineModel<boolean | undefined>("open", { default: undefined });
 const emit = defineEmits<Emits>();
 const portal = provideMenuPortal(() => undefined);
+const retainRoot = useMenuDismissal();
 defineSlots<Slots>();
 const trigger = ref<ComponentPublicInstance | HTMLElement>();
 const content = ref<ComponentPublicInstance | HTMLElement>();
@@ -82,7 +86,7 @@ const rootProps = computed<UseMenuProps>(() => ({
   positioning: {
     placement: "right-start" as const,
     // Zag resets nested gutter to zero. The explicit offset retains our surface gap.
-    offset: { mainAxis: 6 },
+    offset: { mainAxis: hierarchyPanelGap },
     getAnchorRect: element => submenuAnchorRect(element instanceof HTMLElement ? element : null),
     // Portalled theme bridges have their own absolute box. Submenus share the
     // root Menu's viewport coordinates so focus cannot scroll the page to it.
@@ -97,6 +101,7 @@ const rootProps = computed<UseMenuProps>(() => ({
   onOpenChange(details) { open.value = details.open; }
 }));
 const menu = useMenu(rootProps);
+useSubmenuPointer(trigger, menu.api);
 useNestedMenuScroll(() => content.value, () => menu.api.value.open);
 const { layerClass, layerStyle, portalDisabled } = useMenuLayerClass(() => portalled, () => menu.api.value.open, true);
 const closeSiblings = useSubmenuSiblings(() => {
@@ -106,11 +111,11 @@ watch(() => menu.api.value.open, visible => { if (visible) closeSiblings(); });
 
 /**
  * Gives Escape the same single-level close and parent focus path as ArrowLeft.
- * The versioned Zag patch honors cancellation before its default root-menu close.
  * @param event - The existing Ark dismissable layer's Escape notification.
  */
 function closeCurrentLevel(event: KeyboardEvent): void {
   event.preventDefault();
+  retainRoot?.();
   menu.machine.send({ type: "ARROW_LEFT" });
   focusParentContent();
 }

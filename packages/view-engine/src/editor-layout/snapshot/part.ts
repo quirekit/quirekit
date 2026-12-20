@@ -11,7 +11,7 @@ import { compileQuireInfiniteLayoutDocument } from "./document";
 import { traceQuireLayoutStage } from "./trace";
 import { resolveQuireDocumentProfile } from "../../document-profile";
 import { attachQuirePageBandInstances } from "./page-bands";
-import { attachQuireWordDrawingTextInstances } from "./word-drawing-text";
+import { attachQuireWordDrawingTextInstances, type QuireWordDrawingTextStorySourceLayout } from "./word-drawing-text";
 import { attachQuirePageEndnoteInstances, attachQuirePageFootnoteInstances } from "./page-notes";
 import { quireDefaultLayoutBlockHeight } from "./constants";
 import { normalizeQuirePositiveAreaRects } from "@quirekit/renderer";
@@ -48,10 +48,14 @@ export function compileLayoutPartSource(options: QuireLayoutSnapshotOptions, ret
 
 /** @param source - Compiled section source. @param sectionContext - Page context of the current compile, read lazily by projection. @returns Retained product whose projector uses this context's whole-document totals. */
 export function bindLayoutPart(source: SectionLayoutSource, sectionContext?: SectionLayoutContext): SectionLayoutProduct {
-  const { pageModel } = resolveQuireDocumentProfile(source.options.editor?.extensionManager);
+  const { pageModel, drawingModel } = resolveQuireDocumentProfile(source.options.editor?.extensionManager);
   const { options: resolvedOptions, leadingSection, paginationPageGeometry, paginatedDocument } = source;
   const { state } = resolvedOptions;
   const { document, pageBandSources, wordDrawingTextSources, footnoteSources, endnoteSources, textMeasurer, viewGraphOptions } = source.compilation;
+
+  const fieldFrames = new Map(wordDrawingTextSources.filter(frame => frame.sourceCapabilities.some(
+    item => item.status === "resolved" && item.presentation.occurrenceText !== undefined
+  )).map(frame => [frame.objectId, frame]));
 
   let pageVerticalShifts: ReadonlyMap<number, QuirePageVerticalShift> | undefined;
   /** @returns Vertical alignment shift per page, resolved once from the complete source pages. */
@@ -80,6 +84,7 @@ export function bindLayoutPart(source: SectionLayoutSource, sectionContext?: Sec
         pageVerticalShifts: resolvePageVerticalShifts()
       }));
     const numberedDocument = attachQuirePageLineNumbers(projectedDocument, resolveLineNumbers());
+    const instances = new Map<number, Map<string, QuireWordDrawingTextStorySourceLayout>>();
     const storyDocument = traceQuireLayoutStage(
       projectionOptions.trace,
       "layout:page-band-instances",
@@ -87,6 +92,7 @@ export function bindLayoutPart(source: SectionLayoutSource, sectionContext?: Sec
         documentNode: state.doc,
         layoutDocument: numberedDocument,
         sources: pageBandSources,
+        drawingFields: { model: drawingModel, sources: fieldFrames, instances },
         textMeasurer,
         sectionContext,
         pageModel,
@@ -130,7 +136,7 @@ export function bindLayoutPart(source: SectionLayoutSource, sectionContext?: Sec
       "layout:word-drawing-text-instances",
       () => attachQuireWordDrawingTextInstances({
         layoutDocument: endnoteDocument,
-        sources: wordDrawingTextSources
+        sources: wordDrawingTextSources, instances
       })
     );
   };
@@ -138,6 +144,6 @@ export function bindLayoutPart(source: SectionLayoutSource, sectionContext?: Sec
     document: paginatedDocument, sourceDocument: document,
     paginationTextSources: [{ physicalPageOffset: sectionContext?.pageIndexOffset ?? 0, section: sectionContext?.section ?? leadingSection, sectionNumber: sectionContext?.sectionNumber ?? 1, sourceDocument: document, paginatedDocument }],
     projectionSignature: captureQuireLayoutProjectionSignature(resolvedOptions),
-    projectDocument, viewGraphOptions, lineNumberEnd: () => resolveLineNumbers().carry
+    projectDocument, viewGraphOptions, lineNumberEnd: () => resolveLineNumbers().carry, trailingSpacingAfter: source.compilation.trailingSpacingAfter
   };
 }

@@ -1,7 +1,9 @@
 export { layoutQuireInlineTextFragmentsFromQuireLayout } from "./quire-fragments";
 export { sliceQuireInlineTextRunsToRange } from "./run-slice";
-export { resolveQuireLineGridBox } from "./line-grid";
+export { resolveQuireLineGridBox } from "./line/grid";
 export { resolveQuireExplicitMarkerAscent, resolveQuireFirstLineMetrics } from "./marker-metrics";
+export { resolveQuireMarkerVisualRuns } from "./marker-runs";
+export type { QuireMarkerTextRun, QuireMarkerVisualRun } from "./marker-runs";
 export {
   compileQuireInlineFlowRegions,
   resolveQuireInlineExclusionGeometry,
@@ -80,6 +82,7 @@ export type {
 } from "./source-placement";
 export { resolveQuireAnchoredObjectReach } from "./source-placement";
 export * from "./source-capability";
+export * from "./drawing-frame";
 
 export * from "./placement-reference";
 export * from "./page-feedback";

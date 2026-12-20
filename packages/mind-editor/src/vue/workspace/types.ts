@@ -29,6 +29,7 @@ export interface MindEditorProps {
 export interface MindEditorHandle {
   /** @returns Clear completion after an explicit successful save or cancellation; forced unmount preserves recovery. */ finishRecovery(): Promise<boolean>;
   /** @param document - Exact source accepted by a standalone host. @returns New recovery baseline without resetting editor history. */ acceptRecoverySave(document: MindMapDocument): Promise<void>;
+  /** @param document - Version saved by someone else. @returns Whether it is shown in place, keeping viewport and selection; false while input is unfinished, so the host retries later. It replaces edits the host has not saved, so check those first. */ acceptDocument(document: MindMapDocument): Promise<boolean>;
   /** @returns Canonical source after native text is committed. */ getDocument(): Promise<MindMapDocument>;
   /** @returns Content-only SVG without editor chrome or background dots. */ exportSvg(): Promise<MindMapSnapshot>;
   /** Focuses the active editing surface. */ focus(): void;

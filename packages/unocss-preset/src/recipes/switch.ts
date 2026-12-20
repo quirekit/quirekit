@@ -1,4 +1,5 @@
 import type { UserShortcuts } from "@unocss/core";
+import { controlEdge } from "./control/contrast";
 
 /** UnoCSS preset 发布的 Switch anatomy 类。 */
 export const switchRecipeCatalog = Object.freeze([
@@ -36,15 +37,19 @@ export const switchShortcuts = [
   [
     "qk-switch__control",
     [
-      "inline-flex shrink-0 cursor-inherit items-center rounded-full border border-qk-border-default bg-qk-surface-selected p-0 transition-colors data-[hover]:border-qk-border-strong [outline:none] data-[focus-visible]:[&:not([data-disabled])]:[filter:brightness(0.85)] data-[state=checked]:border-qk-action-primary data-[state=checked]:bg-qk-action-primary data-[disabled]:border-qk-border-disabled data-[disabled]:bg-qk-surface-disabled data-[disabled]:data-[state=checked]:border-transparent data-[disabled]:data-[state=checked]:[background:color-mix(in_srgb,var(--qk-color-action-primary)_40%,var(--qk-color-surface-page))] motion-reduce:transition-none",
-      { outline: "0" }
+      // A transparent edge reserves space for validation and forced colors without tracing the idle track.
+      "box-border inline-flex shrink-0 cursor-inherit items-center rounded-full border border-solid border-transparent p-px transition-colors motion-reduce:transition-none",
+      "data-[hover]:bg-qk-border-strong",
+      "data-[state=checked]:bg-qk-action-primary data-[state=checked]:data-[hover]:bg-qk-action-hover",
+      "data-[disabled]:bg-qk-border-default data-[disabled]:data-[state=checked]:[background-color:color-mix(in_srgb,var(--qk-color-action-primary)_40%,var(--qk-color-surface-page))]",
+      { "background-color": controlEdge, outline: "0" }
     ],
     { layer: "qk-recipes" }
   ],
   ["qk-switch__control--sm", "h-4 w-7", { layer: "qk-recipes" }],
   ["qk-switch__control--md", "h-[18px] w-8", { layer: "qk-recipes" }],
-  // Match the track's outer height and overlap its 1px edge, preserving one shared contour at either end.
-  ["qk-switch__thumb", "-ml-px block shrink-0 rounded-full border [border-color:inherit] bg-qk-surface-page shadow-qk-raised transition-transform data-[disabled]:shadow-none motion-reduce:transition-none", { layer: "qk-recipes" }],
-  ["qk-switch__thumb--sm", "size-4 data-[state=checked]:translate-x-3", { layer: "qk-recipes" }],
-  ["qk-switch__thumb--md", "size-[18px] data-[state=checked]:translate-x-[14px]", { layer: "qk-recipes" }]
+  // Travel equals track width minus track height, leaving the same inset in either direction.
+  ["qk-switch__thumb", "block shrink-0 rounded-full bg-white data-[state=checked]:bg-qk-text-on-accent shadow-qk-raised transition-transform data-[disabled]:shadow-none motion-reduce:transition-none", { layer: "qk-recipes" }],
+  ["qk-switch__thumb--sm", "size-3 data-[state=checked]:translate-x-3 [&[dir=rtl][data-state=checked]]:-translate-x-3", { layer: "qk-recipes" }],
+  ["qk-switch__thumb--md", "size-[14px] data-[state=checked]:translate-x-[14px] [&[dir=rtl][data-state=checked]]:-translate-x-[14px]", { layer: "qk-recipes" }]
 ] satisfies UserShortcuts;

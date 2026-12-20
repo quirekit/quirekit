@@ -1,4 +1,4 @@
-import type { QuireDocumentRange, QuireHitArea, QuireViewNode } from "@quirekit/renderer";
+import type { QuireDocumentRange, QuireHitArea, QuireRect, QuireViewNode } from "@quirekit/renderer";
 import type {
   QuireLayoutExportFallback,
   QuireLayoutRootKind,
@@ -38,7 +38,12 @@ export interface QuireInlineSourcePresentation<TActivation extends QuireInlineSo
   readonly view: QuireViewNode;
   /** Optional text whose visible value is resolved for each physical page. */
   readonly occurrenceText?: QuireInlineSourceOccurrenceText | undefined;
-  /** Optional content-paint overflow beyond the accepted object rectangle. */
+  /**
+   * Optional drawing frame relative to the accepted object rectangle. The view, selected chrome and hits are laid
+   * on this frame and turn about its centre; the accepted rectangle stays the footprint in the line.
+   */
+  readonly frame?: QuireRect | undefined;
+  /** Optional content-paint overflow beyond the drawing frame (the accepted rectangle when no frame is given). */
   readonly viewVisualOverflow?: QuireInlineSourceVisualOverflow | undefined;
   /** Stable source-owned identity for paint and selected-chrome invalidation. */
   readonly presentationSignature?: string | undefined;
@@ -196,4 +201,14 @@ export interface QuireInlineSourceCapabilityRegistry<TActivation extends QuireIn
    * @returns Candidate text of this measurement pass, or undefined before pagination supplies one.
    */
   readonly occurrenceValueAt?: ((position: number) => string | undefined) | undefined;
+}
+
+/** One contiguous text edit, in positions of the document after the edit. */
+export interface QuireOccurrenceTextEdit {
+  /** Position where the edit starts. */
+  readonly from: number;
+  /** Number of positions inserted at `from`. */
+  readonly inserted: number;
+  /** Number of positions deleted at `from`. */
+  readonly deleted: number;
 }

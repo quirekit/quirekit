@@ -7,7 +7,8 @@ import type { MarkdownHtmlOptions } from "../types";
 
 /** @param content - Untrusted Markdown. @param html - Explicit HTML policy. @returns A detached semantic document for assertions. */
 async function render(content: string, html: boolean | MarkdownHtmlOptions = true): Promise<Element> {
-  const source = await renderToString(createSSRApp({ render: () => h(QuireMarkdown, { content, html }) }));
+  // Expose sanitized image attributes directly, without the preview control's own SVG icon.
+  const source = await renderToString(createSSRApp({ render: () => h(QuireMarkdown, { content, html, components: { img: "img" } }) }));
   const root = document.createElement("div"); root.innerHTML = source;
   return root.querySelector(".qk-prose")!;
 }

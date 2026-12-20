@@ -10,14 +10,14 @@ export async function openFlowTemplates(page: Page, scope: Page | Locator = page
 export async function chooseFlowTemplate(page: Page, label: string, scope: Page | Locator = page): Promise<void> {
   await openFlowTemplates(page, scope);
   const gallery = page.getByRole("dialog", { name: "选择图表模板", exact: true });
-  await gallery.getByRole("button", { name: label, exact: true }).click();
+  await gallery.getByRole("option", { name: label, exact: true }).click();
   await gallery.getByRole("button", { name: "使用模板", exact: true }).click();
 }
 
 /** @param page - Preview or host page. @param scope - Optional workspace. @returns Open library from the diagram menu. */
 export async function openFlowLibrary(page: Page, scope: Page | Locator = page): Promise<void> {
-  await scope.getByRole("button", { name: "图表", exact: true }).click();
-  await page.getByRole("menuitem", { name: "我的图形库…", exact: true }).click();
+  await scope.getByRole("button", { name: "文件", exact: true }).click();
+  await page.getByRole("menuitem", { name: "图形库…", exact: true }).click();
 }
 
 /** @param page - Preview page. @param tab - Existing guarded object editor. @param scope - Optional workspace. @returns Open the corresponding object tab. */

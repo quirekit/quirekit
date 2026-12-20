@@ -1,5 +1,4 @@
 import type { QuireKitListDensity } from "../control";
-import type { HTMLAttributes } from "vue";
 import type { QuireKitControlSize } from "../control";
 /** Combobox 公开的控件尺寸。 */
 export type QuireKitComboboxSize = QuireKitControlSize;
@@ -37,11 +36,11 @@ export interface QuireKitComboboxItem {
 }
 
 /** 可搜索单选表单控件的公开属性。 */
-export interface QuireKitComboboxProps {
+export interface QuireKitComboboxProps<Attributes extends object = object> {
   /** 受控浮层状态；省略时内部管理。 */
   readonly open?: boolean | undefined;
   /** 投影到传送后内容的实例主题、语言及所有权。 */
-  readonly contentProps?: HTMLAttributes;
+  readonly contentProps?: Attributes;
   /** 是否显示搜索图标；紧凑可编辑选择可隐藏。 */
   readonly showSearchIcon?: boolean;
   /** 受控的单个语义值。 */
@@ -62,7 +61,7 @@ export interface QuireKitComboboxProps {
   readonly size?: QuireKitComboboxSize;
   /** 控件外观；text 无常驻边框，悬停或聚焦时显示，适合工具栏。默认 outline。 */
   readonly variant?: "outline" | "text";
-  /** Independent list density; defaults to compact for xs/sm triggers and regular otherwise. */
+  /** Independent list density; defaults to compact for xs/sm/md triggers and regular otherwise. */
   readonly contentDensity?: QuireKitListDensity;
   /** 输入控件的 CSS 宽度。 */
   readonly width?: QuireKitComboboxLength;

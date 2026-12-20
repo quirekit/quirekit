@@ -1,5 +1,5 @@
 import { Extension, QuireEditor, type CommandProps, type QuireEditorTransactionEvent } from "@quirekit/core";
-import type { Plugin } from "@quirekit/pm";
+import { EditorState, type Plugin } from "@quirekit/pm";
 import { StarterKit } from "@quirekit/starter-kit";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ClassicEditorRenderContext } from "@classic/types";
@@ -147,4 +147,20 @@ it.each([false, true])("drops identity when a document transition is missed, wit
   const after = fixture.project();
   expect(after.nodes[0]?.id).not.toBe(before.nodes[0]?.id);
   expect(after.positions.has(before.nodes[0]!.id)).toBe(false);
+});
+
+it("re-checks only headings that meet the changed range of a transaction", () => {
+  const fixture = createFixture();
+  fixture.editor.off("transaction", fixture.applied);
+  const before = fixture.project();
+  const heading = before.positions.get(before.nodes[0]!.id)!;
+  const prototype = Object.getPrototypeOf(fixture.editor.state.doc) as { nodeAt(position: number): unknown };
+  const nodeAt = vi.spyOn(prototype, "nodeAt");
+  const typed = fixture.editor.state.pm.tr.insertText("typing", 1);
+  fixture.registry.applyBatch({ transaction: typed, appendedTransactions: [] });
+  expect(nodeAt).not.toHaveBeenCalled();
+  const renamed = EditorState.create({ doc: typed.doc }).tr.insertText("New ", heading + 7);
+  fixture.registry.applyBatch({ transaction: renamed, appendedTransactions: [] });
+  expect(nodeAt).toHaveBeenCalledTimes(1);
+  nodeAt.mockRestore();
 });

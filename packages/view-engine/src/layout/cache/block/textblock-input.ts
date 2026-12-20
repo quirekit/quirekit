@@ -37,10 +37,10 @@ export function readCanvasTextblockInput(
 }
 
 /**
- * Adds an entry, keeping at most one other capability variant of the same paragraph.
+ * Adds an entry, keeping the latest entry of each measure, id and variant (at most eight).
  *
- * Stored-text and candidate-text convergence passes give a field different
- * widths, so each paragraph keeps one entry per placement identity.
+ * Story paragraphs are collected at each showing section's measure, convergence passes
+ * give a field other widths; one measure also keeps one other capability variant.
  *
  * @param entries - Current entries of the node, most recent first.
  * @param entry - Newly collected entry.
@@ -51,8 +51,8 @@ export function appendCanvasTextblockInput(
   entry: CanvasBlockInputCacheEntry
 ): readonly CanvasBlockInputCacheEntry[] {
   const record = entry.capabilities;
-  const other = record === undefined ? undefined : entries?.find((candidate) =>
-    candidate.capabilities !== undefined && candidate.capabilities.placementKey !== record.placementKey
-    && candidate.width === entry.width && candidate.id === entry.id && candidate.variant === entry.variant);
-  return other === undefined ? [entry] : [entry, other];
+  /** @param candidate - Retained entry. @returns Whether it has the new entry's measure, id and variant. */
+  const same = (candidate: CanvasBlockInputCacheEntry) => candidate.width === entry.width && candidate.id === entry.id && candidate.variant === entry.variant;
+  const other = record === undefined ? undefined : entries?.find((candidate) => same(candidate) && candidate.capabilities !== undefined && candidate.capabilities.placementKey !== record.placementKey);
+  return [entry, ...other === undefined ? [] : [other], ...(entries ?? []).filter((candidate) => !same(candidate))].slice(0, 8);
 }

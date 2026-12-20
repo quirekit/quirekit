@@ -4,6 +4,7 @@ import { QuireField, QuireInput, QuireInputNumber, QuireSegmented, QuireSelect }
 import { findSealPreset, layoutSeal, sealArtworkToSvg, sealPresets, type SealDesign } from "@quirekit/seal";
 import { createEditorSealDraft } from "./draft";
 import type { EditorSealDraft } from "./types";
+import "./styles.css";
 
 const props = defineProps<{
   /** Current draft. */ modelValue: EditorSealDraft;
@@ -48,12 +49,12 @@ function code(text: string): void {
 </script>
 
 <template>
-  <div class="qk-editor-seal-form">
+  <div class="qk-editor-seal-form qk-layout-panel">
     <div class="qk-editor-seal-form__preview" aria-hidden="true" v-html="preview" />
-    <div class="qk-editor-seal-form__fields">
+    <div class="qk-editor-seal-form__fields qk-layout-stack">
       <QuireSelect width="100%" data-field="seal-preset" :content-props="{ lang: locale, ...popupAttributes }" :label="zh ? '印章类型' : 'Seal type'"
         :items="presets" :model-value="modelValue.preset" @update:model-value="$event && emit('update:modelValue', createEditorSealDraft($event, modelValue))" />
-      <p class="qk-editor-seal-form__note">{{ zh ? "依据" : "Basis" }}：{{ basis }}</p>
+      <p class="qk-editor-seal-form__note qk-layout-caption">{{ zh ? "依据" : "Basis" }}：{{ basis }}</p>
       <label :for="nameId">{{ design.shape === "square" ? (zh ? "姓名" : "Name") : (zh ? "单位名称" : "Organization name") }}</label>
       <QuireInput :id="nameId" width="100%" type="text" data-field="seal-name" :model-value="design.name.text"
         @update:model-value="update({ name: { ...design.name, text: $event ?? '' } })" />
@@ -70,7 +71,7 @@ function code(text: string): void {
         <QuireInput :id="codeId" width="100%" type="text" data-field="seal-code" clearable :placeholder="zh ? '可留空' : 'Optional'"
           :model-value="design.code ?? ''" @update:model-value="code($event ?? '')" />
       </template>
-      <div class="qk-editor-seal-form__row">
+      <div class="qk-editor-seal-form__row qk-layout-stack">
         <QuireField :label="widthLabel">
           <template #default="{ controlProps }">
             <QuireInputNumber v-bind="controlProps" :label="widthLabel" data-field="seal-width" size="sm" :min="10" :max="80" :step="0.5"
@@ -90,15 +91,3 @@ function code(text: string): void {
     </div>
   </div>
 </template>
-
-<style>
-.qk-editor-seal-form { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 16px; color: var(--qk-color-text-primary);
-  font: 13px/1.45 var(--qk-type-compact-font-family); }
-.qk-editor-seal-form__preview { display: grid; place-items: center; align-self: start; aspect-ratio: 1; border: 1px solid var(--qk-color-border-subtle);
-  border-radius: var(--qk-radius-control); background: #fff; }
-.qk-editor-seal-form__preview > svg { width: 88%; height: 88%; }
-.qk-editor-seal-form__fields { display: grid; gap: 8px; min-width: 0; }
-.qk-editor-seal-form__fields > label, .qk-editor-seal-form__caption { color: var(--qk-color-text-secondary); font-weight: 600; }
-.qk-editor-seal-form__note { margin: 0; color: var(--qk-color-text-secondary); font-size: 12px; }
-.qk-editor-seal-form__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-</style>

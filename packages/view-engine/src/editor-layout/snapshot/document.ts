@@ -9,6 +9,7 @@ import {
 } from "../prosemirror";
 import { layoutQuireBlockDocument } from "../../layout/engine";
 import { resolveQuireBodyFlowRange } from "@quirekit/layout/pagination";
+import { collapseQuireLeadingSpacing } from "@quirekit/layout/block-flow";
 import { applyQuirePageWrapSlots } from "./page-wrap/apply";
 import type { QuirePageWrapFeedback } from "./page-wrap/types";
 import type { QuireInfiniteLayoutCompilation, QuireInfiniteLayoutBodyRefiner } from "./compilation/types";
@@ -217,8 +218,7 @@ export function compileQuireInfiniteLayoutDocument(
     }
     const frameExtentSignature = frameExtentsById.size === 0 ? "" : JSON.stringify([...frameExtentsById]);
     const collected = traceQuireLayoutStage(options.trace, "layout:collect", () =>
-      collectQuireProseMirrorBlockInputs(blockInputOptions)
-    );
+      collapseQuireLeadingSpacing(collectQuireProseMirrorBlockInputs(blockInputOptions), options.pageGeometry?.precedingSpacingAfter ?? 0));
     /** @param slots - Page-derived slots and bands, absent for the ordinary baseline. @returns Body placed from this epoch's immutable inputs. */
     function layoutBody(slots?: QuirePageWrapFeedback): QuireLayoutDocument {
       const inputs = applyQuirePageWrapSlots(collected, slots);
@@ -256,7 +256,7 @@ export function compileQuireInfiniteLayoutDocument(
           : note.referencePosition >= flowRange.from && note.referencePosition < flowRange.to));
     const compilation: QuireInfiniteLayoutCompilation = {
       document, pageBandSources, wordDrawingTextSources, footnoteSources,
-      endnoteSources, textMeasurer, viewGraphOptions
+      endnoteSources, textMeasurer, viewGraphOptions, trailingSpacingAfter: collected.at(-1)?.spacingAfter ?? 0
     };
     // Feedback may reshape body paragraphs, but providers and auxiliary stories
     // remain inside the original source epoch and are committed only once.

@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { dialogRootDefaults } from "../../shared/defaults";
 import { Dialog } from "@ark-ui/vue/dialog";
 import type { DialogOpenChangeDetails, DialogRootProps } from "@ark-ui/vue/dialog";
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import type { QuireKitDialogRole } from "../../components/dialog/types";
+import { usePointerRelease } from "../shared/surface/use-pointer-release";
 
 /** 模态对话框的属性。 */
 interface Props {
@@ -58,21 +60,11 @@ interface Slots {
   readonly default: () => unknown;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  open: undefined,
-  defaultOpen: false,
-  role: "dialog",
-  modal: true,
-  trapFocus: true,
-  preventScroll: true,
-  restoreFocus: true,
-  closeOnEscape: true,
-  closeOnInteractOutside: true,
-  lazyMount: true,
-  unmountOnExit: true
-});
+const props = withDefaults(defineProps<Props>(), { ...dialogRootDefaults, open: undefined });
 const emit = defineEmits<Emits>();
 defineSlots<Slots>();
+const releasePointer = usePointerRelease();
+watch(() => props.open, open => { if (open === false) releasePointer(); }, { flush: "post" });
 
 const rootBindings = computed<DialogRootProps>(() => ({
   ...(props.contentId === undefined ? {} : { ids: { content: props.contentId } }),
@@ -100,6 +92,7 @@ const rootBindings = computed<DialogRootProps>(() => ({
 function handleOpenChange(details: DialogOpenChangeDetails): void {
   emit("update:open", details.open);
   emit("openChange", details.open);
+  if (!details.open) releasePointer();
 }
 </script>
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TreeFragment } from "@lezer/common";
-import { parser } from "@quirekit/lezer-markdown";
+import { GFM, parser } from "@quirekit/lezer-markdown";
 import { getReferenceParseWork, ReferenceMarkdownParser, referencesPending } from "./references";
 
 describe("reference-aware native parser lifecycle", () => {
@@ -19,6 +19,19 @@ describe("reference-aware native parser lifecycle", () => {
       expect(work.definitionComparisons).toBeLessThan(10);
       expect(work.labelBuilds).toBe(0);
     }
+  });
+
+  it("links a task label only while its definition exists", () => {
+    const grammar = new ReferenceMarkdownParser(parser.configure(GFM));
+    const source = "- [ ] see [note]\n- [x] see [note][]\n\nend";
+    const plain = grammar.parse(source);
+    expect(plain.toString()).not.toContain("Link");
+    expect(plain.toString().match(/TaskMarker/gu)).toHaveLength(2);
+    const defined = `${source}\n\n[note]: /target`;
+    const linked = grammar.parse(defined, TreeFragment.applyChanges(TreeFragment.addTree(plain),
+      [{ fromA: source.length, toA: source.length, fromB: source.length, toB: defined.length }]));
+    expect(linked.toString().match(/Link\(/gu)).toHaveLength(2);
+    expect(linked.toString()).toBe(grammar.parse(defined).toString());
   });
 
   it("does not rebuild definition labels or copy a single retained definition after ordinary input", () => {

@@ -1,6 +1,5 @@
 import { projectWorkbookAppearance, retainWorkbookFormulaResults, sameWorkbookConditionalFormats, sameWorkbookPrintLayout,
   sameWorkbookValidations, workbookPositionEdits, workbookProgressRules, type WorkbookFormulaSpill, type WorkbookSnapshot } from "@quirekit/workbook";
-import { zipSync } from "fflate";
 import { writeWorkbookComments } from "../comments/package/write";
 import { writeWorkbookDrawings } from "../drawing/write/workbook";
 import { xlsxExternalFormulaCheck, xlsxExternalLinksChanged } from "../external-links/formulas";
@@ -27,6 +26,7 @@ import { sameXlsxMergeRecipes, writeXlsxMergeRecipes } from "./assembly/merge";
 import { writeWorkbookDefinedNames } from "./names/defined";
 import { writeFilterDatabaseNames } from "./names/filter";
 import { writeXlsxPrintRanges } from "./names/print-layout";
+import { createXlsxPacker } from "./save/capacity";
 import { writeXlsxWorksheetParts } from "./save/worksheets";
 import { registerXlsxStyles } from "./styles";
 import type { XlsxPackage } from "./types";
@@ -42,6 +42,7 @@ import { sameWorksheetDirectory, writeWorksheetDirectory } from "./worksheets";
 export function writeXlsxPackage(
   source: XlsxPackage, snapshot: WorkbookSnapshot, writeOptions: XlsxWriteOptions = {}, writeInputs = true
 ): Uint8Array {
+  const pack = createXlsxPacker(snapshot, writeInputs, writeOptions.checkOpenCapacity === true, source);
   const retained = retainWorkbookFormulaResults(snapshot);
   const options: XlsxWriteOptions = retained ? {
     ...writeOptions,
@@ -108,7 +109,7 @@ export function writeXlsxPackage(
   const tableSerials = writeWorkbookStructuredTables(source, parts, snapshot, paths, addFilterStyle);
   writeWorkbookNamedViews(source, parts, paths, snapshot, tableSerials);
   if (styles && stylePath) parts[stylePath] = writePart(styles.document);
-  if (!workbookXml || !workbook) return zipSync(parts, { level: 3 });
+  if (!workbookXml || !workbook) return pack(parts);
   const addedView = viewsChanged && ensurePrimaryWorkbookView(workbook);
   const mergeRecipesChanged = !sameXlsxMergeRecipes(source.baseline?.tableMergeRecipes, snapshot.tableMergeRecipes);
   if (mergeRecipesChanged) writeXlsxMergeRecipes(workbook, snapshot.sheets, snapshot.tableMergeRecipes ?? []);
@@ -121,7 +122,7 @@ export function writeXlsxPackage(
     if (addedView || directoryChanged || printChanges.size || mergeRecipesChanged || dashboardsChanged || reconciliationRulesChanged) {
       parts[source.workbookPath] = writePart(workbookXml);
     }
-    return zipSync(parts, { level: 3 });
+    return pack(parts);
   }
   if (xlsxExternalLinksChanged(source.baseline?.externalLinks, snapshot.externalLinks)) writeXlsxExternalLinks(source, parts, workbook, snapshot.externalLinks);
   writeFilterDatabaseNames(workbook, snapshot.sheets);
@@ -160,7 +161,7 @@ export function writeXlsxPackage(
     parts[relPath] = writePart(rels);
     parts["[Content_Types].xml"] = writePart(types);
   }
-  return zipSync(parts, { level: 3 });
+  return pack(parts);
 
   /** @param sheetId - Target sheet. @returns Current array lookup when its result cells need to be written. */
   function retainedResultsAt(sheetId: string) {

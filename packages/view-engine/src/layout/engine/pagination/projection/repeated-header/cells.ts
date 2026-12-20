@@ -2,7 +2,10 @@ import type {
   QuireTableCellFragment,
   QuireTableRowFragment
 } from "../../../table";
-import type { QuireRepeatedTableHeaderState } from "../../repeated-table-headers";
+import {
+  createQuireRepeatedHeaderTablePartId,
+  type QuireRepeatedTableHeaderState
+} from "@quirekit/layout/table";
 import {
   clipQuireRectToSourceFlowClip,
   type QuireSourceFlowClip
@@ -12,7 +15,6 @@ import {
   translateQuireRepeatedHeaderRectY
 } from "./geometry";
 import { doesQuireTableCellCoverAnyRowIndex } from "../table/row-coverage";
-import { createQuireRepeatedHeaderTablePartId } from "../table/part-ids";
 
 /** Options for creating repeated table header cell fragments. */
 export interface QuireRepeatedHeaderCellsOptions {

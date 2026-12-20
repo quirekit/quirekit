@@ -40,8 +40,14 @@ export function workbookDraftTargets(calls: WorkbookEdit["commands"],
       && !Object.hasOwn(workbookChartCommands, name) && !Object.hasOwn(workbookValidationCommands, name) && !Object.hasOwn(workbookDefinedNameCommands, name)
       && !Object.hasOwn(workbookCommentCommands, name) && !sparseCheckbox && name !== "setWorksheetView" && name !== "setWorksheetTabColor"
       && name !== "setWorksheetBackground" && name !== "setWorksheetPrintLayout" && name !== "setWorksheetDimension" && name !== "replaceMatchingCells") {
-      const rows = name === "pasteCells" ? (params as { rowOffsets?: unknown } | null | undefined)?.rowOffsets : undefined;
-      addressedCells += Array.isArray(rows) ? rows.length * (target.endColumn - target.startColumn + 1) : workbookRangeSize(target);
+      if (name === "pasteCells") {
+        const matrix = params as { rowOffsets?: unknown; columnOffsets?: unknown; expandTable?: unknown } | undefined;
+        const rows = Array.isArray(matrix?.rowOffsets) ? matrix.rowOffsets.length : target.endRow - target.startRow + 1;
+        const columns = Array.isArray(matrix?.columnOffsets) ? matrix.columnOffsets.length : target.endColumn - target.startColumn + 1;
+        // An append consumes the complete table width. Reject sparse columns before allocating a table overlay.
+        if (matrix?.expandTable && matrix.columnOffsets) throw new WorkbookError("invalid-input", "Paste contiguous columns to expand a table.");
+        addressedCells += rows * columns;
+      } else addressedCells += workbookRangeSize(target);
     }
     return Object.freeze({ ...target });
   });

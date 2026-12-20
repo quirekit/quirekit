@@ -19,6 +19,8 @@ interface Props {
   readonly inset?: boolean;
   /** Optional one-line explanation shown under the label; the row grows to fit it. */
   readonly description?: string;
+  /** Allow long action names to wrap instead of omitting a meaningful qualifier. */
+  readonly wrap?: boolean;
 }
 
 /** Public events emitted by an ordinary Menu item. */
@@ -44,6 +46,7 @@ const {
   disabled = false,
   closeOnSelect = true,
   inset = false,
+  wrap = false,
   description
 } = defineProps<Props>();
 const emit = defineEmits<Emits>();
@@ -62,6 +65,7 @@ function handleSelection(): void {
     :close-on-select="closeOnSelect"
     :data-tone="tone"
     class="qk-menu__item"
+    :data-wrap="wrap ? '' : undefined"
     :data-described="description ? '' : undefined"
     @menu:select="handleSelection"
   >
@@ -69,10 +73,10 @@ function handleSelection(): void {
       <slot name="leading" />
     </span>
     <span v-if="description" class="qk-menu__copy">
-      <Menu.ItemText class="qk-menu__label"><slot /></Menu.ItemText>
+      <Menu.ItemText class="qk-menu__label" :data-wrap="wrap ? '' : undefined"><slot /></Menu.ItemText>
       <span class="qk-menu__description">{{ description }}</span>
     </span>
-    <Menu.ItemText v-else class="qk-menu__label"><slot /></Menu.ItemText>
+    <Menu.ItemText v-else class="qk-menu__label" :data-wrap="wrap ? '' : undefined"><slot /></Menu.ItemText>
     <span v-if="$slots.trailing" class="qk-menu__trailing" aria-hidden="true">
       <slot name="trailing" />
     </span>

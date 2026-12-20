@@ -8,6 +8,7 @@ import { collectClassicSelectedTextSegments } from "@classic/extensions/typograp
 import { resolveClassicEffectiveFontSize } from "@classic/extensions/typography/effective-format";
 import { resolveClassicHighlightToken } from "@classic/extensions/typography/highlight-palette";
 import { textPanelMessage } from "./copy";
+import { equalAttributeValue } from "./equal";
 import type { TextPanelMessage } from "./types";
 import type { TextEffect } from "./effects/types";
 import { projectTextEffects } from "./effects/projection";
@@ -77,7 +78,7 @@ export function useTextPanel(read: () => ClassicEditorRenderContext) {
       const attrs = mark && name === "underline" ? readUnderlineAttributes(mark.attrs) : mark?.attrs;
       return field ? attrs?.[field as keyof typeof attrs] ?? fallback : !!mark;
     });
-    const result = values.every(item => item === values[0]) ? values[0] : undefined;
+    const result = values.every(item => equalAttributeValue(item, values[0])) ? values[0] : undefined;
     valueCache.value.set(key, result); return result;
   }
   const size = computed(() => { void snapshot.value; const state = resolveClassicEffectiveFontSize(editor); return state.kind === "single" ? state.value : null; });

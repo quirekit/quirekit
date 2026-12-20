@@ -7,11 +7,11 @@ import "./types";
 
 /** @param page - Isolated consumer page. Opens the same generic product entry as all three hosts. */
 async function open(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "图表", exact: true }).click(); await page.getByRole("menuitem", { name: "演示模式…", exact: true }).click();
+  await page.getByRole("button", { name: "文件", exact: true }).click(); await page.getByRole("menuitem", { name: "演示模式…", exact: true }).click();
 }
 
 test("authors line flow on an existing diagram, previews presets and preserves static source/output", async ({ page }, info) => {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   const ids = await page.evaluate(async () => { const e = window.flowFixture.editor(), source = await e.getDocument(), ids = source.edges.slice(0, 2).map(edge => edge.id); e.select(ids); return ids; });
   const source = await page.evaluate(() => window.flowFixture.editor().getDocument()), svg = await page.evaluate(() => window.flowFixture.editor().exportSvg()), png = await page.evaluate(() => window.flowFixture.editor().exportPng());
   await open(page); await expect(page.getByRole("button", { name: /载入.*(动画|示例)/ })).toHaveCount(0);
@@ -65,7 +65,7 @@ test("authors line flow on an existing diagram, previews presets and preserves s
 });
 
 test("authors parallel bypass flow and a delayed node halo in one step, with removal and cancellation", async ({ page }, info) => {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   const ids = await page.evaluate(async () => { const e = window.flowFixture.editor(), source = await e.getDocument(), edges = source.edges.slice(0, 2).map(edge => edge.id), node = source.nodes[1]!.id; e.select(edges); return { edges, node }; });
   const source = await page.evaluate(() => window.flowFixture.editor().getDocument()), svg = await page.evaluate(() => window.flowFixture.editor().exportSvg());
   await open(page); await page.getByRole("button", { name: "新增步骤", exact: true }).click(); await page.getByRole("textbox", { name: "步骤标题", exact: true }).fill("旁路与节点同时运行");
@@ -92,7 +92,7 @@ test("authors parallel bypass flow and a delayed node halo in one step, with rem
 });
 
 test("flow keeps exact native curves and equal speed on short/long edges, with direction, delay and reduced motion", async ({ page }, info) => {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(() => {
     const e = window.flowFixture.editor(); e.replaceDocument({ format: "quirekit-flowchart", version: 1, revision: 0, nodes: [], edges: [
       { id: "short", source: { x: 100, y: 60 }, target: { x: 130, y: 60 }, vertices: [], routing: "straight", label: "短线", labelPosition: .5, style: {} },
@@ -116,7 +116,7 @@ test("flow keeps exact native curves and equal speed on short/long edges, with d
 });
 
 test("100/500/1000 diagrams animate only current flow paths without source, geometry or semantic reads each frame", async ({ page }, info) => {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled(); const evidence = [];
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled(); const evidence = [];
   for (const count of [100, 500, 1000]) {
     await page.evaluate(() => window.flowFixture.editor().playback.close()); await mountSmartGraph(page, count); await observeWork(page);
     const sample = await page.evaluate(async () => {

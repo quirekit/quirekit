@@ -12,8 +12,9 @@ import { continueDocumentMarkup } from "./continuation";
 function state(source: string, mode: "live" | "source" = "live"): EditorState {
   const value = EditorState.create({ doc: source.replace("¦", ""), selection: { anchor: source.indexOf("¦") },
     extensions: [markdown({ extensions: GFM }), modeFacet.of(mode)] });
-  ensureSyntaxTree(value, value.doc.length, 5000);
-  return value;
+  // A time-sliced initial parse can finish in the parser context before the state sees its tree.
+  expect(ensureSyntaxTree(value, value.doc.length, 5000)).not.toBeNull();
+  return value.update({}).state;
 }
 
 /** @param command - List gesture. @param source - Input with caret. @param mode - Presentation mode. @returns Output with caret, or null. */

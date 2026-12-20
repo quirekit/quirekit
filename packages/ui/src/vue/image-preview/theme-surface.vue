@@ -1,6 +1,6 @@
 <script lang="ts">
 import { defineComponent, h, type PropType } from "vue";
-import { previewColors } from "./appearance";
+import { previewColors } from "../../components/image-preview/appearance";
 
 const styles = Object.freeze({
   light: Object.freeze({ ...previewColors.light, display: "contents" }),

@@ -1,5 +1,49 @@
 # @quirekit/view
 
+## 0.4.0
+
+### Patch Changes
+
+- `editor.commands.enter()` and `editor.commands.keyboardShortcut()` work on a mounted view again instead of throwing.
+
+  挂载视图后，`editor.commands.enter()` 与 `editor.commands.keyboardShortcut()` 恢复正常执行，不再抛错。
+
+- Clicking or dragging while an input method is composing now selects the text under the pointer, even when a shorter preview temporarily moves later text up a line.
+
+  输入法组字时，单击或拖选会定位到指针下的文字。即使较短的预编辑内容让后面的文字临时上移，取消组字后选区也会保留在正确位置。
+
+- Reuse paragraph measurements and page geometry across rendering passes. Editing a long paragraph with a known change position avoids rescanning its text. Selection highlights and drawing previews keep their layer order during partial updates.
+
+  编辑器在多次渲染之间复用段落测量结果和页面几何信息。编辑长段落时，已知修改位置即可跳过额外的文本扫描。局部刷新时，选区高亮和绘图预览保持原有图层顺序。
+
+- Double-clicking an object that is already selected now reaches plugin double-click handlers, so selected pictures open their preview and online videos play on double click.
+
+  双击已选中的对象时，插件的双击处理现在能收到事件：选中的图片双击可打开预览，在线视频双击即可播放。
+
+- The caret in vertical table cells is a horizontal bar as long as the font is tall and follows each character down the column, in Canvas and SVG, and carets in table cells span the font's caret height like body text.
+
+  竖排表格单元格中的光标改为横条，长度等于字号对应的光标高度，并随字符沿列移动，Canvas 与 SVG 一致；表格单元格内的光标高度与正文一致，按字体计算。
+
+- Clicks, the caret, selections and arrow keys in a vertical text box follow the turned text: a click lands on the character under the pointer, the caret lies across the column, and up and down move along the column.
+
+  竖排文本框里的点击、光标、选区和方向键按转向后的文字计算：点击落在指针下的字上，光标横跨列宽，上下键沿列移动。
+
+- The mouse pointer over vertical text is the lying I-beam (`vertical-text`), matching the caret there, in vertical sections, table cells and text boxes.
+
+  鼠标停在竖排文字上时显示横放的 I 形指针（`vertical-text`），与该处光标方向一致，适用于竖排节、单元格和文本框。
+
+- Text in vertical sections can now be edited where it appears: clicks land on the character under the pointer, the caret is a horizontal bar, selections highlight down the columns and across pages, the input method window follows the caret, and the arrow keys follow the columns (down and up move along a column, left and right move to the next or previous column).
+
+  竖排节的文字现在可以在显示位置直接编辑：点击落在指针下的字上，光标是横条，选区沿列高亮并可跨列跨页，输入法候选窗跟随光标；方向键按列走，↓↑ 沿列移动，←→ 换到后一列或前一列。
+
+- Tables in vertical sections stay horizontal as in Word: the table keeps its orientation at the start of the column where it stands, and the following columns start below it. Clicks, arrow keys and table handles work inside it, and clicks reach the full length of every vertical column.
+
+  竖排节里的表格与 Word 一样保持横排：表格按原方向放在所在列的起点，后续各列从表格下方开始排。表格内可以点击、用方向键移动并显示表格操作手柄；竖排列的整列长度都能点中。
+
+- Classic, the slide editor and qo now project letter outlines through WordArt envelopes and fit multiple rows together. Both editors offer all 40 transforms. Classic keeps unwrapped arches on one line and temporarily straightens the active text box so selection and typing follow the visible text.
+
+  Classic、演示编辑器和 qo 现在按字形轮廓绘制艺术字，并统一适配多行变形。两个编辑器都可以选择 40 种变形。Classic 对不换行的拱形文字保留自然行宽，进入编辑时临时展平当前文本框，让选区和输入位置贴合文字。
+
 ## 0.3.3
 
 ### Patch Changes

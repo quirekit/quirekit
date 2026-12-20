@@ -1,5 +1,13 @@
 # @quirekit/office-kit-pptx-editor
 
+## 0.4.0
+
+### Patch Changes
+
+- Merge presentation revisions from a common original in Review and qo. Identify conflicting shapes, including members of groups and Strict presentations. Hosts can connect versioned storage and undo local changes while retaining independent edits by others.
+
+  编辑器审阅和 qo 支持从共同底稿合并修订，定位冲突对象，包括组合成员和 Strict 文稿。宿主可接入版本存储，撤销本地操作时保留他人对不同对象的修改。
+
 ## 0.3.3
 
 ## 0.3.2

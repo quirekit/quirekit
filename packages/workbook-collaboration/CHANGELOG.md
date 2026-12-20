@@ -1,5 +1,25 @@
 # @quirekit/workbook-collaboration
 
+## 0.4.0
+
+### Patch Changes
+
+- Undo and redo requested while an edit is pending now follow that edit. A rejected, cancelled or unchanged input, or a fill that returns to its original values and formatting, leaves earlier work intact. Local and shared workbooks also accept an optional revision for undo and redo so a delayed shortcut cannot reverse a newer host edit.
+
+  编辑尚未完成时按下撤销或重做，操作会跟随这笔编辑。输入被拒绝、被取消、内容未变，或切换填充方式后恢复原值和格式时，先前的修改会保留。本地和协作工作簿的撤销与重做支持指定版本，避免延迟的快捷键撤销宿主刚提交的内容。
+
+- Shared workbooks keep cell and formula bar drafts when confirmation fails. If the connection drops after a write, compatible hosts can confirm the saved operation without repeating it. This also covers cross-sheet cuts, undo and redo.
+
+  共享工作簿确认写入失败时，保留格内和公式栏的草稿。写入后断线时，支持回执查询的宿主可核对保存结果，避免重复执行跨表剪切、撤销和重做等操作。
+
+- If a shared workbook saves an edit but local calculation or synchronization fails, the editor retries the read and keeps the confirmation until the changes are visible. Reconnect from the notice without repeating the edit, then undo or redo as usual. Close and remove icons are visible again in notices, comments, charts, dashboards, sorting, filters and data merges.
+
+  共享工作簿已保存修改，但本地计算或同步中断时，编辑器会重试读取并保留保存结果。可直接从提示重连，无需重复操作，同步后可继续撤销和重做。修复了提示、评论、图表、看板、排序、筛选和数据合并中的关闭或移除图标缺失。
+
+- Hosts can declare file and synchronization limits for workbook sharing. The editor checks the current revision locally before sending it, allows cancellation during the check, and keeps local edits and history when the workbook is too large.
+
+  宿主可以声明分享工作簿的文件和同步数据上限。编辑器在发送前先在本地检查当前版本，检查期间可以取消。工作簿超限时仍可继续本地编辑和撤销。
+
 ## 0.3.3
 
 ## 0.3.2

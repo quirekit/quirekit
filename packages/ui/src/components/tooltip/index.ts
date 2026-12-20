@@ -11,3 +11,4 @@ export type {
   QuireKitTooltipTypographyTokens
 } from "./types";
 export * from "./variables";
+export { forwardTooltipFocus } from "./focus-reveal";

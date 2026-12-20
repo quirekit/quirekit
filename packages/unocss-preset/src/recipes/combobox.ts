@@ -1,5 +1,5 @@
 import { controlFocusWithin, invalidControlFocusWithin } from "./control/focus";
-import { controlSizeShortcuts, listDensityShortcuts } from "./control/sizes";
+import { controlSizeShortcuts, disclosureInsets, disclosureSlot, listDensityShortcuts } from "./control/sizes";
 import type { UserShortcuts } from "@unocss/core";
 
 /** UnoCSS preset 发布的 Combobox anatomy 类。 */
@@ -14,7 +14,6 @@ export const comboboxRecipeCatalog = Object.freeze([
   "qk-combobox__control--xl",
   "qk-combobox__search-icon",
   "qk-combobox__input",
-  "qk-combobox__clear-slot",
   "qk-combobox__clear-trigger",
   "qk-combobox__trigger",
   "qk-combobox__positioner",
@@ -38,6 +37,17 @@ export const comboboxRecipeCatalog = Object.freeze([
 
 const resetInteractive = { outline: "0", "box-shadow": "none" } as const;
 
+/** Touch and hybrid devices need a visible first-tap target. */
+export const comboboxStaticCss = `
+.qk-combobox__input:not(:focus) { text-overflow: ellipsis; }
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .qk-combobox__control:not(:hover,:focus-within,[data-focus],[data-state="open"]) .qk-combobox__clear-trigger {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+`;
+
 /** Combobox 的公开 UnoCSS shortcuts。 */
 export const comboboxShortcuts = [
   ["qk-combobox", "inline-grid min-w-0 max-w-full", { layer: "qk-recipes" }],
@@ -45,16 +55,19 @@ export const comboboxShortcuts = [
   [
     "qk-combobox__control",
     [
-      "flex min-w-0 items-center gap-qk-inline-tight border border-solid border-qk-border-default bg-qk-surface-page px-qk-inline-tight text-qk-text-primary hover:bg-qk-surface-hover data-[focus]:border-qk-border-strong data-[focus]:bg-qk-surface-page data-[invalid]:border-qk-danger-border data-[disabled]:cursor-not-allowed data-[disabled]:border-qk-border-disabled data-[disabled]:bg-qk-surface-disabled data-[disabled]:text-qk-text-disabled",
+      "flex min-w-0 cursor-text items-center gap-qk-inline-tight border border-solid border-qk-border-control bg-qk-surface-page text-qk-text-primary hover:bg-qk-surface-hover data-[focus]:border-qk-border-strong data-[focus]:bg-qk-surface-page data-[invalid]:border-qk-danger-border data-[disabled]:cursor-not-allowed data-[disabled]:border-qk-border-disabled data-[disabled]:bg-qk-surface-disabled data-[disabled]:text-qk-text-disabled",
       controlFocusWithin,
       "[&[data-variant=text]:not([data-invalid]):not([data-disabled]):not([data-focus]):not(:hover)]:border-transparent [&[data-variant=text]:not([data-disabled]):not([data-focus]):not(:hover)]:bg-transparent",
       `data-[invalid]:${invalidControlFocusWithin}`,
-      { ...resetInteractive, "border-radius": "var(--qk-radius-control)" }
+      {
+        ...resetInteractive,
+        ...disclosureInsets,
+        "border-radius": "var(--qk-radius-control)"
+      }
     ],
     { layer: "qk-recipes" }
   ],
   ...controlSizeShortcuts("qk-combobox__control"),
-  ["qk-combobox__clear-slot", "inline-flex size-[20px] shrink-0", { layer: "qk-recipes" }],
   ["qk-combobox__search-icon", "inline-flex size-[16px] shrink-0 items-center justify-center text-qk-icon-secondary", { layer: "qk-recipes" }],
   [
     "qk-combobox__input",
@@ -64,18 +77,12 @@ export const comboboxShortcuts = [
     ],
     { layer: "qk-recipes" }
   ],
-  [
-    "qk-combobox__clear-trigger",
-    [
-      "inline-flex size-[20px] shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-qk-icon-secondary hover:bg-qk-surface-pressed hover:text-qk-icon-primary disabled:cursor-not-allowed disabled:text-qk-text-disabled",
-      { ...resetInteractive, "border-radius": "var(--qk-radius-control)" }
-    ],
-    { layer: "qk-recipes" }
-  ],
+  ["qk-combobox__clear-trigger", "disabled:hidden", { layer: "qk-recipes" }],
   [
     "qk-combobox__trigger",
     [
-      "inline-flex size-[20px] shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-qk-icon-secondary hover:bg-qk-surface-pressed hover:text-qk-icon-primary data-[state=open]:rotate-180 transition-transform disabled:cursor-not-allowed disabled:text-qk-text-disabled",
+      disclosureSlot,
+      "h-[24px] cursor-pointer border-0 bg-transparent p-0 enabled:hover:text-qk-icon-primary disabled:cursor-not-allowed disabled:text-qk-text-disabled",
       { ...resetInteractive, "border-radius": "var(--qk-radius-control)" }
     ],
     { layer: "qk-recipes" }
@@ -88,7 +95,7 @@ export const comboboxShortcuts = [
   [
     "qk-combobox__content",
     [
-      "overflow-hidden border-solid bg-qk-surface-overlay p-qk-inline-tight text-qk-text-primary data-[state=open]:translate-y-0 data-[state=open]:opacity-100 data-[state=closed]:pointer-events-none data-[state=closed]:-translate-y-1 data-[state=closed]:opacity-0 transition-[opacity,transform]",
+      "overflow-hidden border-solid bg-qk-surface-overlay p-qk-overlay-list text-qk-text-primary data-[state=open]:translate-y-0 data-[state=open]:opacity-100 data-[state=closed]:pointer-events-none data-[state=closed]:-translate-y-1 data-[state=closed]:opacity-0 transition-[opacity,transform]",
       { ...resetInteractive, "border-radius": "var(--qk-radius-overlay)", "z-index": "var(--qk-combobox-layer, var(--qk-layer-overlay))" }
     ],
     { layer: "qk-recipes" }

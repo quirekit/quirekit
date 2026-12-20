@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import type { DateTimeRangeEndpoint, DateTimeRangePanelProps, QuireKitDateTimeRangeValue } from './types';
-import { copyDateTimeRange, dateTimeRangeEndpointRules, dateTimeRangeError } from './value';
-import { currentCivilDateTime, dateTimeDraft, draftDateTime } from '../date-time-picker/draft';
-import { dateTimeTimeRules } from '../date-time-picker/rules';
-import { availableTimes } from '../time-picker/value';
-import { completesEndpoint } from './draft';
-import type { DateTimeDraft } from '../date-time-picker/types';
+import type { DateTimeRangeEndpoint, DateTimeRangePanelProps, QuireKitDateTimeRangeValue } from '../../components/date-time-range-picker/types';
+import { copyDateTimeRange, dateTimeRangeEndpointRules, dateTimeRangeError } from '../../components/date-time-range-picker/value';
+import { currentCivilDateTime, dateTimeDraft, draftDateTime } from '../../components/date-time-picker/draft';
+import { dateTimeTimeRules } from '../../components/date-time-picker/rules';
+import { availableTimes } from '../../components/time-picker/value';
+import { completesEndpoint, dateTimeRangeSummary } from '../../components/date-time-range-picker/draft';
+import type { DateTimeDraft } from '../../components/date-time-picker/types';
 import DateTimeEditor from '../date-time-picker/editor.vue';
 import QuireSegmented from '../segmented/segmented.vue';
 import { vContentMotion } from '../shared/motion/content';
@@ -25,13 +25,17 @@ const precision = computed(() => props.rules.granularity ?? 'second');
 const text = useQuireKitMessages('dateTimeRangePicker');
 const pickerText = useQuireKitMessages('picker');
 const drafts = ref({ start: dateTimeDraft(props.value.start, props.hourCycle), end: dateTimeDraft(props.value.end, props.hourCycle) });
-const range = computed(() => ({ start: draftDateTime(drafts.value.start, props.hourCycle, precision.value), end: draftDateTime(drafts.value.end, props.hourCycle, precision.value) }));
+// Only complete endpoints reach the input. Partial edits stay inside this panel.
+const start = computed(() => draftDateTime(drafts.value.start, props.hourCycle, precision.value));
+const end = computed(() => draftDateTime(drafts.value.end, props.hourCycle, precision.value));
+const range = computed(() => ({ start: start.value, end: end.value }));
+defineExpose({ range });
 const error = computed(() => dateTimeRangeError(range.value, props.rules, pickerText.value));
 const complete = computed(() => range.value.start !== null && range.value.end !== null);
 const rules = computed(() => dateTimeRangeEndpointRules(props.rules, active.value));
 const hasCandidates = computed(() => availableTimes(dateTimeTimeRules(drafts.value[active.value].date, rules.value)).length > 0);
 const items = computed(() => [{ value: 'start', label: text.value.start }, { value: 'end', label: text.value.end }]);
-const message = computed(() => error.value || (!hasCandidates.value ? text.value.noTimes : !complete.value ? text.value.incomplete : `${range.value.start} → ${range.value.end}`));
+const message = computed(() => error.value || (!hasCandidates.value ? text.value.noTimes : dateTimeRangeSummary(range.value, text.value)));
 watch(() => props.initialEndpoint, value => { selected.value = value; });
 watch(active, value => emit('update:endpoint', value));
 // Only external values reset both endpoints; navigating the editor leaves partial units intact.
@@ -80,7 +84,7 @@ function confirm(): void { if (complete.value && !dateTimeRangeError(range.value
     <div class="qk-time-picker__footer">
       <QuireButton size="sm" variant="text" @click="now">{{ pickerText.now }}</QuireButton>
       <span class="qk-time-picker__spacer" />
-      <QuireButton size="sm" variant="text" @click="emit('cancel')">{{ pickerText.cancel }}</QuireButton>
+      <QuireButton size="sm" variant="soft" @click="emit('cancel')">{{ pickerText.cancel }}</QuireButton>
       <QuireButton size="sm" variant="solid" color="primary" :disabled="!complete || Boolean(error)" @click="confirm">{{ pickerText.confirm }}</QuireButton>
     </div>
   </div>

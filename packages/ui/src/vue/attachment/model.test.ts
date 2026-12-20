@@ -1,5 +1,25 @@
 import { expect, it } from 'vitest';
-import { attachmentActions, attachmentMeta, attachmentProgress } from './model';
+import { attachmentActions, attachmentMeta, attachmentNameParts, attachmentProgress } from '../../components/attachment/model';
+
+it('retains a short distinguishing ending without editing the filename', () => {
+  for (const [name, tail] of [
+    ['项目评审_客户修订稿_v2.docx', '_v2.docx'],
+    ['项目评审_客户修订稿_v3.docx', '_v3.docx'],
+    ['release.notes-v1.2.pdf', '-v1.2.pdf'],
+    ['设计说明（2）.pdf', '（2）.pdf'],
+    ['ملخص التقرير_v4.pdf', '_v4.pdf'],
+    ['budget-2026', '-2026'],
+    ['导出记录第2版', '第2版'],
+    ['archive.tar.gz', '.tar.gz'],
+    ['长文件名👨‍👩‍👧‍👦.png', '.png'],
+    ['e\u0301内容.txt', '.txt'],
+    ['.env', ''], ['无扩展名', ''], ['a.', ''], ['', '']
+  ] as const) {
+    const parts = attachmentNameParts(name);
+    expect(parts.start + parts.end).toBe(name);
+    expect(parts.end, name).toBe(tail);
+  }
+});
 
 it('only exposes host-authorized intents in executable states, without mutating the item', () => {
   const actions = ['open', 'download', 'retry', 'remove', 'remove'] as const;

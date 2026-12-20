@@ -1,4 +1,4 @@
-import type { QuireChildSpanList, QuireChildSpanPlacement, QuireChildSpanWork } from "../../spans";
+import type { QuireChildSpanList, QuireChildSpanPlacement, QuireChildSpanWork } from "@quirekit/layout/block-flow";
 import type { QuireBlockLayoutInput } from "../block-types";
 import type { QuireLayoutBox } from "../types";
 

@@ -4,7 +4,7 @@ import { EditorSelection, type EditorState } from "@quirekit/cm-state";
 import { EditorView } from "@quirekit/cm-view";
 import { sourceInputHasFocus, readSourcePresentation, type MsfeEditor } from "@quirekit/msfe-core";
 import type { QuireKitToolbarEntry, QuireKitToolbarExecuteEvent } from "@quirekit/ui";
-import { QuirePopoverRoot, QuirePopoverAnchor, QuirePopoverContent, QuireToolbar } from "@quirekit/ui/vue";
+import { QuireThemeProvider, QuirePopoverRoot, QuirePopoverAnchor, QuirePopoverContent, QuireToolbar } from "@quirekit/ui/vue";
 import type { MdEditorLocale, MdSelectionAction } from "../types";
 import { readMdSelection, selectionActionOf, withSelectionActions } from "../toolbar/presentation";
 import { useMdOverlayTarget } from "../overlays/context";
@@ -12,8 +12,9 @@ import { mdEditorMessages } from "../messages";
 import { useMobileClipboard } from "./clipboard/use-clipboard";
 import ClipboardSurface from "./clipboard/surface.vue";
 import { useMobileTaskContext } from "./context";
-import { mobileFloatingPopoverStyle } from "./controls";
+import { mobileFloatingTheme } from "./controls";
 import { mobileSelectionActionsVisible, selectionActionsEffect } from "../../presentation/mobile/actions";
+import "./styles.css";
 const props = defineProps<{
   /** Canonical source and native layout owner. */ editor: MsfeEditor;
   /** Accepted selection, without serializing its document. */ state: EditorState;
@@ -34,7 +35,12 @@ const surface = shallowRef<HTMLElement | null>(null), taskSurface = computed(() 
 useMobileTaskContext(owner, state, taskSurface, computed(() => props.root ?? null), computed(() => !!props.fixed));
 /** @returns Only the active paste task's physical obstruction. */
 function getTaskElement(): HTMLElement | null { return taskSurface.value; }
-defineExpose({ getTaskElement });
+/** Release the selection popover before a toolbar task opens above it.
+ * Otherwise removing the popover at a breakpoint would also dismiss that task. */
+function dismissActions(): void {
+  if (open.value) props.editor.updateViewState({ effects: [selectionActionsEffect.of(false)] });
+}
+defineExpose({ getTaskElement, dismissActions });
 const open = computed(() => props.enabled && !busy.value && !fallback.value && mobileSelectionActionsVisible(props.state) && !interacting.value && !!position.value && !props.state.selection.main.empty);
 const items = computed<readonly QuireKitToolbarEntry[]>(() => {
   const { copy, cut, paste, selectAll } = text.value, readonly = props.state.readOnly || props.editor.mode === "locked";
@@ -106,16 +112,14 @@ function execute(event: QuireKitToolbarExecuteEvent): void {
 }
 </script>
 <template>
-  <QuirePopoverRoot :open="open" placement="top-start" :auto-focus="false" :restore-focus="false" :close-on-interact-outside="false">
-    <QuirePopoverAnchor><span class="md-mobile-selection-anchor" :style="position ?? undefined" /></QuirePopoverAnchor>
-    <QuirePopoverContent v-if="open" width="auto" padding="none" :style="mobileFloatingPopoverStyle" :show-arrow="false" :portal-target="portal ?? 'body'" class="md-mobile-selection-actions" data-md-selection-actions @contextmenu.prevent>
-      <QuireToolbar :label="locale === 'en' ? 'Selection actions' : '选区操作'" :items="items" mode="mobile" variant="elevated" overflow="visible" preserve-focus @execute="execute" />
-      <p v-if="error" role="status" class="m-0 mt-qk-inline-tight rounded-qk-control bg-qk-surface-overlay p-qk-inline qk-type-helper text-qk-text-secondary">{{ error }}</p>
-    </QuirePopoverContent>
-  </QuirePopoverRoot>
+  <QuireThemeProvider :surface="false" :overrides="mobileFloatingTheme">
+    <QuirePopoverRoot :open="open" placement="top-start" :auto-focus="false" :restore-focus="false" :close-on-interact-outside="false">
+      <QuirePopoverAnchor><span class="md-mobile-selection-anchor" :style="position ?? undefined" /></QuirePopoverAnchor>
+      <QuirePopoverContent v-if="open" width="auto" padding="none" :show-arrow="false" :portal-target="portal ?? 'body'" class="md-mobile-selection-actions md-mobile-toolbar-panel" data-md-selection-actions @contextmenu.prevent>
+        <QuireToolbar :label="locale === 'en' ? 'Selection actions' : '选区操作'" :items="items" mode="mobile" variant="elevated" overflow="visible" preserve-focus @execute="execute" />
+        <p v-if="error" role="status" class="m-0 mt-qk-inline-tight rounded-qk-control bg-qk-surface-overlay p-qk-inline qk-type-helper text-qk-text-secondary">{{ error }}</p>
+      </QuirePopoverContent>
+    </QuirePopoverRoot>
+  </QuireThemeProvider>
   <ClipboardSurface v-if="fallback || surface" :open="fallback" :owner="editor.element" :locale="locale" :error="error" @apply="clipboard.paste" @cancel="clipboard.cancel" @surface="surface = $event" />
 </template>
-<style scoped>
-.md-mobile-selection-anchor { position: fixed; width: 1px; height: 1px; pointer-events: none; }
-.md-mobile-selection-actions { -webkit-touch-callout: none; }
-</style>

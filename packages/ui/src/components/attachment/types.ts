@@ -1,5 +1,5 @@
 /** 附件展示密度，不决定资源类型或业务用途。 */
-export type QuireKitAttachmentLayout = 'inline' | 'list' | 'grid' | 'strip';
+export type QuireKitAttachmentLayout = 'inline' | 'list' | 'grid' | 'strip' | 'wrap';
 /** 宿主投影的资源状态，上传协议不属于公共 UI。 */
 export type QuireKitAttachmentState = 'ready' | 'uploading' | 'failed' | 'unavailable';
 /** 宿主执行的附件操作；图片预览由 UI 自己处理。 */

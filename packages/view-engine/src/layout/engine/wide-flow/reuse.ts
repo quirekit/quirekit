@@ -1,6 +1,9 @@
-import { matchQuireChildSpans, type QuireChildSpanMatch } from "../../spans";
+import {
+  matchQuireChildSpans,
+  type QuireChildSpanMatch,
+  type QuireChildSpanList
+} from "@quirekit/layout/block-flow";
 import type { QuireBlockLayoutInput } from "../block-types";
-import type { QuireChildSpanList } from "../../spans";
 import type { QuireWideFlowGeometry, QuireWideFlowRecord } from "./types";
 
 /**

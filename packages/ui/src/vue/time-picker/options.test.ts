@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { availableTimes, timeDraft } from "./value";
-import { dayPeriodLabels, timeOptions } from "./options";
+import { availableTimes, timeDraft } from "../../components/time-picker/value";
+import { dayPeriodLabels, timeOptions } from "../../components/time-picker/options";
 it("shows stepped rows and disables impossible prefixes without rewriting later selections", () => {
   const rules = { min: "09:00", max: "18:00", minuteStep: 15, isTimeUnavailable: (value: string) => value.startsWith("12:") };
   const allowed = availableTimes(rules), draft = timeDraft("18:30", 24);
@@ -19,4 +19,21 @@ it("keeps both periods recoverable when a selected hour conflicts with a new per
 it("names day periods in the active language", () => {
   expect(dayPeriodLabels("zh-CN")).toEqual(["上午", "下午"]);
   expect(dayPeriodLabels("en")).toEqual(["AM", "PM"]);
+});
+
+it("projects an entire seconds column in one pass and respects the displayed period", () => {
+  const seconds = [7 * 3600 + 29 * 60 + 10, 19 * 3600 + 29 * 60 + 32, 19 * 3600 + 30 * 60];
+  let visits = 0;
+  const candidates = new Proxy(seconds, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/.test(key)) visits++;
+      return Reflect.get(target, key, receiver);
+    }
+  });
+  const draft = timeDraft("19:29:32", 12);
+  const rows = timeOptions("second", draft, 12, candidates, dayPeriodLabels("en"), { granularity: "second" });
+  expect(rows.filter(row => !row.disabled).map(row => row.value)).toEqual(["32"]);
+  expect(visits).toBeLessThanOrEqual(seconds.length);
+  const partial = timeOptions("second", { ...draft, period: null }, 12, seconds, dayPeriodLabels("en"), {});
+  expect(partial.filter(row => !row.disabled).map(row => row.value)).toEqual(["10", "32"]);
 });

@@ -4,6 +4,7 @@ import { QuireCommentDraft, type QuireKitCommentMention, type QuireKitCommentMen
 import type { CommentsController } from "@quirekit/msfe-comments";
 import CommentCard from "./card.vue";
 import type { MdCommentAuthor, MdCommentCardModel } from "../types";
+import "./styles.css";
 
 const props = defineProps<{
   /** Comments on the whole document. */ cards: readonly MdCommentCardModel[];
@@ -33,10 +34,10 @@ watch(() => props.drafting, async drafting => {
 </script>
 
 <template>
-  <section v-if="cards.length || author" ref="root" class="md-editor__document-comments" :aria-label="labels.title">
+  <section v-if="cards.length || author" ref="root" class="md-editor__document-comments qk-layout-panel" :aria-label="labels.title">
     <!-- Like a document page's comment area: a title and flat rows once there are comments, otherwise just the input. -->
     <h2 v-if="cards.length" class="md-editor__document-comments-title">{{ labels.title }}</h2>
-    <div v-if="cards.length" class="md-editor__document-comments-list">
+    <div v-if="cards.length" class="md-editor__document-comments-list qk-layout-field-tight">
       <CommentCard v-for="card in ordered" :key="card.id" variant="plain" :card="card" :active="active === card.id" :controller="controller" :mentions="mentions"
         @activate="emit('activate', $event)" @resolve="emit('resolve', $event)" />
     </div>
@@ -44,12 +45,3 @@ watch(() => props.drafting, async drafting => {
       @submit="(body, people) => emit('submit', body, people)" />
   </section>
 </template>
-
-<style scoped>
-.md-editor__document-comments { display: grid; gap: var(--qk-space-surface); margin-block-start: var(--qk-space-section); }
-.md-editor__document-comments-title {
-  margin: 0; padding-block-end: var(--qk-space-surface-compact); border-block-end: var(--qk-border-width-default) solid var(--qk-color-border-subtle);
-  color: var(--qk-color-text-primary); font: var(--qk-type-heading-font-weight) var(--qk-type-heading-font-size)/var(--qk-type-heading-line-height) var(--qk-type-heading-font-family);
-}
-.md-editor__document-comments-list { display: grid; gap: var(--qk-space-inline-tight); }
-</style>

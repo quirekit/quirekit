@@ -17,7 +17,7 @@ export function createTextTokens(
     secondary: scale[10],
     tertiary: scale[9],
     muted: scale[8],
-    placeholder: scale[7],
+    placeholder: scale[8],
     accent,
     disabled: scale[7],
     inverse: scale[1],

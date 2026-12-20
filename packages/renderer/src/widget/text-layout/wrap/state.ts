@@ -16,7 +16,7 @@ export function createTextWrapState(
   const { maxWidth, lineSlots, baseDirection } = options;
   const lines: LineRun[] = [];
   let current: RunGrapheme[] = [];
-  let occupiedSlots: Array<LineSlotRun & { graphemes: RunGrapheme[]; hangingEnd?: RunGrapheme }> = [];
+  let occupiedSlots: Array<LineSlotRun & { graphemes: RunGrapheme[]; hasWidthGroup?: boolean; hangingEnd?: RunGrapheme }> = [];
   let lineIndex = 0;
   let slots = resolveQuireTextLineSlots(lineIndex, maxWidth, lineSlots, baseDirection);
   let slotIndex = 0;
@@ -91,6 +91,7 @@ export function createTextWrapState(
         occupied = { slot, graphemes: [], ...(options.punctuation ? { punctuation: options.punctuation } : {}) };
         occupiedSlots.push(occupied);
       }
+      if (graphemes[0]?.inlineFit) occupied.hasWidthGroup = true;
       for (const grapheme of graphemes) {
         current.push(grapheme);
         occupied.graphemes.push(grapheme);

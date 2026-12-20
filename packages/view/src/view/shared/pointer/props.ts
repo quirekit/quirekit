@@ -1,4 +1,5 @@
-import type { Node as PMNode } from "@quirekit/pm";
+import { NodeSelection, type Node as PMNode } from "@quirekit/pm";
+import type { QuireHitTestResult } from "@quirekit/view-engine";
 import type { QuireMountedEditorView } from "../types";
 
 /** PM pointer click prop names supported by mounted views. */
@@ -31,6 +32,24 @@ type MountedPointerClickOnHandler = (
 ) => boolean | void;
 
 /**
+ * Offers a double click on the selected node to plugin double-click props before a retained
+ * target captures the press, so selected objects answer double clicks like unselected ones.
+ * @param view - Mounted editor view.
+ * @param hit - Hit of the second press.
+ * @param event - Browser pointer event.
+ * @param clickCount - Normalized click count.
+ * @returns Whether a plugin handled the double click.
+ */
+export function dispatchMountedSelectedNodeDoubleClick(view: QuireMountedEditorView, hit: QuireHitTestResult,
+  event: PointerEvent, clickCount: number): boolean {
+  if (clickCount !== 2 || hit.kind === "miss") return false;
+  const selection = view.state?.selection;
+  return selection instanceof NodeSelection
+    && hit.position.pos >= selection.from && hit.position.pos <= selection.to
+    && dispatchMountedPointerClickProps(view, hit.position.pos, hit.inside, event, clickCount);
+}
+
+/**
  * Dispatches PM-style click props for a mounted pointer event.
  *
  * @param view - Mounted view receiving the pointer event.
@@ -47,13 +66,8 @@ export function dispatchMountedPointerClickProps(
   event: PointerEvent,
   clickCount: number
 ): boolean {
-  const propName = resolveMountedPointerClickProp(clickCount);
-  const onPropName = resolveMountedPointerClickOnProp(clickCount);
-
-  return (
-    dispatchMountedPointerClickOnProps(view, pos, inside, event, onPropName) ||
-    dispatchMountedPointerClickProp(view, pos, event, propName)
-  );
+  return dispatchMountedPointerClickOnProps(view, pos, inside, event, resolveMountedPointerClickOnProp(clickCount))
+    || dispatchMountedPointerClickProp(view, pos, event, resolveMountedPointerClickProp(clickCount));
 }
 
 /**
@@ -137,18 +151,8 @@ function dispatchMountedPointerClickOnProps(
  * @param clickCount - Normalized click count from the mounted click tracker.
  * @returns PM click prop name.
  */
-function resolveMountedPointerClickProp(
-  clickCount: number
-): MountedPointerClickProp {
-  if (clickCount >= 3) {
-    return "handleTripleClick";
-  }
-
-  if (clickCount === 2) {
-    return "handleDoubleClick";
-  }
-
-  return "handleClick";
+function resolveMountedPointerClickProp(clickCount: number): MountedPointerClickProp {
+  return clickCount >= 3 ? "handleTripleClick" : clickCount === 2 ? "handleDoubleClick" : "handleClick";
 }
 
 /**
@@ -157,16 +161,6 @@ function resolveMountedPointerClickProp(
  * @param clickCount - Normalized click count from the mounted click tracker.
  * @returns PM click-on prop name.
  */
-function resolveMountedPointerClickOnProp(
-  clickCount: number
-): MountedPointerClickOnProp {
-  if (clickCount >= 3) {
-    return "handleTripleClickOn";
-  }
-
-  if (clickCount === 2) {
-    return "handleDoubleClickOn";
-  }
-
-  return "handleClickOn";
+function resolveMountedPointerClickOnProp(clickCount: number): MountedPointerClickOnProp {
+  return clickCount >= 3 ? "handleTripleClickOn" : clickCount === 2 ? "handleDoubleClickOn" : "handleClickOn";
 }

@@ -13,10 +13,13 @@ describe("ActionSheet delivery", () => {
     expect(css).toContain(".qk-action-sheet__action:focus-visible");
     expect(css).toContain(".qk-action-sheet__action:disabled");
     expect(css).toContain(".qk-action-sheet__action[data-danger]");
+    expect(css).not.toMatch(/\.qk-action-sheet__surface\{[^}]*--qk-drawer-responsive-width/u);
+    expect(css).toMatch(/\.qk-drawer__content--bottom\{[^}]*--qk-drawer-responsive-width:100%/u);
     const actionRules = css.split("\n").filter(line => line.includes(".qk-action-sheet__action")).join("\n");
     expect(actionRules).toMatch(/\.qk-action-sheet__action:not\(:active\):hover\[data-danger\]\{[^}]*background-color:var\(--qk-color-danger-hover-surface\)/u);
     expect(actionRules).toMatch(/\.qk-action-sheet__action:active\[data-danger\]\{[^}]*background-color:var\(--qk-color-danger-pressed-surface\)/u);
-    expect(css).toContain("text-align:start");
+    expect(actionRules).toContain("color:var(--qk-color-text-primary)");
+    expect(actionRules).toContain("text-align:start");
     const cancelRules = css.split("\n").filter(line => line.includes(".qk-action-sheet__cancel")).join("\n");
     expect(cancelRules).not.toContain("background-color:");
     expect(css).toMatch(/\.qk-button--neutral-text[^:{]*\{[^}]*background-color:transparent/u);

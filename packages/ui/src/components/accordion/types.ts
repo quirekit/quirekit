@@ -5,7 +5,7 @@ export type QuireKitAccordionOrientation = "horizontal" | "vertical";
 export type QuireKitAccordionSize = "sm" | "md";
 
 /** Accordion 的外框与条目边界外观。 */
-export type QuireKitAccordionVariant = "outline" | "plain";
+export type QuireKitAccordionVariant = "outline" | "divided" | "plain";
 
 /** Accordion 中一个稳定条目的框架无关合同。 */
 export interface QuireKitAccordionItem {

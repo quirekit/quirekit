@@ -1,5 +1,6 @@
 export * from "./border";
 export * from "./cache";
+export * from "./cell-clip";
 export * from "./content";
 export * from "./geometry";
 export * from "./grid";
@@ -17,4 +18,11 @@ export {
   readQuireTableBreakLead,
   resolveQuireTableFragmentTrailing
 } from "./page-break/fragment";
-export type { QuireTableBreakLeadState, QuireTableBreakReserve } from "./page-break/types";
+export type {
+  QuireRepeatedTableHeaderRowState,
+  QuireRepeatedTableHeaderState,
+  QuireTableBreakLeadState,
+  QuireTableBreakReserve
+} from "./page-break/types";
+export * from "./page-break/part-ids";
+export * from "./page-break/repeated-headers";

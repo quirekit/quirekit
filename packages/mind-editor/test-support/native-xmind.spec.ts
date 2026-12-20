@@ -31,7 +31,7 @@ test("native Xmind saved files import, remain editable and reopen with complete 
   await expect(page.locator("[data-qk-mind-annotation]")).toHaveCount(3);
   await page.screenshot({ path: info.outputPath("native-xmind-reopened.png") });
   const pending = page.waitForEvent("download");
-  await chooseExport(page, "XMind 文件（.xmind）");
+  await chooseExport(page, "XMind 文件");
   const download = await pending, bytes = await readFile((await download.path())!);
   const { importXmindFile } = await import("../../mind-map/dist/xmind/index.mjs");
   const reopened = await importXmindFile(new Uint8Array(bytes));

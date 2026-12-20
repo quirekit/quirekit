@@ -1,5 +1,6 @@
 import { DEFAULT_STYLES } from "@univerjs/core";
-import type { WorkbookCellAppearance, WorkbookCellFormat, WorkbookSession } from "@quirekit/workbook";
+import type { WorkbookCell, WorkbookCellAppearance, WorkbookCellFormat, WorkbookSession } from "@quirekit/workbook";
+import { clipboardColumn } from "./placement/visibility";
 import type { GridClipboardDestination, GridClipboardFormats } from "./types";
 
 /** @param style - Resolved authored appearance. @param normal - Imported workbook default used by the canvas.
@@ -59,7 +60,7 @@ export function planClipboardFormats(source: GridClipboardFormats, indexes: read
   const transferred = indexes.map((line, index) => line.map((style, offset) => {
     const copied = style === null ? undefined : styles[style];
     if (!copied || typeof copied !== "object") throw new Error("复制的格式记录不完整。");
-    const current = workbook.readFormat({ sheetId: range.sheetId, row: rows[index]!, column: range.startColumn + offset });
+    const current = workbook.readFormat({ sheetId: range.sheetId, row: rows[index]!, column: clipboardColumn(target, offset) });
     if (numberOnly) {
       const numberFormat = copied.numberFormat ?? "General";
       return numberFormat === (current.numberFormat ?? "General") ? null : palette.add({ numberFormat });
@@ -67,4 +68,22 @@ export function planClipboardFormats(source: GridClipboardFormats, indexes: read
     return signatures[style!] === JSON.stringify(clipboardCellFormat(current, normal)) ? null : palette.add(copied);
   }));
   return palette.styles.length ? { styles: palette.styles, indexes: transferred } : undefined;
+}
+
+/** @param cells - External text entries after applying transpose, repetition and row mapping.
+ * @param target - Physical destination. @param workbook - Authority for existing alignment choices.
+ * @returns The minimal wrap patch for manual line breaks in cells without an explicit wrapping policy. */
+export function planClipboardLineBreaks(cells: readonly (readonly (WorkbookCell | null)[])[], target: GridClipboardDestination,
+  workbook: WorkbookSession) {
+  let indexes: (number | null)[][] | undefined;
+  for (const [row, entries] of cells.entries()) {
+    for (const [column, cell] of entries.entries()) {
+      if (cell?.kind !== "value" || typeof cell.value !== "string" || !/[\r\n]/u.test(cell.value)) continue;
+      const current = workbook.readFormat({ sheetId: target.range.sheetId, row: target.rows[row]!, column: clipboardColumn(target, column) });
+      if (current.wrap !== undefined || current.shrinkToFit || current.horizontal === "fill") continue;
+      indexes ??= cells.map(line => Array<number | null>(line.length).fill(null));
+      indexes[row]![column] = 0;
+    }
+  }
+  return indexes && { styles: [{ wrap: true }], indexes };
 }

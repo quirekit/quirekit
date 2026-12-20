@@ -1,0 +1,10 @@
+.qk-flow-shortcuts-trigger { flex: none; }
+.qk-flow-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.qk-flow-shortcuts__column { align-content: start; min-width: 0; }
+.qk-flow-shortcuts h3 { margin: 0 0 var(--qk-space-inline); color: var(--qk-color-text-primary); font-size: 13px; font-weight: 600; }
+.qk-flow-shortcuts dl { margin: 0; }
+.qk-flow-shortcuts__row { justify-content: space-between; min-height: 34px; padding-block: 4px; font-size: 12px; }
+.qk-flow-shortcuts dt { color: var(--qk-color-text-secondary); flex: none; }
+.qk-flow-shortcuts dd { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 4px; margin: 0; min-width: 0; }
+.qk-flow-shortcuts__or, .qk-flow-shortcuts__gesture { color: var(--qk-color-text-tertiary); }
+@media (max-width: 700px) { .qk-flow-shortcuts { grid-template-columns: minmax(0, 1fr); } }

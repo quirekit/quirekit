@@ -1,1 +1,1 @@
-export { statisticRecipeCatalog, statisticShortcuts } from './statistic';
+export { statisticRecipeCatalog, statisticShortcuts, statisticStaticCss } from './statistic';

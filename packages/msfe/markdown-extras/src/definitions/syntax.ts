@@ -9,6 +9,13 @@ function definitionMarker(line: Line): string | undefined { return /^[:~][ \t]+/
 /** @param context - Existing block stack. @returns Whether a definition already owns this continuation. */
 function inDefinition(context: BlockContext): boolean { return context.parentType().name === "DefinitionDescription"; }
 
+/** @param context - Existing block stack. @param line - Physical line. @returns Whether the line has exactly the enclosing quote marks: fewer would leave the quote and more would open another. */
+function inSameQuote(context: BlockContext, line: string): boolean {
+  let quotes = 0;
+  for (let depth = 1; depth < context.depth; depth++) if (context.parentType(depth).name === "Blockquote") quotes++;
+  return (/^[ \t>]*/u.exec(line)![0].match(/>/gu)?.length ?? 0) === quotes;
+}
+
 /** @param context - Canonical line owner. @param line - Current term candidate. @returns Whether the next physical line confirms a description in the same outer container. */
 function isTerm(context: BlockContext, line: Line): boolean {
   const next = context.peekLine();
@@ -53,7 +60,7 @@ export const definitionSyntax: MarkdownConfig = {
     /** @param context - Canonical parser. @param leaf - Candidate single-line term. @returns A deferred decision using only public, one-line lookahead. */
     leaf(context, leaf) {
       const blank = context.peekLine();
-      if (!/^[ \t>]*$/u.test(blank)) return null;
+      if (!/^[ \t>]*$/u.test(blank) || !inSameQuote(context, blank)) return null;
       const physicalEnd = leaf.start + leaf.content.length;
       const prefix = leaf.start - context.lineStart;
       return {
@@ -63,8 +70,10 @@ export const definitionSyntax: MarkdownConfig = {
         finish(current, complete) {
           if (complete.content.includes("\n") || current.lineStart !== physicalEnd + 1) return false;
           const next = current.peekLine();
-          if (/[^ \t>]/u.test(next.slice(0, prefix)) || !/^ {0,3}[:~][ \t]+/u.test(next.slice(prefix))) return false;
-          deferred.set(current, { from: complete.start, text: complete.content, descriptionLine: current.lineStart + blank.length + 1 });
+          if (!inSameQuote(current, next) || /[^ \t>]/u.test(next.slice(0, prefix)) || !/^ {0,3}[:~][ \t]+/u.test(next.slice(prefix))) return false;
+          const descriptionLine = current.lineStart + blank.length + 1;
+          deferred.set(current, { from: complete.start, text: complete.content, descriptionLine });
+          current.parseFresh(descriptionLine);
           return true;
         },
       };

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { paginationJumpWidth, paginationSizeItems, resolvePaginationJump } from '../../components/pagination/model';
 import type { QuireKitPaginationSize } from '../../components/pagination';
 import QuireInput from '../input/input.vue';
 import QuireSelect from '../select/select.vue';
@@ -35,19 +36,14 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const text = useQuireKitMessages('pagination');
 const draft = ref(String(props.page));
-// 宽度由总页数决定，输入草稿和翻页时不跳动；保留控件 token 的最小宽度。
-const jumpWidth = computed(() => `max(var(--qk-control-large), calc(${Math.max(2, String(props.totalPages).length)}ch + 2 * var(--qk-space-inline) + 2 * var(--qk-border-width-default)))`);
-const items = computed(() => [...new Set([...props.pageSizeOptions, props.pageSize])]
-  .filter(value => Number.isSafeInteger(value) && value > 0).sort((a, b) => a - b)
-  .map(value => ({ value: String(value), label: text.value.perPage(value) })));
+const jumpWidth = computed(() => paginationJumpWidth(props.totalPages));
+const items = computed(() => paginationSizeItems(props.pageSizeOptions, props.pageSize, text.value.perPage));
 watch(() => [props.page, props.totalPages], () => { draft.value = String(props.page); });
 
 /** Commit complete integers only; typing never changes the result set. */
 function commit(): void {
   if (props.disabled) return;
-  const value = Number(draft.value.trim());
-  const target = draft.value.trim() && Number.isSafeInteger(value)
-    ? Math.max(1, Math.min(value, Math.max(1, props.totalPages))) : props.page;
+  const target = resolvePaginationJump(draft.value, props.page, props.totalPages);
   draft.value = String(target);
   if (target !== props.page) emit('pageChange', target);
 }

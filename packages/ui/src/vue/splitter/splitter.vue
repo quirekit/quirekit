@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Splitter, useSplitter } from "@ark-ui/vue/splitter";
 import { computed } from "vue";
+import { cancellableSplitterRegistry } from "../../components/splitter/cancel";
 import { useQuireKitMessages } from "../locale-provider/context";
 import type {
   QuireKitSplitterHandle,
@@ -74,12 +75,10 @@ const emit = defineEmits<Emits>();
 defineSlots<Slots>();
 const text = useQuireKitMessages("splitter");
 let panelCommandEventHandled = false;
-const splitterRegistry = Splitter.createRegistry({
-  hitAreaMargins: {
-    coarse: 15,
-    fine: 5
-  }
-});
+const splitterRegistry = cancellableSplitterRegistry(
+  Splitter.createRegistry({ hitAreaMargins: { coarse: 15, fine: 5 } }),
+  () => ({ getSizes, setSizes })
+);
 
 const splitterProps = computed(() => ({
   ...(props.id === undefined ? {} : { id: props.id }),

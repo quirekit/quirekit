@@ -1,5 +1,6 @@
 import type { Worksheet } from "@univerjs/core";
 import type { WorkbookAddress } from "@quirekit/workbook";
+import { isGridActiveArea } from "../../selection/areas";
 import type { WorkbookGridPosition } from "../../types";
 
 /** @param index - Prior position on the axis. @param limit - Number of installed positions.
@@ -14,13 +15,12 @@ function visibleIndex(index: number, limit: number, visible: (position: number) 
 /** @param position - Selection and scrolling body before a dimension change.
  * @param sheet - Newly installed native geometry. @param filter - Separate effective filter mask.
  * @returns Logical anchors relocated only when their former row or column became hidden. */
-export function visibleGridPosition(position: WorkbookGridPosition, sheet: Worksheet, filter: readonly number[]): WorkbookGridPosition {
-  const excluded = new Set(filter);
-  /** @param address - Previous coordinate. @returns Equivalent visible point in the replaced grid. */
+export function visibleGridPosition(position: WorkbookGridPosition, sheet: Worksheet, filter: ReadonlySet<number> | undefined): WorkbookGridPosition {
+  /** @param address - Previous coordinate. @returns Equivalent visible point in the updated grid. */
   function resolve(address: WorkbookAddress): WorkbookAddress {
     return {
       sheetId: address.sheetId,
-      row: visibleIndex(address.row, sheet.getRowCount(), row => !excluded.has(row) && sheet.getRowVisible(row)),
+      row: visibleIndex(address.row, sheet.getRowCount(), row => !filter?.has(row) && sheet.getRowVisible(row)),
       column: visibleIndex(address.column, sheet.getColumnCount(), column => sheet.getColVisible(column))
     };
   }
@@ -30,8 +30,9 @@ export function visibleGridPosition(position: WorkbookGridPosition, sheet: Works
   if (cell.row < range.startRow || cell.row > range.endRow) range.startRow = range.endRow = cell.row;
   if (cell.column < range.startColumn || cell.column > range.endColumn) range.startColumn = range.endColumn = cell.column;
   const anchor = viewport && resolve(viewport);
-  const { axis } = selection;
-  return { selection: { range, cell, ...(axis && { axis }) }, viewport: anchor && viewport && { ...anchor,
+  const secondary = selection.ranges?.filter(area => !isGridActiveArea(selection, area) && !isGridActiveArea({ range }, area));
+  const ranges = secondary?.length ? [range, ...secondary] : undefined;
+  return { selection: { range, cell, ...(selection.axis && { axis: selection.axis }), ...(ranges && { ranges }) }, viewport: anchor && viewport && { ...anchor,
     ...(anchor.row === viewport.row && viewport.rowOffset !== undefined && { rowOffset: viewport.rowOffset }),
     ...(anchor.column === viewport.column && viewport.columnOffset !== undefined && { columnOffset: viewport.columnOffset }) } };
 }

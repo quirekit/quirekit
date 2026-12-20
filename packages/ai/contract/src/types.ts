@@ -435,6 +435,10 @@ export interface QuireAiLayoutPort {
    * @returns Pages in order, or null when no layout of this document is available.
    */
   readonly pages: (doc: Node) => readonly QuireAiLayoutPage[] | null;
+  /** @param page - Zero-based physical page. @param signal - Lifetime of this read.
+   * @returns A PNG from this revision, without the selection or editor controls.
+   */
+  readonly picturePage?: ((page: number, signal: AbortSignal) => Promise<Uint8Array>) | undefined;
 }
 
 /** One picture of the host's catalog. */

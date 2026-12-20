@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/incremark-core",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "Framework-neutral incremental Markdown parsing and semantic reading.",
   "type": "module",
   "license": "MIT",

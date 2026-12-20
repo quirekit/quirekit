@@ -5,11 +5,11 @@ import "./types";
 
 /** @param page - Private browser context. Installs an original ER template through the actual gallery. */
 async function setup(page: Page): Promise<void> {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await openFlowTemplates(page);
   const gallery = page.getByRole("dialog", { name: "选择图表模板" });
   await gallery.getByRole("button", { name: "ER 图", exact: true }).click();
-  await expect(gallery.getByRole("group", { name: "模板列表" }).getByRole("button")).toHaveCount(3);
+  await expect(gallery.getByRole("listbox", { name: "模板列表" }).getByRole("option")).toHaveCount(3);
   await gallery.getByRole("button", { name: "订单数据模型", exact: true }).click();
   await gallery.getByRole("button", { name: "使用模板", exact: true }).click();
   await expect(gallery).toBeHidden();
@@ -50,7 +50,7 @@ test("entity fields, keys and order are editable as one history operation and su
   }
   const saved = await page.evaluate(() => window.flowFixture.editor().getDocument());
   await page.getByRole("button", { name: "保存到本机", exact: true }).click(); await page.reload();
-  await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   const restored = await page.evaluate(() => window.flowFixture.editor().getDocument()); expect(restored.nodes).toEqual(saved.nodes); expect(restored.edges).toEqual(saved.edges);
 });
 

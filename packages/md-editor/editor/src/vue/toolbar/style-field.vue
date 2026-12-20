@@ -5,7 +5,7 @@ import type { QuireKitChoiceSubmitRequest } from "@quirekit/ui";
 import type { MdToolbarContext } from "./types";
 import { mdEditorMessages } from "../messages";
 import { mdNarrowKey } from "../context";
-import { useNarrowToolbar } from "./presentation";
+import { editorInput, useNarrowToolbar } from "./presentation";
 const props = defineProps<{
   /** Public toolbar field state and original execution bridge. */ scope: QuireKitToolbarRendererScope;
 }>();
@@ -30,13 +30,13 @@ function submit(request: QuireKitChoiceSubmitRequest): void {
 }
 /** @returns Document input after a write, otherwise the picker's default trigger focus. */
 function finalFocus(): HTMLElement | null {
-  return committed ? (props.scope.context as MdToolbarContext).editor.element.querySelector<HTMLElement>('[role="textbox"]') : null;
+  return committed ? editorInput((props.scope.context as MdToolbarContext).editor) : null;
 }
 </script>
 <template>
   <QuireToolbarField :label="scope.item.label" :tooltip="false" :disabled="scope.disabled" :expanded="scope.expanded" width="140px">
     <template #default="{ size }">
-      <QuireSelect v-if="!mobile" width="100%" content-width="160px" :size="size" :label="scope.item.label" :disabled="scope.disabled"
+      <QuireSelect v-if="!mobile" toolbar-item width="100%" content-width="160px" :size="size" :label="scope.item.label" :disabled="scope.disabled"
         :items="items" :model-value="String(scope.item.payload)" :open="scope.expanded"
         @update:open="scope.setExpanded($event === true)" @update:model-value="$event !== undefined && scope.execute($event)" />
       <QuireChoicePicker v-else :title="scope.item.label" :disabled="scope.disabled" :items="items" :model-value="[String(scope.item.payload)]"

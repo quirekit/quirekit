@@ -1,12 +1,13 @@
 <script setup lang="ts" generic="Item extends QuireKitCarouselItem">
 import { Carousel, useCarousel } from '@ark-ui/vue/carousel';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
-import QuireButton from '../button/button.vue';
+import QuireIconButton from '../button/icon-button.vue';
 import QuireIcon from '../icon/icon.vue';
+import { carouselSlideCount, carouselAutoplayDelay } from '../../components/carousel/model';
 import CarouselItem from './item.vue';
 import CardStage from './card-stage.vue';
 import { useQuireKitMessages } from '../locale-provider/context';
-import type { QuireKitCarouselItem, QuireKitCarouselProps, QuireKitCarouselSlots } from './types';
+import type { QuireKitCarouselItem, QuireKitCarouselProps, QuireKitCarouselSlots } from '../../components/carousel/types';
 
 defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<QuireKitCarouselProps<Item>>(), {
@@ -22,8 +23,8 @@ const attrs = useAttrs();
 const viewport = ref<HTMLElement>();
 const inheritedDirection = ref<'ltr' | 'rtl'>('ltr');
 const reducedMotion = ref(false);
-const perPage = computed(() => Math.min(Math.max(1, props.items.length), positiveInteger(props.slidesPerPage)));
-const perMove = computed(() => positiveInteger(props.slidesPerMove));
+const perPage = computed(() => Math.min(Math.max(1, props.items.length), carouselSlideCount(props.slidesPerPage)));
+const perMove = computed(() => carouselSlideCount(props.slidesPerMove));
 const direction = computed(() => props.dir ?? inheritedDirection.value);
 const api = useCarousel(computed(() => ({
   dir: direction.value,
@@ -37,8 +38,8 @@ const api = useCarousel(computed(() => ({
   slidesPerMove: perMove.value,
   spacing: 'var(--qk-space-surface-compact)',
   allowMouseDrag: props.draggable && !props.disabled && !reducedMotion.value,
-  autoplay: props.effect === 'slide' && !props.disabled && !reducedMotion.value && props.autoplay !== false && props.autoplay !== 0
-    ? { delay: typeof props.autoplay === 'number' ? props.autoplay : 4000 } : false,
+  autoplay: props.effect === 'slide' && !props.disabled && !reducedMotion.value && carouselAutoplayDelay(props.autoplay) > 0
+    ? { delay: carouselAutoplayDelay(props.autoplay) } : false,
   translations: { prevTrigger: text.value.previous, nextTrigger: text.value.next, indicator: pageName },
   onPageChange: ({ page: value }) => { if (props.effect !== 'card') page.value = value; }
 })));
@@ -62,11 +63,6 @@ const cardPage = computed({
   set: (value: number) => { localCardPage.value = value; page.value = value; }
 });
 
-/** Normalizes public slide counts without allowing invalid CSS grid dimensions.
- * @param value - Caller supplied count.
- * @returns A finite positive integer.
- */
-function positiveInteger(value: number): number { return Number.isFinite(value) ? Math.max(1, Math.floor(value)) : 1; }
 /** @param index - Zero-based destination page. @returns Localized indicator name. */
 function pageName(index: number): string { return text.value.page(index); }
 /** @param item - Original content item. @param index - Item position. @returns Localized slide name. */
@@ -83,7 +79,7 @@ function navigate(destination: number | 'previous' | 'next'): void {
 /** @param destination - Logical direction. @returns Upstream button anatomy with one motion-aware action. */
 function triggerProps(destination: 'previous' | 'next') {
   const upstream = destination === 'previous' ? api.value.getPrevTriggerProps() : api.value.getNextTriggerProps();
-  return { id: upstream.id, dir: upstream.dir, 'aria-label': upstream['aria-label'],
+  return { id: upstream.id, dir: upstream.dir,
     'aria-controls': upstream['aria-controls'], 'data-scope': 'carousel',
     'data-part': destination === 'previous' ? 'prev-trigger' : 'next-trigger',
     onClick: () => navigate(destination) };
@@ -129,13 +125,19 @@ watch([() => api.value.page, () => props.items.length], async () => {
       <div v-if="!items.length" class="qk-carousel__empty"><slot name="empty">{{ text.empty }}</slot></div>
     </div>
     <div v-if="items.length" class="qk-carousel__footer">
-      <span class="qk-carousel__progress"><slot name="page" :page="api.page" :page-count="pageCount">{{ api.page + 1 }} / {{ pageCount }}</slot></span>
+      <span class="qk-carousel__progress qk-steady-value" :data-widest="`${pageCount} / ${pageCount}`"><slot name="page" :page="api.page" :page-count="pageCount">{{ api.page + 1 }} / {{ pageCount }}</slot></span>
       <div v-if="dots && pageCount > 1" v-bind="indicatorGroupProps" role="group" :aria-label="text.pages" class="qk-carousel__indicators">
         <button v-for="(_, index) in api.pageSnapPoints" :key="index" v-bind="indicatorProps(index)" class="qk-carousel__indicator"><span aria-hidden="true" /></button>
       </div>
       <div v-if="arrows || !dots" v-bind="api.getControlProps()" :class="['qk-carousel__controls', !arrows && 'qk-carousel__controls--keyboard']">
-        <QuireButton v-bind="triggerProps('previous')" :disabled="disabled || !api.canScrollPrev || pageCount <= 1" variant="outline" size="sm"><QuireIcon :name="previousIcon" :size="16" /></QuireButton>
-        <QuireButton v-bind="triggerProps('next')" :disabled="disabled || !api.canScrollNext || pageCount <= 1" variant="outline" size="sm"><QuireIcon :name="nextIcon" :size="16" /></QuireButton>
+        <QuireIconButton v-bind="triggerProps('previous')" :label="text.previous"
+          :disabled="disabled || !api.canScrollPrev || pageCount <= 1" variant="outline" size="sm">
+          <QuireIcon :name="previousIcon" :size="16" />
+        </QuireIconButton>
+        <QuireIconButton v-bind="triggerProps('next')" :label="text.next"
+          :disabled="disabled || !api.canScrollNext || pageCount <= 1" variant="outline" size="sm">
+          <QuireIcon :name="nextIcon" :size="16" />
+        </QuireIconButton>
       </div>
     </div>
   </Carousel.RootProvider>

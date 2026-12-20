@@ -1,4 +1,5 @@
-import type { QuireAiSlidesBrief, QuireAiSlidesDesign, QuireAiSlidesDesignFact, QuireAiSlidesDirection, QuireAiSlidesPlan, QuireAiSlidesSampleProblem, QuireAiSlidesSnapshot } from "../types";
+import { overflowSize } from "./overflow";
+import type { QuireAiSlidesBrief, QuireAiSlidesDesign, QuireAiSlidesDesignFact, QuireAiSlidesDirection, QuireAiSlidesPlan, QuireAiSlidesSampleProblem, QuireAiSlidesSlideDesign, QuireAiSlidesSnapshot } from "../types";
 
 /** @param emu - Length in EMU. @returns Centimetres with two decimals at most. */
 const cm = (emu: number) => Math.round(emu / 3600) / 100;
@@ -24,6 +25,8 @@ export function designNoteLine(fact: QuireAiSlidesDesignFact, block: (shape: num
       : `[${block(fact.shape)}] text contrast ${short(fact.ratio)}:1 is below ${fact.needed}:1 against what is behind it`;
     case "near-alignment": return `[${block(fact.shapes[0])}] and [${block(fact.shapes[1])}] left edges are ${cm(fact.offset)}cm apart: line them up or set them clearly apart`;
     case "crowded": return `text and content cover ${Math.round(fact.coverage * 100)}% of the slide; leave more room, ${Math.round(fact.limit * 100)}% at most`;
+    case "competing-metrics": return `${item(fact.shapes)} mixed metrics compete for attention. For a single takeaway give its figure highlight:true in stats or make supporting figures smaller. Keep genuine peers equal`;
+    case "sparse-cards": return `${item(fact.shapes)} text fills less than half of these cards. Trim the panels or group the labels directly around their shared idea`;
     case "many-clicks": return `the slide takes ${fact.clicks} clicks; ${fact.limit} at most, so bring several items in together or split the slide`;
     case "split-item": return `${item(fact.shapes)} comes in piece by piece over ${fact.clicks} moments; bring an item in at once`;
     case "box-apart": return fact.early === "box"
@@ -38,31 +41,53 @@ export function designNoteLine(fact: QuireAiSlidesDesignFact, block: (shape: num
     case "off-palette": return `[${block(fact.shape)}] is painted ${fact.color}, outside the design language; name a colour role so the deck keeps one palette`;
     case "type-levels": return `${fact.sizes.length} text sizes on the slide (${fact.sizes.join(", ")}pt); keep to ${fact.limit} or fewer so the hierarchy reads`;
     case "header-drift": return `[${block(fact.shape)}] the title sits ${cm(fact.offset)}cm away from where the other content slides put theirs; keep content titles in one place`;
+    case "title-size": return `[${block(fact.shape)}] title ${fact.size}pt, usually ${fact.expected}pt on comparable pages`;
+    case "title-align": return `[${block(fact.shape)}] title alignment ${fact.actual}, usually ${fact.expected}`;
+    case "body-gap": return `[${block(fact.shape)}] gap below title ${cm(fact.gap)}cm, usually ${cm(fact.expected)}cm for this layout`;
+    case "chart-labels": return `[${block(fact.shape)}] chart labels ${fact.actual}, usually ${fact.expected} on matching charts`;
+    case "draft-text": return `[${block(fact.shape)}] possible unfinished text ${JSON.stringify(fact.marker)}. Verify or flag missing facts without guessing`;
+    case "split-unit": return `[${block(fact.shape)}] ${JSON.stringify(fact.value)} breaks across lines. Keep the figure and unit together`;
+    case "font-fallback": return `[${block(fact.shape)}] possible Chinese font substitution for ${JSON.stringify(fact.font)} on this device. Check line breaks`;
     case "empty-box": return `[${block(fact.shape)}] the box holds nothing; remove it or fill it`;
   }
 }
 
 /**
- * Finds runs of composed slides with the same composition, or with a takeaway: the third slide in a row and every one
- * after it gets a note.
- * @param snapshot - Deck.
- * @returns Notes by slide key.
+ * Flags repeated side panels from the second page and grids or other compositions from the third. Design is measured
+ * lazily, so jumping to a page must not request measurements for the entire deck.
+ * @param snapshot - Deck in reading order.
+ * @returns Note reader for the slide indices actually being rendered.
  */
-export function rhythmNotes(snapshot: QuireAiSlidesSnapshot): ReadonlyMap<string, string> {
-  const notes = new Map<string, string>();
-  let run = 0, takeaways = 0;
-  snapshot.slides.forEach((slide, index) => {
-    const composition = slide.design?.composition;
-    run = composition !== undefined && composition === snapshot.slides[index - 1]?.design?.composition ? run + 1 : composition === undefined ? 0 : 1;
-    takeaways = composition?.split("+").includes("takeaway") ? takeaways + 1 : 0;
-    const lines = [
-      ...(run >= 3 && composition !== undefined ? [`same composition (${composition}) as the ${run - 1} slides before it; vary the composition`] : []),
-      // A takeaway band on slide after slide stops being read; it belongs on the slides whose title does not say it all.
-      ...(takeaways >= 3 && run < 3 ? [`a takeaway on ${takeaways} slides in a row; keep it only where the title does not already say the point`] : [])
-    ];
-    if (lines.length > 0) notes.set(slide.key, lines.join("; "));
-  });
-  return notes;
+export function createRhythmReader(snapshot: QuireAiSlidesSnapshot): (index: number) => string | undefined {
+  if (snapshot.template) return () => undefined;
+  let last = -1, run = 0, takeaways = 0, cards = 0;
+  let layout: QuireAiSlidesSlideDesign["cardLayout"];
+  let previous: string | undefined;
+  return index => {
+    // At a gap, the previous two pages suffice to decide whether this page merits a note.
+    if (index !== last + 1) {
+      last = Math.max(-1, index - 3);
+      previous = undefined;
+      run = takeaways = cards = 0;
+      layout = undefined;
+    }
+    while (last < index) {
+      const slide = snapshot.slides[++last]!;
+      const design = slide.hidden ? undefined : slide.design;
+      const composition = design?.composition;
+      const sameLayout = design?.cardLayout === layout;
+      cards = !design?.cardLayout ? 0 : sameLayout ? cards + 1 : 1;
+      layout = design?.cardLayout;
+      run = composition === undefined ? 0 : sameLayout && composition === previous ? run + 1 : 1;
+      takeaways = composition?.split("+").includes("takeaway") ? takeaways + 1 : 0;
+      previous = composition;
+    }
+    if (cards >= 2 && layout !== "grid") return `another ${layout === "panel-left" ? "left" : "right"} panel beside cards. If the point changed, show its relationship directly instead of repeating the panel`;
+    if (cards >= 3) return "three consecutive card grids. Keep aligned comparisons, otherwise switch to the evidence (chart, process or diagram)";
+    if (run >= 3) return `same composition (${previous}) as the ${run - 1} slides before it; vary the composition`;
+    if (takeaways >= 3) return `a takeaway on ${takeaways} slides in a row; keep it only where the title does not already say the point`;
+    return undefined;
+  };
 }
 
 /** How each venue reads in a sentence. */
@@ -170,7 +195,7 @@ function sampleProblemLine(problem: QuireAiSlidesSampleProblem): string {
   const second = problem.objects[1] === undefined || problem.objects[1] === problem.objects[0] ? "another part of the same object" : `object ${problem.objects[1]}`;
   const by = `${Math.round(problem.amount / 36000) / 10}cm`;
   switch (problem.kind) {
-    case "overflow": return `${first} text runs ${by} past its text box`;
+    case "overflow": return `${first} text runs ${by} past its text box${overflowSize(problem)}`;
     case "overlap": return `${first} text overlaps ${second} by ${by}`;
     case "outside-container": return `${first} text runs ${by} outside the box behind it, ${second}`;
     case "off-slide": return `${first} runs ${by} off the slide`;

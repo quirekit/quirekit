@@ -445,8 +445,6 @@
   background-color: var(--qk-color-surface-hover);
 }
 
-/* The header already ends with its own rule; the Tabs baseline would double it. */
-.qk-classic-editor__task-navigation .qk-tabs__list--horizontal { border-bottom-color: transparent; }
 
 .qk-classic-editor__ribbon-tabs {
   display: flex;
@@ -934,12 +932,6 @@
 .qk-classic-editor__icon,
 .qk-classic-editor__icon > span { display: inline-grid; width: 17px; height: 17px; place-items: center; }
 .qk-classic-editor__icon svg { display: block; width: 17px; height: 17px; }
-.qk-icon__accent { stroke: var(--qk-icon-accent, currentColor); }
-.qk-icon__accent-fill { fill: var(--qk-icon-accent, currentColor); }
-.qk-icon__empty-mark { opacity: 0; stroke: currentColor; }
-.qk-icon[data-icon-empty="true"] .qk-icon__accent,
-.qk-icon[data-icon-empty="true"] .qk-icon__accent-fill { opacity: 0; }
-.qk-icon[data-icon-empty="true"] .qk-icon__empty-mark { opacity: 1; }
 .qk-classic-editor__ribbon .qk-classic-editor__command .qk-classic-editor__icon,
 .qk-classic-editor__ribbon .qk-classic-editor__command .qk-classic-editor__icon > span,
 .qk-classic-editor__ribbon .qk-classic-editor__command .qk-classic-editor__icon svg {
@@ -1061,10 +1053,18 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  padding-inline: 12px;
+  padding-inline: 6px;
   background: var(--qk-color-surface-workspace);
 }
 .qk-classic-editor__sidebar-reveal:empty { display: none; }
+.qk-classic-editor__sidebar-rail {
+  grid-area: 1 / 4;
+  display: flex;
+  flex-direction: column;
+  background: var(--qk-color-surface-raised);
+}
+.qk-classic-editor__sidebar-rail > :last-child { flex: 1; }
+.qk-classic-editor__document-region:has(> .qk-classic-editor__sidebar-rail) { grid-auto-columns: max-content; }
 
 .qk-classic-editor__document-scroll-content {
   position: relative;
@@ -1103,6 +1103,46 @@
 
 .qk-classic-editor__document-sidebar[hidden] { display: none; }
 
+/* Where a panel has no room beside the paper, its marks stand over the gutter and stay in the window. */
+.qk-classic-editor[data-companion="marks"][data-right-sidebar="open"][data-right-sidebar-scroll-owner="workspace"]
+  .qk-classic-editor__document-scroll-content {
+  grid-template-columns: var(--qk-classic-stage-width, 100%) 0;
+  /* Marks held at the window edge still count where they would stand otherwise. */
+  overflow-x: clip;
+}
+.qk-classic-editor[data-companion="marks"] .qk-classic-editor__canvas-mount { grid-area: 1 / 1 / 2 / 2; }
+.qk-classic-editor[data-companion="marks"] .qk-classic-editor__document-sidebar {
+  position: sticky;
+  z-index: var(--qk-layer-overlay);
+  inset-inline-end: 0;
+  grid-area: 1 / 1 / 2 / 2;
+  justify-self: end;
+  inline-size: var(--qk-classic-marks-width, 28px);
+  margin-inline-end: calc(var(--qk-classic-marks-inset, 0px) - var(--qk-classic-marks-width, 28px));
+  pointer-events: none;
+}
+.qk-classic-editor[data-companion="marks"] .qk-classic-editor__document-sidebar > .qk-classic-editor__sidebar-panel { padding: 0; }
+/* Paper that would reach under the marks ends at a strip of their own, beside which all of it can be scrolled into view. */
+.qk-classic-editor[data-companion-strip][data-right-sidebar="open"][data-right-sidebar-scroll-owner="workspace"]
+  .qk-classic-editor__document-scroll-content { grid-template-columns: var(--qk-classic-stage-width, 100%) 28px; }
+.qk-classic-editor[data-companion-strip] .qk-classic-editor__document-sidebar { grid-area: 1 / 1 / 2 / 3; margin-inline-end: 0; }
+.qk-classic-editor[data-companion-strip] .qk-classic-editor__document-sidebar::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 28px;
+  background: var(--qk-color-surface-workspace);
+  pointer-events: auto;
+}
+.qk-classic-editor[data-companion="marks"][data-right-sidebar="open"][data-right-sidebar-scroll-owner="workspace"] .qk-classic-editor__workspace-toolbar {
+  /* The controls cover the end of the ruler, with its indent handles. */
+  z-index: 5;
+  inline-size: auto;
+  inset-inline: auto 0;
+  transform: none;
+}
+
 .qk-classic-editor__document-overlays {
   position: absolute;
   z-index: var(--qk-layer-overlay);
@@ -1121,7 +1161,7 @@
   z-index: 30;
 }
 
-.qk-classic-editor__sidebar-panel { padding: 15px 14px; }
+.qk-classic-editor__sidebar-panel { padding: var(--qk-space-surface-compact) var(--qk-space-surface); }
 .qk-classic-editor__sidebar--right .qk-classic-editor__sidebar-panel {
   padding: var(--qk-space-group);
 }
@@ -1147,7 +1187,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--qk-space-inline);
-  margin-bottom: var(--qk-space-group);
+  margin-bottom: var(--qk-space-surface);
+}
+.qk-classic-editor__sidebar--left .qk-classic-editor__sidebar-panel-header {
+  margin-bottom: var(--qk-space-inline);
 }
 .qk-classic-editor__sidebar-panel-header h2 {
   min-width: 0;
@@ -1161,29 +1204,14 @@
 .qk-classic-editor__document-font-settings { display: grid; gap: var(--qk-space-group); }
 .qk-classic-editor__document-font-settings-error {
   margin: 0;
-  color: var(--qk-color-text-danger);
-  font-size: var(--qk-type-caption-font-size);
+  color: var(--qk-color-danger-text);
+  font-size: var(--qk-type-helper-font-size);
 }
 .qk-classic-editor__outline-host { min-width: 0; }
 .qk-classic-editor__outline { width: 100%; }
 .qk-classic-editor__outline-empty { min-height: 112px; }
 
-.qk-classic-editor__status-bar {
-  position: relative;
-  z-index: 6;
-  display: flex;
-  min-width: 0;
-  min-height: calc(var(--qk-control-default) + var(--qk-space-inline-tight));
-  align-items: center;
-  gap: var(--qk-space-group);
-  padding-inline: var(--qk-space-surface);
-  overflow: hidden;
-  color: var(--qk-color-text-secondary);
-  background: var(--qk-color-surface-raised);
-  border-top: 1px solid var(--qk-color-border-subtle);
-  font-size: var(--qk-type-helper-font-size);
-  white-space: nowrap;
-}
+.qk-classic-editor__status-bar { z-index: 6; }
 .qk-classic-editor__status-item {
   min-width: 0;
   overflow: hidden;

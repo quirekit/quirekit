@@ -106,7 +106,7 @@ export interface QuireKitChatAttachmentPart extends QuireKitChatPartBase {
   readonly kind: 'attachment';
   /** 公共附件投影，保留每个附件的稳定身份。 */
   readonly items: readonly QuireKitAttachmentItem[];
-  /** 默认 list；图片集合可使用 grid，紧凑上下文可用 inline。 */
+  /** 默认 list。wrap 按原顺序换行展示图片和文件，单张图片按原比例显示。 */
   readonly layout?: QuireKitAttachmentLayout;
   /** 集合辅助名称。 */
   readonly label?: string;

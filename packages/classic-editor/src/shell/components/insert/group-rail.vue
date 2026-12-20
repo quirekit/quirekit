@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
+import { QuireTabs } from "@quirekit/ui/vue";
+import { computed } from "vue";
 import type { ClassicEditorLocale } from "../../../types";
 import {
   classicEditorInsertGroups,
@@ -16,6 +17,8 @@ interface ClassicEditorInsertGroupRailProps {
   readonly selected: ClassicEditorInsertGroupId | "recent";
   /** Whether recent-success state contains at least one visible item. */
   readonly hasRecent: boolean;
+  /** Existing panel shared by the group filters. */
+  readonly panelId: string;
   /** Live visible item count per semantic group. */
   readonly counts: Readonly<Record<ClassicEditorInsertGroupId, number>>;
 }
@@ -28,7 +31,6 @@ interface ClassicEditorInsertGroupRailEmits {
 
 const props = defineProps<ClassicEditorInsertGroupRailProps>();
 const emit = defineEmits<ClassicEditorInsertGroupRailEmits>();
-const buttons = ref<HTMLButtonElement[]>([]);
 const entries = computed(() => [
   ...(props.hasRecent
     ? [{ id: "recent" as const, label: getClassicEditorInsertMessage(props.locale, "recent") }]
@@ -39,55 +41,25 @@ const entries = computed(() => [
   }))
 ]);
 
-/**
- * Moves focus through the vertical tab rail without changing document selection.
- *
- * @param event - Keyboard event received by one group tab.
- * @param index - Current tab index.
- */
-function navigate(event: KeyboardEvent, index: number): void {
-  const last = entries.value.length - 1;
-  const next = event.key === "ArrowDown"
-    ? Math.min(last, index + 1)
-    : event.key === "ArrowUp"
-      ? Math.max(0, index - 1)
-      : event.key === "Home"
-        ? 0
-        : event.key === "End"
-          ? last
-          : -1;
-  if (next < 0) return;
-  event.preventDefault();
-  emit("select", entries.value[next]!.id);
-  void nextTick(() => buttons.value[next]?.focus());
+const tabs = computed(() => entries.value.map(({ id, label }) => ({ value: id, label, panelId: props.panelId })));
+
+/** @param value - Group requested by keyboard navigation or pointer activation. */
+function select(value: string | undefined): void {
+  const group = entries.value.find(entry => entry.id === value);
+  if (group) emit("select", group.id);
 }
 </script>
 
 <template>
-  <nav
-    class="qk-classic-insert-groups"
-    role="tablist"
-    aria-orientation="vertical"
-    :aria-label="getClassicEditorInsertMessage(locale, 'allGroups')"
-  >
-    <button
-      v-for="(entry, index) in entries"
-      :key="entry.id"
-      ref="buttons"
-      type="button"
-      role="tab"
-      class="qk-classic-insert-groups__tab"
-      :class="{ 'is-selected': selected === entry.id }"
-      :aria-selected="selected === entry.id"
-      :tabindex="selected === entry.id ? 0 : -1"
-      :data-insert-group-tab="entry.id"
-      @click="$emit('select', entry.id)"
-      @keydown="navigate($event, index)"
-    >
-      <span>{{ entry.label }}</span>
-      <span v-if="entry.id !== 'recent'" class="qk-classic-insert-groups__count">
-        {{ counts[entry.id] }}
-      </span>
-    </button>
-  </nav>
+  <div class="qk-classic-insert-groups">
+    <QuireTabs orientation="vertical" :loop-focus="false" :render-panels="false" :items="tabs"
+      :label="getClassicEditorInsertMessage(locale, 'allGroups')" :model-value="selected" @update:model-value="select">
+      <template #trigger="{ item }">
+        <span class="qk-classic-insert-groups__label" :data-insert-group-tab="item.value">
+          {{ item.label }}
+          <span v-if="item.value !== 'recent'" class="qk-classic-insert-groups__count">{{ counts[item.value as ClassicEditorInsertGroupId] }}</span>
+        </span>
+      </template>
+    </QuireTabs>
+  </div>
 </template>

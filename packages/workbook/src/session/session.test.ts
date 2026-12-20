@@ -164,6 +164,27 @@ describe("workbook transaction authority", () => {
     await workbook.close();
   });
 
+  it("checks guarded history in publication order and preserves completed operation identities", async () => {
+    const book = await openWorkbook(opening);
+    try {
+      const proposal = book.prepare(setCell("amount", "0010"));
+      const published = book.commit(proposal.id);
+      const stale = book.undo("too-early", 7);
+      expect((await published).revision).toBe(8);
+      expect(await stale).toBeNull();
+      expect(book.readCell(point).input).toMatchObject({ value: "0010" });
+      const undo = await book.undo("confirmed-undo", 8);
+      expect(undo?.revision).toBe(9);
+      expect(await book.undo("confirmed-undo", 8)).toEqual(undo);
+      expect(await book.redo("stale-redo", 8)).toBeNull();
+      expect(book.history()).toEqual({ undo: false, redo: true });
+      const redo = await book.redo("confirmed-redo", 9);
+      expect(redo?.revision).toBe(10);
+      expect(await book.redo("confirmed-redo", 9)).toEqual(redo);
+      expect(book.readCell(point).input).toMatchObject({ value: "0010" });
+    } finally { await book.close(); }
+  });
+
   it("rejects invalid later commands atomically and never applies a stale preview", async () => {
     const workbook = await openWorkbook(opening);
     const edit = setCell("invalid", "would change");
@@ -223,7 +244,7 @@ describe("workbook transaction authority", () => {
     let generation = 0;
     let allowed = true;
     const updated = vi.fn();
-    const stop = vi.fn();
+    const stop = vi.fn().mockImplementationOnce(() => { throw new Error("Failed to dispose the damaged engine"); });
     const workbook = await openWorkbook(opening, {
       calculation: async baseline => {
         expect(baseline).toEqual(opening);
@@ -244,7 +265,10 @@ describe("workbook transaction authority", () => {
     workbook.subscribe(observe);
     const edit = workbook.prepare(setCell("atomic", "pending"));
     await expect(workbook.commit(edit.id)).rejects.toMatchObject({ code: "calculation-failed" });
+    const summary = { sheetId: "summary", row: 0, column: 0 };
+    expect(workbook.readCell(summary).result).toEqual({ status: "value", value: 2 });
     await expect(workbook.commit(edit.id, { authorize: () => allowed })).rejects.toMatchObject({ code: "permission-denied" });
+    expect(workbook.readCell(summary).result).toEqual({ status: "value", value: 3 });
     expect(workbook.snapshot()).toEqual(opening);
     expect(workbook.getReceipt("atomic")).toBeUndefined();
     expect(await workbook.undo("empty")).toBeNull();

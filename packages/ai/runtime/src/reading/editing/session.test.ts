@@ -5,9 +5,10 @@ import { createQuireAiPageReadingSession } from "../session";
 import type { QuireAiPageTextCommand } from "./types";
 
 /** @param original Initial text of the captured page. @param offerInsertion Whether an insertion command is registered.
+ * @param picturePage - Optional native page snapshot provider.
  * @returns One editable fixed-page source with a controllable asynchronous commit.
  */
-function fixture(original = "Keep the exact source.", offerInsertion = false) {
+function fixture(original = "Keep the exact source.", offerInsertion = false, picturePage?: (page: number, signal: AbortSignal) => Promise<Uint8Array>) {
   let revision = "1", writable = true;
   let finish: (() => void) | undefined;
   let after = original;
@@ -33,7 +34,7 @@ function fixture(original = "Keep the exact source.", offerInsertion = false) {
     canEdit: () => writable,
     capture() {
       const original = revision;
-      return { source: null, revision: original, editing: { pages: 2050, page: 4, readPage: read,
+      return { source: null, revision: original, editing: { pages: 2050, page: 4, readPage: read, picturePage,
         current: () => original === revision,
         ...(writable && { commands }) } };
     }
@@ -56,6 +57,20 @@ function fixture(original = "Keep the exact source.", offerInsertion = false) {
 }
 
 const edit = { op: "replace_text", page: 5, find: "exact source", replace: "updated text" };
+
+it("renders only the requested fixed page and rejects unavailable or changed pages", async () => {
+  const render = vi.fn(async (index: number) => Uint8Array.of(index));
+  const { document, read, change } = fixture(undefined, false, render);
+  const requestId = document.captureRequest().id;
+  const call = { toolName: "page_look", input: { page: 5 }, operationId: "show", requestId };
+  expect((await document.invoke(call)).images).toEqual([{ data: "BA==", mimeType: "image/png" }]);
+  expect(read).not.toHaveBeenCalled();
+  await expect(document.invoke({ ...call, input: { page: 2051 }, operationId: "outside" })).rejects.toMatchObject({ code: "invalid-input" });
+  change();
+  await expect(document.invoke({ ...call, operationId: "changed" })).rejects.toMatchObject({ code: "stale-target" });
+  expect(render).toHaveBeenCalledTimes(1);
+  document.destroy();
+});
 
 it("advertises only registered commands and reviews a native insertion without removing its source", async () => {
   const onlyReplace = fixture();

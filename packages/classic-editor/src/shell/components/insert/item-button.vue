@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { QuireButton } from "@quirekit/ui/vue";
 import { computed } from "vue";
 import type { ClassicEditorLocale } from "../../../types";
 import type { ResolvedClassicEditorInsertItem } from "../../../types/insert";
@@ -39,7 +40,7 @@ function activate(): void {
 </script>
 
 <template>
-  <button
+  <QuireButton layout="content"
     type="button"
     class="qk-classic-insert-item"
     :class="{ 'qk-classic-insert-item--gallery': gallery }"
@@ -66,5 +67,5 @@ function activate(): void {
         {{ item.reason }}
       </span>
     </span>
-  </button>
+  </QuireButton>
 </template>

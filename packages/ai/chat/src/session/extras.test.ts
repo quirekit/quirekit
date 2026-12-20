@@ -65,8 +65,8 @@ describe("steering, branching and compacting", () => {
     const compact = vi.fn(async () => true);
     const fixture = createChatFixture({ compact });
     const controller = createAiChatController(fixture.options);
-    expect(await controller.compactConversation()).toBe(true);
-    expect(compact).toHaveBeenCalledWith(expect.objectContaining({ id: "first" }));
+    expect(await controller.compactConversation("保留用户纠正")).toBe(true);
+    expect(compact).toHaveBeenCalledWith(expect.objectContaining({ id: "first" }), expect.objectContaining({ focus: "保留用户纠正" }));
   });
 
   it("marks a compaction after the latest answer and forgets the context measured before it", async () => {

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Fieldset } from "@ark-ui/vue/fieldset";
 import { computed } from "vue";
-import type { QuireKitSpaceGap } from "../space/types";
-import { resolveSpaceGap } from "../space/spacing";
+import type { QuireKitSpaceGap } from "../../components/space/types";
+import { resolveSpaceGap } from "../../components/space/spacing";
 import { useQuireKitMessages } from "../locale-provider/context";
 import type {
   QuireKitFieldsetAppearance,

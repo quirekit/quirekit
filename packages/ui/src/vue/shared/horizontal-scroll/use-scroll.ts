@@ -1,5 +1,5 @@
 import { computed, nextTick, onBeforeUnmount, shallowRef, watch } from "vue";
-import { readScrollOffset, revealElement, wheelBelongsToChild, writeScrollOffset } from "./geometry";
+import { readScrollOffset, revealElement, scrollWithWheel, writeScrollOffset } from "../../../components/control/scroll";
 import type { HorizontalScrollBindings, HorizontalScrollOptions } from "./types";
 
 /**
@@ -113,15 +113,7 @@ export function useHorizontalScroll(options: HorizontalScrollOptions): Horizonta
   /** @param event - Vertical wheel input that no child control or native horizontal gesture owns. */
   function handleWheel(event: WheelEvent): void {
     const element = viewport.value;
-    const constructor = element?.ownerDocument.defaultView?.Element;
-    if (!element || !enabled.value || !overflowing.value || !event.cancelable || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.deltaX !== 0 || event.deltaY === 0) return;
-    if (!constructor || !(event.target instanceof constructor) || wheelBelongsToChild(event.target, element)) return;
-    const multiplier = event.deltaMode === 2 ? element.clientWidth : event.deltaMode === 1 ? Number.parseFloat(ownerWindow?.getComputedStyle(element).lineHeight ?? "") || 20 : 1;
-    const offset = readScrollOffset(element, rtl.value);
-    const next = Math.max(0, Math.min(element.scrollWidth - element.clientWidth, offset + event.deltaY * multiplier));
-    if (Math.abs(next - offset) < 0.5) return;
-    event.preventDefault();
-    writeScrollOffset(element, next, rtl.value, "instant");
+    if (!element || !enabled.value || !overflowing.value || !scrollWithWheel(element, rtl.value, event)) return;
     updateEdges();
   }
 

@@ -1,8 +1,9 @@
-import { createTypographyElementCss } from "./elements";
+import { createTypographyElementCss, markSchemeCss } from "./elements";
 import { elementLayerCss, scopedElementSelector, selectorAlternatives } from "./selectors";
 
 /** Opt-in native styling; explicit islands stop descendant matching, not CSS inheritance. */
 export const typographySemanticCss = `
+${markSchemeCss}
 ${elementLayerCss(`@scope (.qk-typography) to ([data-qk-not-typography], [data-qk-not-prose]) {
 ${createTypographyElementCss(elementSelector)}
 }`)}

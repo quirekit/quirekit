@@ -97,7 +97,7 @@ export function wrapUnitsIntoLines(
 
   /**
    * Appends an overlong source group, falling back to grapheme breaks unless the
-   * group is glued by NBSP.
+   * group has a fixed width or is glued by NBSP.
    *
    * @param group - Protected unit range wider than the line.
    */
@@ -127,7 +127,7 @@ export function wrapUnitsIntoLines(
 
     // Preserved blanks occupy source positions on this row. Only the next
     // nonblank needs to seek space, even when the blanks crossed the margin.
-    if (lineFit?.hangTrailingSpaces && /^ +$/u.test(unit.text) && unit.graphemes[0]?.replacementInlineSize === undefined) {
+    if (lineFit?.hangTrailingSpaces && !unit.graphemes[0]?.inlineFit && /^ +$/u.test(unit.text) && unit.graphemes[0]?.replacementInlineSize === undefined) {
       state.seek(0, true);
       appendUnit(unit, index);
       index++;
@@ -162,7 +162,7 @@ export function wrapUnitsIntoLines(
     const leading = unit.graphemes[0]!.spacingBefore ?? 0;
     const candidate = characterGrid || punctuation ? units.slice(group.startIndex, group.endIndex).flatMap(item => item.graphemes) : undefined;
     if (characterGrid && candidate) group.width = measureCharacterGrid(candidate) + leading;
-    const hanging = hangPunctuation ? findHangingPunctuation(units, group.endIndex) : undefined;
+    const hanging = hangPunctuation && !unit.graphemes[0]?.inlineFit ? findHangingPunctuation(units, group.endIndex) : undefined;
     if (hanging !== undefined && state.width > 0 && state.endsRow) {
       // The group overflows only by its closing mark: keep it on this row past
       // the end. The overfull row then sends the next group to a new row.

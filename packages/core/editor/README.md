@@ -2,6 +2,8 @@
 
 English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages/core/editor/README.zh-CN.md)
 
+[![npm](https://img.shields.io/npm/v/@quirekit/core?label=npm&color=4b67f2)](https://www.npmjs.com/package/@quirekit/core) [![License: MIT](https://img.shields.io/badge/license-MIT-4b67f2)](./LICENSE.md) [![Docs](https://img.shields.io/badge/docs-docs.quirekit.com%2Fen-4b67f2)](https://docs.quirekit.com/en/)
+
 [Documentation](https://docs.quirekit.com/en/) · [Live Demos](https://quirekit.com/#try-classic) · [QuireKit](https://quirekit.com) · [GitHub](https://github.com/quirekit/quirekit)
 
 QuireKit's rich-text editing core: it manages structured documents, extensions, and commands, while a separate view package supplies the editing surface.
@@ -140,12 +142,12 @@ editor.destroy()
 | --- | --- |
 | [@quirekit/starter-kit](../starter-kit/README.md) | Preset of common rich-text nodes, marks, shortcuts, and history |
 | [@quirekit/extensions](../../extensions/extensions/README.md) | Opt-in behaviors such as placeholders, counting, and undo |
-| `@quirekit/dom-view` | Native DOM view used by this example (experimental) |
+| `@quirekit/dom-view` | Native DOM view used by this example |
 | [@quirekit/msfe-core](../../msfe/core/README.md) | Independent Markdown source editor; its Editor and extensions are not interchangeable with these |
 
 ## Current limitations
 
-- `0.x` alpha releases are prereleases. APIs, types, and document-format contracts are not stable yet. Keep companion QuireKit packages on the same version.
+- Keep companion QuireKit packages on the same version.
 - Compatible authoring patterns do not make every Tiptap plugin directly installable. For low-level ProseMirror objects, use QuireKit's `@quirekit/pm` exports rather than mixing runtime identities.
 - Core with this DOM setup does not supply a complete product UI, pagination, file storage, or a real-time collaboration service.
 - Browser mounting requires a real DOM. Do not execute this page entry during server rendering.

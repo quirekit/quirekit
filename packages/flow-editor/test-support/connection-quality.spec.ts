@@ -4,7 +4,7 @@ import "./types";
 
 /** @param page - Isolated host. Installs real obstacles, an automatic self-loop and a manually routed return. */
 async function setup(page: Page): Promise<void> {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await page.evaluate(() => {
     const editor = window.flowFixture.editor();
     editor.replaceDocument({ format: "quirekit-flowchart", version: 1, revision: 0, nodes: [
@@ -44,7 +44,7 @@ test("automatic obstacle avoidance and self-loops keep portable vertices untouch
   const svg = await page.evaluate(() => window.flowFixture.editor().exportSvg()); expect(JSON.parse(svg.source).edges).toEqual(source.edges);
   await page.screenshot({ path: info.outputPath("routes.png") });
   await page.getByRole("button", { name: "保存到本机" }).click(); await page.reload();
-  await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   expect((await page.evaluate(() => window.flowFixture.editor().getDocument())).edges).toEqual(source.edges);
   expect((await samples(page, "self")).length).toBeGreaterThan(100);
 });

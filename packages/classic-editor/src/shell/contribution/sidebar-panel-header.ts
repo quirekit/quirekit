@@ -1,3 +1,4 @@
+import { panelCloseClass } from "@quirekit/ui/shared";
 import { resolveClassicEditorIcon } from "../../icons";
 import {
   getBuiltinClassicEditorText,
@@ -79,8 +80,8 @@ function createSidebarCloseButton(
   const button = context.ownerDocument.createElement("button");
   const icon = context.ownerDocument.createElement("span");
   button.type = "button";
-  button.className = "qk-button qk-icon-button qk-button--neutral-text qk-icon-button--sm";
-  icon.className = "qk-button__icon qk-button__icon--sm";
+  button.className = panelCloseClass;
+  icon.className = "qk-icon qk-icon--16";
   icon.setAttribute("aria-hidden", "true");
   icon.innerHTML = resolveClassicEditorIcon(side === "left" ? "panelLeftClose" : "close") ?? "";
   button.append(icon);

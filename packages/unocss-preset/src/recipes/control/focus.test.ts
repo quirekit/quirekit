@@ -30,6 +30,21 @@ beforeAll(async () => {
 });
 
 describe("compound field focus contract", () => {
+  it("outlines the editable surface once, even inside a subtle panel", () => {
+    const controls = [
+      ...fields.map(([, selector]) => selector),
+      ".qk-date-input__control", ".qk-time-input__control", ".qk-pin-input__input",
+      ".qk-clipboard__input", ".qk-color-picker__input", ".qk-color-picker__format-select",
+      ".qk-chat-composer__surface"
+    ];
+    for (const selector of controls) {
+      const css = declarationsFor(selector);
+      expect(css, selector).toContain("background-color:var(--qk-color-surface-page)");
+      expect(css, selector).toContain("border-color:var(--qk-color-border-control)");
+      expect(css, selector).not.toContain("border-color:transparent");
+    }
+  });
+
   it.each(fields)("keeps %s focus inset and validation visible without changing geometry", (_name, control, invalid) => {
     const focused = declarationsFor(`${control}:focus-within`);
     expect(focused).toContain("outline-width:var(--qk-border-width-default)");

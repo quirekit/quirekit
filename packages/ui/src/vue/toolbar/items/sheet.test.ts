@@ -2,12 +2,21 @@
 import { createApp, h, nextTick, ref } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import Toolbar from "../toolbar.vue";
-import { toolbarSheetClosesOn, toolbarSheetEntries } from "./sheet-entries";
+import { toolbarSheetClosesOn, toolbarSheetEntries } from "../../../components/toolbar/items/sheet-entries";
 import type { QuireKitMenuEntry } from "../../../components/menu/types";
 import type { QuireKitToolbarExecuteEvent } from "../../../components/toolbar/types";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => { for (const cleanup of cleanups.splice(0)) cleanup(); });
+
+it("retains file identity, scope and availability on a narrow touch sheet", () => {
+  const rows = toolbarSheetEntries([
+    { value: "png", label: "Image", fileKind: "image", suffix: ".png", description: "Current slide" },
+    { value: "print", label: "Print", disabled: true, reason: "View only" }
+  ]);
+  expect(rows[0]).toMatchObject({ fileKind: "image", label: "Image", text: "Image · .png · Current slide", description: ".png · Current slide" });
+  expect(rows[1]).toMatchObject({ disabledReason: "View only", text: "Print · View only" });
+});
 
 const fonts: QuireKitMenuEntry[] = [
   { value: "fonts", label: "Font", kind: "radio-group", selectedValue: "serif", children: [{ value: "sans", label: "Sans" }, { value: "serif", label: "Serif" }] },
@@ -58,4 +67,16 @@ it("keeps menus anchored unless the toolbar asks for bottom sheets", async () =>
   host.querySelector<HTMLButtonElement>('[aria-label="More"]')!.click();
   await vi.waitFor(() => expect(document.querySelector('[role="menu"]')).not.toBeNull());
   expect(document.querySelector('.qk-drawer__content[role="dialog"]')).toBeNull();
+});
+
+it("prevents unavailable submenus from reopening through a selectable sheet child", () => {
+  const rows = toolbarSheetEntries([
+    { value: "empty", label: "Hidden", kind: "group", children: [] },
+    { value: "blocked", label: "Restricted", kind: "submenu", disabled: true, reason: "Protected", children: fonts },
+  ]);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.children?.[0]?.children?.[1]).toMatchObject({
+    value: "serif", disabled: true, disabledReason: "Protected", pressed: true
+  });
+  expect(fonts[0]?.children?.[1]?.disabled).toBeUndefined();
 });

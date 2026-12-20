@@ -46,8 +46,12 @@ export interface AiChatConversationLibrary {
 
 /** How much of the model's context window the conversation uses. */
 export interface AiChatContextUsage {
-  /** Tokens the last model turn used. */
+  /** Active size, estimated until a fresh measurement follows compaction. */
   readonly tokens: number;
   /** The model's context window in tokens. */
   readonly window: number;
+  /** Automatic compaction boundary in tokens when the responder exposes it. */
+  readonly compactAt?: number | undefined;
+  /** Whether this size was estimated after compaction. */
+  readonly estimated?: boolean | undefined;
 }

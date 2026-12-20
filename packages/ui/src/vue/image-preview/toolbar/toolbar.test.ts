@@ -21,7 +21,7 @@ it('renders configured order, restores fit from the scale button, and keeps navi
     state.ready = true; state.index = 2; await nextTick();
     expect(buttons()[0]!.disabled).toBe(true); expect(buttons()[3]!.disabled).toBe(false);
     buttons()[2]!.click(); expect(fit).toHaveBeenCalledOnce();
-    expect(buttons()[2]!.style.textDecoration).toBe('none');
+    expect(buttons()[2]!.classList.contains('qk-image-preview__scale')).toBe(true);
     buttons()[4]!.click(); expect(rotate).toHaveBeenCalledWith(-1);
     expect(host.querySelector('[aria-label="当前图片"]')?.textContent).toBe('3 / 3');
   } finally { app.unmount(); host.remove(); }

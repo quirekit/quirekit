@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/ai-assistant",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -20,6 +20,7 @@
   "description": "Product-neutral first-party AI assistant parts: model connections, provider settings, preference stores and the Pi responder.",
   "type": "module",
   "sideEffects": [
+    "./src/**/*.css",
     "./dist/styles.css"
   ],
   "files": [

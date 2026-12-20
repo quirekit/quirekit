@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { GridCollection } from "@ark-ui/vue/collection";
 import type { QuireKitListboxItem } from "../../components/listbox";
-import { createListboxCollection, filterListboxSelection, groupListboxItems } from "./collection";
+import { createListboxCollection } from "./collection";
+import { filterListboxSelection, groupListboxItems } from "../../components/listbox/selection";
 
 const items: QuireKitListboxItem[] = [
   { value: "a", label: "Alpha" },

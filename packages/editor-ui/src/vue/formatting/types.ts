@@ -49,13 +49,32 @@ export interface EditorUIFontFieldProps {
  /** Product-specific empty resource message. */ readonly emptyLabel?: string | undefined;
  /** Allows numeric/custom family values when admitted by the command owner. */ readonly allowCustomValue?: boolean | undefined;
 }
-/** Shared split-color button inputs; document semantics stay in the caller. */
-export interface EditorUIColorButtonProps {
- /** Public Toolbar scope. */ readonly scope: QuireKitToolbarRendererScope;
+/** Product-owned color value and optional palette customizations. */
+interface ColorControlProps {
  /** Disclosure accessible label. */ readonly disclosureLabel: string;
  /** Current picker draft. */ readonly color: string;
  /** Direct color absent. */ readonly resetActive: boolean;
- /** Recently committed palette. */ readonly recentColors: readonly string[];
+ /** Recently committed palette. */ readonly recentColors?: readonly string[] | undefined;
  /** Primitive palette/copy options shared by the feature. */ readonly pickerProps?: Record<string, unknown> | undefined;
  /** Brush toggle state. */ readonly actionState?: Record<string, unknown> | undefined;
+ /** Name for the picker when it differs from its trigger. */ readonly pickerLabel?: string;
+ /** Accessible name of the primary action. */ readonly actionLabel?: string;
+ /** Override the artwork of the parent toolbar entry. */ readonly icon?: string | undefined;
+ /** Committed icon color, independent of the current draft. */ readonly accentColor?: string | undefined;
+ /** Whether to display the no-paint marker. */ readonly empty?: boolean | undefined;
+}
+
+/** Toolbar adapter for the shared split-color button. */
+export interface EditorUIColorButtonProps extends ColorControlProps {
+ /** Public Toolbar scope. */ readonly scope: QuireKitToolbarRendererScope;
+ /** Localized label when different from the parent entry. */ readonly label?: string;
+}
+
+/** Color button controlled by an editor that owns its own popup. */
+export interface EditorUIColorSplitButtonProps extends ColorControlProps {
+ /** Localized group label. */ readonly label: string;
+ /** Whether the picker is open. */ readonly open: boolean;
+ /** Effective command availability. */ readonly disabled: boolean;
+ /** Attributes used for restoring focus and recognizing the toolbar target. */
+ readonly triggerAttributes?: Record<string, unknown> | undefined;
 }

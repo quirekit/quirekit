@@ -1,0 +1,3 @@
+.md-object-selection { position: absolute; z-index: 2; pointer-events: none; box-sizing: border-box; border: 2px solid var(--qk-color-action-primary); border-radius: var(--qk-radius-group); }
+.md-object-dock { position: absolute; z-index: 4; display: flex; justify-content: center; align-items: flex-start; pointer-events: none; }
+.md-object-actions { position: sticky; padding: 2px; pointer-events: auto; border-radius: var(--qk-radius-group); background: var(--qk-color-surface-raised); box-shadow: var(--qk-elevation-overlay); }

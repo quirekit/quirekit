@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { QuireKitKbdSize } from "../../components/kbd";
-import { keyLabel } from "./labels";
+import { chordText, keyLabel } from "../../components/kbd/labels";
 /** Keyboard hints display a shortcut; they never register its action. */
 interface Props {
   /** Explicit keys in reading order; the host chooses platform conventions. */
@@ -15,5 +15,5 @@ const props = withDefaults(defineProps<Props>(), { size: "sm" });
 const accessible = computed(() => props.label ?? keyLabel(props.keys));
 </script>
 <template>
-  <kbd :class="['qk-kbd', `qk-kbd--${size}`]"><span aria-hidden="true">{{ keys.join(' + ') }}</span><span class="sr-only">{{ accessible }}</span></kbd>
+  <kbd :class="['qk-kbd', `qk-kbd--${size}`]"><span aria-hidden="true">{{ chordText(keys) }}</span><span class="sr-only">{{ accessible }}</span></kbd>
 </template>

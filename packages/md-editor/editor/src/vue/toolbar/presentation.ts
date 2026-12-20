@@ -1,9 +1,19 @@
 import { shallowRef, watch, type Ref } from "vue";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type { EditorState } from "@quirekit/cm-state";
-import type { MsfeEditor } from "@quirekit/msfe-core";
+import { sourceInputElement, type MsfeEditor } from "@quirekit/msfe-core";
+import { EditorView } from "@quirekit/cm-view";
 import type { MdSelectionAction, MdSelectionContext } from "../types";
 import { MOBILE_PRESENTATION_QUERY } from "../../presentation/mobile/query";
+
+/**
+ * @param editor - Source owner of the committed control.
+ * @returns The live input, including the separate touch input outside the rendered document.
+ */
+export function editorInput(editor: MsfeEditor | null | undefined): HTMLElement | null {
+  const view = editor && EditorView.findFromDOM(editor.element);
+  return view ? sourceInputElement(view) : null;
+}
 
 /**
  * Observe the touch presentation once per mounted source owner; a narrow desktop window keeps the desktop toolbar.
@@ -39,10 +49,10 @@ export function sameToolbarItems(left: unknown, right: unknown): boolean {
 /**
  * Keep primary tasks ahead of the public Toolbar's trailing-group collapse.
  * @param entries - Original controls and execution identities.
- * @returns The same entries, with history, style and insertion first.
+ * @returns The same entries, with File, history, style and insertion first.
  */
 export function compactToolbarItems(entries: readonly QuireKitToolbarEntry[]): readonly QuireKitToolbarEntry[] {
-  const primary = ["history", "heading", "insert"];
+  const primary = ["files", "history", "heading", "insert"];
   return [...primary.flatMap(value => entries.filter(entry => entry.value === value)),
     ...entries.filter(entry => !primary.includes(entry.value))];
 }

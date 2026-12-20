@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { copyDateTimeRange, dateTimeRangeEndpointRules, dateTimeRangeError } from './value';
+import { copyDateTimeRange, dateTimeRangeEndpointRules, dateTimeRangeError } from '../../components/date-time-range-picker/value';
 
 describe('civil date-time ranges', () => {
   it('preserves independent empty endpoints and canonical precision without mutating the host', () => {

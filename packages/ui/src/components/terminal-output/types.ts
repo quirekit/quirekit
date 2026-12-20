@@ -28,3 +28,27 @@ export interface QuireKitTerminalOutputProps {
   /** Upstream truncation notice. When set, copying is disabled because the source is incomplete. */
   readonly truncated?: string;
 }
+
+/** A safe text span, never interpreted as HTML or a terminal command. */
+export interface TerminalSpan {
+  /** Visible text. */
+  readonly text: string;
+  /** Originating process stream. */
+  readonly stream: 'stdout' | 'stderr';
+  /** Supported foreground palette key. */
+  readonly color?: string;
+  /** Bold SGR style. */
+  readonly bold: boolean;
+  /** Dim SGR style. */
+  readonly dim: boolean;
+  /** Underline SGR style. */
+  readonly underline: boolean;
+}
+
+/** Bounded display projection; the caller retains the original chunks for copying. */
+export interface TerminalProjection {
+  /** Ordered safe spans. */
+  readonly spans: readonly TerminalSpan[];
+  /** Whether earlier source text was omitted from the rendered tail. */
+  readonly clipped: boolean;
+}

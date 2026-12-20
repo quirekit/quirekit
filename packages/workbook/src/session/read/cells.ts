@@ -1,4 +1,5 @@
 import { findWorkbookCells } from "../../data/search/read";
+import { createWorkbookSelectionVisibility } from "../../presentation/selection/visibility";
 import { workbookFilterHidesRows } from "../../data/visibility";
 import { validateWorkbookAddress, validateWorkbookRange, workbookRangeSize } from "../../model/range";
 import type { WorkbookRange } from "../../model/types";
@@ -16,6 +17,15 @@ import type { WorkbookCellQueries, WorkbookReadContext } from "./types";
 export function createWorkbookCellQueries(context: WorkbookReadContext): WorkbookCellQueries {
   const { workbook, assertOpen, cell, query: reader, colors, conditionalColors, conditionalIcon, filteredRows,
     rowHiddenByLayout, columnHiddenByLayout } = context;
+
+  const visibility = createWorkbookSelectionVisibility();
+
+  /** @param sheetId - Validated sheet identity. @param filter - Current filter, omitted for layout-only reads.
+   * @returns The indexes for the current worksheet layout and filter. */
+  function view(sheetId: string, filter?: readonly number[]) {
+    workbook.store.sheetName(sheetId);
+    return visibility(workbook.appearance()?.sheets.get(sheetId), workbook.store.worksheetDimensions(sheetId), filter);
+  }
 
   /** @param range - Verified worksheet selection. @returns The anchor when the selection is exactly one merged cell. */
   function formatRange(range: WorkbookRange): WorkbookRange {
@@ -45,6 +55,19 @@ export function createWorkbookCellQueries(context: WorkbookReadContext): Workboo
       assertOpen();
       validateWorkbookRange(range);
       for (const { row, column } of workbook.store.inputsInRange(range)) yield cell(range.sheetId, row, column);
+    },
+    /** @param range - Physical rectangle. @returns Sparse authored positions, including links on empty cells. */
+    *readContentPositions(range) {
+      assertOpen();
+      validateWorkbookRange(range);
+      const { sheetId, startRow, endRow, startColumn, endColumn } = range;
+      const occupied = workbook.store.occupied(sheetId);
+      for (const { row, column } of workbook.store.inputsInRange(range)) yield { sheetId, row, column };
+      for (const anchor of workbook.hyperlinkAddresses(() => true)) {
+        const { row, column } = anchor;
+        if (anchor.sheetId === sheetId && row >= startRow && row <= endRow && column >= startColumn && column <= endColumn
+          && !occupied(row, column)) yield anchor;
+      }
     },
     /** @param address - Physical cell. @returns Its resolved format. */
     readFormat(address) {
@@ -85,15 +108,29 @@ export function createWorkbookCellQueries(context: WorkbookReadContext): Workboo
     readAlignment(range, filter = filteredRows(range.sheetId)) {
       assertOpen();
       validateWorkbookRange(range);
-      workbook.store.sheetName(range.sheetId);
-      return workbook.formats.readAlignment(formatRange(range), filter);
+      return workbook.formats.readAlignment(formatRange(range), view(range.sheetId, filter));
     },
     /** @param range - Selection. @param filter - Optional hidden rows. @returns Its common or mixed font settings. */
     readSelectionFont(range, filter = filteredRows(range.sheetId)) {
       assertOpen();
       validateWorkbookRange(range);
-      workbook.store.sheetName(range.sheetId);
-      return workbook.formats.readSelectionFont(formatRange(range), filter);
+      return workbook.formats.readSelectionFont(formatRange(range), view(range.sheetId, filter));
+    },
+    /** @param range - Physical area. @param filter - Sorted hidden rows. @returns Independent visible intervals. */
+    visibleCellBands(range, filter = filteredRows(range.sheetId)) {
+      assertOpen();
+      validateWorkbookRange(range);
+      const { rows, columns } = view(range.sheetId, filter);
+      return { rows: rows.bands(range.startRow, range.endRow), columns: columns.bands(range.startColumn, range.endColumn) };
+    },
+    /** @param range - Selection. @returns Whether the worksheet layout omits any of its rows or columns. */
+    hasHiddenDimensions(range) {
+      assertOpen();
+      validateWorkbookRange(range);
+      const { sheetId, startRow, endRow, startColumn, endColumn } = range;
+      const { rows, columns } = view(sheetId);
+      return rows.count(startRow, endRow) !== endRow - startRow + 1
+        || columns.count(startColumn, endColumn) !== endColumn - startColumn + 1;
     },
     /** @param address - Physical cell. @param filter - Optional hidden rows. @returns Whether filters or layout hide it. */
     isCellHidden({ sheetId, row, column }, filter = filteredRows(sheetId)) {

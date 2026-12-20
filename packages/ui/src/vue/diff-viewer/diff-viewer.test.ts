@@ -4,7 +4,7 @@ import { createApp, h, nextTick, ref } from 'vue';
 import type { VNode } from 'vue';
 import QuireDiffViewer from './diff-viewer.vue';
 import QuireLocaleProvider from '../locale-provider/locale-provider.vue';
-import { parseDiffForViewer } from './parse';
+import { parseDiffForViewer } from '../../components/diff-viewer/parse';
 
 const patch = 'diff --git a/plan.ts b/plan.ts\n--- a/plan.ts\n+++ b/plan.ts\n@@ -8,3 +8,4 @@\n const title = "计划";\n-old();\n+prepare();\n+run();\n keep();\n';
 const cleanups: Array<() => void> = [];

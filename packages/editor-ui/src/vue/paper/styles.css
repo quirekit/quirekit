@@ -1,0 +1,40 @@
+.qk-editor-grid-form { width: min(300px, calc(100vw - 48px)); }
+.qk-editor-form-actions { display: flex; justify-content: flex-end; gap: var(--qk-space-inline); }
+.qk-editor-properties { display: grid; gap: 14px; min-width: 0; }
+.qk-editor-properties__notice {
+  margin: 0;
+  font-size: var(--qk-type-helper-font-size);
+  line-height: 1.6;
+  color: var(--qk-color-danger-foreground);
+}
+.qk-editor-background-swatch { display: block; width: 100%; height: 100%; }
+.qk-editor-background-custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--qk-space-inline);
+  padding-top: var(--qk-space-surface-compact);
+  border-top: 1px solid var(--qk-color-border-subtle);
+}
+.qk-editor-margin-preview {
+  display: block;
+  width: 36px;
+  height: 46px;
+  box-sizing: border-box;
+  border: 1px solid var(--qk-color-border-strong);
+  background:
+    linear-gradient(var(--qk-color-border-default), var(--qk-color-border-default))
+    content-box,
+    var(--qk-color-surface-raised);
+}
+
+.qk-editor-orientation-preview {
+  display: block;
+  border: 1px solid var(--qk-color-border-strong);
+  background: var(--qk-color-surface-raised);
+}
+
+.qk-editor-orientation-preview.is-portrait { width: 42px; height: 56px; }
+
+.qk-editor-orientation-preview.is-landscape { width: 56px; height: 42px; }

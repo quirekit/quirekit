@@ -17,6 +17,7 @@ export type {
   QuireAiPageReadingTurn,
   QuireAiPageSummary,
   QuireAiPageSummarySection,
+  QuireAiPageSummaryStatement,
   QuireAiPageSummaryTopic
 } from "./types";
 export type {

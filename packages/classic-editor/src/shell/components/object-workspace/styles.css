@@ -193,11 +193,6 @@
   text-align: start;
 }
 
-.qk-classic-editor .qk-object-more__item kbd {
-  color: var(--qk-color-text-secondary);
-  font: inherit;
-}
-
 .qk-classic-editor .qk-object-inspector-sheet {
   position: absolute;
   z-index: 24;
@@ -259,9 +254,6 @@
   border-block-end: 1px solid var(--qk-color-border-subtle);
 }
 
-.qk-classic-editor .qk-object-inspector__tabs > .qk-tabs__panels {
-  padding: 0;
-}
 
 .qk-classic-editor .qk-object-inspector__sections {
   display: grid;

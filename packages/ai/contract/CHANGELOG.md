@@ -1,5 +1,21 @@
 # @quirekit/ai-contract
 
+## 0.4.0
+
+### Patch Changes
+
+- Document assistants can pause for answers, show plan and helper progress, and read selected sections of locally extracted reference files. Users can preview and reuse files and recover them with queued or failed prompts. Supported editors offer page-level reads and optional visual checks, including PowerPoint click states. Opening conversation history respects saved approval settings.
+
+  文档助手可通过问题卡收集答案并继续原任务，展示计划和子任务进度，按需读取本地提取的参考资料。用户可预览、再次引用文件，取回排队或失败的请求时也能恢复附件。支持的编辑器可按页读取和按需查看页面图像，演示文稿可检查指定点击后的画面。打开历史会话时会保留已保存的授权选择。
+
+- The presentation assistant can check a deck or a range for unfinished text, inconsistent titles and chart labels, broken number and unit pairs, font substitution risks, and PPTX issues. Generated slides reuse native layouts and editable placeholders. Stacked columns and bars no longer offer incompatible outside-end labels.
+
+  演示文稿助手支持按整稿或页段审查待补文字、标题与图表标签差异、数字和单位断行、字体替换风险及 PPTX 文件问题。生成的幻灯片可以复用原生版式和可编辑占位符。堆积柱形图和条形图不再提供不兼容的外侧末端标签位置。
+
+- The presentation assistant chooses layouts based on what the evidence shows and can consult six editable examples on demand. It can emphasize a key figure, flag competing metrics, underfilled cards and repeated layouts, and report the width or height needed to fit overflowing text.
+
+  演示文稿助手会根据内容关系选择版式，按需参考六个可编辑的整页范例。指标组可突出关键数字。审稿时会提示多个指标争夺焦点、卡片留白过多和连续重复的构图，并在文字溢出时给出所需的宽度或高度。
+
 ## 0.3.3
 
 ## 0.3.2

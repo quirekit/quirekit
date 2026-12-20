@@ -1,0 +1,7 @@
+/* The card floats at the top-right of CodeMirror's sticky top panel, so it stays visible while the page scrolls. */
+.md-search { inset-inline: auto var(--qk-space-surface-compact); inset-block-start: var(--qk-space-surface-compact); width: min(340px, calc(100% - 2 * var(--qk-space-surface-compact))); }
+.md-search__header { cursor: default; }
+.md-search__body { padding: var(--qk-space-surface-compact); }
+.md-search__options { display: flex; flex-wrap: wrap; gap: var(--qk-space-inline) var(--qk-space-surface-compact); }
+.md-search__status { flex: 1; min-width: 0; margin: 0; }
+.md-search__actions { display: flex; justify-content: flex-end; gap: var(--qk-space-inline); }

@@ -1,4 +1,5 @@
 import type { QuireKitToolbarExecuteEvent, QuireKitToolbarOpenChangeEvent } from "@quirekit/ui";
+import { returnClassicToolbarFocus } from "./focus";
 import { executeClassicEditorContributionAction } from "../utils";
 import type { ClassicToolbarContext, ClassicToolbarControl, ClassicToolbarEntryMeta } from "./types";
 
@@ -24,6 +25,18 @@ async function executeControl(control: ClassicToolbarControl, adapter: ClassicTo
  * @returns Completion of the existing feature command lifecycle.
  */
 export async function executeClassicToolbar(event: QuireKitToolbarExecuteEvent, adapter: ClassicToolbarContext): Promise<void> {
+  const context = adapter.model.context;
+  await runClassicToolbar(event, adapter);
+  if (context) returnClassicToolbarFocus(context);
+}
+
+/**
+ * Dispatches one accepted Toolbar intent to its owner.
+ * @param event - Accepted public action, toggle, menu or feature-body intent.
+ * @param adapter - Current registry adapter state.
+ * @returns Completion of the owner's command lifecycle.
+ */
+async function runClassicToolbar(event: QuireKitToolbarExecuteEvent, adapter: ClassicToolbarContext): Promise<void> {
   const meta = event.item.meta as ClassicToolbarEntryMeta | undefined;
   if (meta?.kind === "control") {
     await executeControl(meta.control, adapter, event.payload);

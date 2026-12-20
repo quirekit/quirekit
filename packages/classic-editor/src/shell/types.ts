@@ -1,5 +1,6 @@
 import type {
   ClassicEditorLocale,
+  ClassicEditorPaperGeometry,
   ClassicEditorRenderContext,
   ClassicEditorShellOptions,
   QuireKitTheme,
@@ -93,6 +94,8 @@ export interface ClassicEditorShellRegions {
 
 /** DOM regions and lifecycle owned by one mounted Classic Editor shell. */
 export interface ClassicEditorShellElements extends ClassicEditorShellRegions {
+  /** Sheets at the current reading zoom, for companions beside the document. */
+  readonly paper: ClassicEditorPaperGeometry;
   /** @param bounds - Canonical full document bounds before zoom. @param pages - Complete public page table from the mounted View. */
   updateDocumentLayout(bounds: QuireRect, pages: readonly ClassicEditorStagePage[] | undefined): void;
   /**

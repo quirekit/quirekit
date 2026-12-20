@@ -5,8 +5,12 @@ import type {
   QuireLayoutProviderExecutionDiagnostics,
   QuireLayoutProviderExecutionResult,
   QuireLayoutProviderGap,
-  QuireLayoutProviderOutput
+  QuireLayoutProviderOutput,
+  QuireLayoutProviderResult
 } from "./types";
+
+/** Compiled result of each provider layout, with the output parts and context it was validated against. */
+const compiledOutputs = new WeakMap<object, { readonly parts: readonly unknown[]; readonly result: QuireLayoutProviderResult }>();
 
 /**
  * Executes one provider inside the versioned layout lifecycle.
@@ -21,29 +25,13 @@ export function executeQuireLayoutProvider(
   const now = options.now ?? defaultNow;
 
   if (context.snapshotVersion !== activeSnapshotVersion) {
-    return rejected(
-      context,
-      "skipped",
-      0,
-      [createExecutionGap(
-        context,
-        "stale-provider-context",
-        `Provider context snapshot ${context.snapshotVersion} is not active snapshot ${activeSnapshotVersion}.`
-      )]
-    );
+    return rejected(context, "skipped", 0,
+      [createExecutionGap(context, "stale-provider-context", `Provider context snapshot ${context.snapshotVersion} is not active snapshot ${activeSnapshotVersion}.`)]);
   }
 
   if (context.job.isCanceled()) {
-    return rejected(
-      context,
-      "skipped",
-      0,
-      [createExecutionGap(
-        context,
-        "provider-job-canceled",
-        `Layout provider job "${context.job.jobId}" was canceled before execution.`
-      )]
-    );
+    return rejected(context, "skipped", 0,
+      [createExecutionGap(context, "provider-job-canceled", `Layout provider job "${context.job.jobId}" was canceled before execution.`)]);
   }
 
   const startedAt = now();
@@ -52,27 +40,22 @@ export function executeQuireLayoutProvider(
     const durationMs = Math.max(0, now() - startedAt);
 
     if (context.job.isCanceled()) {
-      return rejected(
-        context,
-        "rejected",
-        durationMs,
-        [createExecutionGap(
-          context,
-          "provider-job-canceled",
-          `Layout provider job "${context.job.jobId}" was canceled during execution.`
-        )]
-      );
+      return rejected(context, "rejected", durationMs,
+        [createExecutionGap(context, "provider-job-canceled", `Layout provider job "${context.job.jobId}" was canceled during execution.`)]);
     }
 
     const capabilityGaps = validateSemanticExportCapability(options, output);
-    if (capabilityGaps.length > 0) {
-      return rejected(context, "rejected", durationMs, capabilityGaps);
-    }
+    if (capabilityGaps.length > 0) return rejected(context, "rejected", durationMs, capabilityGaps);
 
-    const validation = compileQuireLayoutProviderOutput({ context, output });
-    if (!validation.valid) {
-      return rejected(context, "rejected", durationMs, validation.gaps);
-    }
+    // Compilation and validation read only these parts and compare the context by
+    // value, so a provider returning the same parts gets the same result back.
+    const parts = [output.declarations, output.fragments, output.continuation, output.snapshotVersion === context.snapshotVersion,
+      JSON.stringify([output.providerId, output.source, context.providerId, context.source, context.root.id, context.region, context.constraints])];
+    const compiled = compiledOutputs.get(output.layout);
+    const validation = compiled !== undefined && compiled.parts.every((part, index) => part === parts[index])
+      ? { valid: true as const, result: compiled.result } : compileQuireLayoutProviderOutput({ context, output });
+    if (validation.valid && parts[3] === true) compiledOutputs.set(output.layout, { parts, result: validation.result });
+    if (!validation.valid) return rejected(context, "rejected", durationMs, validation.gaps);
 
     return {
       status: "accepted",
@@ -81,16 +64,8 @@ export function executeQuireLayoutProvider(
     };
   } catch (error) {
     const durationMs = Math.max(0, now() - startedAt);
-    return rejected(
-      context,
-      "failed",
-      durationMs,
-      [createExecutionGap(
-        context,
-        "provider-execution-failed",
-        error instanceof Error ? error.message : String(error)
-      )]
-    );
+    return rejected(context, "failed", durationMs,
+      [createExecutionGap(context, "provider-execution-failed", error instanceof Error ? error.message : String(error))]);
   }
 }
 

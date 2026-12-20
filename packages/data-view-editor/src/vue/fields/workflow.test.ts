@@ -41,7 +41,7 @@ async function name(scope: HTMLElement, value: string): Promise<void> {
 
 /** @param scope - Owned task surface. @param text - Visible action name. */
 function button(scope: HTMLElement, text: string): void {
-  [...scope.querySelectorAll<HTMLButtonElement>("button")].find(element => element.textContent === text)!.click();
+  [...scope.querySelectorAll<HTMLButtonElement>("button")].find(element => element.textContent?.trim() === text)!.click();
 }
 
 it("opens the column-end field task outside the document and saves one visible field", async () => {
@@ -159,7 +159,7 @@ it("uses the public bottom-panel presentation in a narrow owner viewport", async
   });
   const {root, commits} = await mount();
   const trigger = root.querySelector<HTMLButtonElement>('[aria-label="添加字段"]')!;
-  trigger.click(); const task = await panel();
+  trigger.focus(); trigger.click(); const task = await panel();
   expect(task.getAttribute("data-swipe-direction")).toBe("down");
   expect(task.getAttribute("aria-modal")).toBe("true");
   await name(task, "窄屏草稿"); button(task, "取消");

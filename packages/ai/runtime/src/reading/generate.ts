@@ -172,7 +172,8 @@ export async function readQuireAiPages(request: QuireAiPageReadingRequest): Prom
         return undefined;
       });
       signal.throwIfAborted();
-      return { ...collected, summary: overview ? { ...pages, overview } : { ...pages, overviewUnavailable: true } };
+      return { ...collected, summary: overview
+        ? { ...pages, abstract: overview.abstract, overview: overview.topics } : { ...pages, overviewUnavailable: true } };
     }
     return ranges ? { ...result, questionScope: { kind: "range", ranges } } : result;
   } catch (error) {

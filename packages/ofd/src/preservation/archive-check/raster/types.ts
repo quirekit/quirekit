@@ -8,6 +8,8 @@ export interface ArchiveRasterFinding {
 
 /** Independent results for GB/T 42133-2022 6.2.6 e and f. */
 export interface ArchiveRasterEvidence {
+  /** Verified pixel dimensions, when decoded from a complete image. */
+  readonly dimensions?: { readonly width: number; readonly height: number };
   /** Evidence that the image has a format in the permitted set. */
   readonly format: ArchiveRasterFinding;
   /** Evidence about custom data carried inside the raster container. */

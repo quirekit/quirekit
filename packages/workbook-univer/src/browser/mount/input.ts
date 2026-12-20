@@ -6,6 +6,7 @@ import { interceptGridCommands } from "../commands";
 import { bindGridFill } from "../fill/bind";
 import { sourceGridCell } from "../row-view/coordinates";
 import { readGridSelection, replayGridSelection } from "../selection";
+import { bindDraftNavigation } from "../text-editing/navigation";
 import { bindGridTextEditing } from "../text-editing/bind";
 import type { bindGridMountPresentation } from "./presentation";
 import type { GridMountContext } from "./types";
@@ -30,7 +31,8 @@ export function bindGridMountInput({ univer, univerAPI, options, state }: GridMo
       return true;
     }));
   const releaseAxisMoves = bindGridAxisMoves(univerAPI, workbook, options, () => state.ready && !state.destroyed && !state.replaying && !state.drawings?.selected && !isTextEditing());
-  const releaseTextEditing = bindGridTextEditing(univer, univerAPI, options);
+  const releaseTextEditing = bindGridTextEditing(univer, univerAPI, options, activeSelection);
+  const navigation = bindDraftNavigation(univerAPI, options, state, activeSelection);
   const selected = workbook.onSelectionChange(notify);
   const command = univerAPI.addEvent(univerAPI.Event.CommandExecuted, event => {
     autoRows?.invalidate(event);
@@ -57,5 +59,5 @@ export function bindGridMountInput({ univer, univerAPI, options, state }: GridMo
     if (input?.kind === "image" || spill && input?.kind !== "formula") event.cancel = true;
   });
 
-  return { activeSelection, nativeListeners: [edits, selected, command, preventReadOnly], releaseAxisMoves, releaseTextEditing };
+  return { activeSelection, nativeListeners: [edits, selected, command, preventReadOnly, navigation], releaseAxisMoves, releaseTextEditing };
 }

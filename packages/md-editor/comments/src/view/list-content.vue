@@ -5,6 +5,7 @@ import type { CommentsController } from "@quirekit/msfe-comments";
 import type { QuireKitCommentMention, QuireKitCommentMentionSource, QuireKitCommentPosition } from "@quirekit/ui/vue";
 import CommentCard from "./card.vue";
 import type { MdCommentAuthor, MdCommentCardModel } from "../types";
+import "./styles.css";
 
 const props = defineProps<{
   /** Every thread. */ cards: readonly MdCommentCardModel[];
@@ -54,10 +55,3 @@ const groups = computed(() => [
     </section>
   </div>
 </template>
-
-<style scoped>
-.md-editor__comment-list, .md-editor__comment-group { display: grid; gap: var(--qk-space-surface-compact); }
-.md-editor__comment-list { gap: var(--qk-space-group); }
-.md-editor__comment-group-title { margin: 0; color: var(--qk-color-text-tertiary); font: var(--qk-type-helper-font-weight) var(--qk-type-helper-font-size)/var(--qk-type-helper-line-height) var(--qk-type-helper-font-family); }
-.md-editor__comment-empty { margin: 0; color: var(--qk-color-text-tertiary); font: var(--qk-type-compact-font-weight) var(--qk-type-compact-font-size)/var(--qk-type-compact-line-height) var(--qk-type-compact-font-family); }
-</style>

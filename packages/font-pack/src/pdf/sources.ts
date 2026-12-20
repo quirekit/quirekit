@@ -62,6 +62,16 @@ export function quirePortablePdfFontSubstitutions(family: string): readonly stri
       "FangSong_GB2312"
     ]);
   }
+  if (family === "Zhuque Fangsong") {
+    return Object.freeze([
+      "仿宋",
+      "FangSong",
+      "FangSong_GB2312",
+      "仿宋_GB2312",
+      "STFangsong",
+      "华文仿宋"
+    ]);
+  }
   if (family === "Noto Sans Symbols 2") {
     return Object.freeze([
       "MS Gothic",

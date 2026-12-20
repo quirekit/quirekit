@@ -17,19 +17,19 @@ describe("readAiChatAttachments", () => {
     const extra = new File(["a"], "a.txt", { type: "text/plain" });
     const result = await readAiChatAttachments([pdf, big]);
     expect(result.accepted).toEqual([]);
-    expect(result.rejected).toEqual([{ name: "report.pdf", reason: "unsupported" }, { name: "big.png", reason: "too-large" }]);
+    expect(result.rejected).toEqual([{ name: "report.pdf", reason: "unreadable" }, { name: "big.png", reason: "too-large" }]);
     expect((await readAiChatAttachments([extra], aiChatAttachmentLimit)).rejected).toEqual([{ name: "a.txt", reason: "too-many" }]);
   });
 
-  it("cuts long text and says so", async () => {
+  it("retains long text locally so subsequent reads can reach its end", async () => {
     const { accepted } = await readAiChatAttachments([new File(["x".repeat(200_005)], "long.txt", { type: "text/plain" })]);
-    expect(accepted[0]!.data).toHaveLength(200_000);
-    expect(accepted[0]!.truncated).toBe(true);
+    expect(accepted[0]!.data).toHaveLength(200_005);
+    expect(accepted[0]!.truncated).toBeUndefined();
   });
 
   it("classifies by type and extension", () => {
     expect(aiChatAttachmentKind({ name: "a.webp", type: "" })).toBe("image");
     expect(aiChatAttachmentKind({ name: "data.csv", type: "" })).toBe("text");
-    expect(aiChatAttachmentKind({ name: "x.docx", type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" })).toBeUndefined();
+    expect(aiChatAttachmentKind({ name: "x.docx", type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" })).toBe("document");
   });
 });

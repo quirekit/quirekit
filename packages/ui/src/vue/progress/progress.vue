@@ -3,7 +3,7 @@ import { Progress } from "@ark-ui/vue/progress";
 import type { UseProgressReturn } from "@ark-ui/vue/progress";
 import { computed } from "vue";
 import type { QuireKitProgressSlotProps, QuireKitProgressValueChangeDetails } from "../../components/progress";
-import { normalizeProgressRange, normalizeProgressValue } from "../../components/progress/normalize";
+import { normalizeProgressRange, normalizeProgressValue, progressCircleStyle, widestProgressText } from "../../components/progress/normalize";
 import { useQuireKitLocale, useQuireKitMessages } from "../locale-provider/context";
 import type { QuireProgressEmits, QuireProgressProps, QuireProgressSlots } from "./types";
 
@@ -26,6 +26,7 @@ const locale = useQuireKitLocale();
 // Preserve the initial task value before projecting changing bounds into Ark.
 // Clipping a presentation must never replace the consumer's original progress.
 const initialValue = props.defaultValue !== undefined ? props.defaultValue : props.shape === "spinner" ? null : 0;
+const widestValue = computed(() => widestProgressText(locale.value, props.formatOptions));
 const range = computed(() => normalizeProgressRange(props.min, props.max));
 const value = computed(() => normalizeProgressValue(
   modelValue.value === undefined ? initialValue : modelValue.value,
@@ -87,7 +88,7 @@ function handleValueChange(details: QuireKitProgressValueChangeDetails): void {
           <Progress.Label :class="['qk-progress__label', { 'qk-progress__label--hidden': !labelVisible }]">
             <slot name="label" v-bind="slotProps(progress)">{{ label }}</slot>
           </Progress.Label>
-          <Progress.ValueText v-if="valueVisible" class="qk-progress__value">
+          <Progress.ValueText v-if="valueVisible" class="qk-progress__value qk-steady-value" :data-widest="widestValue">
             <slot name="value" v-bind="slotProps(progress)">{{ valueText(progress) }}</slot>
           </Progress.ValueText>
         </div>
@@ -106,6 +107,7 @@ function handleValueChange(details: QuireKitProgressValueChangeDetails): void {
             :aria-labelledby="progress.getLabelProps().id"
             :aria-valuetext="valueText(progress)"
             class="qk-progress__circle"
+            :style="progressCircleStyle(circleSize, circleThickness)"
           >
             <Progress.CircleTrack class="qk-progress__circle-track" />
             <Progress.CircleRange
@@ -120,7 +122,7 @@ function handleValueChange(details: QuireKitProgressValueChangeDetails): void {
         <Progress.Label :class="[shape === 'circle' ? 'qk-progress__circle-label' : 'qk-progress__label', { 'qk-progress__label--hidden': !labelVisible }]">
           <slot name="label" v-bind="slotProps(progress)">{{ label }}</slot>
         </Progress.Label>
-        <Progress.ValueText v-if="valueVisible && shape === 'spinner'" class="qk-progress__value">
+        <Progress.ValueText v-if="valueVisible && shape === 'spinner'" class="qk-progress__value qk-steady-value" :data-widest="widestValue">
           <slot name="value" v-bind="slotProps(progress)">{{ valueText(progress) }}</slot>
         </Progress.ValueText>
       </template>

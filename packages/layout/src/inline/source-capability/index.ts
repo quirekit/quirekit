@@ -1,5 +1,6 @@
 export { createQuireInlineSourceCapabilityRegistry, quireOccurrencePositionKey } from "./registry";
 export { createQuireInlineSourceCapabilitySignature } from "./signature";
+export { mapQuireOccurrenceTextAcrossEdit } from "./occurrence-edit";
 export type {
   QuireInlineSourceActivationMetadata,
   QuireInlineSourceCapabilityGap,
@@ -14,5 +15,6 @@ export type {
   QuireInlineSourceCapabilitySidecar,
   QuireInlineSourceCapabilityResolverResult,
   QuireInlineSourceCapabilityResolver,
-  QuireInlineSourceCapabilityRegistry
+  QuireInlineSourceCapabilityRegistry,
+  QuireOccurrenceTextEdit
 } from "./types";

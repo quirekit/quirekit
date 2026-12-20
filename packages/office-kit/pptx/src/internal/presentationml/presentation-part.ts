@@ -25,8 +25,8 @@ import {
 } from '../xml/index.ts';
 
 export interface SlideMasterId {
-  /** Allocated id, ≥2147483648 per ECMA-376 §19.2.1.36. */
-  readonly id: number;
+  /** Optional numeric id. Relationships remain authoritative when the producer omits it. */
+  readonly id?: number;
   /** Relationship id pointing at the slideMaster part. */
   readonly rId: string;
 }
@@ -119,11 +119,8 @@ export const readPresentationPart = (root: XmlElement): PresentationPart => {
   if (sldMasterLst !== null) {
     for (const item of allChildElements(sldMasterLst, NAME_SLD_MASTER_ID)) {
       const idRaw = getAttrValue(item, ATTR_ID);
-      if (idRaw === null) {
-        throw new Error('<p:sldMasterId>: missing id attribute');
-      }
       sldMasters.push({
-        id: Number.parseInt(idRaw, 10),
+        ...(idRaw === null ? {} : { id: Number.parseInt(idRaw, 10) }),
         rId: requireRId(item, '<p:sldMasterId>'),
       });
     }

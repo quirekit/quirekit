@@ -1,5 +1,13 @@
 # @quirekit/math-omml
 
+## 0.4.0
+
+### Patch Changes
+
+- Word formulas with a medium space, a determinant or a function named like a built-in property are read back as editable LaTeX instead of staying read-only.
+
+  含中等间距、行列式，或函数名与内置属性同名的 Word 公式，读回后可以编辑，不再是只读。
+
 ## 0.3.3
 
 ### Patch Changes

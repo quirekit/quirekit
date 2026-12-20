@@ -23,6 +23,8 @@ export const descriptionsStaticCss = `
   grid-template-columns: minmax(0, 1fr);
 }
 .qk-descriptions__item { grid-template-columns: minmax(0, min(var(--qk-descriptions-label-width), 40%)) minmax(0, 1fr); }
+/* Align the first text line across columns even when an inline action makes one value taller. */
+.qk-descriptions__list[data-variant="plain"][data-orientation="horizontal"] { align-items: baseline; }
 .qk-descriptions__label, .qk-descriptions__value { overflow-wrap: anywhere; }
 .qk-descriptions__list[data-orientation="vertical"] > .qk-descriptions__item { grid-template-columns: minmax(0, 1fr); }
 .qk-descriptions__list[data-density="compact"] { row-gap: var(--qk-space-surface-compact); font-size: var(--qk-type-compact-font-size); line-height: var(--qk-type-compact-line-height); }

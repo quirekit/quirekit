@@ -4,7 +4,7 @@ import Media from '../image/media.vue';
 import { QuireButton } from '../button';
 import { useImageTransform } from './use-transform';
 import { usePreviewGestures } from './use-gestures';
-import type { ImageLoadState, QuireKitImagePreviewItem, QuireKitImagePreviewLabels } from './types';
+import type { ImageLoadState, QuireKitImagePreviewItem, QuireKitImagePreviewLabels } from '../../components/image-preview/types';
 const props = defineProps<{
   /** Current keyed resource. */ item: QuireKitImagePreviewItem;
   /** Resolved loading, failure, and recovery copy. */ labels: QuireKitImagePreviewLabels;

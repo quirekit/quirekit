@@ -1,6 +1,13 @@
 import type { WorkbookCapturedDrawing, WorkbookCell, WorkbookCellAppearance, WorkbookCellFormat, WorkbookConditionalFormat, WorkbookRange,
   WorkbookRasterAsset, WorkbookStoredHyperlink } from "@quirekit/workbook";
 import type { createGridDrawingClipboard } from "./drawings";
+import type { WorkbookGridSelection } from "../types";
+
+/** The active grid area, including the focused cell when supplied by the host. */
+export type GridClipboardSelection = Pick<WorkbookGridSelection, "range" | "ranges" | "axis"> & Partial<Pick<WorkbookGridSelection, "cell">>;
+
+/** External cells in display order. A missing field is distinct from an explicit empty string. */
+export type GridClipboardFields = readonly (readonly (string | null)[])[];
 
 /** Clipboard content after selecting its native or workbook representation. */
 export interface GridClipboardContent {
@@ -8,8 +15,22 @@ export interface GridClipboardContent {
   readonly data: string;
   /** Native text fallback. */
   readonly text: string;
+  /** The original HTML fragment, used only for table geometry after checking the internal transfer. */
+  readonly html?: string;
   /** Raster bytes for an opted-in regular paste. */
   readonly image?: Blob;
+}
+
+/** Native copy representations, with only displayed values available to the public HTML writer. */
+export interface GridClipboardWrite {
+  /** Private typed envelope or drawing reference. */
+  readonly data: string;
+  /** Local cut identity available before the browser completes the write. */
+  readonly cutToken?: string;
+  /** Delimited text for plain text destinations. */
+  readonly text: string;
+  /** Public cell results in visible row order. Drawing copies omit this matrix. */
+  readonly displayed?: readonly (readonly (WorkbookCell | null)[])[];
 }
 
 /** A source style palette and the corresponding zero-based indices at each copied cell. */
@@ -24,6 +45,8 @@ export interface GridClipboardFormats {
 export interface GridClipboardSource {
   /** Absolute source rows in clipboard order. */
   readonly rows: readonly number[];
+  /** Original columns when hidden positions interrupt the source. */
+  readonly columns?: readonly number[];
   /** Absolute source column of the first field. */
   readonly startColumn: number;
 }
@@ -40,6 +63,8 @@ export interface GridClipboardPayload {
   readonly cells: readonly (readonly (WorkbookCell | null)[])[];
   /** Formula results and literal values captured with the source selection. */
   readonly values?: readonly (readonly (WorkbookCell | null)[])[];
+  /** Source calendar for date-formatted numbers, absent from earlier transfers. */
+  readonly dateSystem?: "1900" | "1904";
   /** False when at least one formula result was unavailable at copy time. */
   readonly valuesReady?: boolean;
   /** Ordinary style palette. */
@@ -70,6 +95,8 @@ export interface GridClipboardCut {
 
 /** Read options at the moment the clipboard is populated. */
 export interface GridClipboardCapture {
+  /** Visible source columns retained in every strip. */
+  readonly columns?: readonly number[];
   /** Whether this is a cut, for which formulas keep their existing syntax. */
   readonly cut?: boolean;
   /** Imported Normal defaults shared with the canvas. */
@@ -84,6 +111,8 @@ export type GridPasteAction = "paste" | "paste-values" | "paste-formulas" | "pas
 export interface GridClipboardDestination {
   /** Bounding rectangle that contains each actual write. */
   readonly range: WorkbookRange;
+  /** Absolute worksheet columns if there are gaps between visible fields. */
+  readonly columns?: readonly number[];
   /** Actual worksheet rows in order, including gaps for hidden rows. */
   readonly rows: readonly number[];
 }

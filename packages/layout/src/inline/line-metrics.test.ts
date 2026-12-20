@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { measureInlineNaturalLineMetrics } from "./line-metrics";
+import { measureInlineNaturalLineMetrics } from "./line/metrics";
 
 describe("natural per-run spacing metrics", () => {
   it("includes actual CJK fallback and normal font leading", () => {

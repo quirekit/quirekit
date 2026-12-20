@@ -1,6 +1,6 @@
 import {Tree, TreeFragment} from "@lezer/common"
 import ist from "ist"
-import {parser} from "../dist/index.mjs"
+import {GFM, parser} from "../dist/index.mjs"
 import {compareTree} from "./compare-tree.js"
 
 let doc1 = `
@@ -289,5 +289,42 @@ describe("Whole-group reuse", () => {
     state = state.update([{from: state.doc.length - 2, insert: "z"}])
     let after = groups(state.tree).flatMap(group => [group, ...(group as Tree).children])
     ist(after.some(group => before.has(group)))
+  })
+})
+
+describe("Reuse near text a block only looked at", () => {
+  let gfm = parser.configure(GFM)
+
+  function edit(doc: string, from: number, to: number, insert: string) {
+    let old = gfm.parse(doc), next = doc.slice(0, from) + insert + doc.slice(to)
+    let fragments = TreeFragment.applyChanges(TreeFragment.addTree(old), [{fromA: from, toA: to, fromB: from, toB: from + insert.length}], 2)
+    compareTree(gfm.parse(next, fragments), gfm.parse(next))
+  }
+
+  it("joins a table back into the paragraph above when its delimiter row breaks", () => {
+    let doc = "Intro\n\nparagraph\n| a | b |\n| - | - |\n| 1 | 2 |\n"
+    edit(doc, doc.indexOf("| - |"), doc.indexOf("| - |") + 1, "x")
+    edit("> quote\n> text\n| a | b |\n| - | - |\n", 27, 28, "x")
+  })
+
+  it("matches a full parse after random edits", () => {
+    let seed = 41, lines = ["paragraph", "| a | b |", "| - | - |", "> quote", "> | a | b |", "> | - | - |", "- item", "  - nested", "    code",
+                             "```", "---", "===", "# head", "<div>", "[a]: /b", "1. one", "- [ ] task", "", "", ""]
+    let random = (n: number) => (seed = (seed * 1103515245 + 12345) & 0x7fffffff, (seed >> 8) % n)
+    let pieces = ["x", "\n", "\n\n", "|", "-", ">", " ", "    ", "`", "", "", ""]
+    for (let round = 0; round < 300; round++) {
+      let doc = Array.from({length: 30}, () => lines[random(lines.length)]).join("\n")
+      let tree = gfm.parse(doc), fragments = TreeFragment.addTree(tree)
+      for (let step = 0; step < 12; step++) {
+        let from = random(doc.length + 1), to = Math.min(doc.length, from + random(4)), insert = pieces[random(pieces.length)]
+        let before = doc
+        doc = doc.slice(0, from) + insert + doc.slice(to)
+        fragments = TreeFragment.applyChanges(fragments, [{fromA: from, toA: to, fromB: from, toB: from + insert.length}], step % 2 ? 0 : 2)
+        tree = gfm.parse(doc, fragments)
+        fragments = TreeFragment.addTree(tree, fragments)
+        try { compareTree(tree, gfm.parse(doc)) }
+        catch (error) { throw new Error(`${JSON.stringify({before, from, to, insert})}\n${(error as Error).message}`) }
+      }
+    }
   })
 })

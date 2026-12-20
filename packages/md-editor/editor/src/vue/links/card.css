@@ -1,0 +1,6 @@
+.md-link-context__anchor { position: fixed; width: 1px; height: 1px; pointer-events: none; }
+.md-link-context { padding: calc(var(--qk-space-inline) / 2); min-width: 0; }
+.md-link-context .md-link-context__url { margin-inline-start: var(--qk-space-inline); justify-content: flex-start; }
+.md-link-context__url .qk-layout-truncate { display: block; }
+.md-link-context__actions { flex: none; width: max-content; }
+.md-link-context__feedback { margin: 0; padding: 0 var(--qk-space-group) var(--qk-space-inline); }

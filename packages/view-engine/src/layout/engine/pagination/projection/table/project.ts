@@ -1,13 +1,20 @@
-import { extendQuireTableFragmentAtBreaks, readQuireTableBreakLead, resolveQuireTableFragmentTrailing } from "@quirekit/layout/table";
+import {
+  extendQuireTableFragmentAtBreaks,
+  readQuireTableBreakLead,
+  resolveQuireTableFragmentTrailing,
+  readQuireRepeatedTableHeaderState
+} from "@quirekit/layout/table";
 import type { QuireTableLayoutSnapshot } from "../../../table";
-import { readQuireRepeatedTableHeaderState } from "../../repeated-table-headers";
-import { unionQuireRects } from "@quirekit/layout/pagination";
+import {
+  unionQuireRects,
+  createQuireProjectionSourceFlowClip,
+  createQuireProjectionVisualFlowClip
+} from "@quirekit/layout/pagination";
 import {
   createQuireRepeatedHeaderCells,
   createQuireRepeatedHeaderHitTargets,
   createQuireRepeatedHeaderRows
 } from "../repeated-header";
-import { createQuireProjectionSourceFlowClip, createQuireProjectionVisualFlowClip } from "@quirekit/layout/pagination";
 import { projectQuireTableBodyToPage } from "../table-body";
 import { translateQuireTableLayoutSnapshot } from "../translate";
 import type { QuirePageBodyProjection } from "../types";

@@ -16,6 +16,7 @@ export const tooltipShortcuts = [
     "qk-tooltip__positioner",
     [
       {
+        "pointer-events": "none",
         "--z-index": `${tooltipVariableReferences.layer} !important`,
         "z-index": tooltipVariableReferences.layer
       }

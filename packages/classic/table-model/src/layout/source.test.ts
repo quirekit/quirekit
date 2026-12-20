@@ -3,7 +3,7 @@ import { Schema, type Node as PMNode } from "@quirekit/pm";
 import { createWordTableMap } from "../map";
 import { wordTableNodeSpecs } from "../schema";
 import { describe, expect, it } from "vitest";
-import { createQuireTableSourceFromWordMap } from "./source";
+import { createQuireTableSourceFromWordMap } from "./source/read";
 import type { QuireTableSource } from "@quirekit/layout/table";
 import { buildQuireTablePaintModel, layoutQuireTableGeometry } from "@quirekit/layout/table";
 
@@ -596,6 +596,21 @@ describe("Quire table Word source adapter", () => {
 
     expect(source.semanticCells[0]?.noWrap).toBe(true);
     expect(source.semanticCells[1]?.noWrap).toBeNull();
+  });
+
+  it("puts the leading border of a right-to-left table at its right edge and keeps margins physical", () => {
+    const leading = { style: "single", size: 24, color: "ff0000", space: 0 }, trailing = { ...leading, color: "0000ff" };
+    const borders = { top: null, right: trailing, bottom: null, left: leading, insideH: null, insideV: null };
+    const cellMargins = { top: null, right: null, bottom: null, left: { value: 300, unit: "dxa" } };
+    const build = (bidiVisual: boolean) => {
+      const base = table([row([cell("A1", { borders, cellMargins }), cell("A2")])]);
+      return createSource(base.type.create({ ...base.attrs, borders, bidiVisual }, base.content));
+    };
+    const ltr = build(false), rtl = build(true);
+    expect([ltr.borders?.left?.color, ltr.semanticCells[0]?.borders?.left?.color]).toEqual(["ff0000", "ff0000"]);
+    expect([rtl.borders?.right?.color, rtl.semanticCells[0]?.borders?.right?.color]).toEqual(["ff0000", "ff0000"]);
+    expect([rtl.borders?.left?.color, rtl.semanticCells[0]?.borders?.left?.color]).toEqual(["0000ff", "0000ff"]);
+    expect(rtl.semanticCells[0]?.cellMargins).toEqual(ltr.semanticCells[0]?.cellMargins);
   });
 
   it("preserves diagonal cell border metadata", () => {

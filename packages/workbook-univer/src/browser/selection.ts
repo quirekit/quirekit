@@ -4,6 +4,7 @@ import { RANGE_TYPE } from "@univerjs/core";
 import { SetSelectionsOperation, type ISetSelectionsOperationParams } from "@univerjs/sheets";
 import { SHEET_VIEWPORT_KEY } from "@univerjs/preset-sheets-core";
 import { scrollGridToAnchor } from "./presentation/viewport/scroll";
+import { isGridActiveArea } from "./selection/areas";
 import type { UniverGridWorksheet, WorkbookGridSelection } from "./types";
 
 /** @param sheet - Current native sheet. @returns Active range and its primary cell in workbook coordinates. */
@@ -17,11 +18,14 @@ export function readGridSelection(sheet: UniverGridWorksheet): WorkbookGridSelec
     endRow: active?.endRow ?? 0, endColumn: active?.endColumn ?? 0 };
   const cell = { sheetId, row: focus?.startRow ?? range.startRow, column: focus?.startColumn ?? range.startColumn };
   if (list && list.length > 1) {
-    const ranges = list.map(item => {
+    // The workbench exposes the active area first, including after restoring disjoint search results.
+    const ranges = [range];
+    for (const item of list) {
       const { startRow, startColumn, endRow, endColumn } = item.getRange();
-      return { sheetId, startRow, startColumn, endRow, endColumn };
-    });
-    return { range, cell, ranges };
+      const area = { sheetId, startRow, startColumn, endRow, endColumn };
+      if (!isGridActiveArea({ range }, area)) ranges.push(area);
+    }
+    return { range, cell, ...(ranges.length > 1 && { ranges }) };
   }
   const axis = active?.rangeType === RANGE_TYPE.ROW ? "row" : active?.rangeType === RANGE_TYPE.COLUMN ? "column" : undefined;
   return { range, cell, ...(axis && { axis }) };
@@ -33,13 +37,11 @@ export function replayGridSelection(api: FUniver, workbookId: string, sheet: Uni
   const primary = sheet.getSheet().getCellInfoInMergeData(cell.row, cell.column);
   const { startRow, startColumn, endRow, endColumn } = range.startRow === range.endRow && range.startColumn === range.endColumn
     ? primary : range;
+  // Native edit permission and keyboard input resolve the primary cell from the last selection.
+  const secondary = ranges?.filter(area => !isGridActiveArea({ range }, area)) ?? [];
   api.syncExecuteCommand<ISetSelectionsOperationParams>(SetSelectionsOperation.id, {
     unitId: workbookId, subUnitId: range.sheetId, reveal: false,
-    selections: ranges ? ranges.map(area => ({
-      range: { ...area, rangeType: RANGE_TYPE.NORMAL },
-      primary: area.startRow === range.startRow && area.startColumn === range.startColumn
-        && area.endRow === range.endRow && area.endColumn === range.endColumn ? primary : null
-    })) : [{
+    selections: [...secondary.map(area => ({ range: { ...area, rangeType: RANGE_TYPE.NORMAL }, primary: null })), {
       range: { startRow, startColumn, endRow, endColumn, rangeType: axis === "row" ? RANGE_TYPE.ROW : axis === "column" ? RANGE_TYPE.COLUMN : RANGE_TYPE.NORMAL },
       primary
     }]

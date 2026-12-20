@@ -1,0 +1,24 @@
+.qk-editor-bookmarks {
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.qk-editor-bookmarks > li {
+  padding-inline: var(--qk-space-inline);
+  border-radius: var(--qk-radius-control);
+}
+.qk-editor-bookmarks > li:is(:hover, :focus-within) {
+  background: var(--qk-color-surface-hover);
+}
+.qk-editor-bookmarks .qk-editor-bookmarks__target {
+  height: auto;
+  padding-block: var(--qk-space-inline-tight);
+  justify-content: flex-start;
+  text-align: start;
+}
+.qk-editor-bookmarks__target .qk-layout-truncate { display: block; }
+@media (hover: hover) and (pointer: fine) {
+  .qk-editor-bookmarks > li:not(:hover, :focus-within) .qk-editor-bookmarks__delete { opacity: 0; }
+}

@@ -44,7 +44,7 @@ function keydown(event: KeyboardEvent): void {
 
 <template>
   <aside ref="panel" class="qk-mind-editor__formatting" :aria-label="t('topicMarkers')" @keydown="keydown">
-    <header class="qk-mind-editor__outline-header"><strong>{{ t('topicMarkers') }}</strong><QuireIconButton :label="t('closeMarkers')" variant="ghost" size="sm" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
+    <header class="qk-mind-editor__outline-header"><strong>{{ t('topicMarkers') }}</strong><QuireIconButton inline class="qk-panel-close" :label="t('closeMarkers')" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton></header>
     <p class="qk-mind-editor__outline-note">{{ !state.selectedCount ? t('selectTopics') : state.selectedCount > 1 ? t('batchMarkers', { count: state.selectedCount }) : t('markersHint') }}</p>
     <div class="qk-mind-editor__formatting-fields">
       <MarkerPicker :values="values" :disabled="state.composing || !state.selectedCount" :read-only="state.readOnly" @pick="pick" />

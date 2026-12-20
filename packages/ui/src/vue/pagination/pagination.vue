@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { Pagination } from "@ark-ui/vue/pagination";
 import { computed } from "vue";
+import { groupPaginationLayout } from "../../components/pagination/model";
 import type {
   QuireKitPaginationLayoutItem,
   QuireKitPaginationPageChangeDetails,
@@ -19,6 +21,10 @@ interface Props {
   readonly count: number;
   /** Pagination 的可访问名称；省略时取自语言包。 */
   readonly label?: string;
+  /** 上一页操作的可访问名称，例如上一张。 */
+  readonly previousLabel?: string;
+  /** 下一页操作的可访问名称，例如下一张。 */
+  readonly nextLabel?: string;
   /** 未受控使用时的初始页码。 */
   readonly defaultPage?: number;
   /** 未受控使用时的初始每页数据量。 */
@@ -66,22 +72,9 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
   pageSizeOptions: () => [10, 20, 50, 100],
   layout: () => ["previous", "pages", "next"],
-  size: "sm"
+  size: defaultControlSize
 });
-const layout = computed(() => [...new Set(props.layout)].filter(part =>
-  ["first", "previous", "pages", "compact", "next", "last", "summary", "range", "pageSize", "jumper", "spacer"].includes(part)
-));
-// 连续翻页部件共享紧凑分组；辅助部件独立留白，保持调用方的视觉和键盘顺序。
-const navigationParts = new Set(["first", "previous", "pages", "compact", "next", "last"]);
-const layoutGroups = computed(() => {
-  const groups: QuireKitPaginationLayoutItem[][] = [];
-  for (const part of layout.value) {
-    const previous = groups.at(-1);
-    if (navigationParts.has(part) && previous && navigationParts.has(previous[0]!)) previous.push(part);
-    else groups.push([part]);
-  }
-  return groups;
-});
+const layoutGroups = computed(() => groupPaginationLayout(props.layout));
 const page = defineModel<number | undefined>("page");
 const pageSize = defineModel<number | undefined>("pageSize");
 const emit = defineEmits<Emits>();
@@ -92,8 +85,8 @@ const label = computed(() => props.label ?? text.value.label);
 const translations = computed(() => ({
   rootLabel: label.value,
   firstTriggerLabel: text.value.first,
-  prevTriggerLabel: text.value.previous,
-  nextTriggerLabel: text.value.next,
+  prevTriggerLabel: props.previousLabel ?? text.value.previous,
+  nextTriggerLabel: props.nextLabel ?? text.value.next,
   lastTriggerLabel: text.value.last,
   itemLabel: ({ page: itemPage, totalPages }: { page: number; totalPages: number }) => text.value.page(itemPage, totalPages)
 }));
@@ -146,7 +139,7 @@ function handlePageSizeChange(details: QuireKitPaginationPageSizeChangeDetails):
                 :start="pagination.count === 0 ? 0 : pagination.pageRange.start + 1"
                 :end="pagination.pageRange.end" :count="pagination.count">
                 <span v-if="part === 'summary'" class="qk-pagination__summary">{{ text.summary(pagination.count) }}</span>
-                <span v-else class="qk-pagination__summary">{{ text.range(pagination.count === 0 ? 0 : pagination.pageRange.start + 1, pagination.pageRange.end) }}</span>
+                <span v-else class="qk-pagination__summary qk-steady-value" :data-widest="text.range(pagination.count, pagination.count)">{{ text.range(pagination.count === 0 ? 0 : pagination.pageRange.start + 1, pagination.pageRange.end) }}</span>
               </slot>
             </template>
             <Pagination.FirstTrigger v-else-if="part === 'first'" class="qk-pagination__trigger qk-pagination__edge-trigger" :disabled="disabled || pagination.page <= 1">
@@ -165,7 +158,7 @@ function handlePageSizeChange(details: QuireKitPaginationPageSizeChangeDetails):
                 </Pagination.Ellipsis>
               </template>
             </div>
-            <span v-else-if="part === 'compact'" class="qk-pagination__compact-label">{{ pagination.page }} / {{ pagination.totalPages }}</span>
+            <span v-else-if="part === 'compact'" class="qk-pagination__compact-label qk-steady-value" :data-widest="`${pagination.totalPages} / ${pagination.totalPages}`">{{ pagination.page }} / {{ pagination.totalPages }}</span>
             <Pagination.NextTrigger v-else-if="part === 'next'" class="qk-pagination__trigger" :disabled="disabled || pagination.page >= pagination.totalPages">
               <slot name="next"><QuireIcon name="chevronRight" :size="size === 'xl' ? 20 : 16" /></slot>
             </Pagination.NextTrigger>

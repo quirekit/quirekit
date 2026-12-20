@@ -1,7 +1,7 @@
-import { serializeImageColors } from "./image-color";
-import { describeSvgPathPaint, hasSvgPathPaintEffects } from "./path-paint";
+import { serializeImageColors } from "./image/color";
+import { describeSvgPathPaint, hasSvgPathPaintEffects } from "./paint/path";
 import { serializeSvgNode } from "./node";
-import { describeSvgTextEffects, resolveSvgTextPaint } from "./text-paint";
+import { describeSvgTextEffects, resolveSvgTextPaint } from "./paint/text";
 import { unscaleQuireTextCommand, formatQuireTextScaleTransform } from "../core/display-list/text-scale";
 import type {
   QuireCaretCommand,
@@ -30,10 +30,10 @@ import {
   indentSvg,
   sanitizeSvgId
 } from "./format";
-import { formatSvgImageTransform } from "./image-transform";
+import { formatSvgImageTransform } from "./image/transform";
 import { formatSvgAffineTransform } from "./affine-transform";
-import { emboldenSvgDisplayList } from "./synthetic-bold";
-import { serializeSvgFillPattern } from "./fill-pattern";
+import { emboldenSvgDisplayList } from "./paint/synthetic-bold";
+import { serializeSvgFillPattern } from "./paint/fill-pattern";
 
 /**
  * Serializes a renderer-agnostic display list into deterministic SVG markup.
@@ -225,6 +225,7 @@ function serializePathCommand(command: QuirePathCommand): string {
     `fill="${escapeSvgAttribute(command.fillStyle ?? "none")}"`
   ];
 
+  if (command.fillRule) attributes.push('fill-rule="' + command.fillRule + '"');
   if (command.lineCap !== undefined) attributes.push(`stroke-linecap="${command.lineCap}"`);
   if (command.lineJoin !== undefined) attributes.push(`stroke-linejoin="${command.lineJoin}"`);
   if (command.miterLimit !== undefined) attributes.push(`stroke-miterlimit="${formatSvgNumber(command.miterLimit)}"`);

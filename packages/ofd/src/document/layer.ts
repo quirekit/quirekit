@@ -7,9 +7,9 @@ import type {
   OFDLayerOptions
 } from "../model/types";
 import type { OFDCompositeGraphicUnit, OFDImage } from "../resources";
-import { OFDPageImage } from "./page-resources";
+import { OFDPageImage } from "./page/resources";
 import { resolveOFDDrawTextOptions } from "../text";
-import { OFDPageBlock } from "./page-block";
+import { OFDPageBlock } from "./page/block";
 import type { OFDLayerSnapshot, OFDPageBlockChildSnapshot } from "./state";
 
 /** Ordered fixed-layout graphic layer in one OFD page. */

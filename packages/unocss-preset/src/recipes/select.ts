@@ -1,5 +1,5 @@
 import { controlFocusWithin, invalidControlFocusWithin } from "./control/focus";
-import { controlSizeShortcuts, listDensityShortcuts } from "./control/sizes";
+import { controlSizeShortcuts, disclosureInsets, disclosureSlot, listDensityShortcuts } from "./control/sizes";
 import type { UserShortcuts } from "@unocss/core";
 
 /** UnoCSS preset 发布的 Select anatomy 类。 */
@@ -33,22 +33,22 @@ const resetInteractive = { outline: "0", "box-shadow": "none" } as const;
 
 /** Select 的公开 UnoCSS shortcuts。 */
 export const selectShortcuts = [
-  ["qk-select__control", "inline-flex min-w-0 max-w-full", { layer: "qk-recipes" }],
+  ["qk-select__control", "inline-flex w-full min-w-0 max-w-full", { layer: "qk-recipes" }],
   [
     "qk-select__trigger",
     [
-      "flex min-w-0 max-w-full cursor-pointer items-center gap-qk-inline appearance-none border border-solid border-qk-border-default bg-qk-surface-page px-qk-inline text-qk-text-primary [&[data-placeholder-shown]:not([data-disabled])]:text-qk-text-placeholder hover:bg-qk-surface-hover data-[focus]:border-qk-border-strong data-[invalid]:border-qk-danger-border disabled:cursor-not-allowed disabled:border-qk-border-disabled disabled:bg-qk-surface-disabled disabled:text-qk-text-disabled",
+      "flex w-full min-w-0 max-w-full cursor-pointer items-center gap-qk-inline appearance-none border border-solid border-qk-border-control bg-qk-surface-page text-qk-text-primary [&[data-placeholder-shown]:not([data-disabled])]:text-qk-text-placeholder hover:bg-qk-surface-hover data-[focus]:border-qk-border-strong data-[invalid]:border-qk-danger-border disabled:cursor-not-allowed disabled:border-qk-border-disabled disabled:bg-qk-surface-disabled disabled:text-qk-text-disabled",
       controlFocusWithin,
       "[&[data-variant=text]:not([data-invalid]):not([data-disabled])]:border-transparent [&[data-variant=text]:not([data-invalid])]:[outline:none] [&[data-variant=text]:not([data-disabled]):not(:hover)]:bg-transparent",
       `data-[invalid]:${invalidControlFocusWithin}`,
-      { ...resetInteractive, "border-radius": "var(--qk-radius-control)" }
+      { ...resetInteractive, ...disclosureInsets, "border-radius": "var(--qk-radius-control)" }
     ],
     { layer: "qk-recipes" }
   ],
   ...controlSizeShortcuts("qk-select__trigger"),
   ["qk-select__leading", "inline-flex shrink-0 items-center", { layer: "qk-recipes" }],
   ["qk-select__value", "min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-start", { layer: "qk-recipes" }],
-  ["qk-select__indicator", "inline-flex size-[16px] shrink-0 items-center justify-center text-qk-text-secondary data-[state=open]:rotate-180 transition-transform", { layer: "qk-recipes" }],
+  ["qk-select__indicator", [disclosureSlot, "h-[16px]"], { layer: "qk-recipes" }],
   [
     "qk-select__positioner",
     [{ "--z-index": "var(--qk-select-layer, var(--qk-layer-overlay)) !important", "z-index": "var(--z-index)", outline: "0" }],
@@ -57,7 +57,7 @@ export const selectShortcuts = [
   [
     "qk-select__content",
     [
-      "overflow-auto overscroll-contain border-solid bg-qk-surface-overlay p-qk-inline-tight text-qk-text-primary data-[state=open]:translate-y-0 data-[state=open]:opacity-100 data-[state=closed]:pointer-events-none data-[state=closed]:-translate-y-1 data-[state=closed]:opacity-0 transition-[opacity,transform]",
+      "overflow-auto overscroll-contain border-solid bg-qk-surface-overlay p-qk-overlay-list text-qk-text-primary data-[state=open]:translate-y-0 data-[state=open]:opacity-100 data-[state=closed]:pointer-events-none data-[state=closed]:-translate-y-1 data-[state=closed]:opacity-0 transition-[opacity,transform]",
       { ...resetInteractive, "max-height": "min(248px, var(--available-height, 248px))", "border-radius": "var(--qk-radius-overlay)", "z-index": "var(--qk-select-layer, var(--qk-layer-overlay))" }
     ],
     { layer: "qk-recipes" }

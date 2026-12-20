@@ -159,6 +159,9 @@ describe("Word named paragraph style resolution", () => {
       },
       markFormatting: {
         fontFamily: null,
+        fontFamilyEastAsia: null,
+        fontFamilyComplexScript: null,
+        fontHint: null,
         fontSizePt: null,
         bold: true,
         italic: null,

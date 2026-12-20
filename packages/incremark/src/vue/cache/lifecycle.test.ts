@@ -60,7 +60,8 @@ describe("cached reader component lifetimes", () => {
     expect(load).toHaveBeenCalledTimes(1); const stable = root.querySelector("p");
     for (let i = 0; i < 5; i++) { stream.append(" grows"); stream.advance(1e6); state.value = stream.state; await nextTick(); }
     expect(root.querySelector("p")).toBe(stable);
-    expect((renderSpy.mock.contexts.at(-1) as MarkdownRenderer).work.reusedBlocks).toBe(local ? 41 : 40);
+    // The paragraph before the tail is parsed again: a following ": text" line would make it a term.
+    expect((renderSpy.mock.contexts.at(-1) as MarkdownRenderer).work.reusedBlocks).toBe(local ? 40 : 39);
     expect(load).toHaveBeenCalledTimes(local ? 1 : 6); expect(release).toHaveBeenCalledTimes(local ? 0 : 5);
     if (local) { revision.value++; await nextTick(); expect(load).toHaveBeenCalledTimes(2); expect(release).toHaveBeenCalledTimes(1); }
     const count = load.mock.calls.length;

@@ -19,7 +19,7 @@ ReadonlyMap<RunGrapheme, number> | undefined {
     const first = unit.graphemes[0]!;
     if (unit.text === "\t" || first.replacementInlineSize !== undefined || (first.level ?? 0) % 2) return undefined;
     // A bearing already removed by adjacent-mark compression cannot yield again.
-    if (unit.graphemes.length === 1 && trailingBearing.has(unit.text) && !((units[index + 1]?.graphemes[0]?.spacingBefore ?? 0) < 0)) {
+    if (!first.inlineFit && unit.graphemes.length === 1 && trailingBearing.has(unit.text) && !((units[index + 1]?.graphemes[0]?.spacingBefore ?? 0) < 0)) {
       const em = parseQuireFontPixelSize(first.font);
       const width = measure(index) - (first.spacingBefore ?? 0);
       // A fallback or proportional glyph may already have a trimmed bearing.

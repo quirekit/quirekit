@@ -8,12 +8,13 @@ import type { QuireKitBadgeColorTokens, QuireKitBadgeTokens } from "./types";
  */
 export function createBadgeTokens(theme: QuireKitTheme): QuireKitBadgeTokens {
   const color = theme.color;
+  const digit = theme.typography.helper.fontSize;
   return Object.freeze({
-    paddingInline: theme.spacing.inlineTight, dotSize: theme.spacing.inline,
+    paddingInline: `calc(${theme.spacing.inline} / 2)`, dotSize: theme.spacing.inline,
     size: {
-      xs: { height: `calc(${theme.typography.helper.fontSize} * ${theme.typography.helper.lineHeight})`, fontSize: theme.typography.helper.fontSize },
-      sm: { height: `calc(${theme.typography.compact.fontSize} * ${theme.typography.compact.lineHeight})`, fontSize: theme.typography.helper.fontSize },
-      md: { height: `calc(${theme.typography.body.fontSize} * ${theme.typography.body.lineHeight})`, fontSize: theme.typography.compact.fontSize }
+      xs: { height: `calc(${digit} + ${theme.spacing.inlineTight})`, fontSize: digit },
+      sm: { height: `calc(${digit} + ${theme.spacing.inline})`, fontSize: digit },
+      md: { height: `calc(${digit} + 2 * ${theme.spacing.inlineTight})`, fontSize: theme.typography.compact.fontSize }
     },
     radius: theme.radius.pill, borderWidth: theme.borderWidth.default,
     color: {

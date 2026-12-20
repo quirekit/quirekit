@@ -1,5 +1,41 @@
 # @quirekit/license
 
+## 0.4.0
+
+### Patch Changes
+
+- Commercial license 0.12: clause 11 now covers license keys with an expiry date and permanent keys alongside keys with a last covered release date. A key issued for a paid annual term expires thirty days after the term ends; after that the interface and exported files show the evaluation notice. A Classic key now also covers standalone use of the DOCX SDK within the same application.
+
+  商业许可证 0.12：第 11 条在“覆盖新版本的最后日期”之外，增加带到期日期的授权码与永久授权码。按年付费签发的授权码在付费期限届满后第三十天到期，之后界面与导出文件显示评估标记。Classic 授权码另外覆盖在同一应用内独立使用 DOCX SDK。
+
+- Issuance now reduces pasted addresses to the host name browsers report, dropping scheme, port and path and converting international domain names, and rejects entries that can never match, so bound keys no longer fail because of how an address was typed.
+
+  签发时自动把粘贴的地址规范为浏览器报告的主机名，去掉协议、端口和路径并转换中文域名，无法匹配的写法直接报错，绑定地址的授权码不会再因填写格式而失效。
+
+- Commercial components without a license key now run as QuireKit Developer Edition under "Free to develop, license to ship": the interface badge, page watermark, console notice and the mark in exported DOCX, PDF and OFD files read "QuireKit Developer Edition" (exports carry `QuireKit 开发版 · quirekit.com`) instead of the evaluation wording. A valid license key still removes the mark, and local development hosts still show none.
+
+  未设置授权码的商业组件改为以“QuireKit 开发版”运行，概念为“免费开发，上线授权”：界面角标、页面水印、控制台提示以及导出的 DOCX、PDF、OFD 中的标识改为“QuireKit 开发版”（导出文件写 `QuireKit 开发版 · quirekit.com`），不再使用“评估版”说法。设置有效授权码仍会去除标识，本地开发环境仍不显示。
+
+- MD Editor, OFD Editor and Sheets license keys now cover the DOCX SDK only inside their own Word conversions, as section 11 of the commercial license states; calling `lit-docx`, `lit-docx-html` or `markdown-docx` directly needs a DOCX SDK or Classic key, and Classic keys keep covering standalone DOCX use. Product packages declare their conversions with the new `runAsQuireKitProduct`; key format and issued keys are unchanged.
+
+  MD 增强、OFD 编辑器与表格的授权码改为只在各自产品的 Word 转换内覆盖 DOCX SDK，与商业许可证第 11 条一致；直接调用 `lit-docx`、`lit-docx-html` 或 `markdown-docx` 需要 DOCX SDK 或 Classic 授权码，Classic 授权码仍覆盖独立使用 DOCX SDK。产品包通过新增的 `runAsQuireKitProduct` 声明自己的转换；授权码格式与已签发的授权码不变。
+
+- A key with a last covered date now keeps licensing later patch releases of every major.minor line first released on or before that date, as the commercial license states.
+
+  带升级截止日期的授权码，现在覆盖截止日期前已发布的主次版本线的后续补丁版本，与商业许可证一致。
+
+- License keys can bind a whole private network, such as `192.168.*.*`, `10.*.*.*` or `172.16.*.*`. Public addresses and OEM sub-licenses stay limited to one `/24` block. Pages need this release or later to accept such keys.
+
+  授权码可绑定整个私有网段，例如 `192.168.*.*`、`10.*.*.*`、`172.16.*.*`；公网地址与 OEM 子码仍最宽一个 C 段。页面需使用本版本或更高版本才能识别这类授权码。
+
+- Issuing a key in Chrome accepts wildcard addresses such as `*.example.com` and `192.168.10.*` instead of rejecting them as invalid.
+
+  在 Chrome 中签发授权码时，`*.example.com`、`192.168.10.*` 这类通配地址不再被误报为无效地址。
+
+- Adds the `pdf` product line for the PDF editor. `PdfEditor` takes a `licenseKey`; without a key that covers the PDF editor, the workspace shows the "QuireKit Developer Edition" notice, which never blocks page interaction.
+
+  授权体系新增 PDF 编辑器产品线 `pdf`。`PdfEditor` 新增 `licenseKey` 参数；未配置覆盖 PDF 编辑器的授权时，工作区显示“QuireKit 开发版”提示，提示不会拦截页面操作。
+
 ## 0.3.3
 
 ## 0.3.2

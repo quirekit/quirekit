@@ -1,4 +1,4 @@
-import type { QuireKitImageCrop, QuireKitImageCropperLabels, QuireKitImageCropperProps, QuireKitImageCropSize } from './types';
+import type { QuireKitImageCrop, QuireKitImageCropperLabels, QuireKitImageCropperProps, QuireKitImageCropSize } from '../../components/image-cropper/types';
 /** One measured source session; changing source or geometry creates a new session. */
 export interface CropperSessionProps extends QuireKitImageCropperProps {
   /** Unstyled, decoded original used for browser-consistent SVG raster export. */ readonly sourceImage: HTMLImageElement | null;

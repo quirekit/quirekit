@@ -55,7 +55,7 @@ export {
   builtinTableStyleXml,
   getBuiltinTableStyle,
 } from './table-styles.ts';
-export { buildEmptyNotesSlide } from './notes-slide-builder.ts';
+export { buildEmptyNotesSlide, ensureNotesBody } from './notes-slide-builder.ts';
 export type {
   Box,
   HandoutMasterPlaceholderType,

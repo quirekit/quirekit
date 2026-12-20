@@ -1,11 +1,14 @@
 import type { HarnessEvent, HarnessEventType } from "@earendil-works/pi-agent-core";
+import type { QuireAiModelRequestUsage } from "@quirekit/ai-runtime";
 import type { QuireAiPiError } from "../errors";
+import { observeContinuation } from "../session/compaction/continuation";
 import type { PiSessionState } from "../session";
 import { documentOperationId, observeDocumentPiInput } from "../tools";
 import { createQuireAiTraceProgressState, emitTrace, handleAgentEvent } from "../trace";
 import type { QuireAiPiRunRequest } from "../types";
 import { createQuireAiPiReplyPresenter } from "./reply";
 import { createPiRunBudget } from "./budget";
+import { observeRequestUsage } from "./usage";
 import type { PiRunBudgetLimits, PiRunControl } from "./types";
 
 const observedEvents: readonly HarnessEventType[] = [
@@ -20,14 +23,17 @@ const observedEvents: readonly HarnessEventType[] = [
  * @param requestId - Captured SDK target identity.
  * @param control - Cancellation and provider-idle authority.
  * @param limits - Hard and idle model-turn bounds.
- * @returns Idempotent observer cleanup.
+ * @param requests - Model requests belonging to this task.
+ * @returns Usage settlement and idempotent listener cleanup.
  */
-export function observePiRun(state: PiSessionState, request: QuireAiPiRunRequest, requestId: string, control: PiRunControl, limits: PiRunBudgetLimits): () => void {
+export function observePiRun(state: PiSessionState, request: QuireAiPiRunRequest, requestId: string, control: PiRunControl, limits: PiRunBudgetLimits,
+  requests: QuireAiModelRequestUsage[]) {
   const progress = createQuireAiTraceProgressState(toolCallId => documentOperationId(state.session.metadata.id, request.id, toolCallId));
   // Streamed text reaches people without internal block ids, like the final reply.
   const reply = createQuireAiPiReplyPresenter(request.document, request.onContentDelta);
   const presented: QuireAiPiRunRequest = { ...request, onContentDelta: delta => reply.push(delta) };
   const budget = createPiRunBudget(request.document, state.session.metadata.id, request.id, requestId, limits);
+  const usage = observeRequestUsage(state.harness, request.id, requests);
   let sequence = 0;
   const unsubscribeBudget = state.harness.hooks.on("before_request", async (event) => {
     if (event.runId !== request.id) return undefined;
@@ -38,6 +44,7 @@ export function observePiRun(state: PiSessionState, request: QuireAiPiRunRequest
         return undefined;
       }
     }
+    usage.start(event);
     control.touchProvider();
     return undefined;
   });
@@ -64,9 +71,15 @@ export function observePiRun(state: PiSessionState, request: QuireAiPiRunRequest
     if (event.type === "message_end" && event.message.role === "assistant") reply.flush();
   }
   const unsubscribers = observedEvents.map(type => state.harness.events.on(type, observe));
-  return () => {
-    unsubscribeBudget();
-    for (const unsubscribe of unsubscribers) unsubscribe();
+  unsubscribers.push(observeContinuation(state.harness, request.id, request.document, requestId, state.contextWindow()));
+  return {
+    finish: usage.finish,
+    /** Detach this run before the next one can start. */
+    dispose(): void {
+      unsubscribeBudget();
+      usage.dispose();
+      for (const unsubscribe of unsubscribers) unsubscribe();
+    }
   };
 }
 
@@ -74,15 +87,21 @@ export function observePiRun(state: PiSessionState, request: QuireAiPiRunRequest
  * Emits terminal presentation only after native execution has settled.
  * @param request - Run observers.
  * @param startedAt - Original wall-clock start.
+ * @param requests - Settled model usage for this task, including any failed attempts.
  * @param failure - Optional typed terminal failure.
  */
-export function emitPiRunEnd(request: QuireAiPiRunRequest, startedAt: number, failure?: QuireAiPiError): void {
+export function emitPiRunEnd(request: QuireAiPiRunRequest, startedAt: number, requests: QuireAiModelRequestUsage[], failure?: QuireAiPiError): void {
   const endedAt = Date.now();
+  for (const row of requests) {
+    Object.freeze(row.tools);
+    Object.freeze(row);
+  }
   emitTrace(request, {
     id: `${request.id}:agent`, runId: request.id, kind: "agent",
     status: failure === undefined ? "succeeded" : failure.code === "cancelled" ? "cancelled" : "failed",
     label: "Document Agent", startedAt: new Date(startedAt).toISOString(),
     finishedAt: new Date(endedAt).toISOString(), durationMs: endedAt - startedAt,
+    ...(requests.length ? { requests: Object.freeze(requests) } : {}),
     ...(failure === undefined ? {} : { errorCode: failure.code })
   });
 }

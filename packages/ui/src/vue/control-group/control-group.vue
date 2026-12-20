@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { QuireKitControlGroupProps } from './types';
+import type { QuireKitControlGroupProps } from '../../components/control-group/types';
 
 withDefaults(defineProps<QuireKitControlGroupProps>(), {
   orientation: 'horizontal',

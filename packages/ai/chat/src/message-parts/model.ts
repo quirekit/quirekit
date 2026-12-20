@@ -25,7 +25,8 @@ export function appendAiChatTextMessagePart(
 ): readonly AiChatMessagePart[] {
   if (delta.length === 0) return parts;
   const last = parts.at(-1);
-  if (last?.kind === kind) {
+  // A provider can finish one reasoning block and begin another without emitting an intervening answer.
+  if (last?.kind === kind && (last.kind !== "reasoning" || last.status === "streaming")) {
     const content = `${last.content}${delta}`;
     return Object.freeze([
       ...parts.slice(0, -1),

@@ -3,6 +3,7 @@ import { QuireCommentAction, QuireCommentThread, type QuireKitCommentMention, ty
 import { CommentBody } from "./body";
 import type { CommentsController } from "@quirekit/msfe-comments";
 import type { MdCommentCardModel } from "../types";
+import "./styles.css";
 
 const props = defineProps<{
   /** Card model. */ card: MdCommentCardModel;
@@ -37,9 +38,3 @@ function remove(messageId: string): void { props.controller.remove(props.card.id
     </template>
   </QuireCommentThread>
 </template>
-
-<style scoped>
-.md-comment-body :deep(.md-comment-link), .md-comment-body :deep(.md-comment-mention) { color: var(--qk-color-action-primary); text-decoration: none; }
-.md-comment-body :deep(.md-comment-link:hover) { text-decoration: underline; }
-.md-comment-body :deep(code) { padding: 0 2px; border-radius: var(--qk-radius-control); background: var(--qk-color-surface-subtle); font-family: var(--qk-type-code-font-family); font-size: .92em; }
-</style>

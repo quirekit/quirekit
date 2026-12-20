@@ -1,5 +1,13 @@
 # @quirekit/core
 
+## 0.4.0
+
+### Patch Changes
+
+- Classic keeps text with a shared DOCX width on one line across formatting changes, including compressed headings with extra spacing after the last character. Changing the character scale releases the shared width and applies the new percentage to the selection. Undo restores the original width.
+
+  Classic 导入 DOCX 时，同一组“调整宽度”的文字会整组排版，即使字距或颜色不同，压缩标题的末字也不会单独换行。手动修改字符缩放时会解除该组定宽，只改变选中文字的比例。撤销可恢复原来的定宽。
+
 ## 0.3.3
 
 ### Patch Changes

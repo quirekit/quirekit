@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { serializeSvgDisplayListToSvg } from "./serialize";
-import { serializeSvgFillPattern } from "./fill-pattern";
+import { serializeSvgFillPattern } from "./paint/fill-pattern";
 
 const stripe = { rows: [0xff, 0xff, 0, 0], cellSize: 0.5, foreground: "#FF0000", background: "#0000FF" };
 

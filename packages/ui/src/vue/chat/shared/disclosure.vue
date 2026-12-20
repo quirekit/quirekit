@@ -5,7 +5,7 @@ import QuireCollapsible from '../../collapsible/collapsible.vue';
 import QuireIcon from '../../icon/icon.vue';
 import QuireShimmer from '../../shimmer/shimmer.vue';
 import LocaleScope from './locale-scope.vue';
-import { stateIcon } from './state-icon';
+import { stateIcon } from '../../../components/chat/shared/state-icon';
 import { useQuireKitMessages } from '../../locale-provider/context';
 import { vChatFocusRecovery } from './focus-recovery';
 defineOptions({ inheritAttrs: false });

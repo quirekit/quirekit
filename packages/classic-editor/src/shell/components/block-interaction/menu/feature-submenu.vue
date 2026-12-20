@@ -49,7 +49,7 @@ const scope = computed<QuireKitToolbarRendererScope>(() => ({
   </QuireMenuItem>
   <QuireMenuSubmenu v-else :open="item.expanded ?? false" :width="alignment ? '200px' : 'auto'"
     :content-props="contentProps" @update:open="setExpanded($event === true)">
-    <template #leading><QuireIcon :name="item.icon" :style="{ color: alignment ? 'var(--qk-color-info-text)' : 'var(--qk-color-warning-text)' }" /></template>
+    <template #leading><QuireIcon :name="item.icon" /></template>
     <template #trigger>{{ label }}</template>
     <QuireMenuItems v-if="item.items" :items="item.items" @select="select" />
     <template v-if="alignment && indents.length">

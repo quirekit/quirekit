@@ -2,8 +2,6 @@
 
 Versioned, engine-neutral OCR input and result contracts.
 
-> **Alpha.** Published as `0.x` pre-releases; the API may change before 1.0.
-
 ## Install
 
 ```bash

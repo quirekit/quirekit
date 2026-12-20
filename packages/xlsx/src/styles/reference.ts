@@ -9,6 +9,11 @@ import { readIndex } from "../opc/xml";
  * @returns Active index, accounting for explicit inheritance.
  */
 export function appliedStyleIndex(style: Element, base: Element | undefined, key: string, apply: string): number | undefined {
-  const inherited = readIndex(base, key);
-  return ["0", "false"].includes(style.getAttribute(apply) ?? "") ? inherited : readIndex(style, key) ?? inherited;
+  return localStyleIndex(style.getAttribute(apply), readIndex(style, key)) ?? readIndex(base, key);
+}
+
+/** @param apply - Native apply flag. @param index - Explicit number or style reference.
+ * @returns Local override, or undefined when the base supplies the effective value. */
+export function localStyleIndex(apply: string | null | undefined, index: number | undefined): number | undefined {
+  return apply === "0" || apply === "false" ? undefined : index;
 }

@@ -83,4 +83,6 @@ it("presses the marquee switch only in select mode", () => {
   expect((command("pointer:marquee") as QuireKitToolbarEntry).pressed).toBe(false);
   const select = flatten(mindEditorToolbar(state, true, undefined, { pointerMode: "select" }));
   expect((select.find(item => item.value === "pointer:marquee") as QuireKitToolbarEntry).pressed).toBe(true);
+  const viewing = flatten(mindEditorToolbar({ ...state, readOnly: true }, true, undefined, { pointerMode: "select" }));
+  expect(viewing.find(item => item.value === "pointer:marquee")).toMatchObject({ pressed: false, disabled: true });
 });

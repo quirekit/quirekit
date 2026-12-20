@@ -62,7 +62,7 @@ function dismiss(task: ClassicEditorTaskRecord): void {
       <QuireButton v-if="failure.canRetry" size="xs" variant="outline" @click="retry(failure)">
         {{ taskMessage(locale, "retry") }}
       </QuireButton>
-      <QuireIconButton size="xs" variant="text" :label="taskMessage(locale, 'close')" @click="dismiss(failure)">
+      <QuireIconButton inline class="qk-panel-close" :label="taskMessage(locale, 'close')" @click="dismiss(failure)">
         <QuireIcon name="close" :size="16" />
       </QuireIconButton>
     </div>

@@ -9,6 +9,7 @@ import type {
   QuireKitFieldStatus
 } from "../../components/field/types";
 import { useQuireKitMessages } from "../locale-provider/context";
+import { fieldFeedback } from "../../components/field/feedback";
 import { provideFieldLabel } from "./context";
 
 /** 标签、单个输入控件和单条反馈的组合属性。 */
@@ -75,24 +76,9 @@ const optionalRootBindings = computed(() => {
   const id = props.controlId ?? props.id;
   return id === undefined ? {} : { id };
 });
-const status = computed<QuireKitFieldStatus | undefined>(() => {
-  if (props.invalid) return "error";
-  if (props.busy) return "busy";
-  if (props.disabled && props.disabledReason !== undefined) return "disabled";
-  if (props.mixed) return "mixed";
-  if (props.description !== undefined) return "description";
-  return undefined;
-});
-const message = computed(() => {
-  switch (status.value) {
-    case "error": return props.errorText ?? text.value.invalid;
-    case "busy": return props.busyText ?? text.value.busy;
-    case "disabled": return props.disabledReason;
-    case "mixed": return props.mixedText ?? text.value.mixed;
-    case "description": return props.description;
-    default: return undefined;
-  }
-});
+const feedback = computed(() => fieldFeedback(props, text.value));
+const status = computed(() => feedback.value?.status);
+const message = computed(() => feedback.value?.message);
 
 /**
  * 把 Ark Field 上下文投影为 QuireKit 输入组件可直接绑定的合同。

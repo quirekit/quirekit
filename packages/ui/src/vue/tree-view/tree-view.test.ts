@@ -12,7 +12,7 @@ describe("TreeView hierarchy appearance", () => {
     const host = document.createElement("div");
     document.body.append(host);
     const app = createApp({ render: () => h(TreeView, {
-      label: "Files", showIndentGuides: state.guides, selectedValue: state.selected,
+      label: "Files", indent: 12, triggerGap: 0, showIndentGuides: state.guides, selectedValue: state.selected,
       defaultExpandedValue: ["parent"],
       nodes: [{ id: "parent", label: "Parent", children: [
         { id: "leaf", label: "Leaf" }, { id: "locked", label: "Locked", disabled: true }
@@ -22,6 +22,9 @@ describe("TreeView hierarchy appearance", () => {
     app.mount(host);
     cleanup.push(() => { app.unmount(); host.remove(); });
     await nextTick();
+    const style = host.querySelector<HTMLElement>(".qk-tree-view")!.style;
+    expect(style.getPropertyValue("--qk-tree-view-indent")).toBe("12px");
+    expect(style.getPropertyValue("--qk-tree-view-trigger-gap")).toBe("0px");
     expect(host.querySelector('[role="tree"]')?.getAttribute('aria-label')).toBe('Files');
     const leaf = host.querySelector<HTMLElement>('[data-part="item"][data-value="leaf"]')!;
     expect(leaf.getAttribute("aria-selected")).toBe("true");
@@ -55,6 +58,8 @@ it("activates a branch title on every click while its arrow alone toggles the ch
   await nextTick();
   const branch = host.querySelector<HTMLElement>("[role=treeitem][data-value=chapter]")!;
   const control = branch.querySelector<HTMLElement>('[data-part="branch-control"]')!;
+  expect(branch.getAttribute("aria-label")).toBe("Chapter");
+  expect(control.getAttribute("aria-label")).toBe("Chapter");
   const title = control.querySelector<HTMLElement>('[data-part="branch-text"]')!;
   const arrow = control.querySelector<HTMLElement>('[data-part="branch-trigger"]')!;
   title.click();
@@ -101,6 +106,7 @@ it('cascades enabled leaves and uses Space for checks without selecting the row'
   root.click(); await nextTick();
   expect(state.checked).toEqual(['one', 'two']);
   expect(root.getAttribute('aria-checked')).toBe('true');
+  expect(root.querySelector('.qk-checkbox__control[data-state="checked"] svg')).not.toBeNull();
   const one = host.querySelector<HTMLElement>('[data-part="item"][data-value="one"]')!;
   one.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })); await nextTick();
   expect(state.checked).toEqual(['two']);

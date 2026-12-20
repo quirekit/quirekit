@@ -22,13 +22,15 @@ export {
   paginateQuireMeasuredContainer,
   placeQuireMeasuredItem,
   readQuireMeasuredItemList,
-  registerQuireMeasuredContainerNotes
+  registerQuireMeasuredContainerNotes,
+  startQuireMeasuredContainerAtOrigin
 } from "./container";
 export { attachQuirePageLineNumbers, collectQuireFlowBlocks, planQuireLineNumbers, readQuireBlockShift, resolveQuirePageVerticalShifts,
   shiftQuireTranslationForBlock } from "./body-placement";
 export type { QuireBodyPlacementBox, QuireLineNumberCarry, QuireLineNumberingRule, QuireLineNumberPlan, QuireLineNumberPlanInput, QuireLineNumberRegion,
   QuirePageVerticalShift, QuireProjectionBlockShift } from "./body-placement";
-export { resolveQuirePageBorders, resolveQuirePageGeometryForIndex, translateQuirePageGeometry, createQuirePaginationGeometryKey, createQuirePaginatedDocumentRect } from "./geometry";
+export { addQuirePageTurnClipRects, resolveQuirePageBorders, resolveQuirePageGeometryForIndex, resolveQuirePageWritingModeFrame, groupQuirePageTurnNodes, resolveQuirePageTurnTransform, turnQuirePageObjectCommands, mapQuirePageTurnPoint, turnQuirePageAnswerRects, turnQuirePageArrowKey, containsQuireRectCenter, findQuirePageTurnUprightMove, findQuirePageTurnUprightRect, resolveQuireLayoutCullRect, resolveQuireLayoutVisualRect, resolveQuirePageQueryRect, resolveQuirePageTurnPages, resolveQuirePageTurnQuerySnapshot, resolveQuirePageTurnUpright, translateQuirePageGeometry, createQuirePaginationGeometryKey, createQuirePaginatedDocumentRect } from "./geometry";
+export type { QuirePageTurnGroup, QuirePageTurnPage } from "./geometry";
 export { groupQuireTextFragmentsIntoLines } from "./lines";
 export {
   findQuirePageBodyProjectionForRange,
@@ -108,3 +110,5 @@ export type { QuireDocumentRangePageOwner } from "./ranges";
 export type { QuireTextOwnershipBand } from "./text-ownership";
 export type { QuireEndNotePlacementOptions } from "./end-notes";
 export type { QuireEndNoteArea, QuirePageColumnFragment, QuirePageEndInfo, QuirePageFragment, QuirePageLineNumber } from "./types";
+export * from "./container/spans";
+export { findQuirePageCandidateStart, findQuirePageCandidateEnd } from "./geometry/page-rect-order";

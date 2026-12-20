@@ -1,16 +1,18 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { Combobox, createListCollection, useCombobox, type UseComboboxProps } from '@ark-ui/vue/combobox';
 import { computed, ref, watch } from 'vue';
 import QuireIcon from '../icon/icon.vue';
-import QuireIconButton from '../button/icon-button.vue';
+import FieldAction from '../input/field-action.vue';
 import QuireButton from '../button/button.vue';
 import QuireKbd from '../kbd/kbd.vue';
 import QuireEmptyState from '../empty-state/empty-state.vue';
-import { filterCommandGroups } from './projection';
+import { filterCommandGroups } from '../../components/command-palette/projection';
 import { useQuireKitMessages } from '../locale-provider/context';
-import type { CommandPaletteSlots, QuireKitCommandPaletteProps, QuireKitCommandPaletteItem } from './types';
+import type { CommandPaletteSlots, QuireKitCommandPaletteProps, QuireKitCommandPaletteItem } from '../../components/command-palette/types';
+import { focusFieldSurface } from '../../components/input/surface';
 const props = withDefaults(defineProps<QuireKitCommandPaletteProps>(), {
-  defaultSearch: '', size: 'sm', density: 'regular', filter: 'local', loading: false, busy: false, disabled: false,
+  defaultSearch: '', size: defaultControlSize, density: 'regular', filter: 'local', loading: false, busy: false, disabled: false,
   errorText: '', autoFocus: false
 });
 const text = useQuireKitMessages('commandPalette');
@@ -68,16 +70,16 @@ defineExpose({ focus, getInputElement });
   <section ref="root" :class="['qk-command-palette', `qk-command-palette--density-${density}`]" @keydown.capture="escape">
     <Combobox.RootProvider :value="combobox" class="qk-command-palette__root">
       <Combobox.Label class="sr-only">{{ label }}</Combobox.Label>
-      <Combobox.Control :class="['qk-input', `qk-input--${size}`, disabled && 'qk-input--disabled', 'qk-command-palette__control']">
+      <Combobox.Control :class="['qk-input', `qk-input--${size}`, disabled && 'qk-input--disabled', 'qk-command-palette__control']" @mousedown="focusFieldSurface">
         <span class="qk-input__adornment" aria-hidden="true"><QuireIcon name="search" :size="16" /></span>
         <Combobox.Input class="qk-input__field" :placeholder="placeholder ?? text.placeholder" @compositionstart="composing = true" @compositionend="composing = false" />
-        <QuireIconButton v-if="query" :label="text.clear" size="xs" :disabled="disabled" @pointerdown.prevent @click="clear"><QuireIcon name="close" :size="16" /></QuireIconButton>
+        <span class="qk-field-action__slot"><FieldAction v-if="query" :label="text.clear" :disabled="disabled" @pointerdown.prevent @click="clear" /></span>
       </Combobox.Control>
       <div class="qk-command-palette__viewport" :aria-busy="loading || busy || undefined">
         <div v-if="loading" class="qk-command-palette__state" role="status">{{ text.loading }}</div>
         <div v-else-if="errorText" class="qk-command-palette__state">
           <p role="alert" class="qk-command-palette__error">{{ errorText }}</p>
-          <QuireButton :size="size" :disabled="disabled" @click="emit('retry')">{{ text.retry }}</QuireButton>
+          <QuireButton variant="outline" :size="size" :disabled="disabled" @click="emit('retry')">{{ text.retry }}</QuireButton>
         </div>
         <Combobox.Content class="qk-command-palette__results" v-show="!loading && !errorText && groups.length">
           <Combobox.ItemGroup v-for="group in groups" :key="group.key" class="qk-command-palette__group">

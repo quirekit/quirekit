@@ -23,6 +23,8 @@
 // LibreOffice's OOXML import, which maps them to X / Y / Width / Height /
 // Rotate (`oox/source/ppt/pptfilterhelpers.cxx`, `getAttributeConversionList`).
 
+import { motionNode } from './motion/behavior.ts';
+import type { MotionEffect } from './motion/types.ts';
 import { oneOf, unsignedIntMs } from '../bounds.ts';
 import {
   NS,
@@ -883,6 +885,10 @@ export const effectBehaviourNames = (effect: AnimationEffect): ReadonlySet<strin
 };
 
 export interface AnimationOptions {
+  /** Animate a bar or column chart by series, category or individual point. */
+  readonly chartBuild?: 'series' | 'category' | 'seriesEl' | 'categoryEl';
+  /** Reveal the native diagram one node at a time. */
+  readonly diagramBuild?: 'one';
   /** Which preset effect to apply. */
   readonly effect: AnimationEffect;
   /**
@@ -1020,13 +1026,12 @@ export interface EffectContext {
  */
 export const buildSingleEffectTiming = (
   spid: number,
-  opts: AnimationOptions,
+  opts: AnimationOptions | MotionEffect,
   ctx: EffectContext = {},
 ): XmlElement => {
   const paragraph = ctx.paragraph ?? null;
   const label = ctx.label ?? 'setShapeAnimation';
-  const effect = oneOf(opts.effect, ANIMATION_EFFECTS, `${label}: effect`);
-  const options = resolveAnimationOptions(effect, opts, label);
+  const effect = opts.effect;
   const start = oneOf(
     ctx.start ?? opts.start ?? 'click',
     ['click', 'withPrevious', 'afterPrevious'],
@@ -1034,8 +1039,14 @@ export const buildSingleEffectTiming = (
   );
   const delay = opts.delayMs === undefined ? 0 : unsignedIntMs(opts.delayMs, `${label}: delayMs`);
 
-  const effectCTn = effectNode(effect, options, targetMarkup(spid, paragraph), start, delay);
-  applyAnimationEmphasisOptions(effectCTn, resolveAnimationEmphasisOptions(effect, opts, label));
+  let effectCTn: XmlElement;
+  if (opts.effect === 'motionPath') {
+    effectCTn = motionNode(spid, opts.path, START_NODE_TYPES[start], delay);
+  } else {
+    const preset = oneOf(opts.effect, ANIMATION_EFFECTS, `${label}: effect`);
+    effectCTn = effectNode(preset, resolveAnimationOptions(preset, opts, label), targetMarkup(spid, paragraph), start, delay);
+    applyAnimationEmphasisOptions(effectCTn, resolveAnimationEmphasisOptions(preset, opts, label));
+  }
   // <p:cTn dur> is ST_TLTime (xsd:unsignedInt ms or "indefinite"). Bounds
   // checking rounds to whole milliseconds and rejects anything outside the
   // range, so we never emit an invalid dur.
@@ -1118,7 +1129,7 @@ export const buildSingleEffectTiming = (
   // the body is revealed paragraph by paragraph; without it (`whole`) the
   // first paragraph's effect would reveal all of them. `animBg` animates the
   // shape's own fill and outline with its text.
-  const kind = animationBuildKind(effect);
+  const kind = effect === 'motionPath' ? 'shape' : animationBuildKind(effect);
   if (kind === 'none') return elem(NAME_TIMING, { children: [tnLst] });
   const bldAttrs = [attr(ATTR_SPID, String(spid)), attr(ATTR_GRP_ID, '0')];
   if (paragraph !== null) {

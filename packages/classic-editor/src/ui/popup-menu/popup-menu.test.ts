@@ -99,6 +99,19 @@ it("owns a body-portalled date picker and removes it when its target disappears"
   expect(open.value).toBe(true);
 });
 
+it("stays open while a date is picked from its field", async () => {
+  const { open, pickerOpen, surface } = await mountPopup(true);
+  const value = surface().querySelector<HTMLElement>("[data-picker-value]")!;
+  value.focus();
+  value.click();
+  await expect.poll(() => document.activeElement?.closest(".qk-date-picker__panel")).not.toBeNull();
+  expect(open.value).toBe(true);
+  document.querySelector<HTMLElement>('.qk-calendar__day[data-value="2026-08-05"]')!.click();
+  await expect.poll(() => pickerOpen.value).toBe(false);
+  await expect.poll(() => document.activeElement).toBe(value);
+  expect(open.value).toBe(true);
+});
+
 it("inherits the root theme without nested theme surfaces or anchor-update rewrites", async () => {
   const { host, anchor, theme, surface, trigger } = await mountPopup();
   trigger().click();

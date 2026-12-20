@@ -6,7 +6,7 @@ import {
 import type { QuireViewRenderResult } from "../../../types";
 import { resolveMountedDrawingPreviewCommands } from "./commands";
 import { resolveMountedDrawingContentPreviewCommands } from "./content";
-import { replaceMountedDrawingPreviewCommands } from "./replace";
+import { replaceMountedDrawingPreviewCommands } from "../../display-chunks/replace";
 import type { CreateMountedDrawingPreviewRenderResultOptions } from "./types";
 import { createMountedDrawingCreationPreviewRenderResult } from "./creation";
 

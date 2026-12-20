@@ -4,23 +4,28 @@ import { inspectArchiveParts } from "../archive-check/references";
 import { OFDSourceError } from "../error";
 import { readSourceBase } from "../model/read";
 import { applySourceEdits, editSourceAttribute } from "../xml/edits";
-import { parseSourceXml } from "../xml/parse";
+import { boundPaintElements, organizeAppearance } from "./guidance/project";
+import { mergeDocuments } from "./entry/documents";
+import { parseSourceXml, sourceChildren } from "../xml/parse";
 import type { SourceEdit, SourceXml } from "../xml/types";
 import { archiveAdmissionBlockers, archiveEnvelopeBlockers } from "./admission";
 import { hasForeignArchiveElements } from "./edits";
 import { verifyArchivePageAreaPreservation, planArchivePageAreas } from "./page-areas";
+import { normalizeArchiveNamespace, orderArchiveRecord } from "./sequence";
 import { normalizeArchivePart } from "./parts";
 import { createArchiveGotoResolver } from "./targets";
-import type { OFDArchiveStructureBlocker, OFDArchiveStructureResult } from "./types";
+import { projectArchiveContent } from "./static-content/project";
+import type { OFDArchiveProjection, OFDArchiveStructureBlocker, OFDArchiveStructureChange, OFDArchiveStructureResult } from "./types";
 
 const encoder = new TextEncoder();
 
 /**
  * Prepares a private ordinary OFD candidate for structural archive validation.
  * @param bytes - Source OFD package. Its byte array is never changed.
+ * @param projection - Explicit static projection with checked input evidence. Without it signed sources remain blocked.
  * @returns Independent entry payloads and evidence. The proposed OFD-A root alone does not establish conformance.
  */
-export function normalizeOFDArchiveStructure(bytes: Uint8Array): OFDArchiveStructureResult {
+export function normalizeOFDArchiveStructure(bytes: Uint8Array, projection?: OFDArchiveProjection): OFDArchiveStructureResult {
   const original = copySourceArchive(bytes, {});
   const encrypted = findEncryptedSourceArchiveMember(original);
   const entries = readCandidateArchive(original, encrypted);
@@ -31,39 +36,84 @@ export function normalizeOFDArchiveStructure(bytes: Uint8Array): OFDArchiveStruc
   if (!rootEntry) throw new OFDSourceError(envelopes[0]?.message ?? "Missing OFD entry: OFD.xml");
   if (envelopes.length) return { entries, archiveEntry: rootEntry.slice(), structuralPaths: [], changes: [], blockers: envelopes };
 
-  const base = readSourceBase(original, entries);
-  const sourceGraph = inspectArchiveParts(base);
-  const blockers = archiveAdmissionBlockers(base, sourceGraph.parts);
+  let base = readSourceBase(original, entries);
+  const bodies = sourceChildren(base.xml.get("OFD.xml")!.root, "DocBody");
+  if (projection && bodies.length > 1) return mergeDocuments(base, bodies, projection, normalizeOFDArchiveStructure);
+  let sourceGraph = inspectArchiveParts(base);
+  let blockers = archiveAdmissionBlockers(base, sourceGraph.parts, !!projection);
+  let extensionImageIds: ReadonlySet<string> | undefined;
+  const changes: OFDArchiveStructureChange[] = [];
+  // A projection may resolve signature blockers only. Export policy and other envelope restrictions always apply first.
+  if (projection && blockers.every(item => item.clause === "6.13")) {
+    const staged = projectArchiveContent(base, sourceGraph, projection);
+    if (staged.blockers.length) return { entries, archiveEntry: rootEntry.slice(), structuralPaths: [], changes, blockers: staged.blockers };
+    if (staged.extensionImageIds.size) extensionImageIds = staged.extensionImageIds;
+    if (staged.changes.length) {
+      for (const path of staged.removed) entries.delete(path);
+      for (const [path, data] of staged.writes) entries.set(path, data);
+      changes.push(...staged.changes);
+      base = readSourceBase(original, entries);
+      sourceGraph = inspectArchiveParts(base);
+      blockers = archiveAdmissionBlockers(base, sourceGraph.parts, !!projection);
+    }
+    if (projection.retainSignatures && projection.signatures.length) {
+      // Only a complete match in projectSignatures permits staging the original signature tree.
+      blockers = blockers.filter(item => item.clause !== "6.13");
+    }
+  }
   const pageAreas = blockers.length ? undefined : planArchivePageAreas(base);
   if (!pageAreas || pageAreas.blockers.length) {
-    return { entries, archiveEntry: rootEntry.slice(), structuralPaths: [...sourceGraph.reachability.structural], changes: [],
+    return { entries, archiveEntry: rootEntry.slice(), structuralPaths: [...sourceGraph.reachability.structural], changes,
       blockers: pageAreas?.blockers ?? blockers };
   }
 
-  const changes = pageAreas.changes;
+  changes.push(...pageAreas.changes);
   const root = base.xml.get("OFD.xml")!;
-  if (base.documentType !== "OFD") entries.set("OFD.xml", rootWithType(root, "OFD"));
+  const version = root.root.attributes.get("Version")!.value;
+  if (version !== "1.0") {
+    changes.push({ clause: "GB/T 33190-2016 7.4", path: "OFD.xml",
+      message: `原件声明版本 ${version}，副本按 1.0 结构重建并核验。` });
+  }
   const documentPath = base.documents.keys().next().value!;
   const resolveGoto = createArchiveGotoResolver(base.xml.get(documentPath)!.root, base.pages);
+  const boundPaint = boundPaintElements(base, projection);
   for (const path of sourceGraph.reachability.structural) {
     const node = sourceGraph.parts.get(path)?.root;
     if (!node) continue;
     const edits: SourceEdit[] = [];
-    normalizeArchivePart(node, resolveGoto, { path, edits, changes, blockers });
+    const source = (base.xml.get(path) ?? parseSourceXml(entries.get(path)!, path)).text;
+    normalizeArchivePart(node, resolveGoto, { path, source, edits, changes, blockers, boundPaint });
     // A removed Actions element can start where a new Area is inserted. Remove it before insertion.
     edits.push(...(pageAreas.edits.get(path) ?? []));
-    if (edits.length) {
-      const text = (base.xml.get(path) ?? parseSourceXml(entries.get(path)!, path)).text;
-      entries.set(path, encoder.encode(applySourceEdits(text, edits)));
+    if (edits.length) entries.set(path, encoder.encode(applySourceEdits(source, edits)));
+    if (projection) {
+      const fixed = edits.length ? parseSourceXml(entries.get(path)!, path) : { root: node, text: source };
+      const namespaces: SourceEdit[] = [];
+      normalizeArchiveNamespace(fixed.root, namespaces);
+      if (namespaces.length) {
+        entries.set(path, encoder.encode(applySourceEdits(fixed.text, namespaces)));
+        changes.push({ clause: "GB/T 33190 附录 A", path, message: "将已识别的旧命名空间声明统一为 2016 版。" });
+      }
     }
+  }
+  if (projection) for (const path of ["OFD.xml", documentPath]) orderArchiveRecord(entries, path, changes);
+  if (base.documentType !== "OFD" || version !== "1.0") {
+    entries.set("OFD.xml", rootWithType(parseSourceXml(entries.get("OFD.xml")!, "OFD.xml"), "OFD"));
   }
 
   // Infer disconnection only from the independently reopened candidate. Ignore the outgoing edges of unrelated XML.
-  const candidate = changes.length || entries.get("OFD.xml") !== rootEntry ? readSourceBase(original, entries) : base;
+  let candidate = changes.length || entries.get("OFD.xml") !== rootEntry ? readSourceBase(original, entries) : base;
+  if (projection && !projection.forAppend && !projection.retainSignatures && !blockers.length) {
+    const writes = organizeAppearance(candidate, changes, projection, blockers);
+    for (const [path, payload] of writes) entries.set(path, payload);
+    if (writes.size) candidate = readSourceBase(original, entries);
+  }
   if (pageAreas.edits.size) blockers.push(...verifyArchivePageAreaPreservation(candidate, pageAreas.effectiveAreas));
-  const graph = candidate === base ? sourceGraph : inspectArchiveParts(candidate);
+  // Signature digests must never keep an otherwise disconnected attachment or extension alive.
+  const graph = projection?.retainSignatures ? inspectArchiveParts(candidate, true)
+    : candidate === base ? sourceGraph : inspectArchiveParts(candidate);
   const { structural, disconnected } = graph.reachability;
-  blockers.push(...findArchiveClosureGaps(graph));
+  blockers.push(...findArchiveClosureGaps(graph, projection?.selfContainedData));
   if (!blockers.length) {
     for (const path of disconnected) {
       entries.delete(path);
@@ -72,7 +122,7 @@ export function normalizeOFDArchiveStructure(bytes: Uint8Array): OFDArchiveStruc
   }
 
   const archiveEntry = blockers.length ? entries.get("OFD.xml")!.slice() : rootWithType(candidate.xml.get("OFD.xml")!, "OFD-A");
-  return { entries, archiveEntry, structuralPaths: [...structural], changes, blockers };
+  return { entries, archiveEntry, ...(extensionImageIds && { extensionImageIds }), structuralPaths: [...structural], changes, blockers };
 }
 
 /**
@@ -92,9 +142,11 @@ function readCandidateArchive(bytes: Uint8Array, encrypted: string | undefined):
 /**
  * Identifies unresolved edges or markup that prevent a safe reachability determination.
  * @param graph - Reference graph of the independently opened candidate.
+ * @param selfContainedData - Checked inline data parts. This exception only applies to CustomTag FileLoc.
  * @returns Reasons to preserve potentially related members.
  */
-function findArchiveClosureGaps(graph: ReturnType<typeof inspectArchiveParts>): OFDArchiveStructureBlocker[] {
+function findArchiveClosureGaps(graph: ReturnType<typeof inspectArchiveParts>,
+  selfContainedData?: ReadonlySet<string>): OFDArchiveStructureBlocker[] {
   const gaps: OFDArchiveStructureBlocker[] = [];
   const { structural, uncertain } = graph.reachability;
   for (const edge of graph.references) {
@@ -102,7 +154,14 @@ function findArchiveClosureGaps(graph: ReturnType<typeof inspectArchiveParts>): 
       gaps.push({ clause: "6.1", path: edge.path, message: `无法找到${edge.kind}文件 ${edge.location}。` });
     }
   }
+  const trusted = new Set<string>(), shared = new Set<string>();
+  for (const edge of graph.references) {
+    if (!edge.target || !structural.has(edge.path)) continue;
+    if (edge.kind === "自定义数据" && selfContainedData?.has(edge.target)) trusted.add(edge.target);
+    else shared.add(edge.target);
+  }
   for (const path of uncertain) {
+    if (trusted.has(path) && !shared.has(path)) continue;
     gaps.push({ clause: "6.2.1 e", path, message: "须确认不可读或不透明部件引用的包内文件。" });
   }
   for (const path of structural) {
@@ -115,7 +174,7 @@ function findArchiveClosureGaps(graph: ReturnType<typeof inspectArchiveParts>): 
 }
 
 /**
- * Updates the candidate's document type without changing the rest of the root payload.
+ * Declares the candidate's document type and 2016 format version in the existing lexical root.
  * @param xml - Lexical OFD.xml.
  * @param type - Ordinary candidate type or prospective archive declaration.
  * @returns Updated root payload.
@@ -123,5 +182,6 @@ function findArchiveClosureGaps(graph: ReturnType<typeof inspectArchiveParts>): 
 function rootWithType(xml: SourceXml, type: "OFD" | "OFD-A"): Uint8Array {
   const edits: SourceEdit[] = [];
   editSourceAttribute(xml.root, "DocType", type, edits);
+  if (xml.root.attributes.get("Version")?.value !== "1.0") editSourceAttribute(xml.root, "Version", "1.0", edits);
   return encoder.encode(applySourceEdits(xml.text, edits));
 }

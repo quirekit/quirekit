@@ -1,4 +1,5 @@
 import { emptyWordTableStyleFormatting, mergeWordTableStyleFormatting } from "./merge";
+import { wordTableNormalStyle, wordTableNormalStyleId } from "../catalog/presets";
 import type {
   ResolvedWordTableStyle,
   WordTableStyleDefinition,
@@ -10,7 +11,7 @@ import type {
 /**
  * Compiles the effective style for one table instance.
  *
- * The document default table style contributes first, then the selected
+ * The document default table style, or the built-in Normal Table when the document has none, contributes first, then the selected
  * style's `basedOn` chain from root to leaf; each style id contributes once and
  * inheritance cycles stop at the first repeated id. `wholeTable` is folded into
  * the baseline because it applies to every cell before other regions.
@@ -26,6 +27,9 @@ export function resolveWordTableStyle(
   const chain: WordTableStyleDefinition[] = [];
   const contributed = new Set<string>();
   appendChain(registry, registry.defaultStyleId, chain, contributed, new Set());
+  // Without a default table style of its own, a document uses the application's built-in Normal Table.
+  if (chain.length === 0) appendChain(registry, wordTableNormalStyleId, chain, contributed, new Set());
+  if (chain.length === 0) chain.push(wordTableNormalStyle);
   appendChain(registry, styleId, chain, contributed, new Set());
 
   let base = emptyWordTableStyleFormatting;

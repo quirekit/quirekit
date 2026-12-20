@@ -73,7 +73,7 @@ function uprightName(node: OmmlElement | undefined): string | undefined {
  */
 function nameCommand(name: string): string {
   if (functionNames.has(name)) return `\\${name}`;
-  const operator = limitOperators[name];
+  const operator = limitOperators.get(name);
   return operator === undefined ? `\\operatorname{${name}}` : `\\${operator}`;
 }
 
@@ -94,12 +94,12 @@ export function decodeFunction(node: OmmlElement, ctx: DecodeContext): string {
     name = uprightName(head);
   } else if (tag === "m:limLow" || tag === "m:limUpp") {
     name = uprightName(elementsOf(child(head, "m:e") ?? {})[0]);
-    if (name !== undefined && limitOperators[name] === undefined) name = undefined;
+    if (name !== undefined && !limitOperators.has(name)) name = undefined;
     suffix = `${tag === "m:limLow" ? "_" : "^"}${ctx.group(child(head, "m:lim"))}`;
   } else if (tag === "m:sSub" || tag === "m:sSup" || tag === "m:sSubSup") {
     name = uprightName(elementsOf(child(head, "m:e") ?? {})[0]);
     const sub = child(head, "m:sub"), sup = child(head, "m:sup");
-    const placement = name !== undefined && limitOperators[name] !== undefined ? "\\nolimits" : "";
+    const placement = name !== undefined && limitOperators.has(name) ? "\\nolimits" : "";
     suffix = `${placement}${sub === undefined ? "" : `_${ctx.group(sub)}`}${sup === undefined ? "" : `^${ctx.group(sup)}`}`;
   }
   if (name === undefined) throw new OmmlDecodeError("不支持该函数名写法");

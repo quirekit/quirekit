@@ -1,6 +1,9 @@
-import { buildQuireTablePaintModel, type QuireTablePaintModel } from "@quirekit/layout/table";
+import {
+  buildQuireTablePaintModel,
+  createQuireTablePaintModelCacheKey,
+  type QuireTablePaintModel
+} from "@quirekit/layout/table";
 import type { QuireTableLayoutSnapshot, QuireTablePaintModelStore } from "../types";
-import { createQuireTablePaintModelCacheKey } from "./signature";
 
 /** Distinct page fragments retained across frames by one store. */
 const maxSignatureEntries = 64;

@@ -1,0 +1,81 @@
+{
+  "name": "@quirekit/ui-react",
+  "version": "0.4.0",
+  "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quirekit/quirekit.git",
+    "directory": "packages/ui-react"
+  },
+  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/ui-react#readme",
+  "bugs": "https://github.com/quirekit/quirekit/issues",
+  "description": "Native React controls using the shared QuireKit design system and interaction contracts.",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md",
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
+    },
+    "./styles.css": {
+      "types": "./dist/styles.css.d.ts",
+      "default": "./dist/styles.css"
+    }
+  },
+  "types": "./dist/index.d.mts",
+  "scripts": {
+    "build": "tsdown --config tsdown.config.ts && node scripts/styles.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node scripts/check-components.mjs && vitest run",
+    "test:dist": "node scripts/check-distribution.mjs",
+    "test:consumer": "node scripts/check-consumer.mjs",
+    "test:browser": "playwright test --config playwright.config.ts",
+    "dev": "vite examples --config examples/vite.config.ts --host 127.0.0.1 --port 5216 --strictPort"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.61.1",
+    "@quirekit/ui": "workspace:*",
+    "@quirekit/unocss-preset": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "happy-dom": "20.10.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vite": "8.3.4",
+    "vitest": "catalog:",
+    "vue": "^3.5.40"
+  },
+  "dependencies": {
+    "@ark-ui/react": "5.39.1",
+    "@floating-ui/dom": "1.8.0",
+    "@internationalized/date": "3.12.3",
+    "@quirekit/html-sandbox": "workspace:*",
+    "@tanstack/table-core": "8.21.3",
+    "@zag-js/color-utils": "1.43.3"
+  }
+}

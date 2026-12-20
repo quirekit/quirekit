@@ -1,4 +1,5 @@
 import { encodeLitAstPreservation } from "@quirekit/lit-docx-contract";
+import { clearRunWidthGroup } from "../docx/fit-text";
 import { readTextStylePreservation } from "../docx/preservation";
 
 /**
@@ -23,8 +24,13 @@ export function readTextScale(attributes: Readonly<Record<string, unknown>>): nu
  * @param attributes - Mutable canonical mark attributes.
  *
  * @param value - Percentage or null to resume style inheritance.
+ * @param stored - Whether this is a typing mark outside a range transaction.
  */
-export function writeTextScale(attributes: Record<string, unknown>, value: number | null): void {
+export function writeTextScale(attributes: Record<string, unknown>, value: number | null, stored = false): void {
+  // Stored marks at a caret have no selected group to release in the document.
+  if (stored && attributes.litAstTextStylePreservation && (readTextScale(attributes) ?? null) !== value) {
+    clearRunWidthGroup(attributes);
+  }
   attributes.textScale = value;
   const preservation = readTextStylePreservation(attributes.litAstTextStylePreservation);
   if (preservation?.attributes.textScale === undefined) return;

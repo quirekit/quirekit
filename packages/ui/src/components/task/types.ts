@@ -45,3 +45,34 @@ export interface QuireKitTaskApi {
    */
   requestClose(reason?: QuireKitTaskCloseReason): boolean;
 }
+/** Independently cancelled task operations. */
+export type TaskRequestChannel = "submission" | "search";
+
+/** Private cancellation owner retained only while a request is current. */
+export interface ActiveTaskRequest {
+  /** Immutable identity passed to business consumers. */
+  readonly context: QuireKitTaskRequestContext;
+  /** Controller owned exclusively by the task. */
+  readonly controller: AbortController;
+}
+
+/** Atomically published request ownership for one task. */
+export interface TaskRequestState {
+  /** Current session, or null while closed. */
+  readonly sessionId: string | null;
+  /** Synchronously locked submission. */
+  readonly submission: ActiveTaskRequest | null;
+  /** Latest search request. */
+  readonly search: ActiveTaskRequest | null;
+}
+/** Structural candidate shared by choice and preview tasks. */
+export interface TaskSelectionItem {
+  /** Stable candidate identity. */
+  readonly value: string;
+  /** Accessible candidate label. */
+  readonly label: string;
+  /** Prevents adding an unavailable candidate. */
+  readonly disabled?: boolean;
+  /** Optional additional local search terms. */
+  readonly keywords?: readonly string[];
+}

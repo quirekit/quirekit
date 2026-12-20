@@ -19,7 +19,7 @@ describe("Toolbar recipe", () => {
   it("outlines value selectors like form fields while other items keep a transparent border", async () => {
     const generator = await createGenerator({ presets: [presetWind3()], theme: quireKitUnoTheme as Theme, shortcuts: toolbarShortcuts });
     const { css } = await generator.generate("qk-toolbar__item");
-    expect(css).toMatch(/\.qk-toolbar__item\[data-kind=selector\]\{[^}]*border-color:var\(--qk-color-border-default\)/u);
+    expect(css).toMatch(/\.qk-toolbar__item\[data-kind=selector\]\{[^}]*border-color:var\(--qk-color-border-control\)/u);
     expect(css).toMatch(/\.qk-toolbar__item\[data-state=open\]\[data-kind=selector\]\{[^}]*border-color:var\(--qk-color-border-strong\)/u);
     expect(css).toMatch(/\.qk-toolbar__item\[data-kind=selector\]\{[^}]*justify-content:space-between[^}]*background-color:var\(--qk-color-surface-page\)/u);
     expect(css).toContain(".qk-toolbar__item[data-kind=selector]>.qk-toolbar__label{min-width:0;flex:1 1 0%;text-align:start;}");
@@ -34,8 +34,32 @@ describe("Toolbar recipe", () => {
     });
     const { css } = await generator.generate("qk-toolbar qk-toolbar--outlined");
     expect(css).toContain("border-style:solid");
-    expect(css).toContain("border-color:var(--qk-color-border-subtle)");
+    expect(css).toContain("border-color:var(--qk-color-border-default)");
     expect(css).toContain("box-shadow:none");
+  });
+
+  it("keeps a visible themed edge on floating toolbars over paper", async () => {
+    const generator = await createGenerator({
+      presets: [presetWind3()],
+      theme: quireKitUnoTheme as Theme,
+      shortcuts: toolbarShortcuts
+    });
+    const { css } = await generator.generate("qk-toolbar qk-toolbar--elevated");
+    expect(css).toContain("box-shadow:var(--qk-elevation-raised)");
+    expect(css).toContain("border-style:solid");
+    expect(css).toContain("border-color:var(--qk-color-border-default)");
+  });
+
+  it("joins both halves of a split button and lets only the hovered half react", async () => {
+    const generator = await createGenerator({ presets: [presetWind3()], theme: quireKitUnoTheme as Theme, shortcuts: toolbarShortcuts });
+    const { css } = await generator.generate("qk-toolbar__split qk-toolbar__split-target qk-toolbar__split-disclosure", { preflights: false, safelist: false });
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].map(([, selector, body]) => ({ selector: selector!, body: body! }));
+    const group = rules.filter(rule => /__split(?![-\w])/u.test(rule.selector) && rule.body.includes("background"));
+    expect(group.filter(rule => /:hover|state=open/u.test(rule.selector))).toEqual([]);
+    expect(group.some(rule => rule.selector.includes("[data-pressed]"))).toBe(true);
+    expect(rules.find(rule => rule.selector.trim() === ".qk-toolbar__split")!.body).toContain("gap:0");
+    expect(css).not.toMatch(/border-(inline-)?(left|start|end|right)(-width)?:/u);
+    expect(css).toMatch(/\[data-pressed\][^{]*__split-target:hover\{/u);
   });
 
   it("centers fitting content and gives icon-only split targets the same outer geometry as actions", async () => {

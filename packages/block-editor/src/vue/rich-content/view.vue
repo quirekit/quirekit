@@ -52,7 +52,7 @@ function execute(value:string):void {
     <div class="qk-rich-object__body">
     <template v-if="gallery">
       <div class="qk-rich-image-grid" :style="{'--qk-gallery-columns':attrs.columns}">
-        <QuireButton v-for="(item,index) in resources" :key="item.id" variant="ghost" class="qk-rich-image" :aria-label="t('查看图片：{name}', { name: item.name })" @click="viewImage(index)">
+        <QuireButton v-for="(item,index) in resources" :key="item.id" layout="content" class="qk-rich-image" :aria-label="t('查看图片：{name}', { name: item.name })" @click="viewImage(index)">
           <img :src="item.src" :alt="item.alt||item.name" loading="lazy" @error="($event.target as HTMLImageElement).dataset.failed='true'" />
         </QuireButton>
       </div>

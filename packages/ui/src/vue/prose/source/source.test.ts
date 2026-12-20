@@ -29,9 +29,15 @@ it('passes one complete code slot through while retaining exact source in its sl
   expect(html).toContain('<span class="syntax">Highlighted</span>');
 });
 
-it('keeps document and embedded source collapsed behind an accessible arrow by default', async () => {
-  for (const presentation of ['document', 'embedded'] as const) {
-    const html = await renderToString(createSSRApp({ render: () => h(QuireProseSource, { code: 'const value = 1', presentation }) }));
+it('opens embedded source immediately and keeps folding optional', async () => {
+  const html = await renderToString(createSSRApp({ render: () => h(QuireProseSource, { code: 'const value = 1', presentation: 'embedded' }) }));
+  expect(html).toContain('aria-expanded="true"');
+  expect(html).not.toMatch(/<pre[^>]*\shidden(?:\s|>)/u);
+});
+
+it('keeps document fences and explicitly collapsed examples behind an accessible arrow', async () => {
+  for (const options of [{ presentation: 'document' }, { presentation: 'embedded', defaultCollapsed: true }] as const) {
+    const html = await renderToString(createSSRApp({ render: () => h(QuireProseSource, { code: 'const value = 1', ...options }) }));
     expect(html).toContain('aria-expanded="false"');
     expect(html).toMatch(/<pre[^>]*\shidden(?:\s|>)/u);
     expect(html).toContain('aria-label="展开代码"');

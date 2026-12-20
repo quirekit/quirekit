@@ -10,7 +10,8 @@ import { fileUploadShortcuts } from "./file-upload";
 
 const cases = [
   // Invalid feedback must preserve disabled styling, including when both states coexist.
-  ["qk-checkbox--invalid", ".qk-checkbox--invalid .qk-checkbox__control:not([data-disabled])", "border-color:var(--qk-color-danger-border)"],
+  ["qk-checkbox--invalid", ".qk-checkbox--invalid:not([data-disabled]):not(.qk-checkbox-group__items *) .qk-checkbox__description", "color:var(--qk-color-danger-foreground)"],
+  ["qk-checkbox--invalid", ".qk-checkbox--invalid:not([data-disabled]):not(.qk-checkbox-group__items *) .qk-checkbox__label:only-child", "color:var(--qk-color-danger-foreground)"],
   ["qk-switch--invalid", ".qk-switch--invalid .qk-switch__control", "border-color:var(--qk-color-danger-border)"],
   ["qk-radio-group--invalid", ".qk-radio-group--invalid .qk-radio-group__control:not([data-disabled])", "border-color:var(--qk-color-danger-border)"],
   ["qk-tags-input--invalid", ".qk-tags-input--invalid .qk-tags-input__control", "border-color:var(--qk-color-danger-border)"],
@@ -34,7 +35,8 @@ it.each(cases)("applies %s feedback to the actual descendant anatomy", async (to
   expect(matched.has(token)).toBe(true);
   // Matching a utility alone is insufficient: its state rule must still address
   // the public BEM class, and the semantic declaration must belong to that rule.
-  const rule = css.split("}").find(block => block.slice(0, block.lastIndexOf("{")).trim().endsWith(selector));
+  // UnoCSS groups selectors with identical declarations on separate lines.
+  const rule = css.split("}").find(block => block.slice(0, block.lastIndexOf("{")).trim().split(/,?\r?\n/).includes(selector));
   expect(rule, css).toBeDefined();
   expect(rule?.slice(rule.lastIndexOf("{") + 1)).toContain(declaration);
 });

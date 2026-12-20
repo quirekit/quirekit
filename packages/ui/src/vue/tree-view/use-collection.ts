@@ -1,9 +1,8 @@
+import { treeCollectionOptions } from "../../components/tree-view/collection";
+import { restrictTreeChecks } from "../../components/tree-view/checks";
 import { createTreeCollection, type TreeCollection } from "@ark-ui/vue/tree-view";
 import { computed, shallowRef, watch } from "vue";
 import type { QuireKitTreeNode } from "../../components/tree-view";
-
-/** Shared child list for leaves. */
-const noChildren: readonly QuireKitTreeNode[] = Object.freeze([]);
 
 /**
  * Keeps supplied and asynchronously loaded nodes in the same tree collection.
@@ -17,36 +16,12 @@ export function useTreeCollection(nodes: () => readonly QuireKitTreeNode[], labe
    * @param collection - Newly created or loaded tree collection.
    */
   function adaptChecks(collection: TreeCollection<QuireKitTreeNode>): void {
-    // Ark owns cascade state, but its descendant lookup includes disabled leaves.
-    // Prune disabled paths at this boundary so checking a parent cannot select them.
-    if (checkable()) {
-      const descendants = collection.getDescendantValues;
-      collection.getDescendantValues = (value, options) => {
-        const original = descendants(value, options);
-        const enabled = original.filter(id => {
-          const node = collection.findNode(id);
-          return node !== undefined && !node.disabled && !collection.getParentNodes(id).some(parent => parent.disabled);
-        });
-        // An entirely disabled branch still needs its real descendants for state display.
-        // The checkbox adapter prevents activation when this pool has no enabled leaves.
-        return enabled.length ? enabled : original;
-      };
-    }
+    if (checkable()) restrictTreeChecks(collection);
   }
 
   /** @returns A collection with stable values, readable labels and disabled state. */
   function createCollection() {
-    const collection = createTreeCollection<QuireKitTreeNode>({
-      rootNode: { id: "__quirekit_tree_root__", label: label(), children: [...nodes()] },
-      nodeToValue: node => node.id,
-      nodeToString: node => node.label,
-      isNodeDisabled: node => node.disabled === true,
-      // Ark reads children on every node-state query; consumer arrays are immutable
-      // snapshots, so share them instead of copying per query.
-      nodeToChildren: node => (node.children ?? noChildren) as QuireKitTreeNode[],
-      nodeToChildrenCount: node => node.childrenCount
-        ?? (node.children === undefined ? undefined : node.children.length)
-    });
+    const collection = createTreeCollection<QuireKitTreeNode>(treeCollectionOptions(nodes(), label()));
     adaptChecks(collection);
     return collection;
   }

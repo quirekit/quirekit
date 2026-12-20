@@ -66,7 +66,8 @@ export function readQuireTextblockVariantContextKey(options: QuireProseMirrorBlo
     // Style signatures can be long; intern them so the key stays short per paragraph.
     context.signature == null ? `token:${readContextObjectId(context.token)}` : readSignatureId(context.signature),
     context.justifySoftBreaks, context.splitPageBreakMark === true,
-    readContextObjectId(options.tableCellStyleLayer),
+    // Table models return a fresh layer per cell; equal layers are the same context.
+    JSON.stringify(options.tableCellStyleLayer ?? null),
     JSON.stringify(options.lineGrid ?? null),
     JSON.stringify(options.characterGrid ?? null),
     options.insideTableCell === true,
@@ -74,14 +75,11 @@ export function readQuireTextblockVariantContextKey(options: QuireProseMirrorBlo
     options.containerTextColor,
     options.hiddenTextViewMode ?? "normal"
   ].join("\u0000");
+  // Least recently used first, so a context every frame reads stays interned.
   let key = variantContextKeys.get(text);
-  if (key === undefined) {
-    if (variantContextKeys.size >= maxVariantContextKeys) {
-      variantContextKeys.delete(variantContextKeys.keys().next().value!);
-    }
-    key = {};
-    variantContextKeys.set(text, key);
-  }
+  if (key !== undefined) variantContextKeys.delete(text);
+  else if (variantContextKeys.size >= maxVariantContextKeys) variantContextKeys.delete(variantContextKeys.keys().next().value!);
+  variantContextKeys.set(text, key ??= {});
   variantContextKeysByOptions.set(options, key);
   return key;
 }
@@ -328,12 +326,9 @@ function createTextFragmentLayoutSignature(fragment: QuireTextFragment): string 
 export function resolveBlockCollectionCacheVariant(
   options: QuireProseMirrorBlockInputOptions
 ): string {
+  const lineGridVariant = options.lineGrid ? `line-grid:${options.lineGrid.signature}` : "default";
   const contextVariant = options.insideTableCell === true
-    ? `table-cell:${JSON.stringify(options.tableCellStyleLayer ?? null)}`
-    : options.lineGrid === null
-    || options.lineGrid === undefined
-      ? "default"
-      : `line-grid:${options.lineGrid.signature}`;
+    ? `table-cell:${JSON.stringify(options.tableCellStyleLayer ?? null)}|${lineGridVariant}` : lineGridVariant;
   const styleContext = options.paragraphStyleContext
     ?? (options.paragraphModel ?? quireNeutralDocumentProfile.paragraphModel).styleContext(options.state.doc);
   const gridVariant = options.characterGrid ? `${contextVariant}|character-grid:${JSON.stringify(options.characterGrid)}` : contextVariant;

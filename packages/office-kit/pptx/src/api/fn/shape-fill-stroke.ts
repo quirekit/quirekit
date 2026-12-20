@@ -1,5 +1,6 @@
 // Shape mutation: geometry, fill, stroke.
 
+import { readDash } from '../../internal/drawingml/dash.ts';
 import type { Color } from '../../internal/drawingml/index.ts';
 import { resolveDrawingColor } from './shape-color.ts';
 import { readShapeStrokeLineElement } from './shape-read-paint.ts';
@@ -463,24 +464,32 @@ export const setShapeNoStroke = (shape: SlideShapeData): void => {
 };
 
 /**
- * Reads back the shape's stroke dash style, or `null` if none. When `pres` is
- * supplied, a direct partial line is overlaid on the shape's `lnRef` style.
+ * @param shape - Shape or connector to inspect.
+ * @param pres - Optional presentation for resolving the theme line first.
+ * @returns A preset, alternating lengths in line widths, or null for an unspecified pattern.
  */
-export const getShapeStrokeDash = (
+export const getShapeStrokePattern = (
   shape: SlideShapeData,
   pres?: PresentationData,
-): LineDash | null => {
+): LineDash | number[] | null => {
   const ln = pres
     ? readShapeStrokeLineElement(pres, shape)
     : (() => {
         const spPr = firstChildElement(shape[SHAPE_ELEMENT], qname('p', 'spPr', NS.pml));
         return spPr ? firstChildElement(spPr, qname('a', 'ln', NS.dml)) : null;
       })();
-  if (!ln) return null;
-  const prstDash = firstChildElement(ln, qname('a', 'prstDash', NS.dml));
-  if (!prstDash) return null;
-  const v = getAttrValue(prstDash, qname('', 'val', ''));
-  return (v as LineDash | null) ?? null;
+  return ln ? readDash(ln) : null;
+};
+
+/** @param shape - Shape or connector to inspect.
+ * @param pres - Optional presentation for resolving the theme line first.
+ * @returns Only a named preset. Use getShapeStrokePattern for custom lines. */
+export const getShapeStrokeDash = (
+  shape: SlideShapeData,
+  pres?: PresentationData,
+): LineDash | null => {
+  const pattern = getShapeStrokePattern(shape, pres);
+  return typeof pattern === 'string' ? pattern : null;
 };
 
 /**
@@ -519,8 +528,9 @@ export const getShapeStrokeArrow = (
 };
 
 /**
- * Sets the dash pattern for the shape's outline (`<a:prstDash>`). One
- * of ECMA-376's `ST_PresetLineDashVal` tokens:
+ * Sets a custom outline (`<a:custDash>`) or a preset (`<a:prstDash>`).
+ * Custom pairs alternate paint and gap lengths in multiples of the line width.
+ * The named presets use ECMA-376's `ST_PresetLineDashVal` tokens:
  *
  *   `'solid'` | `'dot'` | `'dash'` | `'lgDash'` | `'dashDot'` |
  *   `'lgDashDot'` | `'lgDashDotDot'` | `'sysDash'` | `'sysDot'` |
@@ -528,8 +538,10 @@ export const getShapeStrokeArrow = (
  *
  * Creates `<a:ln>` if absent. Pairs naturally with `setShapeStroke`:
  * users typically set a color + width first, then the dash.
+ * @param shape - Shape or connector to style.
+ * @param dash - One preset or positive dash and space pairs in line widths.
  */
-export const setShapeStrokeDash = (shape: SlideShapeData, dash: LineDash): void => {
+export const setShapeStrokeDash = (shape: SlideShapeData, dash: LineDash | readonly number[]): void => {
   setStrokeDash(requireSpPr(shape), dash);
   commitAndRefresh(shape);
 };

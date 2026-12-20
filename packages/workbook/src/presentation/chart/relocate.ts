@@ -1,11 +1,31 @@
 import { WorkbookError } from "../../model/error";
-import type { WorkbookRange } from "../../model/types";
+import type { WorkbookAddress, WorkbookRange } from "../../model/types";
 import { mapWorkbookAddress, mapWorkbookRange } from "../../structure/map";
 import { mapWorkbookMovedAddress, mapWorkbookMovedReference, WorkbookAxisMoveConfirmationRequired } from "../../structure/move";
+import { mapWorkbookTransferredAddress, mapWorkbookTransferredRange } from "../../structure/transfer";
 import type { WorkbookAxisMove, WorkbookAxisSplice } from "../../structure/types";
 import { relocateWorkbookDrawingAnchor } from "../drawing/anchor";
 import { copyWorkbookChart } from "./model";
 import type { WorkbookChart } from "./types";
+
+/** @param binding - Source vectors and labels. @param vector - Mapping for each complete data vector.
+ * @param label - Mapping for an individual series title. @returns Updated data sources with plot settings intact. */
+function mapBinding(binding: WorkbookChart["binding"], vector: (range: WorkbookRange) => WorkbookRange,
+  label: (cell: WorkbookAddress) => WorkbookAddress | undefined): WorkbookChart["binding"] {
+  return {
+    categories: binding.categories && vector(binding.categories),
+    series: binding.series.map(({ nameCell, values, xValues, ...series }) => ({
+      ...series, nameCell: nameCell && label(nameCell), values: vector(values), xValues: xValues && vector(xValues)
+    }))
+  };
+}
+
+/** @param chart - Chart with at least one selected reference. @param from - Cut area. @param to - Paste area.
+ * @returns Chart in the same frame following the source cells independently for each binding. */
+export function transferWorkbookChartBindings(chart: WorkbookChart, from: WorkbookRange, to: WorkbookRange): WorkbookChart {
+  return copyWorkbookChart({ ...chart, binding: mapBinding(chart.binding,
+    range => mapWorkbookTransferredRange(range, from, to), cell => mapWorkbookTransferredAddress(cell, from, to)) });
+}
 
 /** @param chart - Existing chart. @param edit - Position edit in draft coordinates.
  * @param replace - Whether the user confirmed replacement of the old destination.
@@ -23,9 +43,8 @@ export function relocateWorkbookChart(chart: WorkbookChart, edit: WorkbookAxisSp
     return next;
   }
   const { anchor, binding } = chart;
-  /** @param nameCell - Optional live series label. @returns Its surviving cell if it still exists. */
-  function relocateName(nameCell: WorkbookChart["binding"]["series"][number]["nameCell"]) {
-    if (!nameCell) return;
+  /** @param nameCell - Live series label. @returns Its surviving cell if it still exists. */
+  function relocateName(nameCell: WorkbookAddress) {
     if (edit.kind !== "move") return mapWorkbookAddress(nameCell, edit) ?? undefined;
     const next = mapWorkbookMovedAddress(nameCell, edit);
     if (!next && !replace) {
@@ -35,9 +54,7 @@ export function relocateWorkbookChart(chart: WorkbookChart, edit: WorkbookAxisSp
   }
   return copyWorkbookChart({ ...chart,
     anchor: relocateWorkbookDrawingAnchor(anchor, edit),
-    binding: { categories: binding.categories && relocate(binding.categories), series: binding.series.map(({ values, xValues, nameCell, ...series }) => ({
-      ...series, values: relocate(values), xValues: xValues && relocate(xValues), nameCell: relocateName(nameCell)
-    })) }
+    binding: mapBinding(binding, relocate, relocateName)
   });
 }
 
@@ -49,11 +66,5 @@ export function duplicateWorkbookChart(chart: WorkbookChart, sheetId: string, id
     return source.sheetId === chart.anchor.sheetId ? { ...source, sheetId } : source;
   }
   const { anchor, binding } = chart;
-  return copyWorkbookChart({ ...chart, id, anchor: duplicate(anchor),
-    binding: {
-      categories: binding.categories && duplicate(binding.categories),
-      series: binding.series.map(({ nameCell, values, xValues, ...series }) => ({
-        ...series, nameCell: nameCell && duplicate(nameCell), values: duplicate(values), xValues: xValues && duplicate(xValues)
-      }))
-    } });
+  return copyWorkbookChart({ ...chart, id, anchor: duplicate(anchor), binding: mapBinding(binding, duplicate, duplicate) });
 }

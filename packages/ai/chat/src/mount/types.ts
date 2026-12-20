@@ -1,8 +1,6 @@
-import type { QuireKitTheme } from "@quirekit/ui";
-import type { AiChatController } from "../types";
+import type { AiChatController, AiChatPresentation } from "../types";
 
-/** Product language supported by the AI workspace. */
-export type AiChatLocale = "zh-CN" | "en";
+export type { AiChatLocale } from "../types";
 
 /**
  * Where the workspace sits: beside the document, widened with its conversation list, or over the main area with the
@@ -11,11 +9,7 @@ export type AiChatLocale = "zh-CN" | "en";
 export type AiChatLayout = "side" | "wide" | "page";
 
 /** Host facts that may change while the workspace stays mounted. */
-export interface AiChatWorkspaceMountState {
-  /** Immutable theme snapshot applied to the workspace surface. */
-  readonly theme: QuireKitTheme;
-  /** Current product language. */
-  readonly locale: AiChatLocale;
+export interface AiChatWorkspaceMountState extends AiChatPresentation {
   /** Hides the host surface; the conversation outlives the mount. */
   readonly onClose: () => void;
   /** Current layout; default side. */

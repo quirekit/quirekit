@@ -4,8 +4,6 @@ Maintained source of Office Kit's PPTX preview renderer: render a slide to SVG i
 
 This is a QuireKit-maintained fork of [`@office-kit/pptx-preview`](https://www.npmjs.com/package/@office-kit/pptx-preview) 0.23.0. It keeps the upstream API and license; QuireKit packages depend on it so every editor shares one module identity.
 
-> **Alpha.** Published as `0.x` pre-releases; the API may change before 1.0.
-
 ## Install
 
 ```bash

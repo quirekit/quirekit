@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toolbarDefaults } from "../../shared/defaults";
 import { computed, provide, shallowRef } from "vue";
 import type { QuireKitToolbarExecuteEvent, QuireKitToolbarOpenChangeEvent } from "../../components/toolbar/types";
 import type { QuireKitToolbarProps as Props, QuireKitToolbarSlots as Slots } from "./types";
@@ -6,7 +7,7 @@ import ToolbarBody from "./items/body.vue";
 import { useToolbarRoot } from "./use-toolbar-root";
 import { toolbarLabelsKey, toolbarMobileKey, toolbarSheetKey, toolbarSizingKey } from "./context";
 import { useToolbarMobile } from "./presentation/mode";
-import { shownToolbarEntries, shownToolbarRows } from "./presentation/visibility";
+import { shownToolbarEntries, shownToolbarRows } from "../../components/toolbar/presentation/visibility";
 import { useToolbarScroll } from "./scrolling/use-scroll";
 import { useToolbarCollapse } from "./collapse/use-collapse";
 import ToolbarMore from "./collapse/more.vue";
@@ -23,18 +24,18 @@ const {
   rows,
   renderers = {},
   context,
-  preserveFocus = false,
-  variant = "plain",
+  preserveFocus = toolbarDefaults.preserveFocus,
+  variant = toolbarDefaults.variant,
   mode = "desktop",
   popupPresentation = "anchored",
   overflowPortalTarget,
   overflowRestoreFocus = true,
-  orientation = "horizontal",
+  orientation = toolbarDefaults.orientation,
   overflow,
-  scrollbar = "hidden",
-  align = "center",
+  scrollbar = toolbarDefaults.scrollbar,
+  align = toolbarDefaults.align,
   dir,
-  loopFocus = true,
+  loopFocus = toolbarDefaults.loopFocus,
   id,
   sizing = "natural",
   unitsPerRow

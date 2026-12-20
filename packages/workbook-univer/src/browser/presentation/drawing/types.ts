@@ -126,3 +126,11 @@ export interface GridDrawingGroupHandle {
   /** Pointer pickup in the same coordinates as the group frame. */
   readonly point: DrawingFramePoint;
 }
+
+/** Raster lifetime for one static drawing. */
+export interface DrawingResource {
+  /** File-space position and renderer callback. */
+  readonly drawing: WorkbookGridObject;
+  /** Lazily decoded image, pending render, or unavailable drawing. */
+  image?: HTMLImageElement | "pending" | "unavailable";
+}

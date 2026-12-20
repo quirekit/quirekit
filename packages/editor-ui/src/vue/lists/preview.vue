@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { EditorListPreviewLine } from "./types";
+import type { EditorListPreviewLine } from "../../formatting/lists/types";
 const props = defineProps<{
   /** Resolved marker samples, independent of document geometry. */
   readonly lines: readonly EditorListPreviewLine[];

@@ -25,6 +25,7 @@ export function resolveQuireTableFloatingFlowFootprint(
   input: QuireTableFloatingFlowFootprintInput
 ): QuireTableFloatingFlowFootprint {
   if (
+    input.placement.upright === true ||
     input.placement.vertical.reference !== "text" ||
     !doesFloatingTableObstructCompleteInlineFlow(input)
   ) {

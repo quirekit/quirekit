@@ -95,12 +95,13 @@ function finish(core: SessionCore, receipt: Receipt): void {
  * @param hash - Its chain hash.
  */
 export function adopt(core: SessionCore, doc: unknown, version: number, hash: string): void {
-  const before = core.client.id;
+  const before = core.client.id, kept = core.client.discarded;
   core.client.adopt({ doc: core.options.parse(doc), version });
   core.hash = hash; core.watermark = version;
   core.inflight?.answered(); core.inflight = null;
   core.pulls.reset();
-  if (!core.freshJoin) core.events.reset?.(core.closeReason ?? undefined);
+  // A first join replaces the placeholder document quietly, unless it discarded work typed before the welcome.
+  if (!core.freshJoin || core.client.discarded !== kept) core.events.reset?.(core.closeReason ?? undefined);
   core.freshJoin = false;
   if (core.client.id !== before) core.sendHello(); else core.schedule();
 }

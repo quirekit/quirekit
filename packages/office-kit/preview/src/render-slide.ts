@@ -1,3 +1,8 @@
+import { circlePaint, pathPattern, pathRamp, polygonOutline } from './drawing/path-gradient.ts';
+import { gradientExtent, outerShadow } from './drawing/paint.ts';
+import { buildArrowMarker } from './drawing/line-ends.ts';
+import { drawTextWarps } from './warp/draw.ts';
+import { renderHierarchy } from './smartart.ts';
 import { resolveTextBodyRect, shapeTextRect } from './text-body-rect.ts';
 import { textColumnsStyle, verticalTextStyle } from './text-body-style.ts';
 import { textUnderlineStyle } from './text-underline-style.ts';
@@ -43,6 +48,8 @@ import {
   getEffectiveColorMap,
   getParagraphSpacing,
   getPresentationFonts,
+  getShapeSlide,
+  getSlideMasterPartName,
   type PresentationFonts,
   getPresentationTheme,
   resolveDeckBodyTextColor,
@@ -113,7 +120,7 @@ import {
   getShapeStrokeGradient,
   getShapeStrokeSketch,
   getShapeStrokeCompound,
-  getShapeStrokeDash,
+  getShapeStrokePattern,
   getShapeStrokeJoin,
   getShapeStrokeOpacity,
   getShapeTextAnchor,
@@ -241,6 +248,8 @@ interface LayoutCtx {
   // slide, and the layout and master have their own id spaces where the same
   // number means a different shape.
   readonly ownShapes: boolean;
+  /** An explicit SmartArt text transform already includes the shape's text inset. */
+  readonly diagramTextFrame?: boolean;
   readonly background: { id: string; width: number; height: number };
   readonly inverseGroupTransform: string;
 }
@@ -843,65 +852,54 @@ let activeSlideNumber = '1';
 const gradientDef = (
   grad: ReadGradientFill,
   theme: PresentationTheme | null,
-  transform = '',
+  rotation = '',
   box?: TextBlockBounds,
+  shapeAspect?: number,
+  frame?: TextBlockBounds,
+  outline?: ReturnType<typeof polygonOutline>,
 ): { defs: string; fillAttr: string } => {
   const id = mintId();
   const units = box ? 'userSpaceOnUse' : 'objectBoundingBox';
+  let transform = rotation ? ` gradientTransform="${rotation}"` : '';
   if (box) {
     transform = ` gradientTransform="matrix(${[box.w, 0, 0, box.h, box.x, box.y].map((value) => value.toFixed(4)).join(' ')})"`;
   }
   const orderedStops = [...grad.stops].sort((a, b) => a.offset - b.offset);
-  const stops = orderedStops
-    .map(
-      (s) =>
-        `<stop offset="${s.offset.toFixed(4)}" stop-color="${s.resolvedColor ?? resolveColor(s.color, theme, '#E5E7EB')}"${s.opacity !== undefined ? ` stop-opacity="${s.opacity}"` : ''}/>`,
-    )
-    .join('');
-  if (grad.path === 'rect') {
-    const focus = grad.focus ?? { left: 0.5, top: 0.5, right: 0.5, bottom: 0.5 };
-    const tile = grad.tileRect ?? { left: 0, top: 0, right: 0, bottom: 0 };
-    const l = tile.left;
-    const t = tile.top;
-    const r = 1 - tile.right;
-    const b = 1 - tile.bottom;
-    const fl = focus.left;
-    const ft = focus.top;
-    const fr = 1 - focus.right;
-    const fb = 1 - focus.bottom;
-    // Each side interpolates perpendicular to its edge. Together the four
-    // trapezoids produce rectangular contours, including the reference desktop app's corner
-    // presets whose tiles extend beyond the shape. Inverted imported rectangles
-    // keep the radial fallback below.
-    if (l <= fl && fl <= fr && fr <= r && t <= ft && ft <= fb && fb <= b && l < r && t < b) {
-      const sides = [
-        { points: `${l},${t} ${r},${t} ${fr},${ft} ${fl},${ft}`, x1: l, y1: t, x2: l, y2: ft },
-        { points: `${r},${t} ${r},${b} ${fr},${fb} ${fr},${ft}`, x1: r, y1: t, x2: fr, y2: t },
-        { points: `${r},${b} ${l},${b} ${fl},${fb} ${fr},${fb}`, x1: l, y1: b, x2: l, y2: fb },
-        { points: `${l},${b} ${l},${t} ${fl},${ft} ${fl},${fb}`, x1: l, y1: t, x2: fl, y2: t },
-      ];
-      let gradients = '';
-      let polygons = '';
-      for (const side of sides) {
-        if (side.x1 === side.x2 && side.y1 === side.y2) continue;
-        const sideId = mintId();
-        gradients += `<linearGradient id="${sideId}" gradientUnits="userSpaceOnUse" x1="${side.x2}" y1="${side.y2}" x2="${side.x1}" y2="${side.y1}">${stops}</linearGradient>`;
-        polygons += `<polygon points="${side.points}" fill="url(#${sideId})"/>`;
-      }
-      const first = orderedStops[0];
-      const center =
-        first && fr > fl && fb > ft
-          ? `<rect x="${fl}" y="${ft}" width="${fr - fl}" height="${fb - ft}" fill="${first.resolvedColor ?? resolveColor(first.color, theme, '#E5E7EB')}"${first.opacity !== undefined ? ` fill-opacity="${first.opacity}"` : ''}/>`
-          : '';
-      // Antialiasing adjacent transparent polygons separately leaves hairline
-      // gaps. Their colors meet continuously, so rasterize only their shared
-      // boundaries without antialiasing; the shape's outer clip stays smooth.
-      const defs = `<defs>${gradients}<pattern id="${id}" patternUnits="${units}" patternContentUnits="${units}" x="${l}" y="${t}" width="${r - l}" height="${b - t}"${transform.replace('gradientTransform', 'patternTransform')}><g shape-rendering="crispEdges" transform="translate(${-l} ${-t})">${polygons}${center}</g></pattern></defs>`;
+  const pathFrame = box ?? frame;
+  const ramp = pathFrame && grad.path && grad.path !== 'linear' &&
+    orderedStops.length === 2 && orderedStops.every((stop, i) => stop.offset === i && (stop.opacity ?? 1) === 1)
+    ? pathRamp(
+        orderedStops[0]!.resolvedColor ?? resolveColor(orderedStops[0]!.color, theme, '#E5E7EB'),
+        orderedStops[1]!.resolvedColor ?? resolveColor(orderedStops[1]!.color, theme, '#E5E7EB'),
+      )
+    : undefined;
+  /** @param includeAlpha - Keep separate stop opacity unless the whole pattern receives it.
+   * @returns Ordered SVG color stops. */
+  function colorStops(includeAlpha: boolean) {
+    return ramp ?? orderedStops.map(s =>
+      `<stop offset="${s.offset.toFixed(4)}" stop-color="${s.resolvedColor ?? resolveColor(s.color, theme, '#E5E7EB')}"${includeAlpha && s.opacity !== undefined ? ` stop-opacity="${s.opacity}"` : ''}/>`,
+    ).join('');
+  }
+  if (grad.path === 'rect' || grad.path === 'shape') {
+    const first = orderedStops[0];
+    const alpha = first?.opacity ?? 1;
+    const uniform = orderedStops.every(stop => (stop.opacity ?? 1) === alpha);
+    const paint = first
+      ? `fill="${first.resolvedColor ?? resolveColor(first.color, theme, '#E5E7EB')}"${!uniform ? ` fill-opacity="${alpha}"` : ''}`
+      : 'fill="none"';
+    const defs = pathPattern(id, grad, colorStops(!uniform), paint, box ?? frame, rotation, uniform ? alpha : undefined, outline);
+    if (defs) return { defs, fillAttr: `url(#${id})` };
+  }
+  const stops = colorStops(true);
+  if (grad.path === 'circle' && pathFrame) {
+    const attributes = circlePaint(pathFrame, grad.tileRect, rotation);
+    if (attributes) {
+      const defs = `<defs><radialGradient id="${id}" ${attributes}>${stops}</radialGradient></defs>`;
       return { defs, fillAttr: `url(#${id})` };
     }
   }
   if (grad.path === 'circle' || grad.path === 'rect' || grad.path === 'shape') {
-    // Shape-following paths still use an elliptical approximation.
+    // Complex paths and invalid focus rectangles retain an elliptical approximation.
     const focus = grad.focus ?? { left: 0.5, top: 0.5, right: 0.5, bottom: 0.5 };
     // fillToRect describes insets from each edge, not absolute coordinates.
     // The reference desktop app's bottom-right focus has l=t=1 and r=b=0.
@@ -912,8 +910,9 @@ const gradientDef = (
     return { defs, fillAttr: `url(#${id})` };
   }
   const angleRad = ((grad.angleDeg ?? 0) * Math.PI) / 180;
-  const dx = Math.cos(angleRad) / 2;
-  const dy = Math.sin(angleRad) / 2;
+  const { dx, dy } = shapeAspect === undefined
+    ? { dx: Math.cos(angleRad) / 2, dy: Math.sin(angleRad) / 2 }
+    : gradientExtent(angleRad, grad.scaled === false ? shapeAspect : 1);
   const x1 = 0.5 - dx;
   const y1 = 0.5 - dy;
   const x2 = 0.5 + dx;
@@ -1112,6 +1111,10 @@ interface PaintResult {
   strokeAttrs: string;
   /** Pre-built marker-start / marker-end attributes for arrowheads. */
   markerAttrs: string;
+  /** Distance from the original start point to the shaft in EMUs. */
+  headInset: number;
+  /** Distance from the original end point to the shaft in EMUs. */
+  tailInset: number;
 }
 
 // ECMA-376 `<a:prstDash val="…"/>` → SVG `stroke-dasharray` (in stroke widths).
@@ -1129,43 +1132,6 @@ const DASH_PATTERNS: Record<string, string> = {
   sysDot: '1 1',
   sysDashDot: '3 1 1 1',
   sysDashDotDot: '3 1 1 1 1 1',
-};
-
-const arrowSize = (size: 'sm' | 'med' | 'lg' | undefined): number =>
-  size === 'sm' ? 3 : size === 'lg' ? 7 : 5;
-
-const buildArrowMarker = (
-  type: string,
-  width: 'sm' | 'med' | 'lg' | undefined,
-  length: 'sm' | 'med' | 'lg' | undefined,
-  color: string,
-  orient: 'auto' | 'auto-start-reverse',
-): { id: string; def: string } => {
-  const id = mintId();
-  const w = arrowSize(width);
-  const h = arrowSize(length);
-  // refX = w so the tip lands on the line's endpoint; refY centers vertically.
-  let body: string;
-  switch (type) {
-    case 'triangle':
-    case 'arrow':
-      body = `<path d="M0 0L${w} ${h / 2}L0 ${h}z" fill="${color}"/>`;
-      break;
-    case 'stealth':
-      body = `<path d="M0 0L${w} ${h / 2}L0 ${h}L${w * 0.4} ${h / 2}z" fill="${color}"/>`;
-      break;
-    case 'diamond':
-      body = `<path d="M0 ${h / 2}L${w / 2} 0L${w} ${h / 2}L${w / 2} ${h}z" fill="${color}"/>`;
-      break;
-    case 'oval':
-      body = `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2}" ry="${h / 2}" fill="${color}"/>`;
-      break;
-    case 'none':
-    default:
-      body = '';
-  }
-  const def = `<defs><marker id="${id}" viewBox="0 0 ${w} ${h}" refX="${w}" refY="${h / 2}" markerWidth="${w}" markerHeight="${h}" orient="${orient}">${body}</marker></defs>`;
-  return { id, def };
 };
 
 // `gradientTransform` for a `rotWithShape="0"` gradient painted in the shape's
@@ -1197,7 +1163,7 @@ const unrotatedGradientTransform = (
   const c = (sx * sin * rotatedH) / w;
   const d = (sy * cos * rotatedH) / h;
   const matrix = [a, b, c, d, (1 - a - c) / 2, (1 - b - d) / 2];
-  return ` gradientTransform="matrix(${matrix.map((value) => value.toFixed(6)).join(' ')})"`;
+  return `matrix(${matrix.map((value) => value.toFixed(6)).join(' ')})`;
 };
 
 const paint = (
@@ -1207,6 +1173,7 @@ const paint = (
   theme: PresentationTheme | null,
   isPlaceholder: boolean,
   pres?: PresentationData,
+  straightLength = 0,
 ): PaintResult => {
   let fillColor: string;
   let fillAttrs = '';
@@ -1237,7 +1204,20 @@ const paint = (
       : null;
     if (grad) {
       const transform = unrotatedGradientTransform(grad, shape, pres);
-      const built = gradientDef(grad, theme, transform);
+      const bounds = shape && (pres ? getShapeBoundsResolved(pres, shape) : getShapeBounds(shape));
+      const aspect = bounds && bounds.w > 0 && bounds.h > 0 ? bounds.w / bounds.h : 1;
+      const frame = bounds && grad.path && grad.path !== 'linear'
+        ? { x: bounds.x / EMU_PER_PX, y: bounds.y / EMU_PER_PX, w: bounds.w / EMU_PER_PX, h: bounds.h / EMU_PER_PX }
+        : undefined;
+      let outline;
+      if (grad.path === 'shape' && shape && bounds) {
+        const preset = getShapePreset(shape);
+        const geometry = preset
+          ? getPresetGeometry(preset, bounds, getShapeAdjustValues(shape))
+          : getShapeCustomGeometry(shape);
+        outline = polygonOutline(geometry, bounds.w, bounds.h);
+      }
+      const built = gradientDef(grad, theme, transform, undefined, aspect, frame, outline);
       defs = built.defs;
       fillColor = built.fillAttr;
     } else {
@@ -1274,6 +1254,8 @@ const paint = (
   let strokeWidth = 0;
   const strokeAttrParts: string[] = [];
   let markerAttrs = '';
+  let headInset = 0;
+  let tailInset = 0;
   // Arrowheads are solid; a gradient line's ends take its end stops' colors.
   let headColor = strokeColor;
   let tailColor = strokeColor;
@@ -1316,18 +1298,13 @@ const paint = (
       if (opacity !== null && opacity < 1) {
         strokeAttrParts.push(`stroke-opacity="${opacity.toFixed(3)}"`);
       }
-      const dash = getShapeStrokeDash(shape, pres);
-      if (dash && dash !== 'solid') {
-        const pattern = DASH_PATTERNS[dash];
-        if (pattern) {
-          // Scale by stroke width in CSS pixels so the cadence matches the reference desktop app.
-          const swPx = strokeWidth / EMU_PER_PX;
-          const arr = pattern
-            .split(' ')
-            .map((n) => (Number.parseFloat(n) * swPx).toFixed(2))
-            .join(' ');
-          strokeAttrParts.push(`stroke-dasharray="${arr}"`);
-        }
+      const dash = getShapeStrokePattern(shape, pres);
+      const pattern = Array.isArray(dash) ? dash : dash && DASH_PATTERNS[dash]?.split(' ').map(Number);
+      if (pattern && dash !== 'solid') {
+        // Both named presets and custom dash stops scale with the effective line width.
+        const swPx = strokeWidth / EMU_PER_PX;
+        const arr = pattern.map(n => (n * swPx).toFixed(2)).join(' ');
+        strokeAttrParts.push(`stroke-dasharray="${arr}"`);
       }
       const cap = getShapeStrokeCap(shape, pres);
       if (cap === 'rnd') strokeAttrParts.push('stroke-linecap="round"');
@@ -1345,19 +1322,17 @@ const paint = (
       }
       const head = getShapeStrokeArrow(shape, 'head', pres);
       const tail = getShapeStrokeArrow(shape, 'tail', pres);
+      // Reserve a positive shaft even if the two ends together are longer than the connector.
+      const limit = strokeWidth > 0 ? Math.max(0, straightLength - EMU_PER_PX / 100) / (2 * strokeWidth) : 0;
       if (head && head.type !== 'none') {
-        const m = buildArrowMarker(
-          head.type,
-          head.width,
-          head.length,
-          headColor,
-          'auto-start-reverse',
-        );
+        const m = buildArrowMarker(mintId(), head, headColor, true, limit);
+        headInset = m.inset * strokeWidth;
         defs += m.def;
         markerAttrs += ` marker-start="url(#${m.id})"`;
       }
       if (tail && tail.type !== 'none') {
-        const m = buildArrowMarker(tail.type, tail.width, tail.length, tailColor, 'auto');
+        const m = buildArrowMarker(mintId(), tail, tailColor, false, limit);
+        tailInset = m.inset * strokeWidth;
         defs += m.def;
         markerAttrs += ` marker-end="url(#${m.id})"`;
       }
@@ -1371,6 +1346,8 @@ const paint = (
     defs,
     strokeAttrs: strokeAttrParts.join(' '),
     markerAttrs,
+    headInset,
+    tailInset,
   };
 };
 
@@ -2270,6 +2247,7 @@ export const resolveTextBodyModel = (
   useSvgTextRect = false,
   resolveFamily: (family: string | null) => string = substituteFamily,
   eastAsianFamily?: string,
+  diagramTextFrame = false,
 ): TextBodyModel | null => {
   let paragraphCount: number;
   try {
@@ -2284,7 +2262,7 @@ export const resolveTextBodyModel = (
   // `<a:minorFont>` is the body face. Use the major face for title /
   // ctrTitle placeholders, minor for everything else. Falls through to
   // DEFAULT_FONT so missing themes still render with our generic stack.
-  const themeFonts = getPresentationFonts(pres);
+  const themeFonts = getPresentationFonts(pres, getSlideMasterPartName(getShapeSlide(shape)) ?? undefined);
   const isTitlePlaceholder = phType === 'title' || phType === 'ctrTitle';
   const themeFace = isTitlePlaceholder
     ? (themeFonts?.majorLatin ?? null)
@@ -2324,6 +2302,13 @@ export const resolveTextBodyModel = (
   const rIns = margins.right ?? DEFAULT_INSET_X;
   const bIns = margins.bottom ?? DEFAULT_INSET_Y;
 
+  // A quarter-turned diagram stores insets in text axes. Rotate the
+  // physical box for CSS and keep the original insets for SVG layout.
+  const frameInsets = diagramTextFrame && (effectiveBody.vert === 'vert' || effectiveBody.vert === 'vert270')
+    ? effectiveBody.vert === 'vert'
+      ? { left: bIns, top: lIns, right: tIns, bottom: rIns }
+      : { left: tIns, top: rIns, right: bIns, bottom: lIns }
+    : { left: lIns, top: tIns, right: rIns, bottom: bIns };
   const {
     x: innerX,
     y: innerY,
@@ -2331,8 +2316,8 @@ export const resolveTextBodyModel = (
     h: innerH,
   } = resolveTextBodyRect(
     bounds,
-    { left: lIns, top: tIns, right: rIns, bottom: bIns },
-    shapeTextRect(shape),
+    frameInsets,
+    diagramTextFrame ? null : shapeTextRect(shape),
   );
   if (innerW <= 0 || innerH <= 0) return null;
 
@@ -2906,6 +2891,7 @@ const renderTextBody = (
     ctx.mode === 'svg' && output === 'body',
     ctx.resolveFamily,
     ctx.eastAsianFamily,
+    ctx.diagramTextFrame,
   );
   if (model === null) return '';
   const bevel = textBevelOf(getShapeText3D(shape));
@@ -3171,7 +3157,7 @@ export const renderTextEffectsSvg = (
     return renderTableCellEffectsSvgInternal(pres, slide, shape, opts.cell, bounds, opts);
   activeColorMap = getEffectiveColorMap(slide);
   activeDeckTextColor = resolveDeckBodyTextColor(slide) ?? '#000000';
-  const theme = getPresentationTheme(pres);
+  const theme = getPresentationTheme(pres, getSlideMasterPartName(slide) ?? undefined);
   const localBounds = { x: 0, y: 0, w: bounds.w, h: bounds.h };
   const ctx: LayoutCtx = {
     groupScale: { sx: 1, sy: 1 },
@@ -3211,7 +3197,7 @@ const renderTableCellEffectsSvgInternal = (
   const cell = getTableCells(shape)[cellPosition.row]?.[cellPosition.col];
   if (!cell) return '';
   const paragraphs = getTableCellParagraphs(cell);
-  const theme = getPresentationTheme(pres);
+  const theme = getPresentationTheme(pres, getSlideMasterPartName(slide) ?? undefined);
   const margins = getTableCellMargins(cell);
   const anchor = getTableCellAnchor(cell) ?? 'top';
   const localBounds = { x: 0, y: 0, w: bounds.w, h: bounds.h };
@@ -3237,7 +3223,7 @@ const renderTableCellEffectsSvgInternal = (
     pres,
     shape,
     theme,
-    getPresentationFonts(pres)?.minorLatin ?? null,
+    getPresentationFonts(pres, getSlideMasterPartName(getShapeSlide(shape)) ?? undefined)?.minorLatin ?? null,
     ctx,
     anchor,
     margins,
@@ -4377,6 +4363,7 @@ const renderColumnChart = (
         const y1 =
           f.plotY + f.plotH - ((Math.min(stackedTop, stackedBase) - min) / range) * f.plotH;
         const h = Math.abs(y1 - y0);
+        out.push(`<g data-pptx-chart-point="${s}/${c}">`);
         out.push(
           `<rect x="${px(x0)}" y="${px(y0)}" width="${px(barW)}" height="${px(h)}" fill="${chartPointBaseColor(spec, colors, s, c)}"${chartFillOpacityAttr(spec.series[s]?.fillOpacity)}/>`,
         );
@@ -4398,6 +4385,7 @@ const renderColumnChart = (
             ),
           );
         }
+        out.push('</g>');
         if (v >= 0) posAcc = stackedTop;
         else negAcc = stackedTop;
       }
@@ -4423,6 +4411,7 @@ const renderColumnChart = (
           v < 0 && spec.series[s]?.invertIfNegative
             ? mixHex(baseColor, '#000000', 0.55)
             : baseColor;
+        out.push(`<g data-pptx-chart-point="${s}/${c}">`);
         out.push(
           `<rect x="${px(x0)}" y="${px(y0)}" width="${px(barW)}" height="${px(h)}" fill="${fillColor}"${chartFillOpacityAttr(spec.series[s]?.fillOpacity)}/>`,
         );
@@ -4444,6 +4433,7 @@ const renderColumnChart = (
             ),
           );
         }
+        out.push('</g>');
       }
     }
   }
@@ -4839,6 +4829,7 @@ const renderBarChart = (
         const x0 = f.plotX + ((Math.min(base, stackedTop) - min) / range) * f.plotW;
         const x1 = f.plotX + ((Math.max(base, stackedTop) - min) / range) * f.plotW;
         const w = Math.abs(x1 - x0);
+        out.push(`<g data-pptx-chart-point="${s}/${c}">`);
         out.push(
           `<rect x="${px(x0)}" y="${px(y0)}" width="${px(w)}" height="${px(barH)}" fill="${chartPointBaseColor(spec, colors, s, c)}"${chartFillOpacityAttr(spec.series[s]?.fillOpacity)}/>`,
         );
@@ -4859,6 +4850,7 @@ const renderBarChart = (
             ),
           );
         }
+        out.push('</g>');
         if (v >= 0) posAcc = stackedTop;
         else negAcc = stackedTop;
       }
@@ -4880,6 +4872,7 @@ const renderBarChart = (
           v < 0 && spec.series[s]?.invertIfNegative
             ? mixHex(baseColor, '#000000', 0.55)
             : baseColor;
+        out.push(`<g data-pptx-chart-point="${s}/${c}">`);
         out.push(
           `<rect x="${px(x0)}" y="${px(y0)}" width="${px(w)}" height="${px(barH)}" fill="${fillColor}"${chartFillOpacityAttr(spec.series[s]?.fillOpacity)}/>`,
         );
@@ -4900,6 +4893,7 @@ const renderBarChart = (
             ),
           );
         }
+        out.push('</g>');
       }
     }
   }
@@ -6008,7 +6002,7 @@ const renderChart = (
     isBar,
   );
   return [
-    `<g${transform}>`,
+    `<g data-pptx-chart-root=""${transform}>`,
     // Chart-area backdrop honors <c:chartSpace><c:spPr><a:solidFill> /
     // <a:ln>. plot-area gets its own tinted rect + border when
     // <c:plotArea><c:spPr> authors them. The reference desktop app draws no chart-area
@@ -6160,7 +6154,7 @@ const renderTableCellText = (
   },
   effectsOnly = false,
 ): string => {
-  const cellLineFonts = { ...lineFontsOf(getPresentationFonts(pres), false), latin: themeFace };
+  const cellLineFonts = { ...lineFontsOf(getPresentationFonts(pres, getSlideMasterPartName(getShapeSlide(shape)) ?? undefined), false), latin: themeFace };
   const { paraData, hasText } = cellParaData(paragraphs, cell, pres);
   if (!hasText) return '';
   const numberLabels = paragraphNumberLabels(paraData);
@@ -6355,7 +6349,7 @@ const renderTable = (
   const textColor = activeDeckTextColor;
   // Default table-cell face is the theme's body (minor) font, the same default
   // the reference desktop app applies when a cell run carries no explicit typeface.
-  const tableThemeFace = getPresentationFonts(pres)?.minorLatin ?? null;
+  const tableThemeFace = getPresentationFonts(pres, getSlideMasterPartName(getShapeSlide(shape)) ?? undefined)?.minorLatin ?? null;
   const out: string[] = [];
   out.push(`<g${transform}>`);
   // The table background (`a:tblPr` fill or the style's `a:tblBg`) shows
@@ -6819,9 +6813,10 @@ const customGeometryToSvg = (
   strokeWidthEmu: number,
   strokeExtra: string,
   markerExtra: string,
+  backingLast = false,
 ): string => {
   const out: string[] = [];
-  for (const path of geom.paths) {
+  for (const path of backingLast ? [...geom.paths].reverse() : geom.paths) {
     const d = geometryPathData(path, x, y, w, h);
     if (d === '') continue;
     const filled = path.fill !== 'none' && fill !== 'none';
@@ -6956,7 +6951,11 @@ const renderShapeContent = (
   }
 
   if (kind === 'connector') {
-    const p = paint(shape, fill, stroke, theme, false, pres);
+    if (stroke.kind === 'none') return '';
+    const preset = getShapePreset(shape) ?? 'line';
+    const straight = preset === 'straightConnector1' || preset === 'line';
+    const length = straight ? Math.hypot(w, h) : 0;
+    const p = paint(shape, fill, stroke, theme, false, pres, length);
     const sw = p.strokeWidth || 19_050;
     let x1 = x;
     let y1 = y;
@@ -6985,15 +6984,22 @@ const renderShapeContent = (
     // Connectors default to a round cap/join, but an explicit cap/join from
     // <a:ln cap="…"> / <a:round/> already sits in strokeAttrs — emitting the
     // default alongside it would repeat the attribute and break SVG parsing.
-    const capDefault = sa.includes('stroke-linecap') ? '' : ' stroke-linecap="round"';
+    const defaultCap = straight && ma ? 'butt' : 'round';
+    const capDefault = sa.includes('stroke-linecap') ? '' : ` stroke-linecap="${defaultCap}"`;
     const joinDefault = sa.includes('stroke-linejoin') ? '' : ' stroke-linejoin="round"';
     // B8 — bent / curved connector routing. Per ECMA-376 §20.1.9.18,
     // bentConnector{2,3,4,5} are L-shaped, step, and double-step paths;
     // curvedConnector{2,3,4,5} are quadratic / cubic Bézier curves. We
     // route them between the bounding box's diagonal endpoints in
     // CSS-px so the cadence matches the reference desktop app within visual tolerance.
-    const preset = getShapePreset(shape) ?? 'line';
-    if (preset === 'straightConnector1' || preset === 'line') {
+    if (straight) {
+      // Trim in the flipped line's local direction. The rotation still uses the original box.
+      const dx = (x2 - x1) / length;
+      const dy = (y2 - y1) / length;
+      x1 += dx * p.headInset;
+      y1 += dy * p.headInset;
+      x2 -= dx * p.tailInset;
+      y2 -= dy * p.tailInset;
       return `${p.defs}<line x1="${E(x1)}" y1="${E(y1)}" x2="${E(x2)}" y2="${E(y2)}" stroke="${strokeColor}" stroke-width="${E(sw)}"${capDefault}${sa}${ma}${connectorTransform}/>`;
     }
     // For bent / curved, we work in CSS px to keep the path math readable.
@@ -7129,9 +7135,7 @@ const renderShapeContent = (
   }
 
   if (kind === 'graphicFrame') {
-    // Charts and tables get real renders. SmartArt and the
-    // graphicFrame variants @office-kit/pptx doesn't model fall through to a
-    // labelled placeholder.
+    // Opaque graphic frames retain a labelled placeholder.
     if (isChartShape(shape)) {
       const chartSvg = renderChart(
         shape,
@@ -7150,6 +7154,9 @@ const renderShapeContent = (
       const tableSvg = renderTable(shape, pres, x, y, w, h, transform, theme, ctx);
       if (tableSvg) return tableSvg;
     }
+    const hierarchy = renderHierarchy(shape, { x, y, w, h }, transform, E, escapeXml,
+      (child, diagramTextFrame) => renderShapeContent(child, pres, theme, { ...ctx, ownShapes: false, diagramTextFrame }));
+    if (hierarchy) return hierarchy;
     let label = 'graphicFrame';
     try {
       if (isChartShape(shape)) {
@@ -7192,6 +7199,9 @@ const renderShapeContent = (
   const isCustGeom =
     geomSvg === '' && rawPreset === null && getShapeXmlString(shape).includes('custGeom');
 
+  // Chart marker definitions list the backing rectangle last. Paint it before the symbol
+  // without changing shared preset geometry or the path order of user-authored shapes.
+  const chartMarker = preset === 'chartX' || preset === 'chartStar' || preset === 'chartPlus';
   const sketch = rawPreset !== null ? getShapeStrokeSketch(shape) : null;
   if (geomSvg !== '') {
     // geomSvg already holds the rendered custom geometry.
@@ -7210,6 +7220,7 @@ const renderShapeContent = (
         p.strokeWidth,
         sa,
         ma,
+        chartMarker,
       );
     }
   }
@@ -7232,6 +7243,7 @@ const renderShapeContent = (
         p.strokeWidth,
         sa,
         ma,
+        chartMarker,
       );
     if (geomSvg === '') {
       // A preset name ECMA-376 does not define — fall back to a rectangle,
@@ -7251,7 +7263,10 @@ const renderShapeContent = (
   // primitive), so it's a duplicated, vertically mirrored copy of the raw
   // geometry masked by an opacity gradient — built from the un-filtered
   // geometry markup before the filter wraps it.
-  const reflection = buildReflection(pres, shape, geomSvg, { x, y, w, h });
+  // Reference the label only when it shares the geometry's coordinate space.
+  // Keep a single text subtree so selection and embedded definition IDs stay unique.
+  const mirrorLabel = textOverlay && textTransform === transform && !textOverlay.includes('<foreignObject');
+  const reflection = buildReflection(pres, shape, geomSvg, { x, y, w, h }, !!mirrorLabel);
   // Apply the filter to the geometry only — text overlays use foreignObject
   // and react badly to feGaussianBlur (DOM gets rasterized).
   geomSvg = `<g${filterAttr}>${geomSvg}</g>`;
@@ -7293,7 +7308,9 @@ const renderShapeContent = (
   const ariaAttr = a11yLabel ? ` role="img" aria-label="${escapeXml(a11yLabel)}"` : '';
   // Geometry carries rotation + flips; text carries rotation only so it stays
   // upright when the shape is flipped (matching the reference desktop app).
-  const placedText = textOverlay ? `<g${textTransform}>${textOverlay}</g>` : '';
+  // The mirror inherits the geometry rotation. Reference only the local glyphs.
+  const localText = reflection?.labelId ? `<g id="${reflection.labelId}">${textOverlay}</g>` : textOverlay;
+  const placedText = localText ? `<g${textTransform}>${localText}</g>` : '';
   const custGeomAttr = isCustGeom ? ' data-pptx-fallback="custGeom"' : '';
   const inner = `${p.defs}${fxDefs}<g${nameAttr}${ariaAttr}${custGeomAttr}><g${transform}>${geomSvg}</g>${placedText}</g>`;
   return inner;
@@ -7354,6 +7371,8 @@ interface EffectsResult {
 }
 
 interface ReflectionResult {
+  /** SVG text group shared with the reflected copy, when supported. */
+  labelId?: string;
   readonly svg: string;
   readonly defs: string;
 }
@@ -7367,6 +7386,7 @@ const buildReflection = (
   shape: SlideShapeData,
   geomRaw: string,
   box: { x: number; y: number; w: number; h: number },
+  reflectLabel = false,
 ): ReflectionResult | null => {
   let effects: readonly ReturnType<typeof getShapeEffects>[number][];
   try {
@@ -7407,8 +7427,16 @@ const buildReflection = (
     `</linearGradient>` +
     `<mask id="${maskId}" maskContentUnits="objectBoundingBox">` +
     `<rect width="1" height="1" fill="url(#${gradId})"/></mask></defs>`;
-  const svg = `<g transform="${transform}" mask="url(#${maskId})" data-pptx-reflection="1">${geomRaw}</g>`;
-  return { svg, defs };
+  const labelId = reflectLabel ? mintId() : undefined;
+  const label = labelId ? `<use href="#${labelId}" xlink:href="#${labelId}"/>` : '';
+  const blur = refl.blurEmu / EMU_PER_PX / 2;
+  const blurId = blur > 0 ? mintId() : undefined;
+  const filter = blurId ? ` filter="url(#${blurId})"` : '';
+  const blurDefs = blurId
+    ? `<defs><filter id="${blurId}"><feGaussianBlur stdDeviation="${blur.toFixed(2)}"/></filter></defs>`
+    : '';
+  const svg = `<g transform="${transform}" mask="url(#${maskId})"${filter} data-pptx-reflection="1" aria-hidden="true" pointer-events="none">${geomRaw}${label}</g>`;
+  return { svg, defs: defs + blurDefs, ...(labelId && { labelId }) };
 };
 
 const buildEffectsFilter = (
@@ -7432,18 +7460,8 @@ const buildEffectsFilter = (
 
   for (const e of effects) {
     if (e.kind === 'outerShdw') {
-      // dist + angle → dx, dy in EMU → px.
-      const rad = (e.angleDeg * Math.PI) / 180;
-      const dx = (e.distEmu * Math.cos(rad)) / EMU_PER_PX;
-      const dy = (e.distEmu * Math.sin(rad)) / EMU_PER_PX;
-      const blurPx = e.blurEmu / EMU_PER_PX / 2;
-      const opacity = e.opacity ?? 1;
-      const color = e.color || '#000000';
-      // feDropShadow handles the whole shadow primitive in one go.
       const out = `shdwOut${primitives.length}`;
-      primitives.push(
-        `<feDropShadow dx="${dx.toFixed(2)}" dy="${dy.toFixed(2)}" stdDeviation="${blurPx.toFixed(2)}" flood-color="${color}" flood-opacity="${opacity.toFixed(3)}" result="${out}"/>`,
-      );
+      primitives.push(outerShadow(e, out));
       layers.push(out);
     } else if (e.kind === 'innerShdw') {
       // SVG has no innerShadow primitive — synthesize via:
@@ -7582,7 +7600,15 @@ export const renderSlideSvg = (
   pres: PresentationData,
   slide: SlideData,
   opts: RenderSlideOptions = {},
-): string => renderSurface(pres, { slide, layout: getSlideLayout(slide), master: false }, opts);
+): string => {
+  const svg = renderSurface(pres, { slide, layout: getSlideLayout(slide), master: false }, opts);
+  if (!opts.wordArt) return svg;
+  const measure = opts.measureText;
+  return drawTextWarps(pres, slide, svg, measure && ((text, style) => measure(text, {
+    family: style.family.split('"')[1] ?? 'sans-serif', sizePx: style.size,
+    bold: style.bold, italic: style.italic, letterSpacingPx: 0,
+  })), opts.wordArtOutline, opts.wordArtProfile);
+};
 
 /**
  * Draws a slide layout — or, with `master`, its slide master — the way
@@ -7607,7 +7633,8 @@ const renderSurface = (
   const size = getSlideSize(pres) ?? DEFAULT_SIZE;
   const W = size.width as number;
   const H = size.height as number;
-  const theme = getPresentationTheme(pres);
+  const owner = slide ?? surface.layout;
+  const theme = getPresentationTheme(pres, owner ? getSlideMasterPartName(owner) ?? undefined : undefined);
   activeColorMap = getEffectiveColorMap(slide ?? surface.layout);
   activeDeckTextColor = resolveDeckBodyTextColor(slide ?? surface.layout) ?? '#000000';
   const position = slide ? getSlides(pres).indexOf(slide) : 0;
@@ -7667,7 +7694,9 @@ const renderSurface = (
       }
     }
     if (grad) {
-      const built = gradientDef(grad, theme);
+      const built = gradientDef(grad, theme, '', undefined, undefined, {
+        x: 0, y: 0, w: W / EMU_PER_PX, h: H / EMU_PER_PX,
+      });
       bgGradientDefs = built.defs;
       bgGradient = `<rect width="${E(W)}" height="${E(H)}" fill="${built.fillAttr}"/>`;
     }

@@ -2,9 +2,9 @@ import type { UserShortcuts } from "@unocss/core";
 import { controlSizeShortcuts } from "../control/sizes";
 /** Segmented dates share control geometry and semantic surfaces with text inputs. */
 export const dateInputShortcuts = [
-  ["qk-date-input", "grid min-w-0 max-w-full gap-qk-inline-tight", { layer: "qk-recipes" }],
+  ["qk-date-input", "grid grid-cols-1 min-w-0 max-w-full gap-qk-inline-tight", { layer: "qk-recipes" }],
   ["qk-date-input__label", "mb-qk-inline-tight block text-qk-control text-qk-text-primary", { layer: "qk-recipes" }],
-  ["qk-date-input__control", ["flex min-w-0 items-center gap-qk-inline rounded-qk-control border border-solid border-qk-border-default bg-qk-surface-page px-qk-inline text-qk-text-primary focus-within:border-qk-border-focus [&[data-invalid]]:border-qk-danger-border [&[data-disabled]]:border-qk-border-disabled [&[data-disabled]]:bg-qk-surface-disabled [&[data-disabled]]:text-qk-text-disabled", { "box-sizing": "border-box" }], { layer: "qk-recipes" }],
+  ["qk-date-input__control", ["flex min-w-0 cursor-text items-center gap-qk-inline rounded-qk-control border border-solid border-qk-border-control bg-qk-surface-page px-[var(--qk-field-inset)] text-qk-text-primary focus-within:border-qk-border-focus [&[data-invalid]]:border-qk-danger-border [&[data-disabled]]:cursor-not-allowed [&:has([data-picker-value][aria-readonly=true])]:cursor-default [&[data-disabled]]:border-qk-border-disabled [&[data-disabled]]:bg-qk-surface-disabled [&[data-disabled]]:text-qk-text-disabled", { "box-sizing": "border-box" }], { layer: "qk-recipes" }],
   ...controlSizeShortcuts("qk-date-input__control"),
   ["qk-date-input__segments", "inline-flex min-w-0 flex-1 items-center gap-0 tabular-nums", { layer: "qk-recipes" }],
   // Ark marks decorative literals disabled; only editable segments use that state color.

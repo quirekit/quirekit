@@ -143,5 +143,14 @@ export function useMindEditorSession(props: MindEditorProps, container: Ref<HTML
     dirty.value = !accepted || edits !== editGeneration;
     if (dirty.value) recovery.change();
   }
-  return { editor, drafts, draftVersion, state, loading, dirty, error, report, sourceVersion, recovery, acceptRecoverySave };
+  /** @param document - Version saved by someone else. @returns Whether it is shown; false while input or property drafts are unfinished. Unsaved edits are the host's decision. */
+  async function acceptDocument(document: MindMapDocument): Promise<boolean> {
+    const instance = editor.value, pending = drafts.value, ticket = generation;
+    if (!instance || !pending || loading.value || pending.pending() || state.composing) return false;
+    if (!await instance.acceptDocument(document) || ticket !== generation) return false;
+    sourceVersion.value++; dirty.value = false;
+    if (props.recovery && !props.readOnly) await acceptRecoverySave(document);
+    return true;
+  }
+  return { acceptDocument, editor, drafts, draftVersion, state, loading, dirty, error, report, sourceVersion, recovery, acceptRecoverySave };
 }

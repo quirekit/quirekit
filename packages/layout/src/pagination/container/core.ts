@@ -7,7 +7,7 @@ import {
 } from "./range";
 import { mergeQuireMeasuredContainerEndInfo } from "./end-info";
 import { shouldSpillBeforeQuireMeasuredGroup } from "./group-policy";
-import { canQuirePageEndAfter } from "./break-trailing";
+import { canQuirePageEndAfter } from "./break/trailing";
 import { readQuireMeasuredItemList } from "./item-list";
 import { addQuireItemNotes, startQuireNoteArea } from "./notes";
 import {
@@ -93,7 +93,8 @@ export function paginateQuireMeasuredContainerCore(
     const nextHeight = consumedHeight + itemGap + itemHeight;
     // Notes grow from the fragment bottom; an item fits only when its notes
     // fit too, or its first note can start here and continue.
-    const nextNoteArea = addQuireItemNotes(noteArea, item, nextHeight, options);
+    const fitHeight = nextHeight - Math.max(0, item.pageEndOverhang ?? 0);
+    const nextNoteArea = addQuireItemNotes(noteArea, item, fitHeight, options);
 
     if (nextNoteArea === null) {
       if (acceptedRange !== null) {
@@ -130,7 +131,7 @@ export function paginateQuireMeasuredContainerCore(
 
     // A page cannot end where the line a broken table draws below this item would not fit, and a column
     // passes on an item whose moving objects would reach past its bottom.
-    if (acceptedRange !== null && (!canQuirePageEndAfter(items, index, nextHeight, options.availableHeight)
+    if (acceptedRange !== null && (!canQuirePageEndAfter(items, index, fitHeight, options.availableHeight)
       || options.holdsAnchoredObjects === true && consumedHeight + itemGap + (item.anchoredObjectReach ?? 0) > options.availableHeight)) {
       return withQuireMeasuredContainerSourceContext({
         kind: "spill",

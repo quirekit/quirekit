@@ -24,8 +24,16 @@ for (const presentation of ["desktop", "bottom"] as const) {
     expect(fixture.content).toHaveBeenCalledExactlyOnceWith(document.querySelector('[role="dialog"]'));
     expect(document.querySelector('[aria-label="参数草稿"]')).toBe(fixture.draft);
     expect(fixture.draft.value).toBe("retained"); expect(fixture.api.value!.requestClose()).toBe(false);
+    const back = document.querySelector<HTMLButtonElement>('header button[aria-label="返回"]')!;
+    expect(back.textContent).toBe("");
+    expect(back.querySelector('[data-icon-name="chevronLeft"]')).not.toBeNull();
+    expect(back.disabled).toBe(true);
+    back.click();
+    expect(fixture.back).not.toHaveBeenCalled();
     fixture.trigger.click(); await nextTick(); expect(fixture.trigger.getAttribute("aria-expanded")).toBe("true");
     fixture.props.busy = false; const guard = vi.fn(); fixture.props.onCloseRequest = guard; await nextTick();
+    back.click();
+    expect(fixture.back).toHaveBeenCalledOnce();
     expect(fixture.api.value!.requestClose("action")).toBe(true);
     await vi.waitFor(() => expect(fixture.trigger.getAttribute("aria-expanded")).toBe("false"));
     expect(guard).toHaveBeenCalledOnce(); expect(fixture.cancel).not.toHaveBeenCalled();

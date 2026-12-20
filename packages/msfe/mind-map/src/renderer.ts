@@ -1,5 +1,5 @@
 import { mindMapPreviewSource, type MindMapEmbed } from "@quirekit/mind-map";
-import { bindImageSource, type ComponentViewRenderer, type MsfeEditor } from "@quirekit/msfe-core";
+import { bindImageSource, bindPreviewState, type ComponentViewRenderer, type MsfeEditor } from "@quirekit/msfe-core";
 import type { MsfeMindMapOptions, MsfeMindMapPreviewProps } from "./types";
 import { openMsfeMindMap } from "./session";
 
@@ -36,18 +36,18 @@ export function mindMapPreview(editor: MsfeEditor, open: MsfeMindMapOptions["ope
     figure.style.cssText = "margin:16px 0;border:1px solid var(--qk-color-border-subtle,#e2e8f0);border-radius:8px;overflow:hidden;background:white;cursor:pointer";
     image.style.cssText = "display:block;max-width:100%;max-height:460px;width:auto;height:auto;margin:auto;object-fit:contain";
     figure.append(image); dom.append(figure);
-    const source = bindImageSource(image, resolve);
+    const source = bindImageSource(image, resolve), state = bindPreviewState(figure, image);
     let current = props, anchor = editor.captureAnchor(props.range), first = true, ticket = 0;
     /** @param embed - Mind map to show; one without a preview is drawn by the host renderer when there is one. */
     function show(embed: MindMapEmbed): void {
       const drawing = ++ticket;
-      image.hidden = !embed.preview; source.set(mindMapPreviewSource(embed));
+      state.loading(); source.set(mindMapPreviewSource(embed));
       if (embed.preview) { image.width = embed.preview.width; image.height = embed.preview.height; return; }
-      if (!render) return;
+      if (!render) { state.failed(); return; }
       drawMissing(embed, document => render(document, editor)).then(picture => {
         if (drawing !== ticket) return;
-        image.width = picture.width; image.height = picture.height; image.hidden = false; source.set(picture.dataUrl); requestMeasure();
-      }, () => undefined);
+        image.width = picture.width; image.height = picture.height; source.set(picture.dataUrl); requestMeasure();
+      }, () => { if (drawing === ticket) { state.failed(); requestMeasure(); } });
     }
     /** @param next - Accepted semantic source. */
     function update(next: MsfeMindMapPreviewProps): void {
@@ -65,12 +65,12 @@ export function mindMapPreview(editor: MsfeEditor, open: MsfeMindMapOptions["ope
       if (!range || !anchor.target() || current.readOnly) return;
       if (openMsfeMindMap(editor, open, range, current.mind)) { event.preventDefault(); event.stopPropagation(); }
     }
-    figure.addEventListener("dblclick", activate); figure.addEventListener("keydown", activate); image.addEventListener("load", requestMeasure); update(props);
+    figure.addEventListener("dblclick", activate); figure.addEventListener("keydown", activate); image.addEventListener("load", requestMeasure); image.addEventListener("error", requestMeasure); update(props);
     return { update,
       /** @returns Preview interaction never becomes source text input. */
       ignoreEvent: () => true,
       /** Releases the source anchor and every native listener. */
-      destroy() { ticket++; source.destroy(); anchor.release(); figure.removeEventListener("dblclick", activate); figure.removeEventListener("keydown", activate); image.removeEventListener("load", requestMeasure); figure.remove(); }
+      destroy() { ticket++; source.destroy(); state.destroy(); anchor.release(); figure.removeEventListener("dblclick", activate); figure.removeEventListener("keydown", activate); image.removeEventListener("load", requestMeasure); image.removeEventListener("error", requestMeasure); figure.remove(); }
     };
   };
 }

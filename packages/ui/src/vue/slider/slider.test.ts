@@ -37,6 +37,16 @@ describe("Slider native form state", () => {
     expect(new FormData(form).getAll("pages[]")).toEqual(["20", "80"]);
   });
 
+  it("reserves room for the widest values so the header does not shift while dragging", async () => {
+    const { form, state } = await mountRange();
+    const value = form.querySelector(".qk-slider__value.qk-steady-value")!;
+    expect(value.getAttribute("data-widest")).toBe("100 – 100");
+    state.value = [5, 9];
+    await nextTick();
+    expect(value.textContent).toContain("5 – 9");
+    expect(value.getAttribute("data-widest")).toBe("100 – 100");
+  });
+
   it("excludes disabled values from form data and restores the same inputs when re-enabled", async () => {
     const { form, state } = await mountRange();
     const inputs = [...form.querySelectorAll("input")];

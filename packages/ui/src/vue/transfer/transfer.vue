@@ -5,9 +5,9 @@ import QuireButton from '../button/button.vue';
 import QuireIcon from '../icon/icon.vue';
 import { useChoiceState } from '../shared/choice-state/model';
 import TransferPanel from './panel.vue';
-import { transferItems, transferMove } from './model';
+import { transferItems, transferMove } from '../../components/transfer/model';
 import { useQuireKitMessages } from '../locale-provider/context';
-import type { QuireKitTransferChangeDetails, QuireKitTransferProps, QuireKitTransferSide, QuireKitTransferSlots } from './types';
+import type { QuireKitTransferChangeDetails, QuireKitTransferProps, QuireKitTransferSide, QuireKitTransferSlots } from '../../components/transfer/types';
 
 defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<QuireKitTransferProps>(), {

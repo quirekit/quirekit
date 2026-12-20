@@ -17,6 +17,32 @@ const environment = {
 };
 
 describe("QuireTableMeasurementCache", () => {
+  it("keeps a table revision until one of its products is written, projected or removed", () => {
+    const cache = new QuireTableMeasurementCache();
+    cache.prepare(environment);
+    const request = {
+      key: { tableId: "table", semanticCellId: "cell", sourceIdentity: {}, sourceRange: { from: 2, to: 8 }, contentWidth: 120, blockHeight: 24 },
+      build: () => ({ height: 24, children: [] as { id: string; range: { from: number; to: number } }[] }),
+      project: <Layout,>(layout: Layout) => ({ ...layout })
+    };
+    const initial = cache.readRevision("table");
+    cache.readCell(request);
+    const measured = cache.readRevision("table");
+    cache.readCell(request);
+    cache.readRow({ tableId: "other", rowIndex: 0, dependencySignature: "a", build: () => 20 });
+
+    expect(measured).not.toBe(initial);
+    expect(cache.readRevision("table")).toBe(measured);
+    cache.readCell({ ...request, key: { ...request.key, sourceRange: { from: 3, to: 9 } } });
+    const projected = cache.readRevision("table");
+    expect(projected).not.toBe(measured);
+    cache.deleteTable("table");
+    expect(cache.readRevision("table")).not.toBe(projected);
+    const removed = cache.readRevision("table");
+    cache.prepare({ ...environment, font: "12px serif" });
+    expect(cache.readRevision("table")).not.toBe(removed);
+  });
+
   it("reuses exact cell measurements and delegates shifted projection", () => {
     const cache = new QuireTableMeasurementCache();
     const sourceIdentity = {};

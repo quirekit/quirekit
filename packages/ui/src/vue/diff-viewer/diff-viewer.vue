@@ -5,7 +5,7 @@ import QuireClipboard from '../clipboard/clipboard.vue';
 import QuireCodeBlock from '../code-block/code-block.vue';
 import QuireSegmented from '../segmented/segmented.vue';
 import DiffHunk from './diff-hunk.vue';
-import { parseDiffForViewer } from './parse';
+import { parseDiffForViewer } from '../../components/diff-viewer/parse';
 import { useQuireKitMessages } from '../locale-provider/context';
 
 const props = withDefaults(defineProps<QuireKitDiffViewerProps>(), {

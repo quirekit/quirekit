@@ -30,7 +30,7 @@ function decorateHeading({ state, node, active, from, to }: ProjectionContext): 
   }
   if (!active) for (const marker of node.getChildren("HeaderMark")) {
     const after = state.sliceDoc(marker.to, Math.min(marker.to + 1, state.doc.length));
-    const to = marker.from === node.from && after === " " ? marker.to + 1 : marker.to;
+    const to = marker.from === node.from && /[ \t]/u.test(after) ? marker.to + 1 : marker.to;
     ranges.push(Decoration.replace({}).range(marker.from, to));
   }
   return ranges;

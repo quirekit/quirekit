@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { QuireTabs } from "../../tabs";
 import { useQuireKitMessages } from "../../locale-provider/context";
-import type { QuireKitProsePreviewMode, QuireKitProsePreviewProps, QuireKitProsePreviewSlots } from "./types";
+import type { QuireKitProsePreviewMode, QuireKitProsePreviewProps, QuireKitProsePreviewSlots } from "../../../components/prose/preview/types";
 const props = withDefaults(defineProps<QuireKitProsePreviewProps>(), { defaultValue: "preview", overflow: "hidden" });
 const text = useQuireKitMessages("prose");
 const slots = defineSlots<QuireKitProsePreviewSlots>();

@@ -1,6 +1,6 @@
 import { ofdXmlElement, renderOFDXmlDocument, type OFDXmlElement } from "../xml";
 import { formatOFDBox } from "./format";
-import { compileOFDPageBlockChild } from "./page-block";
+import { compileOFDPageBlockChild } from "./page/block";
 import type { OFDAssignedAnnotation, OFDAssignedDocument, OFDAssignedPage } from "./types";
 
 /**

@@ -3,7 +3,8 @@ import { createWordTableDocumentStyleSignature, createWordTableStyleRegistrySign
 import type { WordTableMap } from "../map/types";
 import { WordTableSelection } from "../selection";
 import { usesLegacyWordTableOrigin } from "./compatibility";
-import { createQuireTableSourceFromWordMap } from "./source";
+import { createQuireTableSourceFromWordMap } from "./source/read";
+import { applyWordTableUprightPlacement, isWordTableInVerticalSection, readWordVerticalSectionSignature } from "./upright";
 import type { WordTableAttributeImpact, WordTableLayoutContextToken, WordTableLayoutModel, WordTableLayoutSourceRequest } from "./types";
 
 /** Table, row and cell attributes that alter semantic grid identity. */
@@ -33,22 +34,29 @@ export function createWordTableLayoutModel(): WordTableLayoutModel {
       const registry = readWordTableDocumentStyleRegistry(doc);
       const legacyOrigin = usesLegacyWordTableOrigin(doc.attrs);
       const signature = registry === undefined ? null : createWordTableStyleRegistrySignature(registry);
-      const blockSignature = createWordTableDocumentStyleSignature(doc) ?? null;
+      const styleSignature = createWordTableDocumentStyleSignature(doc) ?? null;
+      // Null keeps documents without styles, vertical sections or the legacy origin on the unkeyed block cache.
+      const placement = (legacyOrigin ? ":legacy-origin" : "") + readWordVerticalSectionSignature(doc);
       return {
         token: { document: doc, registry, legacyOrigin } satisfies WordTableLayoutContextToken,
         signature: legacyOrigin ? `${signature ?? ""}:legacy-origin` : signature,
-        blockSignature: legacyOrigin ? `${blockSignature ?? ""}:legacy-origin` : blockSignature
+        blockSignature: styleSignature === null && placement === "" ? null : (styleSignature ?? "") + placement
       };
     },
     map: (table) => createWordTableMap(table),
-    source: (request) => createQuireTableSourceFromWordMap({
+    source: (request) => {
+      const document = (request.styleContext.token as WordTableLayoutContextToken | undefined)?.document;
+      const source = createQuireTableSourceFromWordMap({
       tableId: request.tableId,
       tableRange: request.tableRange,
       tableNode: request.tableNode,
       tableMap: request.map as WordTableMap,
       tableStyleRegistry: (request.styleContext.token as WordTableLayoutContextToken | undefined)?.registry,
       legacyFloatingOrigin: usesLegacyOriginForTable(request)
-    }),
+      });
+      return document !== undefined && isWordTableInVerticalSection(document, request.tableRange.from)
+        ? applyWordTableUprightPlacement(source) : source;
+    },
     cellStyleLayer: (doc, table, childPath) => resolveWordTableChildCellStyleLayer(doc, table, childPath),
     attributeImpact: (attribute) => structuralAttributes.has(attribute)
       ? "structure"

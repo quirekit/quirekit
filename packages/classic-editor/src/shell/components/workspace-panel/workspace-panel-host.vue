@@ -14,7 +14,8 @@ import {
   QuireInspector,
   QuireTooltipContent,
   QuireTooltipRoot,
-  QuireTooltipTrigger
+  QuireTooltipTrigger,
+  QuireTypography
 } from "@quirekit/ui/vue";
 import { resolveClassicEditorText } from "@classic/localization";
 import {
@@ -222,19 +223,25 @@ onBeforeUnmount(() => {
     tabindex="-1"
     @keydown.capture="handleKeydown"
   >
+    <template v-if="snapshot.canBack" #heading>
+      <div class="qk-layout-row">
+        <QuireTooltipRoot :open-delay="420" placement="bottom">
+          <QuireTooltipTrigger as-child>
+            <QuireIconButton
+              :label="message.back"
+              :title="message.back"
+              variant="text"
+              size="sm"
+              data-workspace-panel-action="back"
+              @click="controller.back()"
+            ><QuireIcon name="chevronLeft" :size="16" /></QuireIconButton>
+          </QuireTooltipTrigger>
+          <QuireTooltipContent :content="message.back" />
+        </QuireTooltipRoot>
+        <QuireTypography as="h2" variant="heading" class="qk-layout-truncate">{{ title }}</QuireTypography>
+      </div>
+    </template>
     <template #actions>
-      <QuireTooltipRoot v-if="snapshot.canBack" :open-delay="420" placement="bottom">
-        <QuireTooltipTrigger as-child>
-          <QuireIconButton
-            :label="message.back"
-            :title="message.back"
-            size="sm"
-            data-workspace-panel-action="back"
-            @click="controller.back()"
-          ><QuireIcon name="arrowLeft" :size="16" /></QuireIconButton>
-        </QuireTooltipTrigger>
-        <QuireTooltipContent :content="message.back" />
-      </QuireTooltipRoot>
       <QuireTooltipRoot :open-delay="420" placement="bottom">
         <QuireTooltipTrigger as-child>
           <QuireIconButton
@@ -250,10 +257,9 @@ onBeforeUnmount(() => {
       </QuireTooltipRoot>
       <QuireTooltipRoot :open-delay="420" placement="bottom">
         <QuireTooltipTrigger as-child>
-          <QuireIconButton
+          <QuireIconButton inline class="qk-panel-close"
             :label="message.close"
             :title="message.close"
-            size="sm"
             data-workspace-panel-action="close"
             @click="controller.close('explicit')"
           ><QuireIcon name="close" :size="16" /></QuireIconButton>

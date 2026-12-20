@@ -1,6 +1,6 @@
 import { nextTick, onScopeDispose, watch } from "vue";
 import type { Ref } from "vue";
-import { collectContextMenuSurfaces } from "../menu/context/focus";
+import { collectContextMenuSurfaces } from "../../components/menu/context/focus";
 
 /**
  * Restores a claimed opener after Menu's queued focus work without stealing another task's focus.

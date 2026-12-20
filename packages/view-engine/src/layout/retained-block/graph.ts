@@ -19,7 +19,7 @@ import {
   createQuireLayoutHeightIndex,
   type QuireLayoutHeightIndex,
   type QuireLayoutHeightIndexEntry
-} from "./height-index";
+} from "@quirekit/layout/block-flow";
 import { reconcileQuireRetainedBlockRecords } from "./record-pass";
 import { compareQuireRetainedFullFlow } from "./debug";
 import {

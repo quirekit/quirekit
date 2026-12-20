@@ -7,8 +7,8 @@ const base = `/@fs${fileURLToPath(new URL("../../../", import.meta.url))}`;
 
 /** @param page - Gallery browser. @returns Completion of visible snapshots, ignoring genuinely offscreen cards. */
 async function visiblePreviews(page: Page): Promise<void> {
-  await expect.poll(() => page.locator(".qk-mind-editor__templates").evaluate(gallery => {
-    const viewport = gallery.parentElement!.getBoundingClientRect();
+  await expect.poll(() => page.locator(".qk-mind-editor__gallery-scroll").evaluate(gallery => {
+    const viewport = gallery.getBoundingClientRect();
     return Array.from(gallery.querySelectorAll(".qk-mind-editor__template-preview")).filter(element => {
       const box = element.getBoundingClientRect(); return box.bottom > viewport.top && box.top < viewport.bottom;
     }).every(element => { const image = element.querySelector("img"); return image?.complete && image.naturalWidth > 0; });
@@ -85,14 +85,14 @@ test("gallery searches, filters, previews the actual styled source and returns t
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
   await chooseFileMenu(page, "从模板新建…");
-  await expect(page.locator(".qk-mind-editor__templates button")).toHaveCount(20); await visiblePreviews(page);
+  await expect(page.getByRole("listbox", { name: "模板库" }).getByRole("option")).toHaveCount(20); await visiblePreviews(page);
   await page.screenshot({ path: info.outputPath("gallery-light.png") });
   await page.getByRole("combobox", { name: "模板分类", exact: true }).click();
   await page.getByRole("option", { name: "分析决策", exact: true }).click();
-  await expect(page.locator(".qk-mind-editor__templates button")).toHaveCount(4);
+  await expect(page.getByRole("listbox", { name: "模板库" }).getByRole("option")).toHaveCount(4);
   await page.getByRole("textbox", { name: "搜索模板", exact: true }).fill("SWOT");
-  await expect(page.locator(".qk-mind-editor__templates button")).toHaveCount(1);
-  await page.getByRole("button", { name: "SWOT 分析", exact: true }).click();
+  await expect(page.getByRole("listbox", { name: "模板库" }).getByRole("option")).toHaveCount(1);
+  await page.getByRole("option", { name: "SWOT 分析", exact: true }).click();
   const preview = page.locator(".qk-mind-editor__file-detail img"); await expect(preview).toBeVisible();
   await expect(page.locator(".smm-node")).toHaveCount(14);
   const drawing = await preview.getAttribute("src");
@@ -113,7 +113,7 @@ test("gallery searches, filters, previews the actual styled source and returns t
     return { actual: JSON.parse(localStorage.getItem("quirekit-mind-editor-preview-v1")!), expected: createMindMapTemplate("swot") };
   }, base);
   expect(saved.actual).toEqual(saved.expected);
-  const download = page.waitForEvent("download"); await chooseExport(page, "矢量图（SVG）");
+  const download = page.waitForEvent("download"); await chooseExport(page, "矢量图");
   const { readFile } = await import("node:fs/promises");
   const exported = await readFile((await (await download).path())!, "utf8");
   // IDs and placement within the viewport can differ; natural SVG geometry and
@@ -130,7 +130,7 @@ test("narrow gallery keeps selection review and return accessible, and closing c
   await page.setViewportSize({ width: 640, height: 820 });
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
   await chooseFileMenu(page, "从模板新建…"); await visiblePreviews(page);
-  await page.getByRole("button", { name: "项目推进", exact: true }).click();
+  await page.getByRole("option", { name: "项目推进", exact: true }).click();
   await expect(page.locator(".qk-mind-editor__file-detail img")).toBeVisible();
   await expect(page.getByRole("region", { name: "模板库", exact: true })).not.toBeVisible();
   await page.screenshot({ path: info.outputPath("gallery-narrow.png") });

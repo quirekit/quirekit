@@ -10,7 +10,13 @@ describe("operating-system appearance preferences", () => {
     expect(result.layers.indexOf("qk-preferences")).toBeGreaterThan(result.layers.indexOf("qk-recipes"));
     expect(result.layers.indexOf("qk-preferences")).toBeLessThan(result.layers.indexOf("default"));
     expect(result.getLayer("qk-preferences")).toContain("@media (forced-colors: active)");
+    expect(result.getLayer("qk-preferences")).toContain("@media (prefers-contrast: more) and (forced-colors: none)");
     expect(result.getLayer("qk-preferences")).toContain("@media (prefers-reduced-motion: reduce)");
+  });
+
+  it("keeps floating toolbars visible when forced colors suppress shadows", () => {
+    const forcedColors = appearanceCss.split("@media (forced-colors: active)")[1];
+    expect(forcedColors).toMatch(/\.qk-toolbar--elevated[^{}]*\{[^{}]*outline: var\(--qk-border-width-default\) solid CanvasText/u);
   });
 
   it("restricts preference changes to paint and motion rather than control geometry or forced-palette opt-outs", () => {
@@ -44,4 +50,12 @@ describe("operating-system appearance preferences", () => {
       ".qk-color-picker__current-swatch", ".qk-color-picker__swatch", ".qk-color-picker__trigger-swatch"
     ]);
   });
+});
+
+it("keeps menu hints readable in forced colors and touch targets independent of desktop keycaps", async () => {
+  const generator = await createGenerator(defineQuireKitUnoConfig({ defaultTokens: false }));
+  const { css } = await generator.generate("qk-menu qk-menu__item qk-menu__description", { preflights: true });
+  expect(css).toContain(".qk-menu__item[data-disabled] .qk-menu__description");
+  expect(css).toMatch(/@media \(pointer: coarse\)[^{]*\{\s*\.qk-menu \.qk-menu__item \{ min-height: max\(44px/u);
+  expect(css).toContain(".qk-menu .qk-menu__shortcut { display: none; }");
 });

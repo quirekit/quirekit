@@ -9,6 +9,8 @@ export { splitQuireDisplayListLayers } from "./layers";
 export { readQuireDisplayCommandPaintBounds } from "./paint-bounds";
 export { createQuireRoundedRectPathSegments } from "./rounded-rect";
 export { createQuireUnavailableImageCommands } from "./unavailable-image";
+export { createQuirePlayBadgeCommands } from "./play-badge";
+export type { QuirePlayBadgeOptions } from "./play-badge";
 export type { QuireUnavailableImageOptions } from "./unavailable-image";
 export type {
   QuireCaretCommand,

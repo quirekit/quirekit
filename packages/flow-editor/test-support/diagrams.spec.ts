@@ -6,7 +6,7 @@ import type {} from "./types";
 test("six diagram types render real editable objects and retain atomic history and saved source", async ({ page }, info) => {
   test.setTimeout(120_000);
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   for (const [id, label, category] of [
     ["organization", "组织结构图", "组织结构"], ["fishbone", "鱼骨分析图", "分析图"], ["radial", "放射关系图", "关系组合"],
     ["cycle", "环形循环图", "时间与循环"], ["milestones", "里程碑时间轴", "时间与循环"], ["honeycomb", "六边形能力图", "关系组合"],
@@ -15,7 +15,7 @@ test("six diagram types render real editable objects and retain atomic history a
     await openFlowTemplates(page);
     const dialog = page.getByRole("dialog", { name: "选择图表模板" });
     await dialog.getByRole("button", { name: category, exact: true }).click();
-    await dialog.getByRole("group", { name: "模板列表" }).getByRole("button", { name: label, exact: true }).click();
+    await dialog.getByRole("listbox", { name: "模板列表" }).getByRole("option", { name: label, exact: true }).click();
     await expect(dialog.getByRole("img", { name: `${label}预览`, exact: true })).toBeVisible();
     await dialog.getByRole("button", { name: "使用模板", exact: true }).click();
     const source = await page.evaluate(() => window.flowFixture.editor().getDocument());
@@ -63,7 +63,7 @@ test("six diagram types render real editable objects and retain atomic history a
     expect(await page.evaluate(() => window.flowFixture.editor().getDocument())).toEqual(before);
     await page.getByRole("button", { name: "重做", exact: true }).click();
     await page.getByRole("button", { name: "保存到本机" }).click(); await page.reload();
-    await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
     const reopened = await page.evaluate(() => window.flowFixture.editor().getDocument());
     expect(reopened.nodes).toEqual(source.nodes); expect(reopened.edges).toEqual(source.edges);
   }
@@ -71,10 +71,10 @@ test("six diagram types render real editable objects and retain atomic history a
 });
 
 test("fishbone junction dragging moves the real attachment and is reversible", async ({ page }, info) => {
-  await page.goto("/"); await expect(page.getByRole("button", { name: "图表", exact: true })).toBeEnabled();
+  await page.goto("/"); await expect(page.getByRole("button", { name: "文件", exact: true })).toBeEnabled();
   await openFlowTemplates(page);
   const dialog = page.getByRole("dialog", { name: "选择图表模板" });
-  await dialog.getByRole("group", { name: "模板列表" }).getByRole("button", { name: "鱼骨分析图", exact: true }).click();
+  await dialog.getByRole("listbox", { name: "模板列表" }).getByRole("option", { name: "鱼骨分析图", exact: true }).click();
   await expect(dialog.getByRole("img", { name: "鱼骨分析图预览", exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath("diagram-gallery.png") });
   await dialog.getByRole("button", { name: "放大预览", exact: true }).click();

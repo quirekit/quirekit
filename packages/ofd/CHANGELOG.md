@@ -1,5 +1,53 @@
 # @quirekit/ofd
 
+## 0.4.0
+
+### Patch Changes
+
+- Archive static image and text enclosures, verify document and photo metadata separately, and process encrypted entries through an authorized decryptor before conversion.
+
+  支持静态图像和文本附件归档，分别核对文书与照片元数据。转换前按明密文清单调用授权解密组件，保留密文原件。
+
+- OFD-A export can retain eligible signatures when the host provides evidence and the final file still verifies. The editor appends supported PDF, Word, OFD and image attachments as pages and delivers extracted media alongside the copy in the combined package. Supported extension effects become static page content.
+
+  OFD-A 导出支持在宿主提供证明且副本复验通过时保留原签名。编辑器可将支持的 PDF、Word、OFD 和图片附件追加到正文后，移出的音视频随组合归档包交付。可核实的扩展外观会固化为静态页面内容。
+
+- Strict OFD-A export can embed an authorized matching font, retain verified watermark appearances, and check compatible legacy entries against the 2016 format. The editor accepts a local font for the current export without changing the original.
+
+  严格导出 OFD-A 时可补嵌获授权的同名字体、固化经核对的水印外观，并按 2016 版格式复验兼容的旧入口。编辑器允许为本次导出选择本地字体，保持原件不变。
+
+- Check archival resource placement, character mappings and ICC profiles. Share repeated paint and page assets when safe, keep table bindings and repeated metadata intact, and record removed actions without their external targets.
+
+  核对归档资源位置、用字映射和 ICC 配置。在不改变外观及标引的前提下复用绘制参数与页资源，保留表格归属和重复元数据，记录移除动作的摘要并省去外部目标。
+
+- Archive full-page scans with recognition text, verify transformed clipping and stroked text, and convert supported still images locally with independent PNG checks.
+
+  归档整页扫描图与识别文字，核对带变换的裁剪及描边文字，在本地转换受支持的静态图像并独立复核 PNG。
+
+- Check received OFD-A files independently in the archive panel. Management systems can append separate stamp and page number annotations to eligible copies, with validation before and after the operation.
+
+  归档面板可以独立核验收到的 OFD-A 文件。管理系统可为符合条件的副本分文件追加管理章和页码，追加前后均会核验。
+
+- Merge independent documents in order and preserve checked revision inventories without changing historical files. Normalize neutral page blocks and accept verified vector appearances.
+
+  归档时按顺序合并独立文档，逐项核对版本清单并保留历史文件原字节。展开无独立显示属性的页面块，支持已核实的矢量外观。
+
+- Reopen a converted OFD-A copy to read the original signing records in Document information. Use the original file for verification. Strict export now removes supported audio and video playback while keeping digest notes, retains supported TXT and XML attachments, and recognizes more illustrated pages and full-page scans.
+
+  重新打开转换后的 OFD-A 副本，可在“文档信息”的“归档”页查看原件签署记录。验签仍使用带签原件。严格导出会移除受支持的音视频资源和播放动作并留下摘要，保留可核验的 TXT 和 XML 附件，同时支持更多图文混排页和整页扫描图。
+
+- The OFD editor can now export a checked OFD-A copy of supported signed documents. Verified signature details and visible stamps are preserved as static content. Choose the combined ZIP to keep the signed original and its verification report alongside the copy. Conversion also handles internal drawing links, more embedded fonts and indexed PNG stamps.
+
+  OFD 编辑器现在可为受支持的带签文档导出经过核验的 OFD-A 副本，保留已验证的签署信息和静态签章外观。选择“两者都要”可同时取得带签原件、验签报告和归档副本。转换还支持图元内跳转、更多嵌入字型以及使用索引色 PNG 的印章。
+
+- Preserve visible glyph positions and paragraph, header and footer associations when exporting supported OFD-A documents. Reopening an identical recent export in the same editor session shows its verification results. Changed files still require independent checks.
+
+  导出 OFD-A 时保留可核验的文字可见位置和段落、页眉、页脚归属。同一编辑器会话重新打开与近期导出副本完全一致的文件时，可查看导出核验结果。文件有改动时仍需独立检查。
+
+- A table that opens a page stays editable in exported OFD instead of being kept only as drawings. The OFD grid insertion can now place a grid before its anchor.
+
+  位于页面最上方的表格在导出的 OFD 中仍可编辑，不再只按原样保留为图形。OFD 插入表格网格时可以放在锚点之前。
+
 ## 0.3.3
 
 ## 0.3.2

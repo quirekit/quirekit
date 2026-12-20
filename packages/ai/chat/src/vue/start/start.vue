@@ -18,7 +18,10 @@ const emit = defineEmits<{
   /** Put a template's words in the composer. */
   template: [template: AiChatStartTemplate];
 }>();
-defineSlots<{ /** Composer placed under the greeting, for the wide and full-page layouts. */ composer?(): unknown }>();
+defineSlots<{
+  /** Composer placed under the greeting, for the wide and full-page layouts. */ composer?(): unknown;
+  /** Document actions displayed with the introductory tasks. */ suggestions?(): unknown;
+}>();
 
 const content = computed(() => props.page ?? defaultStartPage(props.locale));
 const title = computed(() => content.value.title ?? (props.locale === "zh-CN" ? "今天想写什么？" : "What would you like to write today?"));
@@ -32,6 +35,7 @@ const shown = computed(() => (content.value.templates ?? []).filter(template => 
   <div class="qk-ai-start" :data-layout="layout">
     <QuireTypography as="h2" class="qk-ai-start__title" :variant="layout === 'side' ? 'sectionTitle' : 'pageTitle'">{{ title }}</QuireTypography>
     <slot name="composer" />
+    <slot name="suggestions" />
     <div v-if="content.tasks?.length" class="qk-ai-start__tasks" role="group" :aria-label="locale === 'zh-CN' ? '常用任务' : 'Common tasks'">
       <QuireButton v-for="task in content.tasks" :key="task.id" class="qk-ai-start__task" variant="soft" size="sm" :data-ai-start-task="task.id" @click="emit('task', task)">
         <template v-if="task.icon" #leading><QuireIcon :name="task.icon" :size="16" /></template>
@@ -44,14 +48,14 @@ const shown = computed(() => (content.value.templates ?? []).filter(template => 
         <QuireSegmented v-if="groups.length > 1" v-model="group" size="sm" :items="groups.map(value => ({ value, label: value }))" :label="locale === 'zh-CN' ? '模板分组' : 'Template groups'" />
       </div>
       <div class="qk-ai-start__grid">
-        <button v-for="template in shown" :key="template.id" type="button" class="qk-ai-start__template" :data-ai-start-template="template.id"
+        <QuireButton layout="content" v-for="template in shown" :key="template.id" type="button" class="qk-ai-start__template" :data-ai-start-template="template.id"
           :title="template.description" @click="emit('template', template)">
           <span class="qk-ai-start__preview" :style="{ aspectRatio: String(template.aspect ?? 16 / 9) }">
             <img v-if="template.image" :src="template.image" alt="" loading="lazy" decoding="async" />
           </span>
           <span class="qk-ai-start__name">{{ template.label }}</span>
           <span v-if="template.description && layout !== 'side'" class="qk-ai-start__description">{{ template.description }}</span>
-        </button>
+        </QuireButton>
       </div>
     </section>
   </div>

@@ -3,12 +3,12 @@ import type {
   QuireRect,
   QuireTextLineSlot
 } from "@quirekit/renderer";
+import type { QuireBlockInlineOccurrenceReflow, QuireBlockTextFlowPlacement } from "@quirekit/layout/block-flow";
 import type { QuireBlockFlowInput, QuireBlockFramePlacement, QuireBlockFrameSpec, QuireBlockSpacingContext, QuireGroupableDecoration } from "@quirekit/layout/block-flow";
 import type { QuireLeafFlowCache } from "../cache/leaf-flow";
 import type { QuireTextFragment } from "@quirekit/layout/text";
 import type {
-  QuireInlineExclusionGeometry,
-  QuireInlineTextRun
+  QuireInlineExclusionGeometry
 } from "@quirekit/layout/inline";
 import type {
   QuireInlineSourceCapabilitySidecar
@@ -85,18 +85,12 @@ export interface QuireBlockFlowExclusion {
 
 /** Block-axis interval an exclusion may occupy, relative to the top of its own rectangle. */
 export interface QuireBlockFlowExclusionBand {
+  /** Retained source boundary only when reflow and pagination keep moving a continuation back and forth. */
+  readonly breakAt?: number | undefined;
   /** Interval start; negative when the page body starts above the exclusion. */
   readonly start: number;
   /** Interval end; text rows at or past it belong to the following page. */
   readonly end: number;
-}
-
-/** Current document placement of the textblock a reflow service is asked about. */
-export interface QuireBlockTextFlowPlacement {
-  /** Absolute document position before the textblock node. */
-  readonly from: number;
-  /** Current block id, which fragment ids are prefixed by; defaults to the id the block was collected under. */
-  readonly id?: string | undefined;
 }
 
 /**
@@ -105,9 +99,7 @@ export interface QuireBlockTextFlowPlacement {
  * The service holds no document position: an unchanged textblock keeps one
  * service wherever it moves, and every call names the block's current placement.
  */
-export interface QuireBlockTextFlowReflow {
-  /** Nominal row height used to project exclusions onto visual rows. */
-  readonly lineHeight: number;
+export interface QuireBlockTextFlowReflow extends QuireBlockInlineOccurrenceReflow {
   /**
    * Reshapes the source textblock against exact flow slots.
    *
@@ -121,35 +113,6 @@ export interface QuireBlockTextFlowReflow {
     slotSignature: string,
     placement: QuireBlockTextFlowPlacement
   ) => QuireBlockTextFlowReflowResult;
-  /**
-   * Reshapes evaluated inline replacements for one derived visual occurrence.
-   *
-   * @param replacements - Exact occurrence extents keyed by source anchor id.
-   * @param placement - Current document placement of the textblock.
-   * @returns Fresh runs and fragments in textblock-local coordinates.
-   */
-  readonly reflowInlineReplacements: (
-    replacements: ReadonlyMap<string, QuireInlineOccurrenceReplacementExtent>,
-    placement: QuireBlockTextFlowPlacement
-  ) => QuireBlockInlineOccurrenceReflowResult;
-}
-
-/** Exact occurrence extent supplied for one semantic inline replacement. */
-export interface QuireInlineOccurrenceReplacementExtent {
-  /** Inline advance measured from the evaluated visible value. */
-  readonly inlineSize: number;
-  /** Block extent inherited from the evaluated value's line typography. */
-  readonly blockSize: number;
-  /** Optional distance from the replacement top edge to the shared line baseline. */
-  readonly baselineOffset?: number | undefined;
-}
-
-/** Products reshaped together for one derived inline-field occurrence. */
-export interface QuireBlockInlineOccurrenceReflowResult {
-  /** Logical runs with occurrence-specific replacement extents. */
-  readonly textRuns: readonly QuireInlineTextRun[];
-  /** Fresh text fragments in textblock-local coordinates. */
-  readonly textFragments: readonly QuireTextFragment[];
 }
 
 /** Products recalculated together when sibling exclusions reshape a textblock. */

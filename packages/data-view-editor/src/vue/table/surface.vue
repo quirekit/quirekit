@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
-import { QuireButton, QuireIconButton, QuireTable, QuirePagination, QuireIcon, QuireEmptyState } from "@quirekit/ui/vue";
+import { useQuireNarrowLayout, QuireButton, QuireIconButton, QuireTable, QuirePagination, QuireIcon, QuireEmptyState } from "@quirekit/ui/vue";
 import type { QuireKitTableColumn } from "@quirekit/ui";
 import { queryDataTable, type DataOperation, type DataRecord, type DataSet, type DataTableView, type DataValue } from "@quirekit/data-view";
 import Cell from "../cell/surface.vue";
@@ -15,6 +15,7 @@ import type { CellMove } from "../cell/types";
 import type { CellWriteReceipt } from "./types";
 /** Bounded DOM over one complete query and aggregate result. */
 interface Props {
+  /** The workspace header already offers record creation. */ readonly headerAdd?: boolean;
   /** Complete source. */ readonly data: DataSet;
   /** Current table projection. */ readonly view: DataTableView;
   /** Record and schema mutation permission. */ readonly readOnly: boolean;
@@ -28,6 +29,7 @@ const props = withDefaults(defineProps<Props>(), {viewReadOnly: undefined});
 const emit = defineEmits<{apply: [operations: readonly DataOperation[]]; error: [message: string]; field: [id: string, trigger: HTMLElement]; change: [view: DataTableView]; add: []; detail: [id: string, trigger: HTMLElement]}>();
 const pageNumber = ref(1);
 const root = shallowRef<HTMLElement | null>(null);
+const compact = useQuireNarrowLayout(root, 500);
 const footer = shallowRef<HTMLElement | null>(null);
 const focusRecord = useRecordActionFocus(() => footer.value, () => !!props.busy);
 /** @param operations - Record menu action; focus follows its canonical result. */
@@ -57,7 +59,7 @@ function moveCell(recordId: string, fieldId: string, move: CellMove, event: Keyb
 }
 const {preview, start: startResize, key: resizeKey} = useColumnResize(() => props.view, () => !!props.busy || (props.viewReadOnly ?? props.readOnly), view => emit("change", view), () => props.data);
 /** @param id - Existing field. @returns Draft or canonical CSS pixel width. */
-function width(id: string): number { return preview.value?.fieldId === id ? preview.value.width : props.view.columnWidths?.[id] ?? (id === props.data.primaryFieldId ? 280 : 160); }
+function width(id: string): number { return preview.value?.fieldId === id ? preview.value.width : props.view.columnWidths?.[id] ?? (id === props.data.primaryFieldId ? (compact.value ? 104 : 280) : (compact.value ? 108 : 160)); }
 const minWidth = computed(() => `calc(${props.view.visibleFieldIds.reduce((total, id) => total + width(id), 0)}px + ${props.readOnly ? 1 : 2} * var(--dv-control-height) + 2 * var(--dv-table-inset) + 2px)`);
 const actionId = computed(() => { let id = "$actions"; while (fields.value.has(id)) id = `$${id}`; return id; });
 const columns = computed<readonly QuireKitTableColumn<DataRecord>[]>(() => [
@@ -86,7 +88,7 @@ function number(value: number | null | undefined): string { return value == null
       <template #empty><QuireEmptyState :title="search ? '没有匹配记录' : '暂无记录'" :scene="search ? 'search' : 'table'" size="sm" illustrated /></template>
     </QuireTable>
     <footer ref="footer" class="dv-table-footer">
-      <QuireButton v-if="!readOnly" data-dv-add-record variant="ghost" :size="size" :disabled="busy" @click="emit('add')"><template #leading><QuireIcon name="plus" /></template>新增记录</QuireButton>
+      <QuireButton v-if="!readOnly && !headerAdd" data-dv-add-record variant="ghost" :size="size" :disabled="busy" @click="emit('add')"><template #leading><QuireIcon name="plus" /></template>新增记录</QuireButton>
       <span class="dv-spacer" />
       <span class="dv-result-count" role="status">{{ result.total }} 条记录</span>
       <span v-for="item in summaries" :key="item.id" class="dv-statistic">{{ item.field }} · {{ item.label }} <strong>{{ number(item.value) }}</strong></span>

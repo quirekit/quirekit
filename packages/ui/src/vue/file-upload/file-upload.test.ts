@@ -89,6 +89,31 @@ describe.each([false, true])("FileUpload controlled=%s recovery", controlled => 
   });
 });
 
+it("opens the chooser by pointer and keyboard, and checks dropped files like chosen ones", async () => {
+  const { host, input } = await mountUpload(false);
+  const opened = vi.spyOn(input, "click").mockImplementation(() => undefined);
+  const zone = host.querySelector<HTMLElement>(".qk-file-upload__dropzone")!;
+  const ways = [
+    () => zone.click(),
+    () => zone.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })),
+    () => zone.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true })),
+    () => host.querySelector<HTMLElement>(".qk-file-upload__trigger")!.click()
+  ];
+  for (const [index, open] of ways.entries()) {
+    open();
+    await vi.waitFor(() => expect(opened).toHaveBeenCalledTimes(index + 1));
+  }
+
+  const files = [new File(["图"], "图片.png", { type: "image/png" }), new File(["文"], "文档.txt", { type: "text/plain" })];
+  const items = files.map(file => ({ kind: "file", getAsFile: () => file, webkitGetAsEntry: () => ({ isFile: true, isDirectory: false }) }));
+  for (const type of ["dragover", "drop"]) {
+    zone.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer: { types: ["Files"], items } }));
+    await nextTick();
+  }
+  await vi.waitFor(() => expect(host.querySelectorAll(".qk-file-upload__rejection")).toHaveLength(1));
+  expect(host.querySelector(".qk-file-upload__item-name")?.textContent).toBe("文档.txt");
+});
+
 it('composes a compact file list without a second upload form or validation owner', async () => {
   const { host, input, state } = await mountUpload(true, [], true);
   expect(host.querySelector('.qk-file-upload__dropzone')).toBeNull();

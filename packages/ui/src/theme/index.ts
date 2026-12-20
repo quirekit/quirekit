@@ -1,4 +1,5 @@
 export { defaultTheme, defaultThemeColors } from "./defaults";
+export { resolveThemeOverrides } from "./overrides";
 export { createTheme } from "./create";
 export {
   createThemeCssVariables,

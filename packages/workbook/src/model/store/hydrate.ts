@@ -1,4 +1,4 @@
-import { copyWorkbookCell } from "../cell";
+import { hydrateRows } from "./numeric";
 import { copyWorkbookAutoFilter } from "../../data/filter/index";
 import { copyWorkbookWorksheetSorts } from "../../data/sort/state";
 import type { WorkbookAppearance } from "../../presentation/types";
@@ -7,8 +7,7 @@ import { copyWorkbookWorksheetView, defaultWorkbookWorksheetView } from "../../p
 import { copyWorkbookDashboard } from "../../presentation/dashboard/model";
 import { copyWorkbookReconciliationRule } from "../../data/assembly/reconciliation/rule";
 import { WorkbookError } from "../error";
-import { validateWorkbookAddress } from "../range";
-import type { WorkbookCell, WorkbookSnapshot } from "../types";
+import type { WorkbookSnapshot } from "../types";
 import { copyWorksheetOrigin, isWorkbookWorksheetVisible, validateWorkbookWorksheetName, validateWorksheetId, workbookWorksheetTabColor,
   workbookWorksheetVisibility } from "../../structure/worksheets";
 import type { StoredSheet } from "./types";
@@ -39,14 +38,7 @@ export function hydrateWorkbookStore(snapshot: WorkbookSnapshot, appearance?: Wo
     if (sheets.has(sheet.id) || names.has(canonicalName)) {
       throw new WorkbookError("invalid-input", `Duplicate worksheet identity or name: ${sheet.name}.`);
     }
-    const rows: StoredSheet["rows"] = new Map();
-    for (const cell of sheet.cells) {
-      validateWorkbookAddress(cell);
-      const row = rows.get(cell.row) ?? new Map<number, WorkbookCell>();
-      if (row.has(cell.column)) throw new WorkbookError("invalid-input", `Duplicate cell in ${sheet.name}.`);
-      row.set(cell.column, copyWorkbookCell(cell.input));
-      rows.set(cell.row, row);
-    }
+    const rows = hydrateRows(sheet);
     names.add(canonicalName);
     const visibility = workbookWorksheetVisibility(sheet.visibility);
     const tabColor = workbookWorksheetTabColor(sheet.tabColor);

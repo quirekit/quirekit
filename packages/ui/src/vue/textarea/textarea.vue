@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { ark } from "@ark-ui/vue/factory";
 import { computed, ref, useAttrs, watch } from "vue";
 import { useTextareaAutoResize } from "./auto-resize";
@@ -76,7 +77,7 @@ interface Emits {
 
 const props = withDefaults(defineProps<Props>(), {
   defaultValue: "",
-  size: "sm",
+  size: defaultControlSize,
   variant: "outline",
   width: "320px",
   rows: 4,

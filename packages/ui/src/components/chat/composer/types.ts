@@ -13,11 +13,13 @@ export interface QuireKitChatComposerProps extends Omit<QuireKitChatComposerInpu
   readonly layout?: 'panel' | 'inline';
   /** comfortable 保留常规内边距；compact 缩紧表面和发送按钮，适合编辑器侧栏。 */
   readonly density?: 'comfortable' | 'compact';
+  /** Keep collapsible leading and trailing actions on one line in containers up to 26rem. */
+  readonly inlineActionsOnNarrow?: boolean;
   /** 表面外观，保持同一输入和焦点边界。 */
   readonly variant?: 'outline' | 'elevated' | 'soft';
   /** 显示停止动作并禁止再次提交；输入默认仍可编辑。 */
   readonly busy?: boolean;
-  /** 禁用输入、发送与停止；插槽内自定义动作使用 context.disabled 同步。 */
+  /** 禁用输入、发送与停止。自定义动作通过 context.disabled 同步。 */
   readonly disabled?: boolean;
   /** 保留复制但禁止修改与发送；仍允许停止。 */
   readonly readOnly?: boolean;

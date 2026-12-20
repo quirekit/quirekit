@@ -102,6 +102,7 @@ import {
   treeViewRecipeCatalog
 } from "../recipes";
 import { presetQuireKit } from "./create";
+import { quireKitLayers } from "./layers";
 import type { QuireKitUnoConfig, QuireKitUnoPresetOptions } from "./types";
 
 /**
@@ -118,10 +119,8 @@ export function defineQuireKitUnoConfig(
     presets: [presetWind3(), presetQuireKit(options)],
     separators: [":"],
     layers: {
-      "qk-tokens": -20,
-      "qk-recipes": -5,
-      "qk-preferences": -4,
-      shortcuts: -5,
+      ...quireKitLayers,
+      shortcuts: quireKitLayers["qk-recipes"],
       default: 0,
       utilities: 10
     },

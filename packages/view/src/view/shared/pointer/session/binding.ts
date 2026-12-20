@@ -24,7 +24,7 @@ import {
 import { bindMountedTouchTaps } from "../touch/tap";
 import { preventMountedContextMenu } from "../start";
 import { resolveMountedPointerCursorAtPoint } from "../cursor";
-import { createMountedPointerSelectionOptions } from "../selection-options";
+import { canonicalPointerHit } from "./canonical-hit";
 import { handleMountedPointerDown } from "./pointer-down";
 import { dispatchMountedPointerTargetCapture } from "./target-capture";
 import type {
@@ -70,15 +70,12 @@ export function bindMountedPointerSession(
   const hitTestEvent = (
     event: { readonly clientX: number; readonly clientY: number },
     renderState: MountedPointerSessionRenderState
-  ) => options.hitTestPointer(
-    createMountedPointerSelectionOptions({
-      geometrySnapshot: renderState.renderResult.interactionSnapshot,
-      clientPoint: event,
-      canvasClientRect: options.coordinateSurface.getBoundingClientRect(),
-      surfaceBounds: renderState.surfaceState.surfaceBounds
-    }),
-    renderState
-  );
+  ) => options.hitTestPointer({
+    geometrySnapshot: renderState.renderResult.interactionSnapshot,
+    clientPoint: event,
+    canvasClientRect: options.coordinateSurface.getBoundingClientRect(),
+    surfaceBounds: renderState.surfaceState.surfaceBounds
+  }, renderState);
 
   /**
    * Resolves the ordinary hover cursor at one mounted client point.
@@ -157,8 +154,10 @@ export function bindMountedPointerSession(
       mountedView: options.mountedView,
       geometrySnapshot: renderState.renderResult.interactionSnapshot,
       ...resolveMountedPointerRangeEndpointHits({
-        hitTestPointer: (selectionOptions) =>
+        hitTestPointer: (selectionOptions) => canonicalPointerHit(
           options.hitTestPointer(selectionOptions, renderState),
+          renderState.renderResult.canonicalPositionMapping
+        ),
         anchorHitTestResult: dragState.anchorHitTestResult,
         headClientPoint,
         canvasClientRect: surfaceClientRect,

@@ -11,13 +11,13 @@ const { text, failure } = useWhiteboardMessages();
 const title = ref(props.request.document.title), error = ref<unknown>();
 const theme = computed(() => props.theme ?? createTheme());
 /** Commits a title revision with the original scene and preview, using the host's exact target. */
-function save(): void {
+async function save(): Promise<void> {
   const name = title.value.trim();
   if (!name || name.length > 200) { error.value = new WhiteboardError("nameInvalid", "Invalid name"); return; }
   if (name === props.request.document.title) { emit("close"); return; }
   try {
     const next = readWhiteboardDocument({ ...props.request.document, title: name, revision: props.request.document.revision + 1 });
-    const result = props.request.commit(next);
+    const result = await props.request.commit(next);
     if (result === "saved") emit("close");
     else error.value = new WhiteboardError(result === "readonly" ? "nameReadonly" : "nameConflict", result);
   } catch (reason) { error.value = reason; }

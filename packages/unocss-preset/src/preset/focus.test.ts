@@ -39,6 +39,8 @@ describe("keyboard focus ring", () => {
     expect(media).toContain("outline-color: var(--qk-color-action-primary); outline-offset: 0;");
     expect(forcedMedia).toContain("@media (forced-colors: active)");
     expect(forcedMedia).toContain("outline-color: Highlight;");
+    expect(forcedMedia).toContain(".qk-pagination__item[aria-current=page]");
+    expect(forcedMedia).toContain("outline-color: Canvas; outline-style: dotted;");
   });
 });
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hasChatTransferFiles } from "../../../components/chat/composer/transfer";
 import { computed, ref, useId, watch } from 'vue';
 import ComposerInput from '../composer-input/composer-input.vue';
 import ComposerSubmit from '../composer-submit/composer-submit.vue';
@@ -81,21 +82,12 @@ function onSurfacePointerDown(event: PointerEvent): void {
   focus({ preventScroll: true });
 }
 
-/** Detect files without taking ownership of validation or reading their contents.
- * @param transfer - Clipboard or drag transfer.
- * @returns Whether the gesture contains or advertises files.
- */
-function hasTransferFiles(transfer: DataTransfer | null): boolean {
-  return !!transfer && (transfer.files.length > 0 || Array.from(transfer.items).some(item => item.kind === 'file')
-    || Array.from(transfer.types).includes('Files'));
-}
-
 /** Leave ordinary text paste native; delegate file paste to the configured owner.
  * @param event - Native paste event bubbling from the input.
  */
 function onPaste(event: ClipboardEvent): void {
   const transfer = event.clipboardData;
-  if (event.defaultPrevented || props.disabled || props.readOnly || !props.addTransferFiles || !transfer || !hasTransferFiles(transfer)) return;
+  if (event.defaultPrevented || props.disabled || props.readOnly || !props.addTransferFiles || !transfer || !hasChatTransferFiles(transfer)) return;
   if (props.addTransferFiles(transfer)) event.preventDefault();
 }
 
@@ -103,7 +95,7 @@ function onPaste(event: ClipboardEvent): void {
  * @param event - Native drag-over event.
  */
 function onDragOver(event: DragEvent): void {
-  if (event.defaultPrevented || props.disabled || props.readOnly || !props.addTransferFiles || !hasTransferFiles(event.dataTransfer)) return;
+  if (event.defaultPrevented || props.disabled || props.readOnly || !props.addTransferFiles || !hasChatTransferFiles(event.dataTransfer)) return;
   event.preventDefault();
   event.stopPropagation();
   if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
@@ -125,7 +117,7 @@ function onDragLeave(event: DragEvent): void {
 function onDrop(event: DragEvent): void {
   fileDragging.value = false;
   const transfer = event.dataTransfer;
-  if (event.defaultPrevented || props.disabled || props.readOnly || !props.addTransferFiles || !transfer || !hasTransferFiles(transfer)) return;
+  if (event.defaultPrevented || props.disabled || props.readOnly || !props.addTransferFiles || !transfer || !hasChatTransferFiles(transfer)) return;
   event.preventDefault();
   event.stopPropagation();
   props.addTransferFiles(transfer);
@@ -139,6 +131,7 @@ watch([() => props.disabled, () => props.readOnly, () => props.addTransferFiles]
 <template>
   <LocaleScope v-slot="{ dir }">
   <div v-bind="$attrs" class="qk-chat-composer" role="group" :aria-label="label" :dir="dir" :data-layout="layout"
+    :data-inline-actions-on-narrow="inlineActionsOnNarrow || undefined"
     :data-variant="variant" :data-density="density" :data-disabled="disabled || undefined" :data-readonly="readOnly || undefined"
     :data-file-dragging="fileDragging || undefined" @paste="onPaste" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
     <div class="qk-chat-composer__surface" @pointerdown="onSurfacePointerDown">

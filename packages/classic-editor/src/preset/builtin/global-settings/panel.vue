@@ -29,7 +29,16 @@ async function revealRequestedSection(): Promise<void> {
   const target = [...(root.value?.querySelectorAll<HTMLElement>(
     "[data-global-settings-section]"
   ) ?? [])].find(element => element.dataset.globalSettingsSection === targetId);
-  target?.scrollIntoView?.({ block: "start" });
+  if (!target) return;
+  // Opening the first group should also reveal the panel title and its close action.
+  if (target === root.value?.firstElementChild) {
+    const sidebar = target.closest<HTMLElement>(".qk-classic-editor__sidebar");
+    if (sidebar) {
+      sidebar.scrollTop = 0;
+      return;
+    }
+  }
+  target.scrollIntoView?.({ block: "start" });
 }
 
 watch(

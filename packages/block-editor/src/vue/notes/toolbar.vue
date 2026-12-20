@@ -14,7 +14,7 @@ const { target, anchor, measure } = useNoteContext(props.editor);
 const items = computed<readonly QuireKitToolbarEntry[]>(() => [
   { value: "navigate", label: target.value?.node.type.name === "footnoteReference" ? "查看脚注" : "返回脚注引用",
     icon: target.value?.node.type.name === "footnoteReference" ? "arrowDownRight" : "arrowUpLeft" },
-  { value: "delete", label: "删除脚注及引用", icon: "trash2" }
+  { value: "delete", label: "删除脚注及引用", icon: "trash" }
 ]);
 /** @param value - Public toolbar action bound to the currently displayed footnote. */
 function execute(value: string): void {

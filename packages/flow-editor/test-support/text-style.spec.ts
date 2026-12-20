@@ -18,7 +18,7 @@ test("partial italic and combined decorations preserve native selection, one-ste
   await page.screenshot({ path: info.outputPath("styles-canvas.png"), animations: "disabled" });
   const snapshot = await page.evaluate(() => window.flowFixture.editor().exportSvg()); await writeFile(info.outputPath("styles.svg"), snapshot.svg);
   const png = await page.evaluate(() => window.flowFixture.editor().exportPng()); await writeFile(info.outputPath("styles.png"), Buffer.from(png.split(",")[1]!, "base64"));
-  await page.getByRole("button", { name: "图表", exact: true }).click(); await page.getByRole("menuitem", { name: "页面与打印…", exact: true }).click();
+  await page.getByRole("button", { name: "文件", exact: true }).click(); await page.getByRole("menuitem", { name: "页面与打印…", exact: true }).click();
   dialog = page.getByRole("dialog", { name: "页面与打印", exact: true }); await expect(dialog.getByRole("button", { name: "下载 PDF", exact: true })).toBeEnabled();
   const downloading = page.waitForEvent("download"); await dialog.getByRole("button", { name: "下载 PDF", exact: true }).click(); await (await downloading).saveAs(info.outputPath("styles.pdf"));
   await dialog.getByRole("contentinfo").getByRole("button", { name: "关闭", exact: true }).click(); await page.evaluate(() => window.flowFixture.editor().execute("undo"));

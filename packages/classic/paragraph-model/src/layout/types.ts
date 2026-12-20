@@ -31,8 +31,14 @@ export interface WordParagraphModelMarkTypography {
   readonly italic: boolean | null;
   /** Font size in CSS pixels, or null to inherit. */
   readonly fontSize: number | null;
-  /** Font family, or null to inherit. */
+  /** Latin font family, or null to inherit. */
   readonly fontFamily: string | null;
+  /** East Asian font family, or null to inherit. */
+  readonly fontFamilyEastAsia: string | null;
+  /** Complex-script font family, or null to inherit. */
+  readonly fontFamilyComplexScript: string | null;
+  /** Opaque font-slot hint read by the profile's font selector, or null to inherit. */
+  readonly fontSelectionHint: unknown;
   /** Explicit underline, or null to inherit. */
   readonly underline: boolean | null;
   /** Explicit strike-through, or null to inherit. */
@@ -133,6 +139,7 @@ export interface WordParagraphModelFormatting {
     readonly keepWithNext?: boolean | undefined;
     readonly widows?: number | undefined;
     readonly orphans?: number | undefined;
+    readonly lineFitsByText?: boolean | undefined;
   };
   /** Paragraph-mark typography, or null when the paragraph mark carries none. */
   readonly markTypography: WordParagraphModelMarkTypography | null;
@@ -144,6 +151,10 @@ export interface WordParagraphModelFormatting {
     readonly key: string;
     /** Whether this paragraph's spacing toward a same-key neighbour is ignored. */
     readonly contextual: boolean;
+    /** Paragraph style and numbering instance, compared by automatic spacing; absent outside a list. */
+    readonly listKey?: string | undefined;
+    /** Automatic sides; the after side also drops at the end of a table cell. */
+    readonly automatic?: { readonly before: boolean; readonly after: boolean; readonly afterAtEnd: boolean } | undefined;
   } | undefined;
   /** Shading fill and logical borders, or null for a plain paragraph. */
   readonly decoration: {
@@ -180,8 +191,8 @@ export interface WordParagraphModelSemantics {
   /** Resolves line metrics from the paragraph's line spacing and natural metrics in CSS pixels. */
   readonly lineMetrics: (formatting: WordParagraphModelFormatting, naturalLineHeight: number, naturalBaselineOffset: number) =>
     { readonly lineHeight: number; readonly baselineOffset: number; readonly mode: "minimum" | "exact" };
-  /** Resolves space before and after the paragraph in CSS pixels. */
-  readonly blockSpacing: (formatting: WordParagraphModelFormatting, lineHeight: number) =>
+  /** Resolves space before and after the paragraph in CSS pixels; `gridLinePitch` is the section line grid's pitch, if any. */
+  readonly blockSpacing: (formatting: WordParagraphModelFormatting, gridLinePitch: number | undefined) =>
     { readonly before: number; readonly after: number };
 }
 

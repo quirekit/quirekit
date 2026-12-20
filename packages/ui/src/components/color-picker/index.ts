@@ -5,6 +5,7 @@ export {
 } from "./color";
 export type {
   QuireKitColorPickerProps,
+  QuireKitColorPickerSheetProps,
   QuireKitColorInputFormat,
   QuireKitColorPickerPlacement,
   QuireKitColorPickerSize,

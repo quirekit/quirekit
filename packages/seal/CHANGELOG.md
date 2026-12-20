@@ -1,5 +1,13 @@
 # @quirekit/seal
 
+## 0.4.0
+
+### Patch Changes
+
+- The PDF editor signs through certificate sources and a signing service registered with the new `signing` option, as the OFD editor does. A source binds a saved signature or seal to the user's certificate, the binding is saved with the library item, and signing runs in two steps so the private key stays with the service; a service that offers `timestamp` adds an RFC 3161 signature timestamp. `createPdfTestSigningPlatform()` provides test certificates and test timestamps for trying the flow. `@quirekit/seal` adds `bindSealLibraryItem` and `unbindSealLibraryItem` for writing bindings back to a library.
+
+  PDF 编辑器与 OFD 编辑器一样，经新增的 `signing` 选项注册证书来源和签名服务后签署：来源把已保存的签名或印章绑定到用户证书，绑定随库项保存；签署分两步完成，私钥始终留在签名服务中；服务提供 `timestamp` 时附加 RFC 3161 签名时间戳。`createPdfTestSigningPlatform()` 提供测试证书和测试时间戳，用于试用签署流程。`@quirekit/seal` 新增 `bindSealLibraryItem` 与 `unbindSealLibraryItem`，用于把绑定写回签名与印章库。
+
 ## 0.3.3
 
 ## 0.3.2

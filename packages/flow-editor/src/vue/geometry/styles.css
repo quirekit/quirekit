@@ -1,0 +1,6 @@
+.qk-flow-alignment { min-width: 224px; max-width: 100%; }
+.qk-flow-alignment strong { color: var(--qk-color-text-secondary); font-size: 12px; font-weight: 500; }
+.qk-flow-alignment p { margin: 0; color: var(--qk-color-text-secondary); font-size: 12px; font-weight: 400; }
+
+.qk-flow-geometry { width: 292px; max-width: 100%; min-width: 0; }
+.qk-flow-geometry__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }

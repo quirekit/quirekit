@@ -1,6 +1,7 @@
 import "../plugin/augmentation";
 
 export { defineClassicEditorPlugin } from "../plugin/define";
+export { resolveClassicEditorExtensions } from "../runtime/extensions";
 export {
   buildClassicEditorFixedLayoutFrame,
   ClassicEditorFixedLayoutFrameError,
@@ -34,6 +35,7 @@ export type {
   ClassicStylesheetRule
 } from "../export-support";
 export type {
+  ClassicEditorExtensionOptions,
   ClassicEditorPlugin,
   ClassicEditorMountedRenderable,
   ClassicEditorRenderContext,

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useFlowMessages } from "../messages";
-import { computed, reactive, shallowRef, watch } from "vue";
+import { computed, nextTick, reactive, shallowRef, watch } from "vue";
 import { QuireField, QuireInputNumber, type QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
 import type { FlowchartGeometryField, FlowchartGeometryPatch } from "@quirekit/flowchart";
 import type { FlowFormattingContext, FlowGeometryIntent } from "../formatting/types";
+import "./styles.css";
 
 const { t } = useFlowMessages();
 const props = defineProps<{
@@ -32,19 +33,24 @@ function commit(field: typeof fields[number]): void {
   if (invalid(field) || value === read()[field.key] || props.scope.disabled || owner !== context.value.editor) return;
   applying = true;
   props.scope.execute({ kind: "geometry", editor: owner, expected: snapshot.value, patch: { [field.key]: Number(value) } as FlowchartGeometryPatch } satisfies FlowGeometryIntent);
+  // A rejected or unchanged value must not consume the next external edit.
+  void nextTick(() => { applying = false; });
 }
 watch(() => context.value.contentVersion, () => {
-  if (!applying) return;
+  if (!applying || context.value.editor !== owner) {
+    props.scope.setExpanded(false);
+    return;
+  }
   applying = false;
   snapshot.value = owner.getGeometry();
   Object.assign(values, read());
 }, { flush: "sync" });
-watch([() => context.value.editor, () => JSON.stringify(context.value.state.selectedIds), () => props.scope.disabled, () => context.value.contentVersion], () => { if (!applying) props.scope.setExpanded(false); });
+watch([() => context.value.editor, () => JSON.stringify(context.value.state.selectedIds), () => props.scope.disabled], () => props.scope.setExpanded(false));
 </script>
 
 <template>
-  <div class="qk-flow-geometry" role="group" :aria-label="t('位置与尺寸')">
-    <div class="qk-flow-geometry__fields">
+  <div class="qk-flow-geometry qk-layout-section" role="group" :aria-label="t('位置与尺寸')">
+    <div class="qk-flow-geometry__fields qk-layout-field">
       <QuireField v-for="field in fields" :key="field.key" :label="t(field.label)" width="100%" :disabled="scope.disabled || !snapshot.editable[field.key]" :mixed="snapshot.values[field.key] === null && !values[field.key]" :mixed-text="t('多个值')" :invalid="invalid(field)" :error-text="t('请输入有效范围内的数值')">
         <template #meta>{{ field.key === "rotation" ? "°" : "px" }}</template>
         <template #default="{ controlProps }">
@@ -55,7 +61,3 @@ watch([() => context.value.editor, () => JSON.stringify(context.value.state.sele
     </div>
   </div>
 </template>
-<style scoped>
-.qk-flow-geometry { display: grid; gap: var(--qk-space-group); width: 292px; max-width: 100%; min-width: 0; }
-.qk-flow-geometry__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--qk-space-inline); }
-</style>

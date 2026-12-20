@@ -1,10 +1,6 @@
 import { createQuireMainThreadLayoutJobExecutor } from "../main-thread";
 import { createQuireCanceledLayoutJobResult } from "../protocol";
-import type {
-  QuireLayoutJobExecutor,
-  QuireLayoutJobRequest,
-  QuireLayoutJobResult
-} from "../types";
+import type { QuireLayoutJobExecutor } from "../types";
 import { createQuireWorkerLayoutJobExecutor } from "./executor";
 import type {
   CreateQuireLayoutJobExecutorWithWorkerFallbackOptions,

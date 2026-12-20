@@ -1,2 +1,2 @@
 export { compileChartOption } from "./compile";
-export { createEChartsSnapshotAdapter } from "./adapter";
+export { createEChartsSnapshotAdapter, preloadEChartsSnapshots } from "./adapter";

@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { Checkbox } from "@ark-ui/vue/checkbox";
 import { computed, useId } from "vue";
 import type {
   QuireKitCheckboxSize,
   QuireKitCheckboxState
 } from "../../components/checkbox";
-import QuireIcon from "../icon/icon.vue";
+import CheckboxMark from "./mark.vue";
 
 /** Vue Checkbox 的公开属性。 */
 interface Props {
@@ -43,7 +44,7 @@ interface Slots {
 
 const props = withDefaults(defineProps<Props>(), {
   defaultChecked: false,
-  size: "sm",
+  size: defaultControlSize,
   disabled: false,
   readOnly: false,
   required: false,
@@ -61,7 +62,6 @@ const optionalRootProps = computed(() => ({
   ...(props.value === undefined ? {} : { value: props.value }),
   ...(props.form === undefined ? {} : { form: props.form })
 }));
-const currentChecked = computed(() => checked.value ?? props.defaultChecked);
 
 /**
  * 把 Ark 的下一状态同步给可选的 v-model。
@@ -89,19 +89,16 @@ function updateChecked(value: QuireKitCheckboxState): void {
     ]"
     @update:checked="updateChecked"
   >
-    <Checkbox.HiddenInput
-      :aria-describedby="description === undefined && !$slots.description ? undefined : descriptionId"
-      :aria-checked="currentChecked === 'indeterminate' ? 'mixed' : undefined"
-      :indeterminate="currentChecked === 'indeterminate'"
-    />
-    <Checkbox.Control :class="['qk-checkbox__control', `qk-checkbox__control--${size}`]">
-      <Checkbox.Indicator class="qk-checkbox__indicator">
-        <QuireIcon name="check" :size="12" />
-      </Checkbox.Indicator>
-      <Checkbox.Indicator indeterminate class="qk-checkbox__indicator">
-        <span aria-hidden="true" class="qk-checkbox__mixed-mark" />
-      </Checkbox.Indicator>
-    </Checkbox.Control>
+    <Checkbox.Context v-slot="state">
+      <Checkbox.HiddenInput
+        :aria-describedby="description === undefined && !$slots.description ? undefined : descriptionId"
+        :aria-checked="state.indeterminate ? 'mixed' : undefined"
+        :indeterminate="state.indeterminate"
+      />
+      <Checkbox.Control as-child>
+        <CheckboxMark :checked="state.checkedState" :size="size" />
+      </Checkbox.Control>
+    </Checkbox.Context>
     <span class="qk-checkbox__content">
       <Checkbox.Label class="qk-checkbox__label">
         <slot>{{ label }}</slot>

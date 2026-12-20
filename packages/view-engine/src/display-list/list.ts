@@ -1,3 +1,4 @@
+import { groupQuirePageTurnNodes, resolveQuirePageTurnPages } from "@quirekit/layout/pagination";
 import { findQuireNodeAt } from "@quirekit/core";
 import { doesQuireRectIntersectClip } from "../layout/geometry/clip";
 import { observeNewDisplayCommands, traceQuireDisplayListPhase } from "./instrumentation";
@@ -15,10 +16,7 @@ import type { QuireLayoutNode } from "../layout";
 import type { QuireLayoutSnapshot } from "../editor-layout";
 import { buildQuireTablePaintModel } from "@quirekit/layout/table";
 import { paintQuireTableCellContent } from "@quirekit/layout/writing-mode";
-import {
-  appendDecorationBackgroundCommands,
-  appendDecorationNodeCommands
-} from "./commands/decorations";
+import { appendDecorationBackgroundCommands, appendDecorationNodeCommands } from "./commands/decorations";
 import { appendDecorationPointMarkerCommands } from "./commands/point-marker";
 import { appendDecorationGutterMarkerCommands } from "./commands/gutter-marker";
 import { appendPageChromeCommands, appendPageRuleCommands } from "./commands/pages";
@@ -29,10 +27,7 @@ import {
 } from "./commands/layer-contributions";
 import { appendQuireLayerContributionBatch } from "./commands/contribution-paint";
 import { appendDocumentBackgroundCommand } from "./commands/primitives";
-import {
-  appendCaretCommands,
-  appendSelectionRangeCommands
-} from "./commands/selection";
+import { appendCaretCommands, appendSelectionRangeCommands } from "./commands/selection";
 import { resolveDisplayListStyles } from "./styles";
 import {
   appendQuireOwnedAnnotationCommands,
@@ -54,14 +49,12 @@ import {
 } from "./commands/paragraph-decoration/index";
 import { compileQuireTablePaintCommands } from "./table";
 import { doesQuireContentNodeIntersectClip } from "./table/visibility";
-import type {
-  QuireDisplayListOptions,
-  QuireDisplayListStyles
-} from "./types";
+import type { QuireDisplayListOptions, QuireDisplayListStyles } from "./types";
 import { resolveQuireViewLayerPlaneDescriptor } from "../view-graph";
 import { createQuireDrawingTextContentRootResolver } from "./composition/drawing-text";
 import { createQuireDrawingTextLayerResolver, isQuireDrawingTextContentLayer } from "./composition/drawing-layers";
 import { quireNeutralDocumentProfile } from "../document-profile/defaults";
+import { appendDrawingStory } from "./composition/story";
 import { appendContentCommandBatch, createDrawingTextContentClip } from "./composition/content-clip";
 import type { QuireContentClip } from "./composition/types";
 import { adoptQuireTablePaintModel } from "../layout/engine/table/paint/store";
@@ -144,7 +137,9 @@ export function buildQuireDisplayList(
           appendQuireLayerContributionBatch(commands, layer, paintOrder - step * (behind.length - index) / count,
             options.ownerCommandCollector, options.surfaceConfig, storyRoot.paintOpacity);
         }
-        appendContentCommands(commands, [storyRoot], options, styles, textTraceStats, clipRects, paintOrder, createDrawingTextContentClip(storyRoot));
+        const contentClip = createDrawingTextContentClip(storyRoot, options);
+        appendDrawingStory(commands, options, contentClip, (sink, frame) =>
+          appendContentCommands(sink, [storyRoot], frame, styles, textTraceStats, clipRects, paintOrder, contentClip));
         for (let index = behind.length; index < nested.length; index += 1) {
           appendQuireLayerContributionBatch(commands, nested[index]!, paintOrder + step * (index - behind.length + 1) / count,
             options.ownerCommandCollector, options.surfaceConfig, storyRoot.paintOpacity);
@@ -167,44 +162,16 @@ export function buildQuireDisplayList(
       )
     )
   );
-  runObservedDisplayListPhase(
-    "display-list:page-chrome",
-    () => appendQuireOwnedPageChromeCommands(
-      commands,
-      options,
-      10,
-      (ownerCommands) => appendPageChromeCommands(
-        ownerCommands,
-        filterDisplayListItemsByRect(
-          options.snapshot.pages ?? [],
-          clipRects,
-          (page) => page.pageRect
-        ),
-        styles
-      )
-    )
-  );
+  const visiblePages = filterDisplayListItemsByRect(options.snapshot.pages ?? [], clipRects, (page) => page.pageRect);
+  runObservedDisplayListPhase("display-list:page-chrome", () => appendQuireOwnedPageChromeCommands(commands, options, 10,
+    (ownerCommands) => appendPageChromeCommands(ownerCommands, visiblePages, styles)));
   runObservedDisplayListPhase(
     "display-list:layer-contribution-behind-content",
     () => appendDrawingContentPhase(isQuireContributionAtOrBelowContent)
   );
   // Page rules sit between behind-text drawings (retained order 50-52) and body content (100).
-  runObservedDisplayListPhase(
-    "display-list:page-rules",
-    () => appendQuireOwnedPageChromeCommands(
-      commands,
-      options,
-      60,
-      (ownerCommands) => appendPageRuleCommands(
-        ownerCommands,
-        filterDisplayListItemsByRect(
-          options.snapshot.pages ?? [],
-          clipRects,
-          (page) => page.pageRect
-        )
-      )
-    )
-  );
+  runObservedDisplayListPhase("display-list:page-rules", () => appendQuireOwnedPageChromeCommands(commands, options, 60,
+    (ownerCommands) => appendPageRuleCommands(ownerCommands, visiblePages)));
   runObservedDisplayListPhase(
     "display-list:decoration-backgrounds",
     () => appendQuireOwnedAnnotationCommands(
@@ -244,14 +211,10 @@ export function buildQuireDisplayList(
     "display-list:content",
     () => {
       const textTraceStats = createQuireTextCommandTraceStats(trace);
-      appendContentCommands(
-        commands,
-        readQuireBodyContentRoots(options.snapshot.root.children),
-        options,
-        styles,
-        textTraceStats,
-        clipRects
-      );
+      const { plain, turned } = groupQuirePageTurnNodes(readQuireBodyContentRoots(options.snapshot.root.children), options.snapshot.pages);
+      appendContentCommands(commands, plain, options, styles, textTraceStats, clipRects);
+      // Vertical pages paint their logical body inside one quarter turn, upright clusters stood back up.
+      for (const turn of turned) appendContentCommands(commands, turn.nodes, options, styles, textTraceStats, clipRects, 100, turn.clip);
       emitQuireTextCommandTraceStats(textTraceStats);
     }
   );
@@ -330,7 +293,7 @@ export function buildQuireDisplayList(
   runObservedDisplayListPhase("display-list:invisible-characters", () =>
     appendQuireOwnedAnnotationCommands(commands,
       options.decorationLane?.invisibleCharacters ?? [], options, 460_000,
-      appendInvisibleCharacterCommands));
+      (sink, visual) => appendInvisibleCharacterCommands(sink, visual, resolveQuirePageTurnPages(options.snapshot))));
   if (!options.omitCaretCommands) {
     runObservedDisplayListPhase(
       "display-list:carets",
@@ -386,7 +349,7 @@ function appendContentCommands(
     if (!doesQuireRectIntersectClip(contentClip.pageRect ?? contentClip.visualBounds ?? contentClip.rect, clipRects)) return;
     // Children are in pre-transform coordinates; retain their complete paint
     // tree and let the transformed inner clip plus physical page clip decide.
-    if (contentClip.transform !== undefined) {
+    if (contentClip.transform !== undefined || contentClip.glyphs?.kind === "warp") {
       clipRects = undefined;
       options = { ...options, clipRects: undefined };
     }
@@ -652,8 +615,7 @@ function appendTableNodeCommands(
 
   for (const command of tableCommands) {
     if (command.kind === "clip") {
-      // Cull by the cell itself; its paint clip spans the table's width.
-      if (!doesQuireRectIntersectClip(findTableCellLayoutNodeForClip(node, command, cellNodesById)?.rect ?? command.rect, clipRects)) {
+      if (!doesQuireRectIntersectClip(command.rect, clipRects)) {
         commands.push(command);
         continue;
       }
@@ -852,7 +814,7 @@ export function buildQuireOverlayDisplayList(
 
   appendQuireOwnedAnnotationCommands(commands,
     options.decorationLane?.invisibleCharacters ?? [], options, 460_000,
-    appendInvisibleCharacterCommands);
+    (sink, visual) => appendInvisibleCharacterCommands(sink, visual, resolveQuirePageTurnPages(options.snapshot)));
   observedCommandCount = observeNewDisplayCommands(
     commands, options.commandObserver, observedCommandCount
   );

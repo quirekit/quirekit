@@ -1,0 +1,4 @@
+.qk-flow-rich__controls, .qk-flow-rich__link, .qk-flow-rich__secondary { display: flex; align-items: center; gap: var(--qk-space-inline); flex-wrap: wrap; }
+.qk-flow-rich__link { align-items: end; flex-wrap: nowrap; }
+.qk-flow-rich__preview { padding: 16px; min-height: 80px; max-height: 220px; overflow: auto; border: 1px solid var(--qk-color-border-subtle); border-radius: var(--qk-radius-control); background: var(--qk-color-surface-page); white-space: pre-wrap; line-height: 1.4; }
+@media (max-width: 640px) { .qk-flow-rich__link { flex-wrap: wrap; } }

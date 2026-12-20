@@ -4,8 +4,8 @@ import QuireThemePortal from "../theme-provider/portal.vue";
 import { computed, onMounted, ref, useAttrs } from "vue";
 import { Popover, usePopoverContext } from "@ark-ui/vue/popover";
 import type { QuireKitPopoverBorder } from "../../components/popover";
-import { useModalPortal } from "../shared/surface/use-modal-portal";
-import { anchoredSurfaceStyle } from "../shared/surface/geometry";
+import { useModalPortal } from "../shared/surface/modal/portal";
+import { anchoredSurfaceStyle } from "../../shared/geometry";
 
 /** Popover Content 的公开属性。 */
 interface Props {
@@ -17,6 +17,8 @@ interface Props {
   readonly showArrow?: boolean;
   /** CSS 宽度或像素数；anchor 跟随 Anchor（未指定时为 Trigger）宽度，并受视口约束。 */
   readonly width?: string | number;
+  /** 内容区最大高度，支持 CSS 长度或像素数。未指定时按默认可用高度限制。 */
+  readonly maxHeight?: string | number;
   /** none 用于已有内间距的列表，避免叠加内容留白。 */
   readonly padding?: "default" | "none";
 }
@@ -32,6 +34,7 @@ const {
   portalTarget,
   showArrow = true,
   width,
+  maxHeight,
   padding = "default"
 } = defineProps<Props>();
 defineSlots<Slots>();
@@ -44,6 +47,7 @@ const { hasModalOwner, disabled: portalDisabled } = useModalPortal(() => isPorta
 const attrs = useAttrs();
 const contentStyle = computed(() => ({
   ...anchoredSurfaceStyle,
+  ...(maxHeight === undefined ? {} : { maxHeight: typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight }),
   ...(width === undefined ? {} : {
     width: width === 'anchor' ? 'min(var(--reference-width), calc(100vw - 16px))'
       : typeof width === 'number' ? `${width}px` : width

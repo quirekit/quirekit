@@ -53,15 +53,15 @@ function getSlotProps(state: TreeViewNodeState): QuireKitTreeViewNodeSlotProps {
 <template>
   <TreeView.NodeProvider :node="node" :index-path="indexPath">
     <TreeView.NodeContext v-slot="state">
-      <TreeView.Branch v-if="state.isBranch" class="qk-tree-view__branch">
-        <TreeView.BranchControl class="group qk-tree-view__branch-control">
-          <TreeView.BranchTrigger class="qk-tree-view__branch-trigger">
+      <TreeView.Branch v-if="state.isBranch" class="qk-tree-view__branch" :aria-label="node.label">
+        <TreeView.BranchControl class="group qk-tree-view__branch-control" :aria-label="node.label">
+          <TreeView.BranchTrigger class="qk-tree-view__branch-trigger" :aria-label="node.label" :aria-expanded="state.expanded">
             <TreeView.BranchIndicator class="qk-tree-view__branch-indicator">
               <svg class="qk-tree-view__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
             </TreeView.BranchIndicator>
           </TreeView.BranchTrigger>
           <TreeView.BranchText class="qk-tree-view__node-text">
-            <TreeCheckbox v-if="checkable" :node="node" :collection="collection">
+            <TreeCheckbox v-if="checkable" :checked="state.checked" :node="node" :collection="collection">
               <slot name="branch" v-bind="getSlotProps(state)">
               <span class="qk-tree-view__label">{{ node.label }}</span>
             </slot>
@@ -99,7 +99,7 @@ function getSlotProps(state: TreeViewNodeState): QuireKitTreeViewNodeSlotProps {
       <TreeView.Item v-else class="group qk-tree-view__item">
         <span class="qk-tree-view__item-spacer" aria-hidden="true" />
         <TreeView.ItemText class="qk-tree-view__node-text">
-          <TreeCheckbox v-if="checkable" :node="node" :collection="collection">
+          <TreeCheckbox v-if="checkable" :checked="state.checked" :node="node" :collection="collection">
               <slot name="item" v-bind="getSlotProps(state)">
             <span class="qk-tree-view__label">{{ node.label }}</span>
           </slot>

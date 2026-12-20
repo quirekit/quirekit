@@ -1,9 +1,11 @@
 import { BooleanNumber, type ICommandInfo, type IRowAutoHeightInfo } from "@univerjs/core";
 import type { FUniver } from "@univerjs/core/facade";
 import {
-  AddWorksheetMergeMutation, RemoveWorksheetMergeMutation, SetRangeValuesMutation, SetWorksheetColWidthMutation,
+  AddWorksheetMergeMutation, RemoveWorksheetMergeMutation, SetColHiddenMutation, SetColVisibleMutation, SetRangeValuesMutation,
+  SetRowVisibleMutation, SetWorksheetColWidthMutation,
   SetWorksheetRowAutoHeightMutation, SetWorksheetRowIsAutoHeightMutation,
-  type ISetRangeValuesMutationParams, type ISetWorksheetColWidthMutationParams, type ISetWorksheetRowIsAutoHeightMutationParams
+  type ISetColVisibleMutationParams, type ISetRangeValuesMutationParams, type ISetRowVisibleMutationParams,
+  type ISetWorksheetColWidthMutationParams, type ISetWorksheetRowIsAutoHeightMutationParams
 } from "@univerjs/sheets";
 import type { UniverGridWorkbook, WorkbookGridOptions } from "../../types";
 import { readGridScrollAnchor, scrollGridToAnchor } from "../viewport/scroll";
@@ -12,7 +14,7 @@ import type { GridAutoHeightWork } from "./types";
 
 const heightFrameMs = 5;
 const heightCommands = new Set([SetRangeValuesMutation.id, SetWorksheetColWidthMutation.id, SetWorksheetRowIsAutoHeightMutation.id,
-  AddWorksheetMergeMutation.id, RemoveWorksheetMergeMutation.id]);
+  SetRowVisibleMutation.id, SetColVisibleMutation.id, SetColHiddenMutation.id, AddWorksheetMergeMutation.id, RemoveWorksheetMergeMutation.id]);
 
 /** @param api - Existing canvas command service. @param workbook - Installed grid projection.
  * @param options - Grid host and error reporter. @param ready - Whether the grid can accept layout updates.
@@ -91,6 +93,16 @@ export function bindGridAutoRowHeights(api: FUniver, workbook: UniverGridWorkboo
     if (!work) { schedule(); return; }
     if (id === SetRangeValuesMutation.id) {
       for (const row of Object.keys((params as ISetRangeValuesMutationParams).cellValue ?? {})) work.dirty.add(Number(row));
+    } else if (id === SetRowVisibleMutation.id) {
+      // Hidden rows skipped their previous measurement. Queue only populated rows inside the opened spans.
+      const matrix = workbook.getSheetBySheetId(target.subUnitId)?.getSheet().getCellMatrix();
+      for (const { startRow, endRow } of (params as ISetRowVisibleMutationParams).ranges) {
+        for (let row = startRow; row <= endRow; row++) if (matrix?.getRow(row)) work.dirty.add(row);
+      }
+    } else if (id === SetColVisibleMutation.id || id === SetColHiddenMutation.id) {
+      for (const { startColumn, endColumn } of (params as ISetColVisibleMutationParams).ranges) {
+        for (let column = startColumn; column <= endColumn; column++) work.columns.add(column);
+      }
     } else if (id === SetWorksheetColWidthMutation.id) {
       const { colWidth } = params as ISetWorksheetColWidthMutationParams;
       if (typeof colWidth === "object") for (const column of Object.keys(colWidth)) work.columns.add(Number(column));
@@ -107,6 +119,14 @@ export function bindGridAutoRowHeights(api: FUniver, workbook: UniverGridWorkboo
 
   return {
     schedule, invalidate,
+    /** @param sheetId - Worksheet whose filter changed. @param previous - Old filter mask.
+     * @param next - Current mask, absent after clearing all filters. */
+    revealFiltered(sheetId: string, previous: ReadonlySet<number>, next?: ReadonlySet<number>): void {
+      const work = visited.get(sheetId);
+      if (!work) return;
+      for (const row of previous) if (!next?.has(row)) work.dirty.add(row);
+      schedule();
+    },
     /** Releases pending measurements for the unmounted projection. */
     dispose(): void {
       if (frame !== undefined) owner.cancelAnimationFrame(frame);

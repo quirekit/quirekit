@@ -37,6 +37,8 @@ export interface QuireDrawingTextFrameGeometry {
   readonly width: number;
   /** Inner text height in CSS pixels. */
   readonly height: number;
+  /** Preserve unwrapped text wider than a fixed frame around the original center. */
+  readonly preserveInlineExtent?: boolean | undefined;
   /** Whether to fit the entire story affinely inside the frame. */
   readonly fitFrame?: boolean;
   /** Horizontal flip for fitted text. */
@@ -68,6 +70,10 @@ export interface QuireDrawingTextLayoutOptions<Layout extends QuireDrawingTextLa
   readonly width: number;
   /** Authored inner height in CSS pixels. */
   readonly height: number;
+  /** Allow an automatically sized frame to shrink to the measured block height. */
+  readonly allowHeightShrink?: boolean;
+  /** Preserve unwrapped text wider than a fixed frame around the original center. */
+  readonly preserveInlineExtent?: boolean | undefined;
   /** Inner width ceiling for width-and-height fitting, in CSS pixels. */
   readonly maxWidth?: number;
   /** How measured text and the authored frame constrain each other. */

@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+[![npm](https://img.shields.io/npm/v/@quirekit/core?label=npm&color=4b67f2)](https://www.npmjs.com/package/@quirekit/core) [![License: MIT](https://img.shields.io/badge/license-MIT-4b67f2)](./LICENSE.md) [![文档](https://img.shields.io/badge/docs-docs.quirekit.com-4b67f2)](https://docs.quirekit.com/)
+
 QuireKit 的富文本编辑内核：管理结构化文档、扩展和编辑命令，页面上的编辑区域由独立视图包提供。
 
 ## 适合 / 不适合
@@ -138,12 +140,12 @@ editor.destroy()
 | --- | --- |
 | [@quirekit/starter-kit](../starter-kit/README.zh-CN.md) | 常见富文本节点、标记、快捷键和历史记录的预设 |
 | [@quirekit/extensions](../../extensions/extensions/README.zh-CN.md) | 按需安装的占位、计数、撤销等行为扩展 |
-| `@quirekit/dom-view` | 本示例使用的原生 DOM 视图（实验性） |
+| `@quirekit/dom-view` | 本示例使用的原生 DOM 视图 |
 | [@quirekit/msfe-core](../../msfe/core/README.zh-CN.md) | 独立的 Markdown 源码编辑器，不共享这里的 Editor 或扩展实例 |
 
 ## 当前限制
 
-- `0.x` alpha 是预发布版本，API、类型和文档格式契约尚未稳定。配套 QuireKit 包请使用一致版本。
+- 配套 QuireKit 包请使用一致版本。
 - 兼容扩展写法不等于任意 Tiptap 插件可直接混装。需要底层 ProseMirror 对象时使用 QuireKit 的 `@quirekit/pm` 导出，避免混用不同运行时身份。
 - Core 和上述 DOM 组合不提供完整产品界面、分页、文件存储或实时协同服务。
 - 浏览器挂载需要真实 DOM；不要在服务端渲染阶段执行这里的页面入口。

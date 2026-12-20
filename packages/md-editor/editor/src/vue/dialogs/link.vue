@@ -10,6 +10,7 @@ import { mdEditorMessages } from "../messages";
 import type { MdDialogIntent } from "./types";
 import TaskSurface from "./surface.vue";
 import DestinationFields from "./destination-fields.vue";
+import "./link.css";
 
 const props = defineProps<{
   /** Canonical source and command owner. */ editor: MsfeEditor;
@@ -57,7 +58,7 @@ function remove(): void {
 </script>
 <template>
   <TaskSurface :owner="editor.element" :title="intent.existing ? text.editLink : text.insertLink" :initial-focus="initialFocus"
-    :size="documents ? 'medium' : 'small'" :height="documents ? undefined : 'auto'"
+    :size="documents ? 'medium' : 'small'" height="auto"
     :error="unavailable ? text.conflict : error" @close="emit('close')">
     <form :id="formId" novalidate @submit.prevent="submit">
       <DestinationFields v-model:url="url" v-model:label="label" v-model:title="title" :image="false" :locale="locale" :documents="documents"
@@ -65,7 +66,7 @@ function remove(): void {
         :label-hint="intent.existing ? text.preserveLinkText : text.linkSelection" />
     </form>
     <template #footer>
-      <div class="md-link-actions">
+      <div class="md-link-actions qk-layout-row">
         <QuireButton v-if="intent.existing" variant="text" :disabled="unavailable" @click="remove">{{ text.removeLink }}</QuireButton>
         <span class="md-link-actions__spacer" />
         <QuireButton variant="text" @click="emit('close')">{{ text.cancel }}</QuireButton>
@@ -74,8 +75,3 @@ function remove(): void {
     </template>
   </TaskSurface>
 </template>
-<style scoped>
-.md-link-actions { display: flex; flex-wrap: wrap; align-items: center; width: 100%; gap: var(--qk-space-inline); }
-.md-link-actions__spacer { flex: 1; }
-@media (max-width: 767px) { .md-link-actions > button { min-height: 44px; } }
-</style>

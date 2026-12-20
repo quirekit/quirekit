@@ -1,5 +1,29 @@
 # @quirekit/classic-table-model
 
+## 0.4.0
+
+### Patch Changes
+
+- Left and right border commands on a right-to-left table now change the side you see, as Word does. Files still store the borders the way Word writes them.
+
+  在从右到左的表格上设置或清除左、右框线时，改的是看到的那一侧，与 Word 一致；文件里仍按 Word 的写法保存。
+
+- Switching a document between Word 2010 and later compatibility modes lays out its tables again, also when it has no table styles.
+
+  文档在 Word 2010 及更早的兼容模式与新版模式之间切换时，没有表格样式的文档也会重新排版表格。
+
+- Table borders written as `start` and `end`, as Strict documents and some other editors do, are now shown and survive border edits. Right-to-left tables draw the left border on the first column at the right edge, as Word does.
+
+  写成 `start`、`end` 的表格左右边框（Strict 格式和部分编辑器的写法）现在能显示，改过边框再导出也不会丢失。从右到左的表格按 Word 的规则，把左边框画在右侧第一列的外缘。
+
+- Tables in vertical sections stay horizontal as in Word: the table keeps its orientation at the start of the column where it stands, and the following columns start below it. Clicks, arrow keys and table handles work inside it, and clicks reach the full length of every vertical column.
+
+  竖排节里的表格与 Word 一样保持横排：表格按原方向放在所在列的起点，后续各列从表格下方开始排。表格内可以点击、用方向键移动并显示表格操作手柄；竖排列的整列长度都能点中。
+
+- Word documents now collapse paragraph spacing across content controls and section breaks as Word does: the space between a paragraph and the first or last paragraph inside a content control is the larger of the two, a new section's first paragraph keeps only the space before that exceeds the previous section's space after, and a continuous section starts that space below the previous content. Tables in documents without a default table style use Word's built-in Normal Table, so their cells have no top or bottom padding.
+
+  Word 文档的段距跨内容控件和分节符时按 Word 规则折叠：段落与内容控件内首段或末段之间取两者较大的间距；新节首段只保留超出上一节段后距的段前距，连续节从上一节内容下方相应位置开始。没有默认表格样式的文档使用 Word 内置的普通表格，单元格上下不再留空。
+
 ## 0.3.3
 
 ### Patch Changes

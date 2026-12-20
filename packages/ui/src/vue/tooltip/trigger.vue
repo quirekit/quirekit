@@ -2,7 +2,8 @@
 import { computed, inject, onBeforeUnmount, watch } from "vue";
 import { ark } from "@ark-ui/vue/factory";
 import { useTooltipContext } from "@ark-ui/vue/tooltip";
-import { forwardTooltipFocus, tooltipFocusPolicyKey } from "./focus-reveal";
+import { tooltipFocusPolicyKey } from "./focus-reveal";
+import { forwardTooltipFocus } from "../../components/tooltip/focus-reveal";
 
 /** Tooltip Trigger 的公开属性。 */
 interface Props {

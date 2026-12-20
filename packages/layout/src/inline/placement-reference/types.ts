@@ -19,6 +19,8 @@ export interface QuireInlinePlacementReferenceSet {
   readonly margin?: QuireRect | undefined;
   /** Exact receiving page rectangle, when a projection declares one. */
   readonly page?: QuireRect | undefined;
+  /** Paint clip of the receiving region for objects laid out in its lines, such as a table cell's clip. */
+  readonly clip?: QuireRect | undefined;
 }
 
 /** Minimal source occurrence needed to resolve one anchored placement. */

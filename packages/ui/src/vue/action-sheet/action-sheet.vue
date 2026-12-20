@@ -5,7 +5,7 @@ import type { QuireKitDrawerCloseRequest, QuireKitDrawerRootApi } from "../../co
 import { groupActionSheetActions } from "../../components/action-sheet/groups";
 import QuireDrawerRoot from "../drawer/root.vue";
 import QuireDrawerTrigger from "../drawer/trigger.vue";
-import QuireDrawerContent from "../drawer/content.vue";
+import DrawerContentFrame from "../drawer/content-frame.vue";
 import QuireButton from "../button/button.vue";
 import QuireIcon from "../icon/icon.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
@@ -109,7 +109,11 @@ async function activate(value: string): Promise<void> {
   <QuireDrawerRoot ref="drawer" :open="open" side="bottom" :drag-enabled="!busy"
     v-bind="finalFocusEl ? { finalFocusEl } : {}" @update:open="updateOpen" v-on="guards">
     <QuireDrawerTrigger v-if="$slots.trigger" as-child><slot name="trigger" /></QuireDrawerTrigger>
-    <QuireDrawerContent :title="title" :description="description ?? ''" :show-close="false" size="medium">
+    <DrawerContentFrame :title="title" :description="description ?? ''" :show-close="false" content-class="qk-action-sheet__surface">
+      <template #headerActions>
+        <QuireButton variant="soft" class="qk-action-sheet__cancel" :aria-disabled="busy || undefined"
+          @click="drawer?.requestClose('cancel')">{{ text.cancel }}</QuireButton>
+      </template>
       <div class="qk-action-sheet" :aria-busy="busy || undefined">
         <section v-for="(group, index) in groups" :key="index" class="qk-action-sheet__group"
           :aria-labelledby="group.label ? `${instanceId}-group-${index}` : undefined">
@@ -128,14 +132,12 @@ async function activate(value: string): Promise<void> {
         </section>
         <p v-if="!actions.length" class="qk-action-sheet__empty">{{ text.empty }}</p>
       </div>
-      <template #footer>
+      <template v-if="busy || error" #footer>
         <div class="qk-action-sheet__footer">
           <p v-if="busy" role="status" class="qk-action-sheet__status">{{ text.busy }}</p>
           <p v-else-if="error" role="alert" class="qk-action-sheet__error">{{ error }}</p>
-          <QuireButton variant="text" class="qk-action-sheet__cancel" :aria-disabled="busy || undefined"
-            @click="drawer?.requestClose('cancel')">{{ text.cancel }}</QuireButton>
         </div>
       </template>
-    </QuireDrawerContent>
+    </DrawerContentFrame>
   </QuireDrawerRoot>
 </template>

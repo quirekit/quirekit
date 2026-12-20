@@ -14,6 +14,8 @@ export type SectionLayoutProduct = Omit<QuireLayoutProduct, "selectionStructureI
   readonly paginationTextSources?: readonly QuirePaginationTextSource[];
   /** Line count the section leaves for the next one. */
   readonly lineNumberEnd?: (() => QuireLineNumberCarry) | undefined;
+  /** Space after the section's last block, carried into the next section. */
+  readonly trailingSpacingAfter?: number | undefined;
 };
 
 /** Section layout compiled from source, before a page context binds its window projection. */

@@ -71,8 +71,8 @@ onBeforeUnmount(()=>controller?.abort());
             <QuireIcon v-else :name="single?kind==='audio'?'headphones':'video':'paperclip'" :size="24" />
             <QuireInput :model-value="item.name" :aria-label="t('文件名称 {index}', { index: index + 1 })" width="100%" :disabled="busy" @update:model-value="rename(index,$event)" />
             <div class="qk-rich-row-actions">
-              <QuireIconButton v-if="gallery" :label="t('前移图片 {index}', { index: index + 1 })" variant="ghost" :disabled="busy||index===0" @click="move(index,index-1)"><QuireIcon name="arrowUp" /></QuireIconButton>
-              <QuireIconButton v-if="gallery" :label="t('后移图片 {index}', { index: index + 1 })" variant="ghost" :disabled="busy||index===items.length-1" @click="move(index,index+1)"><QuireIcon name="arrowDown" /></QuireIconButton>
+              <QuireIconButton v-if="gallery" :label="t('前移图片 {index}', { index: index + 1 })" variant="ghost" :disabled="busy||index===0" @click="move(index,index-1)"><QuireIcon name="moveUp" /></QuireIconButton>
+              <QuireIconButton v-if="gallery" :label="t('后移图片 {index}', { index: index + 1 })" variant="ghost" :disabled="busy||index===items.length-1" @click="move(index,index+1)"><QuireIcon name="moveDown" /></QuireIconButton>
               <QuireIconButton :label="t('移除文件 {index}', { index: index + 1 })" variant="ghost" :disabled="busy" @click="items=items.filter(r=>r.id!==item.id)"><QuireIcon name="trash" /></QuireIconButton>
             </div>
           </div>

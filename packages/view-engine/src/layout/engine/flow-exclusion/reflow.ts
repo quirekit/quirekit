@@ -1,5 +1,6 @@
 import type { QuireRect } from "@quirekit/renderer";
 import { translateQuireInlineExclusionGeometry } from "@quirekit/layout/inline";
+import { groupQuireTextFragmentsIntoLines } from "@quirekit/layout/pagination";
 import type { QuireBlockFlowExclusion, QuireBlockLayoutInput } from "../block-types";
 import { createQuireBlockFlowSlotSignature, resolveQuireBlockFlowRowSlots } from "./slots";
 
@@ -69,39 +70,34 @@ export function reflowInputAgainstActiveExclusions(
     return input;
   }
 
-  const lastRow = Math.max(0, ...localExclusions.map((exclusion) =>
-    Math.ceil((exclusion.rect.y + exclusion.rect.height) / reflow.lineHeight) - 1));
-  const lineSlots = Array.from({ length: lastRow + 1 }, (_, rowIndex) =>
-    resolveQuireBlockFlowRowSlots(width, reflow.lineHeight, rowIndex, localExclusions));
-  if (!hasConstrainedFlowSlot(lineSlots, width)) {
-    return input;
-  }
+  const rows = Math.max(0, ...localExclusions.map((exclusion) =>
+    Math.ceil((exclusion.rect.y + exclusion.rect.height) / reflow.lineHeight) - 1)) + 1;
+  /** @param rowIndex - Visual row of the textblock. @returns Slots the exclusions leave on that row. */
+  const slotsAt = (rowIndex: number) => resolveQuireBlockFlowRowSlots(width, reflow.lineHeight, rowIndex, localExclusions);
+  // Line n takes row n, so a paragraph ending above every narrowed row keeps its shaping.
+  const lines = (input.localFlowExclusions?.length ?? 0) > 0 ? rows : Math.max(1, groupQuireTextFragmentsIntoLines(input.textFragments ?? []).length);
+  const lineSlots = Array.from({ length: Math.min(lines, rows) }, (_, rowIndex) => slotsAt(rowIndex));
+  if (!lineSlots.some((slots) => slots.length !== 1 || slots[0]?.x !== 0 || slots[0]?.width !== width)) return input;
+  for (let rowIndex = lineSlots.length; rowIndex < rows; rowIndex += 1) lineSlots.push(slotsAt(rowIndex));
 
   const slotSignature = createQuireBlockFlowSlotSignature(lineSlots);
   const result = reflow.reflow(lineSlots, slotSignature, { from: input.range.from, id: input.id });
 
+  // Only a cycling column has a retained boundary. Mark the source line
+  // without changing the shared shape or replacing an authored page break.
+  const breaks = localExclusions.flatMap(({ pageBand }) => {
+    const pos = pageBand?.breakAt;
+    return pos !== undefined && pos > input.range.from && pos < input.range.to ? [pos] : [];
+  });
+  const textFragments = !breaks.length ? result.textFragments : result.textFragments.map(fragment =>
+    !fragment.breakAfter && breaks.includes(fragment.range.to) ? { ...fragment, breakAfter: "column" as const } : fragment);
+  const boundary = breaks.length ? ":column:" + breaks.map(pos => pos - input.range.from).join(",") : "";
   return {
     ...input,
-    textFragments: result.textFragments,
+    textFragments,
     localFlowExclusions: result.localFlowExclusions,
-    layoutSignature: `${input.layoutSignature ?? input.id}\u0000flow-scope:${slotSignature}`
+    layoutSignature: `${input.layoutSignature ?? input.id}\u0000flow-scope:${slotSignature}${boundary}`
   };
-}
-
-/**
- * Reports whether any row differs from the ordinary full-width slot.
- *
- * @param lineSlots - Materialized physical slots.
- * @param width - Full flow-scope inline extent.
- * @returns Whether reflow can change fragment placement.
- */
-function hasConstrainedFlowSlot(
-  lineSlots: readonly (readonly { readonly x: number; readonly width: number }[])[],
-  width: number
-): boolean {
-  return lineSlots.some((slots) =>
-    slots.length !== 1 || slots[0]?.x !== 0 || slots[0]?.width !== width
-  );
 }
 
 /**

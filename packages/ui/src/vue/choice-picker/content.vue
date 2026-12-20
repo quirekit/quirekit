@@ -89,8 +89,8 @@ function guardBusy(event: Event): void {
     <template #header>
       <header class="qk-choice-picker__header" @keydown.capture="guardKey">
         <div class="qk-choice-picker__heading">
-          <span><component :is="titlePart" class="qk-drawer__title">{{ title }}</component><component :is="descriptionPart" v-if="description" class="qk-drawer__description">{{ description }}</component></span>
-          <QuireIconButton variant="text" class="qk-task__target" :aria-disabled="busy || undefined" :label="text.close" @click="emit('close')"><QuireIcon name="close" :size="16" /></QuireIconButton>
+          <span class="qk-drawer__heading"><component :is="titlePart" class="qk-drawer__title">{{ title }}</component><component :is="descriptionPart" v-if="description" class="qk-drawer__description">{{ description }}</component></span>
+          <QuireIconButton inline class="qk-panel-close" :aria-disabled="busy || undefined" :label="text.close" @click="emit('close')"><QuireIcon name="close" :size="16" /></QuireIconButton>
         </div>
         <div v-if="searchable" class="qk-choice-picker__search">
           <label :for="searchId">{{ text.search }}</label>
@@ -112,7 +112,7 @@ function guardBusy(event: Event): void {
       <div class="qk-choice-picker__footer-content" @keydown.capture="guardKey">
         <p class="qk-choice-picker__status" :role="!busy && error ? 'alert' : 'status'" aria-atomic="true"><slot name="status" :busy="busy" :error="error" :selected-count="selection.draft.value.length">{{ feedback }}</slot></p>
         <div class="qk-choice-picker__actions">
-          <QuireButton variant="text" class="qk-task__target" :aria-disabled="busy || undefined" @click="emit('cancel')">{{ text.cancel }}</QuireButton>
+          <QuireButton variant="soft" class="qk-task__target" :aria-disabled="busy || undefined" @click="emit('cancel')">{{ text.cancel }}</QuireButton>
           <QuireButton v-if="selection.explicit.value || selection.failed.value" class="qk-task__target" color="primary" variant="solid" :aria-disabled="busy || undefined" @click="selection.confirm">{{ selection.failed.value ? text.retry : confirmLabel ?? text.confirm }}</QuireButton>
         </div>
       </div>

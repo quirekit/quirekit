@@ -127,3 +127,36 @@ it("renders the theme on the server and hydrates its existing scope", async () =
     expect((surface as HTMLElement).style.getPropertyValue(name)).toBe(value);
   }
 });
+
+it("inherits nested role and component overrides through a portal and releases them on replacement", async () => {
+  const host = container(), target = container(), theme = shallowRef(defaultTheme), compact = shallowRef(true);
+  const app = createApp({ render: () => h(QuireThemeProvider, { theme: theme.value }, () => [
+    h(QuireThemeProvider, { overrides: { typography: { body: { fontSize: "15px" } },
+      components: { Popover: { shadow: "none" } } } }, () =>
+      h(QuireThemeProvider, { overrides: compact.value ? {
+        typography: { body: { lineHeight: "1.6" } },
+        components: { Popover: { background: "transparent" }, Menu: { itemHeight: "44px" } }
+      } : {} }, () => h(Teleport, { to: target }, h(QuireThemeSurface, { layout: "bridge" }, () => h("button", "Scoped"))))),
+    h("button", "Sibling")
+  ]) });
+  app.mount(host);
+  cleanups.push(() => app.unmount());
+  const bridge = target.firstElementChild as HTMLElement;
+  const style = bridge.style;
+  expect(style.getPropertyValue("--qk-popover-background")).toBe("transparent");
+  expect(style.getPropertyValue("--qk-popover-shadow")).toBe("none");
+  expect(style.getPropertyValue("--qk-type-body-font-size")).toBe("15px");
+  expect(style.getPropertyValue("--qk-type-body-line-height")).toBe("1.6");
+  expect(style.getPropertyValue("--qk-menu-item-height")).toBe("44px");
+  expect((host.firstElementChild as HTMLElement).style.getPropertyValue("--qk-menu-item-height")).toBe(defaultTheme.control.regular);
+  theme.value = dark;
+  await nextTick();
+  expect(target.firstElementChild).toBe(bridge);
+  expect(style.getPropertyValue(color)).toBe(dark.color.action.primary);
+  expect(style.getPropertyValue("--qk-popover-shadow")).toBe("none");
+  compact.value = false;
+  await nextTick();
+  expect(style.getPropertyValue("--qk-popover-background")).toBe(dark.color.surface.overlay);
+  expect(style.getPropertyValue("--qk-menu-item-height")).toBe(dark.control.regular);
+  expect(style.getPropertyValue("--qk-type-body-font-size")).toBe("15px");
+});

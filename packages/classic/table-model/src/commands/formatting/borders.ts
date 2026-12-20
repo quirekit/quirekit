@@ -31,7 +31,8 @@ import {
   explicitNilBorder,
   findAdjacentSemanticCells,
   oppositeBorderName,
-  resolvePresetEdges
+  resolvePresetEdges,
+  resolveStoredBorderPreset
 } from "./borders/topology";
 
 /**
@@ -70,12 +71,13 @@ export function setWordTableCellBorders(
   );
   const bordersBySemanticId = new Map<string, WordTableBorders>();
   const appliedBorder = options.border ?? explicitNilBorder;
+  const preset = resolveStoredBorderPreset(sourceTable, options.preset);
 
   // Mutate atomic physical edges, then mirror shared edges into their adjacent
   // semantic owners. This prevents an unselected neighbor from winning the
   // later OOXML-style edge conflict with stale data.
   for (const semanticCell of map.cellsInRect(rect)) {
-    for (const edge of resolvePresetEdges(semanticCell, rect, options.preset)) {
+    for (const edge of resolvePresetEdges(semanticCell, rect, preset)) {
       writeSemanticBorderEdge(
         bordersBySemanticId,
         sourceTable,

@@ -41,7 +41,7 @@ export function workbookFormulaLexicalScope(tokens: readonly WorkbookFormulaToke
   const declared = new Set<number>();
   const bindings: Binding[] = [];
   for (let index = 0; index < tokens.length - 1; index++) {
-    if (tokens[index]!.kind !== "word" || tokens[index + 1]!.text !== "(") continue;
+    if (tokens[index]!.kind !== "word" || tokens[index + 1]!.text !== "(" || tokens[index - 1]?.text === "!") continue;
     const name = workbookFormulaFunctionName(tokens[index]!.text);
     if (name !== "LET" && name !== "LAMBDA") continue;
     const args = argumentsAt(tokens, index + 1);

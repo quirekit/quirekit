@@ -2,6 +2,7 @@ import { formatWorkbookRange, parseWorkbookRange, WorkbookError, type WorkbookRa
 import { Type } from "typebox";
 import { v4 as uuidv4 } from "uuid";
 import { QuireDocumentSdkError } from "../document-sdk/error";
+import { requireCurrentView } from "./selection/capture";
 import type { QuireAiWorkbookPort, WorkbookAiRequest, WorkbookAiTarget } from "./types";
 
 /** Typed form used by document tools to address a worksheet range. */
@@ -20,6 +21,8 @@ export const workbookTargetSchema = Type.Union([
  */
 export function resolveWorkbookTarget(request: WorkbookAiRequest, target: WorkbookAiTarget): WorkbookRange {
   if ("sheetId" in target) return parseWorkbookRange(target.sheetId, target.range);
+  if (request.view?.ref === target.ref) throw new QuireDocumentSdkError("invalid-input",
+    "A visible selection reference supports readRange, setCells, pasteCells, clearCells, setCellFormat, fillCells and replaceMatchingCells only. Other operations need explicit worksheet addresses.");
   const range = request.ranges.get(target.ref);
   if (!range) throw new QuireDocumentSdkError("stale-target", "This range reference does not belong to the current request. Read the range again.");
   return range;
@@ -49,6 +52,7 @@ export function requireCurrentWorkbook(workbook: QuireAiWorkbookPort, request: W
   if (workbook.revision !== request.revision) {
     throw new QuireDocumentSdkError("stale-revision", "The workbook changed after this request started. Read the current workbook in a new request before continuing.");
   }
+  requireCurrentView(request.view);
 }
 
 /**

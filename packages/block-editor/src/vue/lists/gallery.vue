@@ -2,7 +2,7 @@
 import { useBlockLocale } from "../localization/use-locale";
 import { computed, ref } from "vue";
 import type { Editor } from "@quirekit/core";
-import { EditorListPresetGallery } from "@quirekit/editor-ui/vue";
+import { EditorListPresetGallery, type EditorListAction } from "@quirekit/editor-ui/vue";
 import { QuireButton, QuireField, QuireInputNumber, QuireSpace } from "@quirekit/ui/vue";
 import { readBlockListFeature } from "../../lists/feature";
 import { restoreBlockEditorFocus } from "../../ui/focus";
@@ -23,6 +23,19 @@ const scopes = [{ value: "singleLevel", label: "单级列表" }, { value: "multi
 const start = ref("1");
 const canContinue = feature?.canContinue(props.editor.state.pm) ?? false;
 const canRestart = feature?.kind(props.editor.state.pm.selection.$from.parent, props.editor.state.doc) === "ordered";
+const actions = computed<readonly EditorListAction[]>(() => {
+  const clear = { key: "none", label: t("取消列表"), variant: "ghost" } as const;
+  return props.kind === "ordered"
+    ? [clear, { key: "continue", label: t("继续前一列表编号"), disabled: !canContinue }]
+    : [clear];
+});
+
+/** @param key - Action requested below the preset grid. */
+function applyAction(key: EditorListAction["key"]): void {
+  if (key === "none") finish(props.editor.commands.clearBlockList());
+  if (key === "continue") finish(props.editor.commands.continueBlockList());
+}
+
 /** @param accepted - Canonical command result. */
 function finish(accepted: boolean): void {
   if (!accepted) return;
@@ -32,14 +45,11 @@ function finish(accepted: boolean): void {
 </script>
 
 <template>
-  <EditorListPresetGallery :label="t(kind === 'bullet' ? t('项目符号预设') : t('编号预设'))" :items="localize(items)" :scopes="localize(scopes)" :selected="selected"
+  <EditorListPresetGallery :label="t(kind === 'bullet' ? '项目符号预设' : '编号预设')" :items="localize(items)"
+    :scopes="localize(scopes)" :selected="selected" :actions="actions" @action="applyAction"
     @select="finish(editor.commands.applyBlockListPreset($event))">
-    <QuireSpace gap="inline" :wrap="false" block>
-      <QuireButton block style="flex: 1 1 0; min-width: 0" variant="ghost" size="sm" @click="finish(editor.commands.clearBlockList())">{{ t("取消列表") }}</QuireButton>
-      <QuireButton v-if="kind === 'ordered'" block style="flex: 1 1 0; min-width: 0" variant="soft" size="sm" :disabled="!canContinue" @click="finish(editor.commands.continueBlockList())">{{ t("继续前一列表编号") }}</QuireButton>
-    </QuireSpace>
     <QuireSpace v-if="kind === 'ordered'" gap="inline" :wrap="false" align="end" block>
-      <QuireField :label="t('起始编号')" style="flex: 1; min-width: 0">
+      <QuireField :label="t('起始编号')" class="qk-layout-grow">
         <template #default="{ controlProps }">
           <QuireInputNumber v-bind="controlProps" v-model="start" :label="t('起始编号')" :min="1" :step="1" />
         </template>

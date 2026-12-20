@@ -4,6 +4,20 @@ export type QuireKitSplitterOrientation = "horizontal" | "vertical";
 /** Splitter 调整柄占用布局的视觉尺寸；pointer 命中区会被独立扩展。 */
 export type QuireKitSplitterHandleSize = "sm" | "md";
 
+/** Public callbacks supplied by Ark for a single pointer hit area. */
+export interface SplitterDragHandle {
+  /** Stable handle identity in its registry. */
+  id: string;
+  /** The separator owns the gesture's document. */
+  element: HTMLElement;
+  /** Axis along which panels are arranged. */
+  orientation: QuireKitSplitterOrientation;
+  /** Begin the primitive's normal pointer tracking. */
+  onActivate: (point: { x: number; y: number }) => void;
+  /** Finish pointer tracking through the primitive. */
+  onDeactivate: () => void;
+}
+
 /** Splitter 内置调整柄视觉，custom 由 handle 插槽完整接管。 */
 export type QuireKitSplitterHandleVariant =
   | "line"

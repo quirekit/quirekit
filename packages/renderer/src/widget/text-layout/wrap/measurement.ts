@@ -1,3 +1,4 @@
+import { sharesInlineFit } from "../width-group";
 import type { ShapedRunData } from "../shaping";
 import type { BreakUnit, RunGrapheme } from "../units";
 import type { QuireTextLayoutOptions } from "../types";
@@ -28,7 +29,11 @@ export function measureBreakUnitAtIndex(
   }
 
   const unit = units[index]!;
-  const width = measureBreakUnit(unit, measureText, shapedData)
+  // Charge a constrained span once, including when measuring a tab field.
+  const first = unit.graphemes[0]!;
+  const natural = first.inlineFit === undefined ? measureBreakUnit(unit, measureText, shapedData)
+    : sharesInlineFit(units[index - 1]?.graphemes.at(-1), first) ? 0 : first.inlineFit.width;
+  const width = natural
     + unit.graphemes.reduce((sum, item) => sum + (item.spacingBefore ?? 0), 0);
   cache[index] = width;
   return width;
@@ -104,7 +109,8 @@ export function measureTextGroupRange(
   avoidPunctuationBreaks: boolean
 ): WrapGroupRange {
   let width = 0;
-  let nonBreakingGlue = false;
+  // Even a single word unit must stay whole when its target exceeds the slot.
+  let nonBreakingGlue = units[startIndex]!.graphemes[0]!.inlineFit !== undefined;
   let endIndex = startIndex;
 
   for (let index = startIndex; index < units.length; index += 1) {
@@ -113,7 +119,13 @@ export function measureTextGroupRange(
     nonBreakingGlue = nonBreakingGlue || unit.nonBreakingGlue;
     endIndex = index + 1;
     const next = units[index + 1];
-    if (next === undefined || next.kind === "hardBreak" || unit.kind === "space" || next.kind === "space") break;
+    if (next === undefined || next.kind === "hardBreak") break;
+    const last = unit.graphemes.at(-1)!;
+    if (last.inlineFit || next.graphemes[0]?.inlineFit) {
+      if (!sharesInlineFit(last, next.graphemes[0])) break;
+      continue;
+    }
+    if (unit.kind === "space" || next.kind === "space") break;
     const wordContinues = unit.kind === "word" && next.kind === "word" && !unit.breakAfter;
     const punctuationContinues = avoidPunctuationBreaks && forbidsPunctuationBreak(
       unit.graphemes.at(-1)!.text, next.graphemes[0]!.text

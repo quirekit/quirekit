@@ -1,11 +1,15 @@
 import type { WorkbookDimensionAxis, WorkbookRange } from "@quirekit/workbook";
 
-/** Imported axis sizes before committed workbook overrides, in unscaled sheet pixels. */
+/** Imported geometry before workbook overrides, with sizes in unscaled sheet pixels. */
 export interface GridBaseAxisSizes {
   /** Individual row heights declared in the source. */
   readonly rowHeights: Readonly<Record<number, number>>;
   /** Positions whose source heights may change with content. */
   readonly automaticRows: ReadonlySet<number>;
+  /** Manually hidden source rows, excluding filters and outline folds. */
+  readonly hiddenRows: ReadonlySet<number>;
+  /** Manually hidden source columns, excluding outline folds. */
+  readonly hiddenColumns: ReadonlySet<number>;
   /** Individually sized columns. */
   readonly columnWidths: Readonly<Record<number, number>>;
 }
@@ -14,9 +18,9 @@ export interface GridBaseAxisSizes {
 export interface GridAutoHeightWork {
   /** Specific rows with changed inputs, formats or sizes. */
   readonly dirty: Set<number>;
-  /** Column widths changed since the last sparse traversal was scheduled. */
+  /** Column widths or visibility changed since the last sparse traversal was scheduled. */
   readonly columns: Set<number>;
-  /** Traversal from the first visit or most recent column resize. */
+  /** Traversal from the first visit or latest change in column geometry. */
   scan?: GridAutoHeightScan | undefined;
 }
 
@@ -24,7 +28,7 @@ export interface GridAutoHeightWork {
 export interface GridAutoHeightScan {
   /** Cursor over logical indexes in the sparse worksheet matrix. */
   readonly rows: Iterator<string>;
-  /** Resized columns, or undefined to cover the entire imported sheet. */
+  /** Affected columns, or undefined to cover the entire imported sheet. */
   readonly columns?: ReadonlySet<number> | undefined;
 }
 

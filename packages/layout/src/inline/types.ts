@@ -98,6 +98,8 @@ export interface QuireInlineTextRun {
   readonly letterSpacing?: number | undefined;
   /** Horizontal glyph-width ratio; tracking and vertical metrics remain independent. */
   readonly horizontalScale?: number | undefined;
+  /** Contiguous fixed-width text group after document-specific unit conversion. */
+  readonly inlineFit?: import("@quirekit/renderer").QuireTextRun["inlineFit"];
   /** Mark names applied to the run. */
   readonly marks: readonly string[];
   /** Optional non-text item occupying this run's single source position. */
@@ -114,6 +116,8 @@ export interface QuireInlineReplacement {
   readonly blockSize: number;
   /** Optional distance from the replacement top edge to the shared line baseline. */
   readonly baselineOffset?: number | undefined;
+  /** Whether the item centers on the middle of the ideographic em box instead of resting on the baseline. */
+  readonly centered?: boolean | undefined;
 }
 
 /** Options for laying out inline text runs into visual text fragments. */
@@ -211,6 +215,6 @@ export interface QuireLineGridBox {
   readonly lineHeight: number;
   /** Baseline distance from the line-box top. */
   readonly baselineOffset: number;
-  /** Growth step for taller lines, present only when the box spans whole pitches. */
+  /** Growth step for lines whose content outgrows the box; absent for a fractional `at-least` box. */
   readonly lineHeightStep?: number | undefined;
 }

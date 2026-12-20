@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defaultControlSize } from "../../components/control";
 import { computed, shallowRef, useAttrs } from "vue";
 import { ToggleGroup } from "@ark-ui/vue/toggle-group";
 import type { QuireKitToggleGroupItem, QuireKitToggleGroupProps } from "../../components/toggle-group";
@@ -6,7 +7,7 @@ import { QuireButton } from "../button";
 import { assertChoiceValues, useChoiceState } from "../shared/choice-state/model";
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
-const props = withDefaults(defineProps<QuireKitToggleGroupProps>(), { size: "sm", variant: "ghost", color: "primary", orientation: "horizontal", disabled: false, readOnly: false, invalid: false, multiple: false, deselectable: true, rovingFocus: true, loopFocus: true });
+const props = withDefaults(defineProps<QuireKitToggleGroupProps>(), { size: defaultControlSize, variant: "ghost", color: "primary", orientation: "horizontal", disabled: false, readOnly: false, invalid: false, multiple: false, deselectable: true, rovingFocus: true, loopFocus: true });
 const emit = defineEmits<{
   /** Requested pressed values; single mode still uses a zero-or-one-item array. */
   "update:modelValue": [value: string[]];

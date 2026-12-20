@@ -2,10 +2,10 @@
 import { DatePicker, type DateValue } from '@ark-ui/vue/date-picker';
 import { useQuireKitLocale, useQuireKitMessages } from '../locale-provider/context';
 import { computed, ref, watch } from 'vue';
-import { parseCalendarDate } from '../date-input/value';
-import { parseCalendarSelection, serializeCalendarSelection, findUnavailableRangeDate } from './value';
-import type { CalendarDayAnnouncement, QuireKitCalendarProps, QuireKitCalendarValue } from './types';
-import { announceCalendarDay } from './announcements';
+import { parseCalendarDate } from '../../components/date-input/value';
+import { parseCalendarSelection, serializeCalendarSelection, findUnavailableRangeDate } from '../../components/calendar/value';
+import type { CalendarDayAnnouncement, QuireKitCalendarProps, QuireKitCalendarValue } from '../../components/calendar/types';
+import { announceCalendarDay } from '../../components/calendar/announcements';
 import CalendarDayView from './day-view.vue';
 import CalendarPeriodView from './period-view.vue';
 const props = withDefaults(defineProps<QuireKitCalendarProps>(), { defaultValue: null, selectionMode: 'single', density: 'comfortable', disabled: false, readOnly: false, fixedWeeks: true, numberOfMonths: 1, allowNonContiguousRange: false });

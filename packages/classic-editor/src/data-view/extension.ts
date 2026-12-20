@@ -31,7 +31,7 @@ export const ClassicDataView = DataView.extend({
   /** @returns Existing Insert ribbon contribution. */
   addRibbonItems() {
     return [{ ...createClassicEditorRibbonAction("ribbon.data-view", "insert-content", {
-      id: "insert.dataView", label: {"zh-CN": "多维表格", en: "Database"}, icon: "table", order: 245,
+      id: "insert.dataView", label: {"zh-CN": "多维表格", en: "Database"}, icon: "database", order: 245,
       /** @param context - Current owner. @returns Whether authoring is allowed. */ canExecute: context => context.editor.isEditable,
       /** @param context - Current owner. @returns Whether a draft opened. */ run: context => openDataView(context.editor, open)
     }), presentation: "icon-label" as const }];

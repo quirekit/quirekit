@@ -173,10 +173,19 @@ export interface OFDSignatureVerification {
   readonly signatureValueValid?: boolean;
   /** Recognized signed value encoding. */
   readonly format: OFDSignedValueFormat;
+  /** GB/T 35275 ContentInfo and data identifiers with one SM2/SM3 signer. Format evidence only. */
+  readonly sm2SignedData?: boolean;
   /** Digest algorithm of the protected file list, as written. */
   readonly checkMethod?: string;
   /** Signature algorithm identifier of the signed value. */
   readonly signatureAlgorithm?: string;
+  /** Digest of the signature description carried by the signed value, when present. Check status before relying on it. */
+  readonly signedDigest?: {
+    /** Digest algorithm identifier, as declared in the signed value. */
+    readonly algorithm: string;
+    /** Lowercase hexadecimal digest of the signed description, separate from the ZIP digest. */
+    readonly hex: string;
+  };
   /** Signer certificate. */
   readonly signer?: OFDCertificateInfo;
   /** Signing time claimed by the signed value or description, as written. */

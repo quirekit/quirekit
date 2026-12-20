@@ -22,7 +22,7 @@ describe("createPopoverTokens", () => {
     expect(tokens.borderColor).toBe(theme.color.border.default);
     expect(tokens.radius).toBe(theme.radius.overlay);
     expect(tokens.shadow).toBe(theme.elevation.overlay);
-    expect(tokens.padding).toBe(theme.spacing.surface);
+    expect(tokens.padding).toBe(theme.spacing.overlayPanel);
     expect(tokens.layer).toBe(theme.layer.overlay);
   });
 

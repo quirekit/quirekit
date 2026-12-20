@@ -28,12 +28,16 @@ export function createClassicEditorOutlineOccurrences(initialDocument: ProseMirr
     for (const transaction of [event.transaction, ...event.appendedTransactions]) {
       // A missing batch cannot establish identity even if positions happen to match.
       if (transaction.before !== document) occurrences = [];
+      const changed = readChangedRanges(transaction);
       occurrences = occurrences.flatMap(occurrence => {
         const from = transaction.mapping.mapResult(occurrence.from, 1);
         const to = transaction.mapping.mapResult(occurrence.to, -1);
         if (from.deleted || to.deleted || from.pos >= to.pos) return [];
-        const node = transaction.doc.nodeAt(from.pos);
-        if (node === null || node.nodeSize !== to.pos - from.pos) return [];
+        // Outside every replaced range the heading only moved, so the node there is unchanged in size.
+        if (changed.some(([start, end]) => start <= to.pos && end >= from.pos)) {
+          const node = transaction.doc.nodeAt(from.pos);
+          if (node === null || node.nodeSize !== to.pos - from.pos) return [];
+        }
         return [{ id: occurrence.id, from: from.pos, to: to.pos }];
       });
       document = transaction.doc;
@@ -66,4 +70,18 @@ export function createClassicEditorOutlineOccurrences(initialDocument: ProseMirr
     return previous;
   }
   return { applyBatch, project, readSummarizedNodes: headings.readSummarizedNodes };
+}
+
+/**
+ * Lists the ranges of a transaction's final document that its steps replaced, mapped through later steps.
+ * @param transaction - Applied transaction.
+ * @returns Replaced ranges in final document positions; insertions are empty ranges.
+ */
+function readChangedRanges(transaction: QuireEditorTransactionEvent["transaction"]): [number, number][] {
+  const ranges: [number, number][] = [];
+  for (const map of transaction.mapping.maps) {
+    for (const range of ranges) range.splice(0, 2, map.map(range[0], -1), map.map(range[1], 1));
+    map.forEach((_oldStart, _oldEnd, start, end) => ranges.push([start, end]));
+  }
+  return ranges;
 }

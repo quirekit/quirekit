@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { panelCloseClass } from "../../shared/controls";
 import { Toast, Toaster, type ToastOptions } from "@ark-ui/vue/toast";
 import type {
   QuireKitToastAppearance,
@@ -106,7 +107,7 @@ function getVisualType(type: string | undefined): QuireKitToastType {
         <Toast.CloseTrigger
           v-if="toast.closable"
           :aria-label="text.close"
-          class="qk-toast__close-trigger"
+          :class="[panelCloseClass, 'qk-toast__close-trigger']"
         >
           <QuireIcon name="close" :size="16" />
         </Toast.CloseTrigger>

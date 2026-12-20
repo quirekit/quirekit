@@ -5,6 +5,7 @@ import type { SealLibraryItem, SealStroke } from "@quirekit/seal";
 import { cleanSignatureImage, drawStrokeSignature, drawTypedSignature, type SignatureImage } from "@quirekit/seal/browser";
 import SignaturePad from "./signature-pad.vue";
 import type { EditorSealLibraryDraft, EditorSignatureFont, EditorSignatureFormHandle } from "./types";
+import "./styles.css";
 
 const props = defineProps<{
   /** Existing signature when editing. */ item?: SealLibraryItem | undefined;
@@ -75,12 +76,12 @@ defineExpose<EditorSignatureFormHandle>({ create });
 </script>
 
 <template>
-  <div class="qk-editor-signature-create">
+  <div class="qk-editor-signature-create qk-layout-form">
     <QuireSegmented equal size="sm" :disabled="disabled" :label="zh ? '创建方式' : 'Method'" :items="modes" v-model="mode" />
     <template v-if="mode === 'typed'">
       <label :for="textId">{{ zh ? "签名文字" : "Signature text" }}</label>
       <QuireInput :id="textId" width="100%" :disabled="disabled" data-field="signature-text" v-model="text" />
-      <div class="qk-editor-signature-create__row">
+      <div class="qk-editor-signature-create__row qk-layout-field">
         <QuireSelect width="100%" :disabled="disabled" :label="zh ? '字体' : 'Font'" :items="fontItems" :model-value="font" @update:model-value="font = $event || font" />
         <QuireSelect width="100%" :disabled="disabled" :label="zh ? '颜色' : 'Colour'" :items="colors" :model-value="color" @update:model-value="color = $event || color" />
       </div>
@@ -88,7 +89,7 @@ defineExpose<EditorSignatureFormHandle>({ create });
     </template>
     <template v-else-if="mode === 'drawn'">
       <SignaturePad v-model="strokes" :color="color" :disabled="disabled" :label="zh ? '签名书写区' : 'Signature pad'" />
-      <div class="qk-editor-signature-create__row">
+      <div class="qk-editor-signature-create__row qk-layout-field">
         <QuireSelect width="100%" :disabled="disabled" :label="zh ? '颜色' : 'Colour'" :items="colors" :model-value="color" @update:model-value="color = $event || color" />
         <QuireButton variant="outline" size="sm" :disabled="disabled || !strokes.length" @click="strokes = []">{{ zh ? "清除" : "Clear" }}</QuireButton>
       </div>
@@ -99,7 +100,7 @@ defineExpose<EditorSignatureFormHandle>({ create });
       <img v-if="pictureUrl" class="qk-editor-signature-create__image" :src="pictureUrl" alt="" />
       <p class="qk-editor-signature-create__note">{{ zh ? "浅色背景会自动去除。" : "A light background is removed." }}</p>
     </template>
-    <div class="qk-editor-signature-create__row">
+    <div class="qk-editor-signature-create__row qk-layout-field">
       <QuireField :label="zh ? '名称' : 'Name'">
         <template #default="{ controlProps }"><QuireInput v-bind="controlProps" width="100%" :disabled="disabled" data-field="signature-name" v-model="name" /></template>
       </QuireField>
@@ -110,12 +111,3 @@ defineExpose<EditorSignatureFormHandle>({ create });
     <p v-if="error" role="alert">{{ error }}</p>
   </div>
 </template>
-
-<style>
-.qk-editor-signature-create { display: grid; gap: var(--qk-space-surface-compact); color: var(--qk-color-text-primary); font: var(--qk-type-control-font-size)/1.45 var(--qk-type-compact-font-family); }
-.qk-editor-signature-create label { color: var(--qk-color-text-secondary); }
-.qk-editor-signature-create__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--qk-space-inline); align-items: end; }
-.qk-editor-signature-create__preview { margin: 0; padding: 8px 12px; min-height: 72px; border: 1px dashed var(--qk-color-border-subtle); border-radius: var(--qk-radius-control); background: var(--qk-color-white, #fff); font-size: 40px; line-height: 1.2; overflow: auto; }
-.qk-editor-signature-create__image { max-width: 100%; max-height: 120px; justify-self: start; background: var(--qk-color-white, #fff); }
-.qk-editor-signature-create__note { margin: 0; color: var(--qk-color-text-secondary); }
-</style>

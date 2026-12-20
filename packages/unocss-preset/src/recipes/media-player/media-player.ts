@@ -58,7 +58,15 @@ export const mediaPlayerStaticCss = `
   .qk-media-player[data-kind=audio] .qk-media-player__options { grid-column: 3; grid-row: 3; }
 }
 @media (pointer: coarse) {
-  .qk-media-player__seek .qk-slider__control { min-height: 32px; }
+  .qk-media-player__controls .qk-icon-button {
+    min-height: var(--qk-control-touch-target);
+    min-width: var(--qk-control-touch-target);
+  }
+  /* Reuse the space below play for the timecode instead of compressing it between actions. */
+  @container (max-width: 25rem) {
+    .qk-media-player .qk-media-player__time,
+    .qk-media-player[data-kind=audio] .qk-media-player__time { grid-column: 1 / 3; align-self: center; }
+  }
 }
 @media (forced-colors: active) {
   .qk-media-player__thumb { background-color: Highlight; }

@@ -121,3 +121,17 @@ function openingTag(html: string, tag: "input" | "button"): string {
   expect(match, `Expected one native ${tag}`).not.toBeNull();
   return match?.[0] ?? "";
 }
+
+describe("Input clear action", () => {
+  it("keeps the same room whether or not there is text to clear", async () => {
+    const [empty, filled, locked] = await Promise.all([
+      renderInput({ clearable: true, modelValue: "" }),
+      renderInput({ clearable: true, modelValue: "合同" }),
+      renderInput({ clearable: true, modelValue: "合同", readOnly: true })
+    ]);
+    for (const html of [empty, filled]) expect(html).toContain('class="qk-field-action__slot"');
+    expect(empty).not.toContain("<button");
+    expect(openingTag(filled, "button")).toContain('class="qk-field-action"');
+    expect(locked).not.toContain("qk-field-action");
+  });
+});

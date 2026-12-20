@@ -73,6 +73,7 @@ export function acceptDocumentEvent(state: ChatState, event: AiChatDocumentEvent
   const events = state.snapshot.documentEvents.filter(previous => !(event.type === "operation" && previous.type === "operation" && previous.operation.id === event.operation.id)
     && !(event.type === "progress" && previous.type === "progress" && previous.operationId === event.operationId));
   publish(state, { messages, reviews, operationMessageIds, documentEvents: [...events, event] });
+  if (event.type === "preview" || event.type === "preview-settled" || (event.type === "operation" && event.operation.committed)) state.milestone?.();
 }
 
 /**
@@ -84,7 +85,9 @@ export function restoredConversation(restore: AiChatRestoredConversation): Parti
   return {
     ...restore,
     messages: restore.messages.map(message => message.pending || message.status === "pending" || message.status === "streaming"
-      ? { ...message, pending: false, status: "stopped" as const } : message),
+      ? { ...message, pending: false, status: "stopped" as const,
+        parts: message.parts?.map(part => part.kind === "question" && part.state === "pending"
+          ? { ...part, state: "expired" as const } : part) } : message),
     reviews: restore.reviews.map(review => review.state === "pending" ? { ...review, state: "expired" as const } : review)
   };
 }

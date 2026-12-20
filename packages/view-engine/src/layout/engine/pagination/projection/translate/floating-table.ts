@@ -1,4 +1,6 @@
 import { resolveQuireTableFloatingFramePosition, type QuireTableFloatingFrame } from "@quirekit/layout/table";
+import { readQuireLayoutBoxSpans } from "../../../../spans";
+import { createQuireSpanOriginIndex } from "@quirekit/layout/block-flow";
 import type { QuireLayoutBox } from "../../../types";
 import type {
   QuireLayoutTranslation,
@@ -7,6 +9,8 @@ import type {
 
 /** Cached descendant-floating-table fact keyed by immutable layout box identity. */
 const floatingTableDescendantStore = new WeakMap<QuireLayoutBox, boolean>();
+/** Origin children holding a floating table; placement never changes that fact, so spans need not be placed. */
+const floatingTableOrigins = createQuireSpanOriginIndex<QuireLayoutBox>(box => containsQuireFloatingTable(box));
 
 /**
  * Reports whether a layout box contains a floating table in its subtree.
@@ -22,14 +26,12 @@ export function containsQuireFloatingTable(
   box: QuireLayoutBox
 ): boolean {
   const cached = floatingTableDescendantStore.get(box);
-  if (cached !== undefined) {
-    return cached;
-  }
+  if (cached !== undefined) return cached;
 
-  const contains = box.table?.floating != null ||
-    ("children" in box &&
-      Array.isArray(box.children) &&
-      box.children.some(containsQuireFloatingTable));
+  const spans = readQuireLayoutBoxSpans(box);
+  const contains = box.table?.floating != null || (spans !== undefined
+    ? spans.spans.some(span => floatingTableOrigins.read(span.source).some(index => index >= span.sourceStart && index < span.sourceStart + span.count))
+    : "children" in box && Array.isArray(box.children) && box.children.some(containsQuireFloatingTable));
   floatingTableDescendantStore.set(box, contains);
   return contains;
 }
@@ -64,8 +66,6 @@ export function createQuireFloatingTableFrame(projection: QuirePageBodyProjectio
  * @param projection - Candidate layout translation.
  * @returns Whether the translation is a page-body projection.
  */
-function isQuirePageBodyProjection(
-  projection: QuireLayoutTranslation
-): projection is QuirePageBodyProjection {
+function isQuirePageBodyProjection(projection: QuireLayoutTranslation): projection is QuirePageBodyProjection {
   return "page" in projection;
 }

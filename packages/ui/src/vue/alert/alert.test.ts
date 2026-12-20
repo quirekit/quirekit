@@ -37,6 +37,11 @@ describe("Alert", () => {
     expect(update).toHaveBeenCalledExactlyOnceWith(false);
   });
 
+  it("distinguishes the dismiss action from other notices in the same workspace", () => {
+    const host = mount(() => h(Alert, { closable: true, title: "无法打开", closeLabel: "关闭打开错误" }));
+    expect(host.querySelector("button")?.getAttribute("aria-label")).toBe("关闭打开错误");
+  });
+
   it("supports parent dismissal, reopening and a stable accessible title", async () => {
     const open = ref(false);
     const host = mount(() => h(Alert, { open: open.value, closable: true, title: "状态", role: "status", "onUpdate:open": value => { open.value = value; } }));

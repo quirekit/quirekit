@@ -32,7 +32,7 @@ export const treeViewShortcuts = [
   ["qk-tree-view__root-label", "sr-only", { layer: "qk-recipes" }],
   [
     "qk-tree-view__tree",
-    "m-0 grid min-w-0 list-none gap-px p-1 [outline:none]",
+    "m-0 grid min-w-0 list-none gap-px p-qk-overlay-list [outline:none]",
     { layer: "qk-recipes" }
   ],
   ["qk-tree-view__branch", "min-w-0", { layer: "qk-recipes" }],
@@ -87,10 +87,12 @@ export const treeViewShortcuts = [
 
 /** TreeView 动态层级缩进与加载指示使用的静态 CSS。 */
 export const treeViewStaticCss = [
+  // Preserve a readable label at depth and stop its guide on the same column.
+  ".qk-tree-view__branch-control,.qk-tree-view__item,.qk-tree-view__indent-guide{--qk-tree-step:max(var(--qk-tree-view-indent,16px),var(--qk-tree-step-min,0px));--qk-tree-limit:max(0px,100% - 9rem);--qk-tree-inset:min(calc((var(--depth) - 1)*var(--qk-tree-step)),var(--qk-tree-limit))}",
   // Indent the row box itself so hover, selection and focus share the node's boundary.
-  ".qk-tree-view__branch-control,.qk-tree-view__item{margin-inline-start:calc((var(--depth) - 1)*var(--qk-tree-view-indent,16px));padding-inline-start:4px;gap:var(--qk-tree-view-trigger-gap,2px)}",
-  // Guide center = row padding (4) + border (1) + half the arrow slot (8); subtract half its 1px stroke.
-  ".qk-tree-view__indent-guide{inset-inline-start:calc((var(--depth) - 1)*var(--qk-tree-view-indent,16px) + 12.5px)}",
+  ".qk-tree-view__branch-control,.qk-tree-view__item{margin-inline-start:var(--qk-tree-inset);padding-inline-start:4px;gap:var(--qk-tree-view-trigger-gap,2px)}",
+  // Guide center = row padding (4) + border (1) + half the disclosure slot, subtract half its 1px stroke.
+  ".qk-tree-view__indent-guide{inset-inline-start:min(calc(var(--qk-tree-limit) - 2px),calc(var(--qk-tree-inset) + 4.5px + var(--qk-tree-disclosure,16px) / 2))}",
   ".qk-tree-view--hide-guides .qk-tree-view__indent-guide{display:none}",
   ".qk-tree-view--selection-background [data-part=branch-control][data-selected]:not([data-disabled]),.qk-tree-view--selection-background [data-part=item][data-selected]:not([data-disabled]){background:var(--qk-color-surface-selected)}",
   ".qk-tree-view--selection-text [data-part=branch-control][data-selected]:not([data-disabled]),.qk-tree-view--selection-text [data-part=item][data-selected]:not([data-disabled]){color:var(--qk-color-action-text);font-weight:500}",

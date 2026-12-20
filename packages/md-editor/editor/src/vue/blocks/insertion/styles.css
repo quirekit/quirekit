@@ -1,0 +1,6 @@
+.md-block-insert-scroll { height: min(440px, 56dvh, calc(var(--available-height, 100dvh) - 16px)); min-height: 0; }
+
+.md-empty-insert { position: absolute; z-index: 3; pointer-events: auto; }
+/* Matches the block handle: hairline edge on the page, fill only on hover. */
+.md-empty-insert__button { border-color: var(--qk-color-border-subtle); background: var(--qk-color-surface-page); box-shadow: none; }
+.md-empty-insert__button:hover, .md-empty-insert__button[aria-expanded="true"] { background: var(--qk-color-surface-hover); }

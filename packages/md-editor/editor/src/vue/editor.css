@@ -1,0 +1,137 @@
+/* Containing block for the editor-sized document layer. */
+.md-editor { position: relative; }
+.md-editor[data-layout="embedded"] { border: var(--qk-border-width-default) solid var(--qk-color-border-subtle); border-radius: var(--qk-radius-group); }
+.md-editor__toolbar { min-width: 0; padding: var(--qk-space-inline); background: var(--qk-color-surface-page); }
+.md-editor[data-layout="document"] > .md-editor__toolbar { position: sticky; top: var(--md-editor-toolbar-top, 0px); z-index: var(--qk-layer-chrome); }
+/* The document ends with room to scroll its last line up from the window's bottom edge. */
+.md-editor[data-layout="document"] > .md-editor__document { max-width: var(--md-editor-document-width, 960px); margin-inline: auto; padding-block: var(--qk-space-group) max(var(--qk-space-section), 25vh); }
+.md-editor[data-layout="document"] > .md-editor__document .qk-prose :is([data-qk-prose^="h"], h1, h2, h3, h4, h5, h6) { margin-block-end: var(--qk-space-surface-compact); }
+.md-editor[data-layout="document"] > .md-editor__document .qk-prose :is([data-qk-prose="h1"], h1):not(:first-child) { margin-block-start: var(--qk-space-page); }
+.md-editor[data-layout="document"] > .md-editor__document .qk-prose :is([data-qk-prose="h2"], h2):not(:first-child) { margin-block-start: var(--qk-space-section); }
+.md-editor[data-layout="document"] > .md-editor__document .qk-prose :is([data-qk-prose="h3"], h3):not(:first-child) { margin-block-start: var(--qk-space-group); }
+/* Block handles sit up to 62px before the text; narrow editors keep the same margin on both sides so the column stays centered. */
+.md-editor[data-block-controls="true"][data-layout="document"] > .md-editor__document { max-width: min(var(--md-editor-document-width, 960px), calc(100% - 144px)); margin-inline: max(72px, calc((100% - var(--md-editor-document-width, 960px)) / 2)); }
+.md-editor[data-block-controls="true"][data-layout="embedded"] > .md-editor__document { margin-inline-start: 88px; }
+/* The reading view has no block handles, so it keeps no handle gutter and pads both sides evenly. */
+.md-editor[data-layout="embedded"] > .md-editor__document.md-editor__reading { margin-inline: 0; padding: var(--qk-space-group) var(--qk-space-surface); }
+.md-editor > .md-editor__header { padding: var(--qk-space-section) var(--qk-space-surface) 0; }
+/* Header and footer share the document column but not its block padding; this outranks the document and mobile rules. */
+.md-editor[data-layout="document"] > .md-editor__document.md-editor__header { padding-block: var(--qk-space-section) 0; }
+.md-editor[data-layout="document"] > .md-editor__document.md-editor__footer { padding-block: 0 var(--qk-space-section); }
+.md-editor[data-layout] > .md-editor__document.md-editor__error { padding-block: var(--qk-space-group); }
+.md-editor .cm-placeholder { color: var(--qk-color-text-placeholder); }
+.md-editor > .md-editor__footer { padding: 0 var(--qk-space-surface) var(--qk-space-section); }
+.md-editor[data-layout="document"] > .md-editor__document[data-has-footer] { padding-block-end: var(--qk-space-group); }
+/* Center the document itself, shifting only enough to clear the edge outline and adjacent comments. */
+.md-editor[data-rails] {
+  position: relative;
+  --md-editor-doc-width: min(var(--md-editor-document-width, 960px), calc(100% - var(--md-editor-rail-start) - var(--md-editor-rail-end)));
+  --md-editor-doc-start: clamp(var(--md-editor-rail-start), calc((100% - var(--md-editor-doc-width)) / 2), calc(100% - var(--md-editor-doc-width) - var(--md-editor-rail-end)));
+}
+.md-editor[data-rails][data-layout="document"] > .md-editor__document { max-width: var(--md-editor-doc-width); margin-inline: var(--md-editor-doc-start) 0; }
+.md-editor__outline { position: absolute; inset-block: var(--md-editor-toolbar-height, 0px) 0; width: var(--md-editor-outline-width); pointer-events: none;
+  inset-inline-end: 24px; }
+.md-editor[data-outline-position="start"] > .md-editor__outline { inset-inline-start: 24px; inset-inline-end: auto; }
+.md-editor__outline-sticky {
+  position: sticky; top: calc(var(--md-editor-toolbar-top, 0px) + var(--md-editor-toolbar-height, 0px) + var(--qk-space-group));
+  display: flex; flex-direction: column; gap: var(--qk-space-inline); max-height: calc(100vh - var(--md-editor-toolbar-top, 0px) - var(--md-editor-toolbar-height, 0px) - 2 * var(--qk-space-group));
+  margin-block-start: var(--qk-space-group); pointer-events: auto;
+}
+.md-editor[data-outline="toggle"] .md-editor__outline-sticky { align-items: center; }
+.md-editor__outline-title { display: flex; align-items: center; justify-content: space-between; padding-inline-start: var(--qk-space-inline); }
+.md-editor__comments { position: absolute; inset-block: 0; width: var(--md-editor-comment-width); inset-inline-start: calc(var(--md-editor-doc-start) + var(--md-editor-doc-width) + 24px); }
+.md-editor > .md-editor__document[data-has-header] { padding-block-start: var(--qk-space-inline); }
+.md-editor[data-outline="toggle"] > .md-editor__outline {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+}
+.md-editor[data-outline="toggle"][data-outline-position="end"] > .md-editor__outline {
+  inset-inline: auto 0;
+}
+.md-editor[data-outline="toggle"] .md-editor__outline-sticky {
+  top: calc(var(--md-editor-toolbar-top, 0px) + var(--md-editor-toolbar-height, 0px));
+  margin-block-start: 0;
+  padding: 6px;
+}
+.md-editor__toolbar { position: relative; }
+.md-editor__toolbar[data-tools-only] { padding: 0; height: 0; }
+.md-editor__compact-actions { display: none; }
+.md-editor__panel-toggles {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  background: var(--qk-color-surface-raised);
+  border-inline-start: 1px solid var(--qk-color-border-subtle);
+}
+/* A docked panel takes the end of the viewport (document layout) or of the frame (embedded); the document re-centers in the rest. */
+.md-editor { --md-editor-panel-width: min(420px, 40vw); }
+.md-editor[data-panel-open][data-layout="document"] { margin-inline-end: var(--md-editor-panel-width); }
+.md-editor[data-panel-open][data-layout="embedded"] { position: relative; padding-inline-end: var(--md-editor-panel-width); }
+.md-editor__panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--qk-color-surface-page);
+  border-inline-start: var(--qk-border-width-default) solid var(--qk-color-border-subtle); width: var(--md-editor-panel-width); }
+/* Hosts whose toolbar sticks inside their own scroller place the fixed panel below their chrome with --md-editor-panel-top. */
+.md-editor[data-layout="document"] > .md-editor__panel { position: fixed; inset-block: var(--md-editor-panel-top, var(--md-editor-toolbar-top, 0px)) 0; inset-inline-end: 0; z-index: var(--qk-layer-chrome); }
+.md-editor[data-layout="embedded"] > .md-editor__panel { position: absolute; inset-block: 0; inset-inline-end: 0; }
+.md-editor__panel > * { flex: 1; min-height: 0; }
+@media (min-width: 768px) {
+  .md-editor[data-panel-open="quirekit.ai"]:not([data-panel-layout]) { --md-editor-panel-width: var(--qk-ai-chat-resized-side, min(var(--qk-ai-chat-side-width, 340px), 40vw)); }
+  .md-editor[data-panel-open="quirekit.ai"][data-panel-layout="wide"] { --md-editor-panel-width: var(--qk-ai-chat-resized-wide, min(820px, 58vw)); }
+  .md-editor[data-panel-layout="wide"] { --md-editor-panel-width: min(820px, 58vw); }
+  /* The full page puts the panel at the start; the document stays editable beside it as a narrower preview. */
+  .md-editor[data-panel-open="quirekit.ai"][data-panel-layout="page"] { --md-editor-panel-width: var(--qk-ai-chat-resized-page, max(420px, min(64vw, 100vw - 360px))); }
+  .md-editor[data-panel-layout="page"] { --md-editor-panel-width: max(420px, min(64vw, 100vw - 360px)); }
+  .md-editor[data-panel-open][data-panel-layout="page"][data-layout="document"] { margin-inline: var(--md-editor-panel-width) 0; }
+  .md-editor[data-panel-open][data-panel-layout="page"][data-layout="embedded"] { padding-inline: var(--md-editor-panel-width) 0; }
+  .md-editor[data-panel-layout="page"] > .md-editor__panel { inset-inline: 0 auto; border-inline-start: 0;
+    border-inline-end: var(--qk-border-width-default) solid var(--qk-color-border-subtle); }
+}
+@media (max-width: 767px) {
+  .md-editor[data-panel-open][data-layout] { --qk-ai-resize-handle: none; margin-inline-end: 0; padding-inline-end: 0; }
+  .md-editor[data-layout] > .md-editor__panel { position: fixed; inset: auto 0 var(--md-editor-dock-height, 0px) 0; width: auto; height: min(75vh, 640px); z-index: var(--qk-layer-chrome);
+    border-inline-start: 0; border-block-start: var(--qk-border-width-default) solid var(--qk-color-border-subtle); border-radius: var(--qk-radius-group) var(--qk-radius-group) 0 0; }
+  .md-editor[data-layout="document"] > .md-editor__document { padding-block-start: var(--qk-space-inline); padding-block-end: calc(var(--qk-space-section) + max(var(--md-editor-dock-height, 0px), var(--md-editor-task-height, 0px))); }
+  .md-editor[data-block-controls="true"][data-layout] > .md-editor__document { max-width: calc(100% - 16px); margin-inline-start: 16px; margin-inline-end: 0; }
+}
+
+/* Keep the launcher clear of the document, including when touch controls replace the toolbar. */
+.md-editor[data-layout]:has(> .md-editor__toolbar > .md-editor__panel-toggles) {
+  --md-editor-tools: 41px;
+}
+.md-editor__toolbar:has(> .md-editor__panel-toggles) { margin-inline-end: calc(-1 * var(--md-editor-tools)); }
+@media (max-width: 767px) {
+  .md-editor[data-layout]:has(> .md-editor__toolbar:not([data-tools-only]) > .md-editor__panel-toggles) { padding-inline-end: var(--md-editor-tools); }
+  .md-editor__compact-actions { display: flex; align-items: center; justify-content: space-between; flex: 1; min-width: 0; }
+  .md-editor__toolbar[data-tools-only]:has(> .md-editor__compact-actions) {
+    display: flex; align-items: center; height: auto; padding-inline: var(--qk-space-inline);
+    border-bottom: var(--qk-border-width-default) solid var(--qk-color-border-subtle);
+  }
+  .md-editor__toolbar:has(> .md-editor__compact-actions) .md-editor__panel-toggles { padding: 0; gap: 0; }
+  /* A touch dock already owns the lower edge. Keep the text column full width and the first action at the upper right. */
+  .md-editor__toolbar[data-tools-only]:has(> .md-editor__panel-toggles) { height: auto; margin-inline-end: 0; }
+  .md-editor__toolbar[data-tools-only] .md-editor__panel-toggles { position: static; flex-direction: row-reverse; border: 0; }
+}
+@media (min-width: 768px) {
+  .md-editor[data-layout]:has(> .md-editor__toolbar > .md-editor__panel-toggles) {
+    margin-inline-end: var(--md-editor-tools);
+    padding-inline-end: 0;
+  }
+  .md-editor[data-layout]:has(> .md-editor__toolbar > .md-editor__panel-toggles)[data-panel-open]:not([data-panel-layout="page"]) {
+    margin-inline-end: calc(var(--md-editor-tools) + var(--md-editor-panel-width));
+  }
+  /* Only the launchers cross a docked panel. Keep the toolbar's scroll affordance inside the editing column. */
+  .md-editor[data-panel-open]:not([data-panel-layout="page"]) > .md-editor__toolbar:has(> .md-editor__panel-toggles) {
+    margin-inline-end: 0;
+  }
+  .md-editor[data-panel-open]:not([data-panel-layout="page"]) .md-editor__panel-toggles {
+    inset-inline-end: calc(-1 * (var(--md-editor-panel-width) + var(--md-editor-tools)));
+  }
+  .md-editor[data-layout="document"]:not([data-panel-layout="page"]) > .md-editor__panel { inset-inline-end: var(--md-editor-tools, 0px); }
+  .md-editor[data-layout="embedded"]:has(> .md-editor__toolbar > .md-editor__panel-toggles):not([data-panel-layout="page"]) > .md-editor__panel {
+    inset-inline-end: calc(-1 * var(--md-editor-panel-width));
+  }
+}

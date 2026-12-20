@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { codeLines } from "../../components/code-block/lines";
 import { computed } from "vue";
 import type { QuireKitCodeBlockProps, QuireKitCodeBlockLineSlotProps } from "./types";
 const props = defineProps<Pick<QuireKitCodeBlockProps,
@@ -7,13 +8,7 @@ const props = defineProps<Pick<QuireKitCodeBlockProps,
 defineSlots<{ /** Optional trusted token spans for one source line. */
   line?: (props: QuireKitCodeBlockLineSlotProps) => unknown;
 }>();
-const lines = computed(() => {
-  const start = Number.isFinite(props.startLine) ? Math.max(1, Math.trunc(props.startLine!)) : 1;
-  const source = props.code.split(/\r\n|\r|\n/);
-  // A terminating separator ends the last source line; it does not add a numbered blank line.
-  if (source.length > 1 && source.at(-1) === "") source.pop();
-  return source.map((text, index) => ({ text, number: start + index }));
-});
+const lines = computed(() => codeLines(props.code, props.startLine));
 </script>
 
 <template>

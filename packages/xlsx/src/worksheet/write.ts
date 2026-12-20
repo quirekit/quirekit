@@ -1,41 +1,44 @@
+import { compare, ordered } from "./data/order";
 import type { Document } from "@xmldom/xmldom";
-import { formatWorkbookColumn, hasWorkbookExternalReference, sameWorkbookCell, type WorkbookAddress, type WorkbookCell, type WorkbookFormulaSpill,
+import { formatWorkbookColumn, hasWorkbookExternalReference, sameWorkbookCell, workbookColumns, type WorkbookAddress, type WorkbookCell, type WorkbookFormulaSpill,
   type WorkbookImageCell, type WorkbookSheet } from "@quirekit/workbook";
 import { child, rootOf, spreadNs } from "../opc/xml";
 import type { XlsxWriteOptions } from "../types";
 import { writeCell } from "./cells";
+import { readXlsxFormulaCache } from "./formula/cache";
 import { appendOrdered, indexCells, indexRows } from "./positions";
 
 /**
  * @param previous - Checkpoint loaded from this part.
  * @param current - Authored inputs at the written revision.
  * @param supportsExternal - Validates references to the archive's retained source directory.
- * @returns Sparse row patches, including formulas with caches to refresh.
+ * @returns Sparse row patches and whether any original forecast can need cache protection.
  */
 export function sheetChanges(previous: WorkbookSheet | undefined, current: WorkbookSheet,
-  supportsExternal?: (formula: string) => boolean): Map<number, Map<number, WorkbookCell | null>> {
+  supportsExternal?: (formula: string) => boolean) {
   const rows = new Map<number, Map<number, WorkbookCell | null>>();
-  for (const { row, column } of previous?.cells ?? []) {
-    const target = rows.get(row) ?? new Map<number, WorkbookCell | null>();
-    target.set(column, null);
-    rows.set(row, target);
-  }
-  const original = new Map(previous?.cells.map(cell => [`${cell.row}:${cell.column}`, cell.input]));
-  for (const { row, column, input } of current.cells) {
-    if (input.kind === "formula" && hasWorkbookExternalReference(input.formula)
+  let hasForecast = false;
+  const before = ordered(previous?.cells ?? []), after = ordered(current.cells);
+  let left = 0, right = 0;
+  // Merge both ordered streams once. Only actual writes, clears and formula refreshes need an entry.
+  while (left < before.length || right < after.length) {
+    const prior = before[left], next = after[right];
+    const order = !prior ? 1 : !next ? -1 : compare(prior, next);
+    if (order <= 0) left++;
+    if (order >= 0) right++;
+    const { row, column } = order < 0 ? prior! : next!;
+    const input = order < 0 ? null : next!.input;
+    if (input?.kind === "formula" && hasWorkbookExternalReference(input.formula)
       && !supportsExternal?.(input.formula)) {
       throw new Error(`${current.name}!${formatWorkbookColumn(column)}${row + 1} 公式中的外部引用缺少原生来源工作簿或工作表。`);
     }
-    const former = original.get(`${row}:${column}`);
-    if ((input.kind === "value" || input.kind === "error") && sameWorkbookCell(input, former ?? null)) {
-      rows.get(row)?.delete(column);
-    } else {
-      const target = rows.get(row) ?? new Map<number, WorkbookCell | null>();
-      target.set(column, input);
-      rows.set(row, target);
-    }
+    if (!order && (input?.kind === "value" || input?.kind === "error") && sameWorkbookCell(input, prior!.input)) continue;
+    if (!order && input?.kind === "formula" && /FORECAST\.ETS/iu.test(input.formula)) hasForecast = true;
+    const target = rows.get(row) ?? new Map<number, WorkbookCell | null>();
+    target.set(column, input);
+    rows.set(row, target);
   }
-  return new Map([...rows].filter(([, entries]) => entries.size > 0));
+  return { rows, hasForecast };
 }
 
 /**
@@ -47,11 +50,12 @@ export function sheetChanges(previous: WorkbookSheet | undefined, current: Workb
  * @param formats - Derived style indices by cell, including blank cells.
  * @param imageIndex - Native value metadata lookup for embedded image cells.
  * @param arrayAt - Authoritative dynamic array ownership of the published cell.
+ * @param preserved - Unchanged forecast expressions and their verified dependents with no local result.
  */
 export function writeWorksheet(
   document: Document, sheetId: string, changes: ReadonlyMap<number, ReadonlyMap<number, WorkbookCell | null>>, options: XlsxWriteOptions,
   formats: ReadonlyMap<number, ReadonlyMap<number, number>>, imageIndex?: (input: WorkbookImageCell) => number,
-  arrayAt?: (address: WorkbookAddress) => WorkbookFormulaSpill | undefined
+  arrayAt?: (address: WorkbookAddress) => WorkbookFormulaSpill | undefined, preserved?: ReadonlySet<number>
 ): void {
   const root = rootOf(document, spreadNs, "worksheet");
   const data = child(root, "sheetData");
@@ -64,6 +68,11 @@ export function writeWorksheet(
     node.setAttribute("r", String(row + 1));
     rowNodes.set(row, node);
     const cellNodes = indexCells(node);
+    // Numeric is the SpreadsheetML default. Reclaim redundant attributes in rows already
+    // being rewritten so refreshed formula caches need less space on the next open.
+    if (cells?.size) for (const existing of cellNodes.values()) {
+      if (existing.getAttribute("t") === "n") existing.removeAttribute("t");
+    }
     for (const column of new Set([...(cells?.keys() ?? []), ...(styles?.keys() ?? [])])) {
       const prior = cellNodes.get(column);
       const input = cells?.get(column);
@@ -73,8 +82,14 @@ export function writeWorksheet(
       if (input === null && style === undefined && !prior && !array) continue;
       const element = prior ?? document.createElementNS(spreadNs, "c");
       element.setAttribute("r", formatWorkbookColumn(column) + (row + 1));
-      if (input !== undefined) writeCell(document, element, input,
-        input?.kind === "formula" || array ? options.result?.(address) : undefined, input?.kind === "image" ? imageIndex?.(input) : undefined, array);
+      if (input !== undefined) {
+        let result = input?.kind === "formula" || array ? options.result?.(address) : undefined;
+        if (prior && preserved?.has(row * workbookColumns + column)) {
+          const saved = readXlsxFormulaCache(prior, []);
+          if (saved.status !== "unavailable") result = saved;
+        }
+        writeCell(document, element, input, result, input?.kind === "image" ? imageIndex?.(input) : undefined, array);
+      }
       if (style !== undefined) element.setAttribute("s", String(style));
       cellNodes.set(column, element);
     }

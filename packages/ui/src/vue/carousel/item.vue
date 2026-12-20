@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useCarouselContext } from '@ark-ui/vue/carousel';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import type { CarouselItemProps } from './types';
+import type { CarouselItemProps } from '../../components/carousel/types';
 const props = defineProps<CarouselItemProps>();
 const api = useCarouselContext();
 const element = ref<HTMLElement>();

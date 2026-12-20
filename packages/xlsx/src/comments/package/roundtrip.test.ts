@@ -22,6 +22,43 @@ function edit(workbook: WorkbookSession, ...commands: WorkbookCommandCall[]) {
 }
 
 describe("native worksheet comments", () => {
+  it("moves imported notes and range discussions between sheets without leaving native markers behind", async () => {
+    const noteId = uuidv4();
+    const note: WorkbookCommentThread = { id: noteId, kind: "note", resolved: false,
+      cell: { sheetId: "orders", row: 2, column: 0 }, messages: [{ id: noteId, author: reviewer, text: "复核订单号" }] };
+    const region = { ...thread, range: parseWorkbookRange("orders", "A2:B3") };
+    const file = openXlsx("订单审阅", createXlsx({ ...seed, commentThreads: [region, note] }));
+    expect(file.restrictions).toEqual([]);
+    const sourceSheetId = file.snapshot.sheets[0]!.id;
+    const sheetId = file.snapshot.sheets[1]!.id;
+    const workbook = await openWorkbook(file.snapshot);
+    try {
+      const target = parseWorkbookRange(sheetId, "C5:D6");
+      await edit(workbook, { name: "moveCells", target, params: { sourceSheetId, source: "A2:B3" } });
+      const bytes = file.write(workbook.snapshot());
+      const parts = unzipSync(bytes);
+      expect(strFromU8(parts["xl/worksheets/sheet1.xml"]!)).not.toMatch(/legacyDrawing|comment-ranges/u);
+      expect(strFromU8(parts["xl/worksheets/sheet2.xml"]!)).toContain('anchor="D5" ref="C5:D6"');
+      const modern = Object.keys(parts).filter(path => path.includes("/threadedComments/"));
+      const legacy = Object.keys(parts).filter(path => path.includes("/comments/"));
+      expect(modern).toHaveLength(1);
+      expect(legacy).toHaveLength(1);
+      expect(strFromU8(parts[modern[0]!]!)).toContain('ref="D5"');
+      expect(strFromU8(parts[legacy[0]!]!)).toContain('ref="C6"');
+      const moved = openXlsx("汇总审阅", bytes);
+      expect(moved.restrictions).toEqual([]);
+      expect(moved.snapshot.commentThreads).toHaveLength(2);
+      expect(moved.snapshot.commentThreads).toContainEqual({ ...region, range: target, cell: { sheetId, row: 4, column: 3 } });
+      expect(moved.snapshot.commentThreads).toContainEqual(expect.objectContaining({
+        id: noteId, kind: "note", cell: { sheetId, row: 5, column: 2 },
+        messages: [expect.objectContaining({ text: "复核订单号", author: expect.objectContaining({ name: reviewer.name }) })]
+      }));
+      await workbook.undo("restore-comments");
+      expect(workbook.commentThreads()).toEqual(file.snapshot.commentThreads);
+      expect(file.write(workbook.snapshot())).toEqual(file.original());
+    } finally { await workbook.close(); }
+  });
+
   it("keeps both native threads and readable compatibility notes at the same location through a row insertion", async () => {
     const bytes = createXlsx({ ...seed, commentThreads: [thread] });
     const parts = unzipSync(bytes);

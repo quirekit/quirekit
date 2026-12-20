@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { trackContextMenuRegion } from "./anchor";
+import { trackContextMenuRegion } from "../../../components/menu/context/anchor";
 
 /** @returns A movable region and deterministic viewport event/frame sources. */
 function regionFixture() {

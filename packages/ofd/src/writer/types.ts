@@ -9,7 +9,7 @@ import type {
 } from "../document/state";
 import type { OFDAnnotationSnapshot } from "../annotation/state";
 import type { OFDGraphicObjectState } from "../model/types";
-import type { OFDPageImage } from "../document/page-resources";
+import type { OFDPageImage } from "../document/page/resources";
 
 /** Assigned font resource. */
 export interface OFDAssignedFont {

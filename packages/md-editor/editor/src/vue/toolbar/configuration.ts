@@ -1,5 +1,5 @@
 import type { MdExporter } from '../../export/types';
-import type { QuireKitToolbarEntry } from "@quirekit/ui";
+import { resolveQuireKitFileIdentity, type QuireKitToolbarEntry } from "@quirekit/ui";
 import type { MsfeEditor } from "@quirekit/msfe-core";
 import { getProseStructure } from "@quirekit/msfe-prose";
 import { getMdCommentsBridge } from "../comments/bridge";
@@ -35,7 +35,7 @@ export function toolbarHistoryItems(editor: MsfeEditor, locale: MdEditorLocale):
  * @param exporters - Host-installed export formats, listed after the built-in ones.
  * @returns Public groups, stateful toggles and menus; no independent control skin.
  */
-export function toolbarItems(editor: MsfeEditor, locale: MdEditorLocale, word = true, templateName?: string, exporters: readonly Pick<MdExporter, 'id' | 'format'>[] = []): readonly QuireKitToolbarEntry[] {
+export function toolbarItems(editor: MsfeEditor, locale: MdEditorLocale, word = true, templateName?: string, exporters: readonly Pick<MdExporter, 'id' | 'format' | 'extension'>[] = []): readonly QuireKitToolbarEntry[] {
   const text = mdEditorMessages[locale], disabled = editor.state.readOnly;
   const structure = getProseStructure(editor.state);
   const blockHint = insertionHint(editor.state, locale), blockDisabled = !!blockHint;
@@ -47,6 +47,26 @@ export function toolbarItems(editor: MsfeEditor, locale: MdEditorLocale, word = 
   // Comments are text-neutral, so they stay available on a readonly source.
   const comments = getMdCommentsBridge(editor);
   const entries: QuireKitToolbarEntry[] = [
+    { value: "files", label: text.importExport, icon: "menu", kind: "custom", renderer: "files", indicator: false,
+      overlayProps: { restoreFocus: false, width: "208px", maxWidth: "calc(100vw - 32px)" }, items: [
+        { value: "imports", label: text.importGroup, kind: "submenu", icon: "fileInput", children: [
+          { value: "markdown", label: text.fileMarkdown + "…", fileKind: "markdown", suffix: ".md", description: text.fileImportHint, disabled },
+          ...(word ? [{ value: "wordImport", label: text.fileWord, fileKind: "document" as const, suffix: ".docx", description: text.fileImportHint, disabled }] : [])
+        ] },
+        { value: "exports", label: text.exportGroup, kind: "submenu", icon: "fileOutput", children: [
+          { value: "export", label: text.fileMarkdown, fileKind: "markdown", suffix: ".md" },
+          ...(comments?.exportsReview() ? [{ value: "exportReview", label: text.fileReview, fileKind: "markdown" as const, suffix: ".md" }] : []),
+          ...(word ? [{ value: "wordExport", label: text.fileWord, fileKind: "document" as const, suffix: ".docx" }] : []),
+          ...exporters.map(({ id, extension, format }) => ({
+            value: `export:${id}`, label: text.fileFormat.replace("{format}", format),
+            fileKind: resolveQuireKitFileIdentity({ name: `document.${extension}` }).kind, suffix: `.${extension}`
+          }))
+        ] },
+        ...((word || exporters.length) && templateName !== undefined ? [
+          { value: "template-divider", label: "", kind: "separator" as const },
+          { value: "exportTemplate", icon: "slidersHorizontal", label: text.exportStyleSettings + "…" }
+        ] : [])
+      ] },
     toolbarHistoryItems(editor, locale),
     { value: "history-end", label: "", kind: "separator" },
     { value: "format", label: text.format, kind: "group", children: [
@@ -54,7 +74,7 @@ export function toolbarItems(editor: MsfeEditor, locale: MdEditorLocale, word = 
       { value: "emphasis", ...keys("emphasis"), label: text.emphasis, icon: "italic", kind: "toggle", pressed: !!selectedAttributes(editor, "emphasis"), disabled: disabled || !installed("emphasis") },
       { value: "strike", ...keys("strike"), label: text.strike, icon: "strike", kind: "toggle", pressed: !!selectedAttributes(editor, "strikethrough"), disabled: disabled || !installed("strikethrough") },
       { value: "insertedText", ...keys("insertedText"), label: text.insertedText, icon: "underline", kind: "toggle", pressed: !!selectedAttributes(editor, "insertedText"), disabled: disabled || !installed("insertedText") },
-      { value: "inlineCode", ...keys("inlineCode"), label: text.inlineCode, icon: "code", kind: "toggle", pressed: !!selectedAttributes(editor, "inlineCode"), disabled: disabled || !installed("inlineCode") },
+      { value: "inlineCode", ...keys("inlineCode"), label: text.inlineCode, icon: "codeXml", kind: "toggle", pressed: !!selectedAttributes(editor, "inlineCode"), disabled: disabled || !installed("inlineCode") },
       { value: "highlight", ...keys("highlight"), label: text.highlight, icon: "textHighlight", kind: "toggle", pressed: !!selectedAttributes(editor, "highlight"), disabled: disabled || !installed("highlight") },
       { value: "superscript", ...keys("superscript"), label: text.superscript, icon: "superscript", kind: "toggle", pressed: !!selectedAttributes(editor, "superscript"), disabled: disabled || !installed("superscript") },
       { value: "subscript", ...keys("subscript"), label: text.subscript, icon: "subscript", kind: "toggle", pressed: !!selectedAttributes(editor, "subscript"), disabled: disabled || !installed("subscript") },
@@ -64,7 +84,7 @@ export function toolbarItems(editor: MsfeEditor, locale: MdEditorLocale, word = 
       payload: `heading-${level}`, disabled: disabled || !installed("heading"),
       items: styles.map((label, index) => ({ value: `heading-${index}`, label, ...keys(`heading-${index}`) })) },
     { value: "blocks", label: text.blocks, kind: "group", children: [
-      { value: "task", ...keys("task"), label: text.task, icon: "listTodo", disabled: disabled || !installed("taskItem") },
+      { value: "task", ...keys("task"), label: text.task, icon: "listTask", disabled: disabled || !installed("taskItem") },
       { value: "list", ...keys("list"), label: text.list, icon: "listBullet", disabled: disabled || !installed("listMarkers") },
       { value: "ordered", ...keys("ordered"), label: text.ordered, icon: "listNumbered", disabled: disabled || !installed("listMarkers") },
       { value: "outdent", ...keys("outdent"), label: text.outdent, icon: "indentDecrease", disabled: disabled || !structure.list || !installed("listMarkers") },
@@ -77,10 +97,10 @@ export function toolbarItems(editor: MsfeEditor, locale: MdEditorLocale, word = 
     { value: "image", label: text.image, icon: "image", disabled: disabled || !installed("image") },
     { value: "insert", label: text.insert, text: text.insert, icon: "insert", kind: "custom", renderer: "insertion", disabled },
     { value: "comment", ...keys("comment"), label: text.addComment, icon: "messageSquarePlus", hidden: !comments, disabled: !comments?.writable() },
-    { value: "comments", label: text.comments, icon: "messageSquare", kind: "menu", trigger: "disclosure", hidden: !comments, overlayProps: { restoreFocus: false }, items: [
+    { value: "comments", label: text.comments, icon: "messageSquareText", kind: "menu", trigger: "disclosure", hidden: !comments, overlayProps: { restoreFocus: false }, items: [
       { value: "comment-previous", label: text.previousComment, icon: "commentPrevious" }, { value: "comment-next", label: text.nextComment, icon: "commentNext" },
       { value: "comment-document", label: text.addDocumentComment, icon: "messageSquarePlus", disabled: !comments?.writable() },
-      { value: "comments-panel", label: text.allComments, icon: "messageSquare" },
+      { value: "comments-panel", label: text.allComments, icon: "messagesSquare" },
     ] },
     { value: "table-actions", label: text.table, kind: "group", hidden: !structure.table || !installed("table"), children: [
       { value: "row", label: text.row, icon: "tableInsertRowBelow", disabled },
@@ -94,21 +114,6 @@ export function toolbarItems(editor: MsfeEditor, locale: MdEditorLocale, word = 
       ] },
     ] },
     { value: "shortcuts", label: text.shortcuts, icon: "keyboard", ...keys("shortcuts") },
-    { value: "files", label: text.importExport, icon: "arrowUpDown", kind: "custom", renderer: "files", indicator: false,
-      overlayProps: { restoreFocus: false, width: "264px", maxWidth: "calc(100vw - 32px)" }, items: [
-      ...((word || exporters.length) && templateName !== undefined ? [{ value: 'exportTemplate', icon: 'slidersHorizontal', label: text.exportStyleSettings }, { value: 'template-divider', label: '', kind: 'separator' as const }] : []),
-      { value: "imports", label: text.importGroup, kind: "group", children: [
-        { value: "markdown", label: text.markdown, disabled },
-        ...(word ? [{ value: "wordImport", label: text.wordImport, disabled }] : []),
-      ] },
-      { value: "files-divider", label: "", kind: "separator" },
-      { value: "exports", label: text.exportGroup, kind: "group", children: [
-        { value: "export", label: text.export },
-        ...(comments?.exportsReview() ? [{ value: "exportReview", label: text.exportWithComments }] : []),
-        ...(word ? [{ value: "wordExport", label: text.wordExport }] : []),
-        ...exporters.map(exporter => ({ value: `export:${exporter.id}`, label: text.formatExport.replace('{format}', exporter.format) })),
-      ] },
-    ] },
   ];
   return entries.map(entry => {
     if (entry.value === "format") return { ...entry, children: entry.children!.map(item => {

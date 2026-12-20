@@ -1,0 +1,16 @@
+.qk-flow-object-panel { width: 320px; max-width: 100%; }
+.qk-flow-object-panel__content { padding-top: var(--qk-space-group); }
+
+.qk-flow-replace { width: 320px; max-width: 100%; }
+.qk-flow-replace p { margin: 0; font-size: 12px; color: var(--qk-color-text-secondary); }
+.qk-flow-replace__groups { display: grid; gap: var(--qk-space-inline); max-height: min(440px, 55vh); overflow: auto; }
+.qk-flow-replace svg { width: 42px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.5; overflow: visible; }
+.qk-flow-replace path { vector-effect: non-scaling-stroke; }
+
+.qk-flow-line-menu__group { justify-content: space-between; }
+.qk-flow-line-menu__mixed { width: 80px; text-align: center; color: var(--qk-color-text-tertiary); }
+
+.qk-flow-style-preview { display: block; width: 80px; height: 24px; flex: none; }
+
+.qk-flow-text-panel { grid-template-columns: minmax(0, 1fr); min-width: 0; width: 300px; max-width: 100%; }
+.qk-flow-text-panel__numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }

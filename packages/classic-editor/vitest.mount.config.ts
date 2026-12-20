@@ -7,6 +7,7 @@ export default mergeConfig(base, {
   resolve: {
     alias: {
       "@quirekit/ui/vue": fileURLToPath(new URL("../ui/src/vue/index.ts", import.meta.url)),
+      "@quirekit/ui/shared": fileURLToPath(new URL("../ui/src/shared/index.ts", import.meta.url)),
       "@quirekit/ui": fileURLToPath(new URL("../ui/src/index.ts", import.meta.url))
     }
   },

@@ -16,8 +16,9 @@ describe("text reading lifecycle", () => {
     const source = "Stable **paragraph**.\n\n".repeat(40) + "Tail";
     const view = mountProse({ content: source }); await nextTick();
     await view.update({ content: source + " grows" });
-    expect((spy.mock.contexts.at(-1) as MarkdownRenderer).work.reusedBlocks).toBe(40);
-    expect((spy.mock.contexts.at(-1) as MarkdownRenderer).work.projectedNodes).toBeLessThan(5);
+    // The paragraph before the tail is parsed again: a following ": text" line would make it a term.
+    expect((spy.mock.contexts.at(-1) as MarkdownRenderer).work.reusedBlocks).toBe(39);
+    expect((spy.mock.contexts.at(-1) as MarkdownRenderer).work.projectedNodes).toBeLessThan(8);
     await view.update({ cache: false }); expect((spy.mock.contexts.at(-1) as MarkdownRenderer).work.reusedBlocks).toBe(0);
   });
 
@@ -40,13 +41,16 @@ describe("text reading lifecycle", () => {
     const advance = vi.spyOn(MdProseStream.prototype, "advance").mockReturnValue(false);
     const view = mountProse({ content: "first", identity: "one" }); await nextTick();
     const first = advance.mock.contexts[0];
-    expect(vi.getTimerCount()).toBe(1);
+    // Other controls own timers too. Observe the parser itself across its next scheduled slice.
+    const initial = advance.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(16);
+    expect(advance).toHaveBeenCalledTimes(initial + 1);
     await view.update({ content: "second", identity: "two" });
     const calls = advance.mock.contexts.filter(owner => owner === first).length;
     await vi.advanceTimersByTimeAsync(32);
     expect(advance.mock.contexts.filter(owner => owner === first)).toHaveLength(calls);
     view.dispose(); const count = advance.mock.calls.length;
-    expect(vi.getTimerCount()).toBe(0);
+    expect(advance.mock.contexts.at(-1)).not.toBe(first);
     await vi.advanceTimersByTimeAsync(64); expect(advance).toHaveBeenCalledTimes(count);
   });
 

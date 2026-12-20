@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { QuireKitTreeSelectProps } from './types';
+import type { QuireKitTreeSelectProps } from '../../components/tree-select/types';
 import type { HierarchyPickerEmits } from '../hierarchy-picker/types';
-import { protectSelection, searchHierarchy } from '../hierarchy-picker/data';
+import { protectSelection, searchHierarchy } from '../../components/hierarchy-picker/data';
 import { useHierarchyPicker } from '../hierarchy-picker/use-picker';
 import PickerField from '../hierarchy-picker/field.vue';
 import QuireTreeView from '../tree-view/tree-view.vue';

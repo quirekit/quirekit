@@ -1,5 +1,15 @@
-export { normalizeOFDArchiveStructure } from "./archive-normalize";
-export type { OFDArchiveStructureBlocker, OFDArchiveStructureChange, OFDArchiveStructureResult } from "./archive-normalize";
+export { matchesOFDSourceSignature, ofdCompactSourceSignature } from "./text/signature/digest";
+export { bindOFDArchiveFonts, normalizeOFDArchiveStructure } from "./archive-normalize";
+export { decryptOFDArchiveEntries } from "./archive-normalize/entry/decrypt";
+export type { OFDArchiveDecryptRequest, OFDArchiveDecryptor } from "./archive-normalize/entry/types";
+export { readOFDArchiveHistory } from "./archive-normalize/entry/history";
+export { convertedRaster as convertOFDArchiveImage, convertOFDArchiveRasters } from "./archive-normalize/raster/convert";
+export { archiveAppearanceBytes } from "./archive-normalize/raster/png";
+export type { OFDArchiveRasterDecoder } from "./archive-normalize/raster/types";
+export { appendOFDManagementCandidate } from "./structure/annotations/archive";
+export { readOFDArchiveInventory } from "./archive-check/inventory";
+export { archiveImageDimensions, rasterSignature as ofdArchiveImageFormat } from "./archive-check/raster/inspect";
+export type { OFDArchiveAttachmentChange, OFDArchiveExtension, OFDArchivePaint, OFDArchiveProjection, OFDArchiveStructureBlocker, OFDArchiveStructureChange, OFDArchiveStructureResult } from "./archive-normalize";
 export { openOFDSource, OFDSourceDocument, setOFDSourceApplyReuse } from "./source";
 export type {
   OFDSetOutlinesChange,

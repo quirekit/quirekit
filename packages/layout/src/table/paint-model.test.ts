@@ -88,12 +88,12 @@ describe("Quire table paint model", () => {
         {
           id: "table-0:cell-0-0:clip",
           semanticCellId: "semantic:r0:c0:g1:1",
-          rect: { x: 10, y: 25, width: 300, height: 18 }
+          rect: { x: 10, y: 25, width: 150, height: 18 }
         },
         {
           id: "table-0:cell-0-1:clip",
           semanticCellId: "semantic:r0:c1:g1:1",
-          rect: { x: 10, y: 25, width: 300, height: 18 }
+          rect: { x: 160, y: 25, width: 150, height: 18 }
         }
       ],
       borders: [

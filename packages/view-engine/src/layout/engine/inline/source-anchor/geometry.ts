@@ -24,8 +24,8 @@ export function collectQuireInlineSourceLayoutAnchors(
   inheritedOwner: QuireLayoutOwnerFacts
 ): readonly QuireLayoutAnchor[] {
   return projectQuireInlineSourceOwners(box, inheritedOwner).map(
-    ({ box: sourceBox, source, owner, ownerRect }) =>
-      createLayoutAnchor(sourceBox, source, owner, ownerRect)
+    ({ box: sourceBox, source, owner, ownerRect, clip }) =>
+      createLayoutAnchor(sourceBox, source, owner, ownerRect, clip)
   );
 }
 
@@ -36,13 +36,15 @@ export function collectQuireInlineSourceLayoutAnchors(
  * @param source - Exact source identity collected from the document node.
  * @param owner - Exact retained owner facts for the source box.
  * @param ownerRect - Exact bounds of the owner-establishing layout box.
+ * @param clip - Paint clip of the receiving table cell, if any.
  * @returns Layout anchor with zero-width caret-aligned geometry.
  */
 function createLayoutAnchor(
   box: QuireLayoutBox,
   source: QuireInlineSourceAnchor,
   owner: QuireLayoutOwnerFacts,
-  ownerRect: QuireLayoutAnchor["placementReferences"]["containingRegion"]
+  ownerRect: QuireLayoutAnchor["placementReferences"]["containingRegion"],
+  clip: QuireLayoutAnchor["placementReferences"]["clip"]
 ): QuireLayoutAnchor {
   const fragment = findAnchorFragment(box.textFragments ?? [], source);
   const rect = fragment === undefined
@@ -63,7 +65,8 @@ function createLayoutAnchor(
       anchor: rect,
       line: fragment?.rect ?? box.rect,
       paragraph: box.rect,
-      containingRegion: ownerRect
+      containingRegion: ownerRect,
+      ...(clip === undefined ? {} : { clip })
     },
     owner
   };

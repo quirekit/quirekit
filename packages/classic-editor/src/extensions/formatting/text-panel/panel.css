@@ -1,0 +1,4 @@
+.qk-classic-text__double-strike { text-decoration: line-through double; font-size: var(--qk-type-helper-font-size); }
+.qk-classic-text__effects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.qk-classic-text__color-row { justify-content: space-between; font-size: var(--qk-type-helper-font-size); }
+.qk-classic-text__color-value { display: inline-flex; align-items: center; gap: var(--qk-space-inline); }

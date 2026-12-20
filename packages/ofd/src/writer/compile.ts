@@ -3,8 +3,8 @@ import type { OFDDocumentSnapshot } from "../document/state";
 import { assignOFDDocument } from "./assign";
 import { createOFDDocumentXml, createOFDEntryXml } from "./document";
 import { createOFDAnnotationsXml, createOFDPageAnnotationsXml } from "./annotation";
-import { createOFDPageXml } from "./page";
-import { createOFDPageResourcesXml } from "./page-resources";
+import { createOFDPageXml } from "./page/write";
+import { createOFDPageResourcesXml } from "./page/resources";
 import {
   createOFDAttachmentsXml,
   createOFDDocumentResourcesXml,

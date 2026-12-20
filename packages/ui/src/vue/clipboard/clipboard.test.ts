@@ -21,9 +21,10 @@ function pendingWrite() {
 /**
  * Mounts the public component with observable events and slot feedback.
  * @param mode - Public content presentation mode.
+ * @param customTrigger - Use the named slot instead of the built-in button contents.
  * @returns Rendered host, public state and recorded event callbacks.
  */
-async function mountClipboard(mode: QuireKitClipboardMode = "input") {
+async function mountClipboard(mode: QuireKitClipboardMode = "input", customTrigger = true) {
   const state = reactive({ value: "QK-123", disabled: false });
   const status = vi.fn();
   const failure = vi.fn<(details: QuireKitClipboardErrorDetails) => void>();
@@ -33,10 +34,10 @@ async function mountClipboard(mode: QuireKitClipboardMode = "input") {
     setup: () => () => h(Clipboard, {
       ...state, mode, label: "文档标识", timeout: 500,
       onStatusChange: status, onCopyError: failure
-    }, {
+    }, customTrigger ? {
       trigger: (slot: QuireKitClipboardSlotProps) => h("span", { "data-slot-feedback": "" },
         slot.copying ? "等待结果" : slot.error ? "重新复制" : slot.copied ? "复制完成" : "复制标识")
-    })
+    } : {})
   }));
   app.mount(host);
   cleanups.push(() => { app.unmount(); host.remove(); });
@@ -45,7 +46,53 @@ async function mountClipboard(mode: QuireKitClipboardMode = "input") {
 }
 
 describe("Clipboard confirmed system writes", () => {
-  it.each(["input", "text", "icon"] as const)("waits for %s writes before reporting success and rejects duplicate requests", async mode => {
+  it("uses the host clipboard and never falls back to the outer window for a detached host", async () => {
+    const outer = vi.spyOn(navigator.clipboard, "writeText");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const ownerDocument = document.implementation.createHTMLDocument();
+    Object.defineProperty(ownerDocument, "defaultView", { configurable: true, value: { navigator: { clipboard: { writeText } } } });
+    const status = vi.fn();
+    const failure = vi.fn();
+    const host = document.createElement("div");
+    const app = createApp({ render: () => h(Clipboard, {
+      ownerDocument, value: "Version", mode: "icon", externalFeedbackId: "version-status",
+      onStatusChange: status, onCopyError: failure
+    }) });
+    app.mount(host);
+    cleanups.push(() => app.unmount());
+    const button = host.querySelector("button")!;
+    button.click();
+    await nextTick();
+    expect(writeText).toHaveBeenCalledExactlyOnceWith("Version");
+    expect(status).toHaveBeenCalledTimes(1);
+    Object.defineProperty(ownerDocument, "defaultView", { value: null });
+    button.click();
+    await nextTick();
+    expect(failure).toHaveBeenCalledTimes(1);
+    expect(host.querySelector("[role=status]")).toBeNull();
+    expect(button.getAttribute("aria-describedby")).toBe("version-status");
+    expect(status).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+  });
+
+  it("places a copy icon next to plain text and preserves custom trigger contents", async () => {
+    const plain = await mountClipboard("text", false);
+    expect(plain.host.querySelector(".qk-clipboard__text")?.textContent).toBe("QK-123");
+    expect(plain.host.querySelector(".qk-icon-button--inline")).toBeTruthy();
+    const custom = await mountClipboard("text");
+    expect(custom.host.querySelector(".qk-clipboard__trigger")?.textContent).toBe("复制标识");
+  });
+
+  it("renders the inline action as an icon button that can live in a paragraph", async () => {
+    const { host } = await mountClipboard("inline");
+    expect(host.firstElementChild?.tagName).toBe("SPAN");
+    expect(host.querySelector("div, input, .qk-clipboard__text")).toBeNull();
+    expect(host.querySelectorAll("button")).toHaveLength(1);
+    expect(host.querySelector("button")?.classList.contains("qk-icon-button--inline")).toBe(true);
+    expect(host.querySelector("button")?.getAttribute("aria-label")).toBe("复制文档标识");
+  });
+
+  it.each(["input", "text", "icon", "inline"] as const)("waits for %s writes before reporting success and rejects duplicate requests", async mode => {
     vi.useFakeTimers();
     const result = pendingWrite();
     const write = vi.spyOn(navigator.clipboard, "writeText").mockReturnValue(result.promise);

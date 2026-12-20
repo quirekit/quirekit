@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from "vue";
+import { buttonPresentation } from "../../shared/controls";
 import { ark } from "@ark-ui/vue/factory";
 import type { ButtonHTMLAttributes } from "vue";
 import type {
@@ -18,6 +20,8 @@ interface Props {
   readonly type?: ButtonHTMLAttributes["type"];
   /** Public component size. */
   readonly size?: QuireKitButtonSize;
+  /** 紧邻文字时只占图标本身的宽高，采用文字外观，不添加内外边距。 */
+  readonly inline?: boolean;
   /** Shape of the target; rounded preserves the size-specific control radius. */
   readonly shape?: QuireKitIconButtonShape;
   /** Semantic color family used to communicate the action role. */
@@ -32,35 +36,27 @@ interface Props {
 
 const {
   type = "button",
-  size = "sm",
+  size,
+  inline = false,
   shape = "rounded",
-  color = "neutral",
-  variant = "ghost",
+  color,
+  variant,
   disabled = false,
   busy = false
 } = defineProps<Props>();
+const presentation = computed(() => buttonPresentation({ size, color, variant, shape, inline, disabled, busy }));
 </script>
 
 <template>
   <component
     :is="ArkButton"
     :type="type"
-    data-scope="button"
-    data-part="root"
     :aria-label="label"
-    :aria-busy="busy || undefined"
-    :disabled="disabled || busy"
-    :data-state="busy ? 'busy' : undefined"
-    :class="[
-      'qk-button',
-      'qk-icon-button',
-      `qk-button--${color}-${variant}`,
-      `qk-icon-button--${size}`,
-      shape === 'circle' && 'qk-icon-button--circle'
-    ]"
+    v-bind="presentation.attributes"
+    :class="presentation.className"
   >
     <span
-      :class="['qk-button__icon', `qk-button__icon--${size}`]"
+      :class="presentation.iconClass"
       aria-hidden="true"
       data-slot="icon"
     >

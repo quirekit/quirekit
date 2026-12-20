@@ -24,16 +24,6 @@ export interface DrawerRuntime extends QuireKitDrawerRootApi {
   readonly api: UseDrawerReturn;
 }
 
-/** Host-owned values consumed by the synchronous close boundary. */
-export interface DrawerCloseBoundaryOptions {
-  /** @returns Whether the current task remains open. */
-  isOpen(): boolean;
-  /** Delivers the one cancelable request before updating any state. @param request - Close intent. */
-  notify(request: QuireKitDrawerCloseRequest): void;
-  /** Commits the accepted close through the adapter's public model events. */
-  close(): void;
-}
-
 /** Internal interaction contract shared by the root and its parts. */
 export interface DrawerInteractionContext {
   /** Effective drag policy after explicit and cancelable-task guards. */

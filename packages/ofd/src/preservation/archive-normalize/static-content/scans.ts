@@ -1,0 +1,51 @@
+import { parseSourceBoundary, sameSourceBoundary } from "../../model/boundary";
+import { readSourcePageArea } from "../../page/read";
+import { editSourceAttribute } from "../../xml/edits";
+import { sourceChild, sourceChildren } from "../../xml/parse";
+import type { StaticPlan } from "./types";
+import { allocate, editsFor } from "./xml";
+
+/**
+ * An initial full-paper raster can become Background in place. Preserve
+ * the original drawing, its transform, all later body layers and the order of every object.
+ * @param plan - Static projection over the original physical page tree.
+ */
+export function placePageScans(plan: StaticPlan): void {
+  for (const { path } of plan.base.pages) {
+    const root = plan.base.xml.get(path)!.root;
+    const content = sourceChild(root, "Content");
+    if (!content || sourceChildren(root, "Template").length) continue;
+    const layers = sourceChildren(content, "Layer");
+    const first = layers[0];
+    if (!first || first.children[0]?.localName !== "ImageObject" || layers.some(layer => (layer.attributes.get("Type")?.value ?? "Body") !== "Body")) continue;
+    const image = sourceChild(first, "ImageObject");
+    const boundary = image?.attributes.get("Boundary")?.value;
+    if (!image || !boundary || sourceChild(image, "Clips")) continue;
+    const paper = readSourcePageArea(plan.base, path)?.physicalBox;
+    if (!paper || !sameSourceBoundary(parseSourceBoundary(boundary), paper)) continue;
+    const matrix = image.attributes.get("CTM")?.value.trim().split(/\s+/u).map(Number);
+    const expected = [paper.width, 0, 0, paper.height, 0, 0];
+    if (!matrix || matrix.length !== expected.length || matrix.some((value, index) => value !== expected[index])) continue;
+    const edits = editsFor(plan, path);
+    if (first.children.length > 1) {
+      // Keep the original ID on Body, including its name and references. Preserve the namespace
+      // and inherited drawing parameters of the first painting in its new background layer.
+      if (first.children.slice(1).some(node => !["TextObject", "PathObject"].includes(node.localName))
+        || [...first.attributes].some(([name]) => !["ID", "Type", "Name", "DrawParam"].includes(name))) continue;
+      const draw = first.attributes.get("DrawParam")?.value;
+      if (draw !== undefined && !/^\d+$/u.test(draw)) continue;
+      const param = draw ? ` DrawParam="${draw}"` : "";
+      const id = first.attributes.get("ID");
+      if (!id) continue;
+      editSourceAttribute(first, "ID", String(allocate(plan)), edits);
+      editSourceAttribute(first, "Name", undefined, edits);
+      const name = first.attributes.get("Name");
+      const label = name ? " " + plan.base.xml.get(path)!.text.slice(name.outerStart, name.outerEnd) : "";
+      if (!/^\d+$/u.test(id.value)) throw new Error("图层标识无效。");
+      edits.push({ start: image.outerEnd, end: image.outerEnd,
+        value: `</${first.name}><${first.name} ID="${id.value}" Type="Body"${param}${label}>` });
+    }
+    editSourceAttribute(first, "Type", "Background", edits);
+    plan.changes.push({ clause: "6.2.4 b", path, message: "将首个整页图像设为背景，保持其余正文图层、图像数据和绘制顺序。" });
+  }
+}

@@ -1,4 +1,4 @@
-// internal/diagram — dgm: namespace: SmartArt (pass-through preserve at v1.0).
-// Allowed imports: internal/drawingml, internal/parts, internal/xml.
-
-export {};
+export { smartArtLayouts } from './types.ts';
+export { diagramLayout } from './arrange.ts';
+export { layoutHierarchy, branches, appearance } from './layout.ts';
+export type { DiagramBox, SmartArtLayout, SmartArtOptions, SmartArtEdit, SmartArtTextEdit, SmartArtModel, SmartArtNode } from './types.ts';
