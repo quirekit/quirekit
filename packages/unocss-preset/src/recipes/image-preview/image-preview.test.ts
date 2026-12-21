@@ -4,6 +4,7 @@ import { defineQuireKitUnoConfig } from '../../preset/config';
 it('publishes modal bounds, captured gestures and accessible mobile targets', async () => {
   const generator = await createGenerator(defineQuireKitUnoConfig()); const { css } = await generator.generate('');
   expect(css).toContain('.qk-image-preview{'); expect(css).toContain('height:100dvh');
+  expect(css).toMatch(/\.qk-image-preview\{[^}]*grid-template-columns:repeat\(1,\s*minmax\(0,\s*1fr\)\)/);
   expect(css).toContain('touch-action:none');
   expect(css).toContain('calc(var(--qk-layer-modal) + 2)');
   expect(css).toContain('width:max(100%,44px)');

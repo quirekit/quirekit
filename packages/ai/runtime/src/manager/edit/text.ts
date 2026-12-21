@@ -1,4 +1,5 @@
 import type { Node, Schema, Transaction } from "@quirekit/pm";
+import type { QuireAiRegistry } from "../types";
 import { quireAiLineBreak, type QuireAiInlineSpan } from "./markup";
 import type { QuireAiEditRange } from "./types";
 
@@ -10,25 +11,40 @@ import type { QuireAiEditRange } from "./types";
  * @param node - Text block.
  * @param pos - Position before the block.
  * @param find - Exact text.
+ * @param registry - Feature facts that distinguish pending deletions from current content.
  * @returns Document ranges of each occurrence in order.
  */
-export function findQuireAiText(node: Node, pos: number, find: string): readonly QuireAiEditRange[] {
+export function findQuireAiText(node: Node, pos: number, find: string, registry: QuireAiRegistry): readonly QuireAiEditRange[] {
+  if (!find) return [];
+  const ranges: QuireAiEditRange[] = [];
   let text = "";
+  let deleted = false;
   const positions: number[] = [];
+  /** Resolve one continuous review state back to original document positions before starting another. */
+  function flush(): void {
+    for (let index = text.indexOf(find); index >= 0; index = text.indexOf(find, index + find.length)) {
+      ranges.push({ from: positions[index]!, to: positions[index + find.length - 1]! + 1 });
+    }
+    text = "";
+    positions.length = 0;
+  }
   node.descendants((child, offset) => {
+    if (!child.isLeaf) return;
+    // A reviewer can locate either side of a replacement. No single selection should splice the two
+    // together, even when their glyphs are adjacent. Ordinary formatting boundaries stay transparent.
+    const removed = registry.removals.some(fact => fact.removedInline?.(child));
+    if (removed !== deleted) flush();
+    deleted = removed;
     if (child.isText) {
       for (let index = 0; index < child.text!.length; index += 1) positions.push(pos + 1 + offset + index);
       text += child.text;
-    } else if (child.isLeaf) {
+    } else {
       positions.push(pos + 1 + offset);
       // A line break matches the `<br/>` the view shows; other inline objects match nothing a model writes.
       text += child.type.name === "hardBreak" ? quireAiLineBreak : "￼";
     }
   });
-  const ranges: QuireAiEditRange[] = [];
-  for (let index = text.indexOf(find); index >= 0; index = text.indexOf(find, index + find.length)) {
-    ranges.push({ from: positions[index]!, to: positions[index + find.length - 1]! + 1 });
-  }
+  flush();
   return ranges;
 }
 

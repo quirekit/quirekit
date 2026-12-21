@@ -1,23 +1,53 @@
-# QuireKit
+<div align="center">
+  <img src="https://quirekit.com/brand/logo-icon.svg" width="72" alt="QuireKit logo">
+  <h1>QuireKit</h1>
+  <p><b>An AI-native document editor ecosystem.</b><br>Paged documents, spreadsheets, slides, Markdown and diagrams to embed in your own product, with AI agents that read and edit through the editor.</p>
+  <p><a href="https://quirekit.com">Website</a> &nbsp;·&nbsp; <a href="https://app.quirekit.com">Try it online</a> &nbsp;·&nbsp; <a href="https://docs.quirekit.com/en/">Documentation</a> &nbsp;·&nbsp; <a href="https://quirekit.github.io/docx-bench/en/">DOCX benchmark</a> &nbsp;·&nbsp; English &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a></p>
+  <a href="https://github.com/quirekit/quirekit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/quirekit/quirekit/ci.yml?branch=main&label=CI&style=flat-square&labelColor=27324d" alt="CI"></a>
+  <a href="https://www.npmjs.com/package/@quirekit/core"><img src="https://img.shields.io/npm/v/@quirekit/core?label=npm&color=4b67f2&style=flat-square&labelColor=27324d" alt="npm version"></a>
+  <a href="#licensing"><img src="https://img.shields.io/badge/license-MIT%20core-4b67f2?style=flat-square&labelColor=27324d" alt="MIT core"></a>
+  <a href=".nvmrc"><img src="https://img.shields.io/badge/Node-22-4b67f2?style=flat-square&labelColor=27324d" alt="Node 22"></a>
+  <a href="#ai-native"><img src="https://img.shields.io/badge/AI-native-4b67f2?style=flat-square&labelColor=27324d" alt="AI-native"></a>
+  <br>
+  <a href="#the-ecosystem"><img src="https://img.shields.io/badge/UI-Vue%20%7C%20React%20%7C%20GPUI-4b67f2?style=flat-square&labelColor=27324d" alt="Vue, React and GPUI"></a>
+  <a href="#the-ecosystem"><img src="https://img.shields.io/badge/renders%20to-Canvas%20%7C%20SVG-4b67f2?style=flat-square&labelColor=27324d" alt="Canvas and SVG"></a>
+  <a href="https://docs.quirekit.com/en/"><img src="https://img.shields.io/badge/docs-online-4b67f2?style=flat-square&labelColor=27324d" alt="Documentation"></a>
+  <a href="https://docs.quirekit.com/en/llms.txt"><img src="https://img.shields.io/badge/AI-llms.txt-4b67f2?style=flat-square&labelColor=27324d" alt="llms.txt"></a>
+  <a href="https://x.com/quirekit"><img src="https://img.shields.io/badge/X-%40quirekit-4b67f2?style=flat-square&labelColor=27324d" alt="X"></a>
+</div>
 
-English | [简体中文](README.zh-CN.md)
-
-[![npm](https://img.shields.io/npm/v/@quirekit/core?label=npm&color=4b67f2)](https://www.npmjs.com/package/@quirekit/core) [![License: MIT core](https://img.shields.io/badge/core-MIT-4b67f2)](#licensing) [![Try online](https://img.shields.io/badge/try-app.quirekit.com-4b67f2)](https://app.quirekit.com) [![DOCX benchmark](https://img.shields.io/badge/DOCX-public%20benchmark-4b67f2)](https://quirekit.github.io/docx-bench/en/) [![X](https://img.shields.io/badge/X-%40quirekit-4b67f2)](https://x.com/quirekit)
-
-**A document editor framework with its own layout engine that draws to Canvas and SVG, plus ready-made web editors for DOCX, spreadsheets, PPTX, OFD and Markdown.**
-
-[Website](https://quirekit.com) · [Try It Online](https://app.quirekit.com) · [Documentation](https://docs.quirekit.com/en/) · [DOCX Compatibility Benchmark](https://quirekit.github.io/docx-bench/) · [Streaming Markdown (Incremark)](https://markdown.quirekit.com/en/) · [Source-First Markdown (MSFE)](https://msfe.quirekit.com/en/) · [OFD](https://ofd.quirekit.com/en/) · [Text Diagrams](https://text-diagram.quirekit.com/en/) · [X (@quirekit)](https://x.com/quirekit)
+<br>
 
 **Versioning:** released continuously under semantic versioning, every release with English and Chinese release notes. See [Releases](https://github.com/quirekit/quirekit/releases).
 
-QuireKit has two parts of equal weight: an editor framework for building your own editors, and ready-made editors you can embed as they are.
+## AI-native
 
-### Editor framework
+AI is designed into the editors rather than bolted on as a chat box.
+
+- **One model interface for every editor.** The AI core owns what the model sees and can do: a document reading view, a document editing tool, block-id targeting and its error wording. Each editor only declares its own facts and the commands an agent may run, so a new feature becomes usable by agents without new prompts.
+- **Edits go through commands and wait for review.** An agent changes the document with the same commands a person uses, and every change is shown for review before it takes effect.
+- **Bring your own model.** The host application connects the model; QuireKit ships no hosted AI service.
+- **Built-in assistants.** MD Editor and PPTX Editor include AI assistants, the chat workspace is reusable, and Incremark renders streaming AI Markdown without re-rendering the whole message.
+
+## The Ecosystem
+
+| Layer | What it includes |
+| --- | --- |
+| **AI** | AI contract and runtime, chat workspace, assistants in MD Editor and PPTX Editor |
+| **Ready-made editors** | Classic Docx, Block Editor, MD Editor, Quire Mind, PPTX Editor, QuireKit Sheets, PDF Editor, OFD Editor |
+| **Content editors** | Formulas, flowcharts, whiteboards, text diagrams (Mermaid, PlantUML, Graphviz), charts and data views, embeddable in documents |
+| **Engine** | Editor core with ProseMirror semantics and Tiptap-style extensions, a paged layout engine drawing to Canvas and SVG, a standalone IME engine |
+| **Collaboration and storage** | Server-ordered real-time collaboration and edit history; one file interface for local, WebDAV and S3 storage |
+| **Formats** | DOCX, legacy DOC, XLSX, PPTX, OFD and XMind; native PDF export |
+| **Markdown** | MSFE source-first editing framework, Incremark streaming renderer |
+| **UI** | QuireKit Design for Vue and React; the [GPUI component library](https://github.com/quirekit/quirekit-ui-rs) for Rust |
+| **Native** | A native desktop editor in Rust and GPUI, in development |
+
+### Engine
 
 - **Its own layout engine.** Line breaking, pagination, caret and selection are computed by the engine. Canvas and SVG draw the same layout result, so the pages on screen are the pages you print and export.
 - **ProseMirror semantics, Tiptap-style extensions.** Documents, transactions, commands, history, input rules and collaboration keep ProseMirror semantics on a vendored core, and extensions are written the Tiptap way.
 - **A standalone input engine for Chinese.** `@quirekit/ime` handles IME composition the same way for Canvas, SVG and DOM views.
-- **MIT building blocks.** Collaboration, the AI runtime, the UI component library, formulas, flowcharts, mind maps, whiteboards and text diagrams are all MIT.
 - **Front end only.** Layout runs in the browser; no layout server is required.
 
 ### Ready-made editors

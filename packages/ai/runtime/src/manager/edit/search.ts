@@ -31,7 +31,7 @@ export function searchQuireAiText(doc: Node, registry: QuireAiRegistry, find: st
     for (const block of collectQuireAiBlocks(section, registry)) {
       if (!block.node.isTextblock) continue;
       if (within !== undefined && !within.some(range => block.pos >= range.from && block.pos < range.to)) continue;
-      const ranges = findQuireAiText(block.node, block.pos, find);
+      const ranges = findQuireAiText(block.node, block.pos, find, registry);
       if (ranges.length > 0) found.push({ block, ranges });
     }
   }

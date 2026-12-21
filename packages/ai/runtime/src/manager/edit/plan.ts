@@ -107,7 +107,7 @@ export function planQuireAiEdit(operations: readonly unknown[], context: PlanCon
         }
       } else if (operation.op === "replace_text") {
         const { pos, node } = block(operation.block);
-        const matches = findQuireAiText(node, pos, normalizeQuireAiSearchText(operation.find));
+        const matches = findQuireAiText(node, pos, normalizeQuireAiSearchText(operation.find), context.registry);
         const match = matches[(operation.occurrence ?? 1) - 1];
         if (match === undefined) {
           fail(matches.length === 0
@@ -179,7 +179,7 @@ export function planQuireAiEdit(operations: readonly unknown[], context: PlanCon
         if (action.target === "text" && resolved !== null && dynamic.text === undefined) {
           range = contentRange(resolved.pos, resolved.node);
         } else if (action.target === "text" && resolved !== null && dynamic.text !== undefined) {
-          const matches = findQuireAiText(resolved.node, resolved.pos, dynamic.text);
+          const matches = findQuireAiText(resolved.node, resolved.pos, dynamic.text, context.registry);
           range = matches[(dynamic.occurrence ?? 1) - 1] ?? null;
           if (range === null) {
             fail(matches.length === 0
@@ -207,7 +207,7 @@ export function planQuireAiEdit(operations: readonly unknown[], context: PlanCon
           } else if (operation.text === undefined) {
             for (const { pos, node } of blocks) targets.push({ ...contentRange(pos, node), ...value });
           } else {
-            const matches = blocks.flatMap(({ pos, node }) => findQuireAiText(node, pos, operation.text!));
+            const matches = blocks.flatMap(({ pos, node }) => findQuireAiText(node, pos, operation.text!, context.registry));
             if (matches.length === 0) fail(`text ${JSON.stringify(operation.text)} is not in the given blocks; copy it exactly from the document view.`);
             for (const match of matches) targets.push({ ...match, ...value });
           }

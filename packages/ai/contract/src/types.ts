@@ -130,6 +130,11 @@ export interface QuireAiRemovalCapability {
    * @returns Whether the whole block is removed pending review.
    */
   readonly removed: (node: Node) => boolean;
+  /**
+   * @param node - Inline node in the annotated document.
+   * @returns Whether this is pending deletion and must be searched separately from current content.
+   */
+  readonly removedInline?: (node: Node) => boolean;
 }
 
 /** One line of the document settings section. */

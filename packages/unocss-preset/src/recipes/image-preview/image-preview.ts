@@ -8,7 +8,8 @@ export const imagePreviewShortcuts: StaticShortcut[] = [
   ['qk-image__error', 'absolute inset-0 flex flex-col items-center justify-center gap-2 text-qk-helper text-qk-text-secondary bg-qk-surface-subtle', { layer: 'qk-recipes' }],
   ['qk-image__trigger', 'absolute inset-0 border-0 p-0 bg-transparent cursor-zoom-in [outline:none] focus-visible:[filter:brightness(0.85)]', { layer: 'qk-recipes' }],
   ['qk-image__hint', 'absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-qk-control bg-qk-surface-overlay text-qk-text-primary shadow-qk-raised text-qk-helper', { layer: 'qk-recipes' }],
-  ['qk-image-preview', ['fixed inset-0 grid grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden isolate bg-transparent text-qk-text-primary [outline:none]', { height: '100dvh', 'z-index': 'calc(var(--qk-layer-modal) + 2)' }], { layer: 'qk-recipes' }],
+  // The title must truncate inside the viewport before it can push the close action off screen.
+  ['qk-image-preview', ['fixed inset-0 grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden isolate bg-transparent text-qk-text-primary [outline:none]', { height: '100dvh', 'z-index': 'calc(var(--qk-layer-modal) + 2)' }], { layer: 'qk-recipes' }],
   ['qk-image-preview__mask', 'absolute inset-0 pointer-events-none', { layer: 'qk-recipes' }],
   ['qk-image-preview__header', 'flex items-center justify-between gap-3 px-5 py-3', { layer: 'qk-recipes' }],
   ['qk-image-preview__heading', 'flex min-w-0 items-center gap-3', { layer: 'qk-recipes' }],

@@ -1,23 +1,53 @@
-# QuireKit
+<div align="center">
+  <img src="https://quirekit.com/brand/logo-icon.svg" width="72" alt="QuireKit logo">
+  <h1>QuireKit</h1>
+  <p><b>AI 原生的文档编辑器生态。</b><br>分页文档、电子表格、演示文稿、Markdown 与图形编辑器，直接嵌进你的产品；AI Agent 通过编辑器读取和修改文档。</p>
+  <p><a href="https://quirekit.com">官网</a> &nbsp;·&nbsp; <a href="https://app.quirekit.com">在线使用</a> &nbsp;·&nbsp; <a href="https://docs.quirekit.com/">开发文档</a> &nbsp;·&nbsp; <a href="https://quirekit.github.io/docx-bench/">DOCX 兼容性实测</a> &nbsp;·&nbsp; <a href="README.md">English</a> &nbsp;·&nbsp; 简体中文</p>
+  <a href="https://github.com/quirekit/quirekit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/quirekit/quirekit/ci.yml?branch=main&label=CI&style=flat-square&labelColor=27324d" alt="CI"></a>
+  <a href="https://www.npmjs.com/package/@quirekit/core"><img src="https://img.shields.io/npm/v/@quirekit/core?label=npm&color=4b67f2&style=flat-square&labelColor=27324d" alt="npm 版本"></a>
+  <a href="#许可"><img src="https://img.shields.io/badge/license-MIT%20core-4b67f2?style=flat-square&labelColor=27324d" alt="核心 MIT"></a>
+  <a href=".nvmrc"><img src="https://img.shields.io/badge/Node-22-4b67f2?style=flat-square&labelColor=27324d" alt="Node 22"></a>
+  <a href="#ai-原生"><img src="https://img.shields.io/badge/AI-native-4b67f2?style=flat-square&labelColor=27324d" alt="AI 原生"></a>
+  <br>
+  <a href="#生态组成"><img src="https://img.shields.io/badge/UI-Vue%20%7C%20React%20%7C%20GPUI-4b67f2?style=flat-square&labelColor=27324d" alt="Vue、React 与 GPUI"></a>
+  <a href="#生态组成"><img src="https://img.shields.io/badge/renders%20to-Canvas%20%7C%20SVG-4b67f2?style=flat-square&labelColor=27324d" alt="Canvas 与 SVG"></a>
+  <a href="https://docs.quirekit.com/"><img src="https://img.shields.io/badge/docs-online-4b67f2?style=flat-square&labelColor=27324d" alt="开发文档"></a>
+  <a href="https://docs.quirekit.com/llms.txt"><img src="https://img.shields.io/badge/AI-llms.txt-4b67f2?style=flat-square&labelColor=27324d" alt="llms.txt"></a>
+  <a href="https://x.com/quirekit"><img src="https://img.shields.io/badge/X-%40quirekit-4b67f2?style=flat-square&labelColor=27324d" alt="X"></a>
+</div>
 
-[English](README.md) | 简体中文
-
-[![npm](https://img.shields.io/npm/v/@quirekit/core?label=npm&color=4b67f2)](https://www.npmjs.com/package/@quirekit/core) [![核心 MIT](https://img.shields.io/badge/%E6%A0%B8%E5%BF%83-MIT-4b67f2)](#许可) [![在线使用](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BD%BF%E7%94%A8-app.quirekit.com-4b67f2)](https://app.quirekit.com) [![DOCX 兼容性实测](https://img.shields.io/badge/DOCX-%E5%85%BC%E5%AE%B9%E6%80%A7%E5%AE%9E%E6%B5%8B-4b67f2)](https://quirekit.github.io/docx-bench/) [![X](https://img.shields.io/badge/X-%40quirekit-4b67f2)](https://x.com/quirekit)
-
-**自研排版引擎、Canvas 与 SVG 双后端绘制的文档编辑器框架，以及开箱即用的 DOCX、电子表格、PPTX、OFD 与 Markdown 网页编辑器。**
-
-[官网](https://quirekit.com) · [在线使用](https://app.quirekit.com) · [开发文档](https://docs.quirekit.com/) · [DOCX 兼容性实测](https://quirekit.github.io/docx-bench/) · [流式 Markdown（Incremark）](https://markdown.quirekit.com/) · [源码优先 Markdown（MSFE）](https://msfe.quirekit.com/) · [OFD](https://ofd.quirekit.com/) · [文本绘图](https://text-diagram.quirekit.com/) · [X (@quirekit)](https://x.com/quirekit)
+<br>
 
 **版本：** 按语义化版本持续发布，每个版本附中英文更新说明，见 [Releases](https://github.com/quirekit/quirekit/releases)。
 
-QuireKit 由两大板块组成，权重相同：用来构建自有编辑器的编辑器框架，以及可直接嵌入使用的成品编辑器。
+## AI 原生
 
-### 编辑器框架
+AI 是编辑器自带的能力，不是外挂的聊天框。
+
+- **所有编辑器共用一套模型接口**：模型能看到什么、能做什么由 AI 核心统一设计，包括文档读取视图、文档编辑工具、按块 ID 定位和出错提示。各编辑器只声明自己的能力和允许 Agent 执行的命令，新功能不用另写提示词就能被 Agent 使用。
+- **改动走命令，先审阅再生效**：Agent 用和人相同的编辑器命令修改文档，每处改动先给人审阅，确认后才生效。
+- **模型由你接入**：模型由宿主应用接入，QuireKit 不提供托管的 AI 服务。
+- **内置助手**：MD Editor 与 PPTX Editor 自带 AI 助手，对话工作区可以复用，Incremark 渲染 AI 流式输出的 Markdown 时只更新变化的部分。
+
+## 生态组成
+
+| 层 | 包括什么 |
+| --- | --- |
+| **AI** | AI 契约与运行时、对话工作区、MD Editor 与 PPTX Editor 的 AI 助手 |
+| **成品编辑器** | Classic Docx、Block Editor、MD Editor、Quire Mind、PPTX Editor、QuireKit Sheets、PDF Editor、OFD Editor |
+| **内容编辑器** | 公式、流程图、白板、文本绘图（Mermaid、PlantUML、Graphviz）、图表与多维表格，可嵌入文档编辑 |
+| **引擎** | ProseMirror 语义、Tiptap 式扩展的编辑内核，Canvas 与 SVG 双后端的分页排版引擎，独立的中文输入引擎 |
+| **协同与存储** | 服务端定序的实时协同与编辑记录；本机、WebDAV 与 S3 文件共用一套接口 |
+| **格式** | DOCX、旧版 DOC、XLSX、PPTX、OFD 与 XMind；原生 PDF 导出 |
+| **Markdown** | 源码优先的 MSFE 编辑框架、Incremark 流式渲染 |
+| **界面** | QuireKit Design 组件库（Vue 与 React）；Rust 的 [GPUI 组件库](https://github.com/quirekit/quirekit-ui-rs) |
+| **原生** | 用 Rust 与 GPUI 开发中的原生桌面编辑器 |
+
+### 引擎
 
 - **自研排版引擎**：断行、分页、光标与选区都由引擎计算，Canvas 与 SVG 绘制同一份排版结果，屏幕上的分页就是打印与导出的分页。
 - **保留 ProseMirror 语义，Tiptap 式扩展**：文档、事务、命令、历史、输入规则与协同沿用 ProseMirror 语义（内置维护的 ProseMirror 内核），扩展按 Tiptap 的方式编写。
 - **独立的中文输入引擎**：`@quirekit/ime` 统一处理输入法组字，Canvas、SVG 与 DOM 视图共用同一套逻辑。
-- **MIT 基础组件**：协同、AI 运行时、组件库、公式、流程图、思维导图、白板与文本绘图均为 MIT。
 - **纯前端**：排版在浏览器内完成，不需要排版服务器。
 
 ### 成品编辑器
