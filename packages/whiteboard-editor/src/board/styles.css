@@ -6,6 +6,7 @@
 @import "./library/styles.css";
 @import "./ui/dock.css";
 @import "./web/window.css";
+@import "../extensions/workshop/styles.css";
 /* Repeated pen taps can select the nearest selectable text outside the canvas.
    Cover both the editor shell and whiteboard controls rendered in a portal. */
 .qk-whiteboard-editor,

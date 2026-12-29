@@ -1,3 +1,4 @@
+import { inkBounds } from "../../model/ink/coverage";
 import { boxOf, extentOf, hit, hitOwner, intersects } from "../../model/geometry";
 import { candidates } from "../../model/spatial";
 import type { Item, Point } from "../../model/types";
@@ -15,7 +16,7 @@ export function eraseObjects(items: readonly Item[], batch: Point[], radius: num
   const region = { x: box.x - radius, y: box.y - radius, width: box.width + 2 * radius, height: box.height + 2 * radius };
   const nearby = candidates(items, region, boxOf).filter(item => {
     if (item.isDeleted) return false;
-    const b = boxOf(item), pad = Number(item.strokeWidth ?? 1) / 2;
+    const b = inkBounds(item, boxOf(item)), pad = Number(item.strokeWidth ?? 1) / 2;
     return intersects(region, { x: b.x - pad, y: b.y - pad, width: b.width + 2 * pad, height: b.height + 2 * pad });
   });
   if (!nearby.length) return;

@@ -5,6 +5,7 @@ import { v4 as uuid } from "uuid";
 import { boxOf, center, extentOf, intersects, path, rawBounds, rotate } from "../../model/geometry";
 import type { Box, Item, Point } from "../../model/types";
 import { brushOf } from "../../model/brush";
+import { inkBounds } from "../../model/ink/coverage";
 import { inkMask } from "../../model/mask";
 import { solidInk } from "../../render/mask";
 import type { pigmentProbe } from "./coverage";
@@ -46,7 +47,7 @@ export function cutStroke(
   if (item.type !== "freedraw" || item.isDeleted || item.locked || item.opacity === 0 || !eraser.length) return;
   const pad = Number(item.strokeWidth ?? 2) * 2;
   if (
-    !intersects(boxOf(item), {
+    !intersects(inkBounds(item, boxOf(item)), {
       x: bounds.x - pad,
       y: bounds.y - pad,
       width: bounds.width + 2 * pad,

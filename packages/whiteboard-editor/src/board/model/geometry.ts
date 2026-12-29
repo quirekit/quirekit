@@ -1,4 +1,5 @@
-import { containsInk, contours, inkMask } from "./mask";
+import { inkBounds, visibleInk } from "./ink/coverage";
+import { containsInk, inkMask } from "./mask";
 import {candidates} from "./spatial";
 import { isQuadratic, pathHit } from "./curves";
 import type { Box, Camera, Item, Point } from "./types";
@@ -121,8 +122,15 @@ export function hit(item: Item, point: Point, padding: number): boolean {
   const tolerance = padding + Number(item.strokeWidth ?? 1) / 2;
   const u = Math.abs(p.x - pivot.x) / (box.width / 2 + tolerance),
     v = Math.abs(p.y - pivot.y) / (box.height / 2 + tolerance);
+  if (item.type === "freedraw") {
+    if (u > 1 || v > 1) {
+      const query = { x: point.x - padding, y: point.y - padding, width: 2 * padding, height: 2 * padding };
+      if (!intersects(inkBounds(item, boxOf(item)), query)) return false;
+    }
+    const rings = visibleInk(item);
+    if (rings) return containsInk(rings, p, padding);
+  }
   if (u > 1 || v > 1) return false;
-  if (inkMask(item)) return containsInk(contours(item), p, padding);
   if (item.type === "ellipse") return u * u + v * v <= 1;
   if (item.type === "diamond") return u + v <= 1;
   if (item.type === "frame" || item.type === "magicframe")

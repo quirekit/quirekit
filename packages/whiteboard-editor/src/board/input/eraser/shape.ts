@@ -1,9 +1,8 @@
 import type { InkRenderers } from "@quirekit/whiteboard-core";
 import { Clipper, EndType, FillRule, inflatePathsD, JoinType, unionD } from "clipper2-ts";
 import { brushOf } from "../../model/brush";
-import { pathIntersects } from "../../model/curves";
+import { flatten, visibleInk } from "../../model/ink/coverage";
 import { path } from "../../model/geometry";
-import { contours, inkMask } from "../../model/mask";
 import type { Item, Point } from "../../model/types";
 import { nibPolygon } from "../../render/ink";
 
@@ -23,24 +22,14 @@ export function sweep(samples: Point[], radius: number, square = false): Point[]
   );
 }
 
-/** @param points - Midpoint spline controls. @returns The same quadratic path as the painter, flattened below a screen pixel at maximum zoom. */
-function flatten(points: Point[]): Point[] {
-  if (points.length < 3) return points;
-  const result: Point[] = [points[0]!];
-  pathIntersects(points, true, false, undefined, 0.015, (_, end) => {
-    result.push(end);
-    return false;
-  });
-  return result;
-}
-
 const shapes = new WeakMap<Item, { inks: InkRenderers | undefined; paths: Point[][] }>();
 
 /** @param item - Unrotated freehand element. @returns Solid coverage, or the carrier of the bristles in a textured brush.
  * @param inks - Optional brush renderers for this surface.
  */
 export function inkShape(item: Item, inks?: InkRenderers): Point[][] {
-  if (inkMask(item)) return contours(item);
+  const visible = visibleInk(item);
+  if (visible) return visible;
   const cached = shapes.get(item);
   if (cached && cached.inks === inks) return cached.paths;
   const points = path(item);

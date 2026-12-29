@@ -3,7 +3,8 @@ import { applyBrush } from "../../model/brush";
 import { createItem } from "../../model/objects";
 import { path } from "../../model/geometry";
 import { nibPolygon } from "../ink";
-import { recordContour, readContour } from "./portable";
+import { recordContour } from "./portable";
+import { readContour } from "../../model/ink/contour";
 
 const item = applyBrush({
   ...createItem("freedraw", { x: 10, y: 20 }),

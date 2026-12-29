@@ -200,6 +200,7 @@
       "@quirekit/whiteboard-docx",
       "@quirekit/whiteboard-editor",
       "@quirekit/whiteboard-excalidraw",
+      "@quirekit/whiteboard-pro",
       "@quirekit/workbook",
       "@quirekit/workbook-collaboration",
       "@quirekit/workbook-univer",

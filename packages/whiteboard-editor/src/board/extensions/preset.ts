@@ -1,5 +1,6 @@
 import { Extension, installExtensions, type AnyExtension, type Label } from "@quirekit/whiteboard-core";
 import { basicBrushes, brushDefaults, brushes } from "../model/brush";
+import { ArtisticBrushes } from "../../extensions/brushes/preset";
 import { resolveServices } from "./services";
 import { tools } from "./catalog";
 
@@ -50,9 +51,12 @@ export function local(label: Label, english: boolean): string {
   return typeof label === "string" ? label : english ? label.en : label.zh;
 }
 
+/** Explicit arrays stay authoritative, including the five-brush StarterKit in existing applications. */
+export const drawingExtensions = [StarterKit, ArtisticBrushes] as const;
+
 /** @param extensions - Omission installs the full existing palette. @returns Prepared controls and isolated style preferences. */
 export function resolveKit(extensions?: readonly AnyExtension[]) {
-  const registry = installExtensions(extensions ?? [StarterKit]);
+  const registry = installExtensions(extensions ?? drawingExtensions);
   try {
     for (const [id, spec] of registry.addElements) {
       if (

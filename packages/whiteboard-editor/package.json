@@ -34,6 +34,26 @@
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
     },
+    "./extensions": {
+      "types": "./dist/extensions.d.mts",
+      "import": "./dist/extensions.mjs"
+    },
+    "./brushes": {
+      "types": "./dist/brushes.d.mts",
+      "import": "./dist/brushes.mjs"
+    },
+    "./collaboration": {
+      "types": "./dist/collaboration.d.mts",
+      "import": "./dist/collaboration.mjs"
+    },
+    "./conversion": {
+      "types": "./dist/conversion.d.mts",
+      "import": "./dist/conversion.mjs"
+    },
+    "./workshop": {
+      "types": "./dist/workshop.d.mts",
+      "import": "./dist/workshop.mjs"
+    },
     "./plugin": {
       "types": "./dist/plugin.d.mts",
       "import": "./dist/plugin.mjs"
@@ -77,6 +97,7 @@
     "@quirekit/core": "workspace:*",
     "@quirekit/extension-whiteboard": "workspace:*",
     "@quirekit/starter-kit": "workspace:*",
+    "@quirekit/text-diagram": "workspace:*",
     "@quirekit/mind-map": "workspace:*"
   },
   "devDependencies": {

@@ -1,3 +1,4 @@
+import { inkBounds } from "./ink/coverage";
 import type { Box, Item } from "./types";
 
 const unit = 384;
@@ -20,7 +21,7 @@ function index(items: readonly Item[], bounds: (item: Item) => Box) {
   const extents: Box[] = [];
   items.forEach((item, i) => {
     if (item.isDeleted) return;
-    const b = bounds(item),
+    const b = inkBounds(item, bounds(item)),
       pad = Math.max(0, Number(item.strokeWidth ?? 2));
     const extent = { x: b.x - pad, y: b.y - pad, width: b.width + 2 * pad, height: b.height + 2 * pad };
     extents[i] = extent;

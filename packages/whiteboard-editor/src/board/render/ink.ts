@@ -1,6 +1,6 @@
 import { whiteboardRecord } from "@quirekit/whiteboard";
 import type { InkRenderers } from "@quirekit/whiteboard-core";
-import { readContour } from "./brushes/portable";
+import { readContour } from "../model/ink/contour";
 import { penSamples } from "./brushes/samples";
 import { artLayers } from "./brushes/artistic";
 import { getStroke } from "perfect-freehand";

@@ -2,6 +2,11 @@ import { whiteboardRecord } from "@quirekit/whiteboard";
 import { brushes } from "./brush";
 import type { InkMask, Item, Point } from "./types";
 
+/** @param length - Source extent in one dimension. @returns Bound with rounding slack capped for tiny fragments. */
+function edge(length: number): number {
+  return length + Math.min(length, 1) * 1e-6;
+}
+
 const masks = new WeakMap<Item, InkMask | null>();
 
 /** @param item - Scene element including untrusted imports.
@@ -28,6 +33,10 @@ export function inkMask(item: Item): InkMask | undefined {
     typeof h === "number" &&
     h > 0 &&
     h <= 2e7 &&
+    item.width / w > 0 &&
+    item.height / h > 0 &&
+    Number.isFinite(item.width / w) &&
+    Number.isFinite(item.height / h) &&
     Array.isArray(raw.rings) &&
     raw.rings.length &&
     raw.rings.every(
@@ -35,7 +44,7 @@ export function inkMask(item: Item): InkMask | undefined {
         Array.isArray(ring) &&
         ring.length >= 6 &&
         ring.length % 2 === 0 &&
-        ring.every((n, i) => typeof n === "number" && n >= 0 && n <= (i % 2 ? h : w) + 1e-6)
+        ring.every((n, i) => typeof n === "number" && n >= 0 && n <= edge(i % 2 ? h : w))
     );
   const mask = valid ? (raw as InkMask) : undefined;
   masks.set(item, mask ?? null);

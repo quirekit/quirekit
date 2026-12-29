@@ -1,0 +1,64 @@
+{
+  "name": "@quirekit/whiteboard-pro",
+  "version": "0.5.0",
+  "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
+  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/whiteboard-pro#readme",
+  "description": "Compatibility exports for the MIT QuireKit Whiteboard brushes, workshop, collaboration client and converters.",
+  "type": "module",
+  "files": [
+    "dist",
+    "src",
+    "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./brushes": {
+      "types": "./dist/brushes.d.mts",
+      "import": "./dist/brushes.mjs"
+    },
+    "./workshop": {
+      "types": "./dist/workshop.d.mts",
+      "import": "./dist/workshop.mjs"
+    },
+    "./collaboration": {
+      "types": "./dist/collaboration.d.mts",
+      "import": "./dist/collaboration.mjs"
+    },
+    "./conversion": {
+      "types": "./dist/conversion.d.mts",
+      "import": "./dist/conversion.mjs"
+    }
+  },
+  "types": "./dist/index.d.mts",
+  "scripts": {
+    "build": "tsdown --config tsdown.config.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run src"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@quirekit/whiteboard-editor": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quirekit/quirekit.git",
+    "directory": "packages/whiteboard-pro"
+  },
+  "bugs": "https://github.com/quirekit/quirekit/issues"
+}

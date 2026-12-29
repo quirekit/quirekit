@@ -24,7 +24,15 @@ npm install @quirekit/whiteboard @quirekit/whiteboard-editor @quirekit/unocss-pr
 
 ## 默认有哪些工具
 
-MIT 预设 `StarterKit` 包含签字笔、软笔、铅笔、马克笔、荧光笔、两种橡皮和多页管理。给 JavaScript 工作区、Vue 或 React 传 `extensions` 就能增加工具。自定义数组里要保留 `StarterKit` 才能沿用默认工具。
+14 种笔刷、多页管理和两种橡皮均按 MIT 提供。省略 `extensions` 时，编辑器与静态预览使用全部笔刷。显式传入 `[StarterKit]` 可只保留五种基础笔刷。
+
+要同时加入评论、投票、协作与格式转换，可以把下面的预设传给 JavaScript 工作区、Vue 或 React。跨设备协作需要提供连接到自有中继的传输实现。
+
+```ts
+import { whiteboardExtensions } from "@quirekit/whiteboard-editor/extensions";
+
+const options = { extensions: whiteboardExtensions };
+```
 
 缺少插件时，文件仍保留原始笔迹采样、擦除蒙版、页面和讨论记录。笔迹有轮廓就按轮廓显示，纹理会简化。装回对应笔刷后重开文件，可以恢复完整效果。
 
@@ -33,7 +41,7 @@ MIT 预设 `StarterKit` 包含签字笔、软笔、铅笔、马克笔、荧光�
 - 在底部滚动缩略图切换页面，点页码打开总览。可搜索页名或页内文字。页面选项可重命名、复制、调整顺序、删除或导出本页。按 K 使用激光笔，按 E 拖动橡皮，松手删除淡出的图形，按 Esc 取消。
 - 未命名单页下载为 `.excalidraw`。多页或命名单页下载为 `.qboard`。保存和分享可编辑白板会包含全部页面，嵌入文档时显示首页预览。导出 PNG 只包含当前页。分享前可单独导出这一页。
 - Vue 与 React 的独立 `WhiteboardEditor` 传入 `ai` 可打开助手。请安装 `@quirekit/ai-runtime` 和 `@quirekit/ai-chat`，同时引入 `@quirekit/ai-chat/styles.css`。在助手里连接模型后可用文字描述想画的图形和连线。
-- 支持导入和导出白板模型接受的 .excalidraw v2 文件。请另存完整白板原稿。其他编辑器可能忽略像素橡皮擦的擦除效果，重新保存时还可能丢失评论。旧图的手绘纹理、字体、复杂连线和图片裁剪可能显示不同。需要原引擎时可独立使用 `@quirekit/whiteboard-excalidraw`。
+- 支持导入和导出白板模型接受的 .excalidraw v2 文件。请另存完整白板原稿。其他编辑器可能忽略像素橡皮擦的擦除效果，重新保存时还可能丢失评论。旧图的手绘纹理、字体、复杂连线和图片裁剪可能显示不同。只有使用 Excalidraw 的编辑界面时才需另装 `@quirekit/whiteboard-excalidraw`。
 
 - 从“素材库”把内置或自己创建的素材拖到画布上，松手时整组对准指针。触屏可长按后拖动，上下滑动浏览。点击或用键盘确认会插入到视口中央。搜索“胶带”可找到带胶带的便签和单独的胶带。
 - 个人素材保存在当前站点的浏览器存储中，同一站点的白板共享。可导入和导出 `.excalidrawlib`，素材不含图片和网页。导入单个文件最多 4 MiB，最多保存 200 项，每项最多 500 个图形。

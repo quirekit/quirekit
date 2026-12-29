@@ -1,7 +1,8 @@
 import { FillRule, intersectD } from "clipper2-ts";
 import { isQuadratic, pathIntersects } from "../../model/curves";
 import { area, boxOf, center, extentOf, intersects, path, rotate } from "../../model/geometry";
-import { containsInk, contours, inkMask } from "../../model/mask";
+import { inkBounds, visibleInk } from "../../model/ink/coverage";
+import { containsInk } from "../../model/mask";
 import { candidates } from "../../model/spatial";
 import type { Box, Item, Point } from "../../model/types";
 import type { Board } from "../../session";
@@ -37,7 +38,7 @@ function crosses(polygon: Point[], a: Point, b: Point): boolean {
  */
 export function lassoHit(item: Item, polygon: Point[], bounds = extentOf([polygon])): boolean {
   if (item.isDeleted || item.containerId || item.locked || polygon.length < 3) return false;
-  const box = boxOf(item);
+  const box = inkBounds(item, boxOf(item));
   if (!intersects(box, bounds)) return false;
   const pivot = center(box);
   // Selecting a frame expands all its children. A loop inside it should only pick the enclosed objects.
@@ -47,8 +48,9 @@ export function lassoHit(item: Item, polygon: Point[], bounds = extentOf([polygo
     );
   if (!Array.isArray(item.points)) return containsInk([polygon], pivot);
   const angle = Number(item.angle ?? 0);
-  if (inkMask(item)) {
-    const rings = contours(item).map(ring => ring.map(p => rotate(p, pivot, angle)));
+  const fill = visibleInk(item);
+  if (fill) {
+    const rings = fill.map(ring => ring.map(p => rotate(p, pivot, angle)));
     return intersectD(rings, [polygon], FillRule.EvenOdd, 3).length > 0;
   }
   // Project before testing, using the same rounded segments as the painter and box selection.

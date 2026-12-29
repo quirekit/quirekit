@@ -118,6 +118,36 @@
       "@quirekit/whiteboard-core": [
         "packages/whiteboard-core/src/index.ts"
       ],
+      "@quirekit/whiteboard-pro/brushes": [
+        "packages/whiteboard-pro/src/brushes.ts"
+      ],
+      "@quirekit/whiteboard-pro/workshop": [
+        "packages/whiteboard-pro/src/workshop.ts"
+      ],
+      "@quirekit/whiteboard-pro/collaboration": [
+        "packages/whiteboard-pro/src/collaboration.ts"
+      ],
+      "@quirekit/whiteboard-pro/conversion": [
+        "packages/whiteboard-pro/src/conversion.ts"
+      ],
+      "@quirekit/whiteboard-pro": [
+        "packages/whiteboard-pro/src/index.ts"
+      ],
+      "@quirekit/whiteboard-editor/extensions": [
+        "packages/whiteboard-editor/src/extensions/index.ts"
+      ],
+      "@quirekit/whiteboard-editor/brushes": [
+        "packages/whiteboard-editor/src/extensions/brushes/preset.ts"
+      ],
+      "@quirekit/whiteboard-editor/collaboration": [
+        "packages/whiteboard-editor/src/extensions/collaboration/extension.ts"
+      ],
+      "@quirekit/whiteboard-editor/conversion": [
+        "packages/whiteboard-editor/src/extensions/conversion/extension.ts"
+      ],
+      "@quirekit/whiteboard-editor/workshop": [
+        "packages/whiteboard-editor/src/extensions/workshop/extension.ts"
+      ],
       "@quirekit/whiteboard-editor/plugin": [
         "packages/whiteboard-editor/src/plugin.ts"
       ],

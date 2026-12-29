@@ -195,6 +195,7 @@ packages:
   - packages/whiteboard-docx
   - packages/whiteboard-editor
   - packages/whiteboard-excalidraw
+  - packages/whiteboard-pro
   - packages/workbook
   - packages/workbook-collaboration
   - packages/workbook-univer

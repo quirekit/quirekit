@@ -1,0 +1,154 @@
+.qk-board .qk-board-workshop {
+  width: min(352px, calc(100% - 22px));
+}
+.qk-board-workshop .qk-board-heading {
+  gap: 4px;
+}
+.qk-workshop-share {
+  margin-inline-start: auto;
+}
+.qk-board-workshop .qk-board-slot.qk-workshop-input {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+.qk-workshop-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.qk-workshop-row > strong:first-child {
+  margin-inline-end: auto;
+}
+.qk-workshop-subject {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qk-workshop-poll,
+.qk-workshop-thread {
+  border-top: 1px solid var(--board-border);
+  padding-top: 10px;
+}
+.qk-workshop-meta,
+.qk-vote-time {
+  font-size: 12px;
+  color: var(--board-subtle);
+}
+.qk-vote-time,
+.qk-vote-count {
+  font-variant-numeric: tabular-nums;
+}
+.qk-vote-list {
+  margin-top: 6px;
+}
+.qk-vote-list > .qk-workshop-row {
+  border-radius: 6px;
+  padding: 4px 8px;
+  min-height: 32px;
+}
+.qk-vote-list > [data-ballot] {
+  cursor: pointer;
+}
+.qk-vote-list > [data-selected] {
+  background: var(--board-hover);
+  color: var(--board-brand);
+}
+.qk-vote-list canvas {
+  width: 34px;
+  height: 26px;
+}
+.qk-board-workshop .qk-vote-list .qk-board-slot {
+  flex: 1;
+  min-width: 0;
+}
+.qk-vote-list button {
+  width: 100%;
+  height: auto;
+  min-height: 38px;
+  padding-block: 6px;
+  justify-content: flex-start;
+  gap: 6px;
+  white-space: normal;
+}
+.qk-vote-list button > *:last-child {
+  margin-inline-start: auto;
+}
+.qk-vote-label {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  text-align: start;
+  white-space: normal;
+  text-wrap: balance;
+}
+.qk-board[data-panel="workshop"] .qk-board-style {
+  visibility: hidden;
+}
+.qk-workshop-comments:empty {
+  display: none;
+}
+.qk-workshop-thread + .qk-workshop-thread {
+  margin-top: 12px;
+}
+.qk-thread-note {
+  margin-top: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.qk-thread-note + .qk-thread-note {
+  margin-inline-start: 12px;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--board-border);
+}
+.qk-board-workshop .qk-vote-list button {
+  font-size: inherit;
+  font-weight: 500;
+  padding-inline: 6px;
+}
+.qk-workshop-body {
+  --board-bg: var(--qk-color-surface-page, #fff);
+  --board-text: var(--qk-color-text-primary, #24354b);
+  --board-brand: var(--qk-color-action-primary, #316bf0);
+  --board-subtle: var(--qk-color-text-tertiary, #6a778c);
+  --board-border: var(--qk-color-border-subtle, #e1e6ef);
+  --board-hover: var(--qk-color-surface-hover, #eff3fb);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--board-text);
+  font-size: 14px;
+}
+.qk-workshop-body .qk-workshop-row > span.qk-board-slot > button {
+  min-height: 40px;
+  min-width: 40px;
+}
+.qk-workshop-body .qk-workshop-poll > .qk-workshop-row:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--board-bg);
+}
+.qk-workshop-body .qk-workshop-subject {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@container board (max-width:680px) {
+  .qk-board .qk-board-panel.qk-board-workshop {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: calc(100% - 12px);
+    border-radius: 14px 14px 0 0;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Center the full touch target on the single heading line supplied by the drawer. */
+.qk-workshop-share-slot {
+  display: flex;
+  align-items: center;
+  height: calc(var(--qk-type-heading-font-size) * var(--qk-type-heading-line-height));
+}

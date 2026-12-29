@@ -15,13 +15,13 @@ export async function createWhiteboardWorkspace<const E extends readonly AnyExte
 /** @param owner - Document providing rendering resources. @param extensions - Optional host definitions. @returns Lazy PNG preparation without mounting an editor. */
 export function createWhiteboardSceneRenderer(owner: Document, extensions?: readonly AnyExtension[]): WhiteboardSceneRenderer {
   return async scene => {
-    const { renderer } = await import("./render/snapshot");
+    const [{ renderer }, { drawingExtensions }] = await Promise.all([import("./render/snapshot"), import("./extensions/preset")]);
     // Resolve declarative drawing hooks without starting interactive services in an offscreen preview.
-    const registry = extensions && installExtensions(extensions);
+    const registry = installExtensions(extensions ?? drawingExtensions);
     try {
-      return await renderer(owner, registry?.addInkRenderers)(scene);
+      return await renderer(owner, registry.addInkRenderers)(scene);
     } finally {
-      registry?.destroy();
+      registry.destroy();
     }
   };
 }
