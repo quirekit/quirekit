@@ -43,6 +43,13 @@ jobs:
         run: npm install -g npm@^11.5.1
       - if: steps.pending.outputs.count != '0'
         run: pnpm install --frozen-lockfile
+      - if: steps.pending.outputs.version != ''
+        name: Prepare bilingual release notes before publishing
+        env:
+          VERSION: ${{ steps.pending.outputs.version }}
+        run: |
+          node --test scripts/release/notes/*.test.mjs
+          node scripts/release/notes.mjs "$VERSION" --github-asset "$RUNNER_TEMP/release-notes.md" > "$RUNNER_TEMP/notes.md"
       - if: steps.pending.outputs.count != '0'
         run: pnpm release
       - if: steps.pending.outputs.version != ''
@@ -53,6 +60,14 @@ jobs:
           if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
             echo "v$VERSION already exists"
           else
-            node scripts/release/notes.mjs "$VERSION" > "$RUNNER_TEMP/notes.md"
-            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+            body="$RUNNER_TEMP/notes.md"
+            full="$RUNNER_TEMP/release-notes.md"
+            assets=()
+            if ! cmp -s "$body" "$full"; then assets+=("$full"); fi
+            gh release create "v$VERSION" "${assets[@]}" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file "$body"
+            actual=$(gh release view "v$VERSION" --json body --jq .body)
+            [[ "$actual" == "$(cat "$body")" ]] || { echo "Release body differs from the prepared notes"; exit 1; }
+            if (( ${#assets[@]} )); then
+              gh release download "v$VERSION" --pattern release-notes.md --output - | cmp - "$full"
+            fi
           fi
